@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, type Plugin } from 'vite';
+import { relayPlugin } from './net/relay.mjs';
 
 /** Keep the game, asset URLs and offline cache under the same Pages path. */
 const PAGES_BASE = '/far-beyond/';
@@ -84,6 +85,8 @@ export default defineConfig({
   },
   plugins: [
     rapierWasmAsFile(),
+    // Online test: drivers in the same ?room= see each other (net/relay.mjs).
+    relayPlugin(),
     VitePWA({
       // Let the next build take over when players close the old tabs,
       // instead of reloading the page while someone is driving (v1.23).

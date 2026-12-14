@@ -1,0 +1,135 @@
+// Two drivers in one room: each sees the other drive, and a winch line between the trucks
+// pulls the other driver's truck in their own game.
+//
+//   node checks/online.mjs            starts its own Vite server (with the relay) for the check
+//   SERVER=wss://relay.example node checks/online.mjs   uses that relay instead of the local one
+//   BUILD=1 node checks/online.mjs   checks the finished build in dist/ (run npm run build first)
+//   URL=http://127.0.0.1:5173/far-beyond/ node checks/online.mjs   uses one already running
+import { chromium } from '@playwright/test';
+import { createServer, preview } from 'vite';
+import assert from 'node:assert/strict';
+
+let server;
+let base = process.env.URL;
+if (!base && process.env.BUILD) {
+  // The finished build in dist/, as `npm run online` serves it.
+  server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  base = server.resolvedUrls.local[0];
+} else if (!base) {
+  server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  await server.listen();
+  base = server.resolvedUrls.local[0];
+}
+const room = 'check-' + Date.now().toString(36);
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--mute-audio', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
+});
+const errors = [];
+const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+async function open(vehicle) {
+  const p = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  p.on('pageerror', (e) => errors.push(vehicle + ': ' + e.message));
+  const relay = process.env.SERVER ? `&server=${encodeURIComponent(process.env.SERVER)}` : '';
+  await p.goto(`${base}?vehicle=${vehicle}&room=${room}${relay}`);
+  await p.waitForSelector('#load', { state: 'hidden', timeout: 60000 });
+  return p;
+}
+const run = (p) =>
+  p.evaluate(() => {
+    const c = window.farBeyondOnline.run();
+    const v = c.vehicle.position;
+    return {
+      at: [v.x, v.y, v.z],
+      s: c.s,
+      phase: c.phase,
+      seat: window.farBeyondOnline.net.seat,
+      winch: c.winch.anchor?.label ?? null,
+      tension: c.winch.tension,
+    };
+  });
+const seen = (p) => p.evaluate(() => window.farBeyondOnline.net.peers());
+const chip = (p) => p.locator('#online').textContent();
+
+try {
+  const a = await open('ranger');
+  const b = await open('triton');
+  for (const p of [a, b])
+    await p.waitForFunction(
+      () => document.getElementById('online')?.textContent.includes('2 driving'),
+      null,
+      {
+        timeout: 20000,
+      },
+    );
+  console.log('A:', await chip(a));
+  console.log('B:', await chip(b));
+  let ra = await run(a),
+    rb = await run(b);
+  assert.equal(ra.seat, 0);
+  assert.equal(rb.seat, 1);
+  assert.ok(rb.s - ra.s > 7, `Driver 2 starts ahead (${ra.s.toFixed(1)} → ${rb.s.toFixed(1)})`);
+
+  // B drives up the track; A's game shows B's truck where B's game has it.
+  await b.keyboard.down('KeyW');
+  await b.waitForTimeout(2500);
+  await b.keyboard.up('KeyW');
+  await b.keyboard.press('Space');
+  await b.waitForTimeout(2500);
+  rb = await run(b);
+  const view = (await seen(a))[0];
+  console.log(
+    `B drove to s=${rb.s.toFixed(1)}; A draws B ${near(view.at, rb.at).toFixed(2)} m from where B is`,
+  );
+  assert.equal(view.vehicle, 'triton');
+  assert.ok(rb.s - 19 > 1.5, 'B moved');
+  assert.ok(near(view.at, rb.at) < 0.6, 'A sees B where B is');
+
+  // B lets the handbrake off, as a driver waiting to be pulled out would.
+  await b.keyboard.press('Space');
+  // A hooks B's rear recovery point and pulls in with the handbrake on: B comes back to A.
+  await a.keyboard.press('Space');
+  await a.keyboard.press('KeyE');
+  await a.waitForTimeout(300);
+  ra = await run(a);
+  console.log('A winch:', ra.winch);
+  assert.match(ra.winch ?? '', /Driver 2’s Triton/);
+  const before = (await run(b)).s;
+  await a.keyboard.down('KeyR');
+  let peak = 0;
+  for (let i = 0; i < 16; i++) {
+    await a.waitForTimeout(500);
+    const pull = (await seen(b))[0].pull;
+    peak = Math.max(peak, pull);
+  }
+  await a.keyboard.up('KeyR');
+  await a.waitForTimeout(500);
+  ra = await run(a);
+  rb = await run(b);
+  console.log(
+    `B's game felt up to ${(peak / 1000).toFixed(1)} kN; B came back ${(before - rb.s).toFixed(2)} m;` +
+      ` gap now ${near(ra.at, rb.at).toFixed(1)} m`,
+  );
+  assert.ok(peak > 2000, 'B felt the winch');
+  assert.ok(before - rb.s > 1, 'B was pulled towards A');
+
+  // A lets go; B's game stops pulling.
+  await a.keyboard.press('KeyE');
+  await a.waitForTimeout(800);
+  assert.equal((await run(a)).winch, null);
+  assert.equal((await seen(b))[0].pull, 0);
+
+  // B leaves; A's game takes the truck away.
+  await b.close();
+  await a.waitForFunction(() => document.getElementById('online')?.textContent.includes('1 driving'), null, {
+    timeout: 5000,
+  });
+  assert.equal((await seen(a)).length, 0);
+  console.log('A after B left:', await chip(a));
+  assert.deepEqual(errors, []);
+  console.log('Online check passed');
+} finally {
+  await browser.close();
+  await server?.close();
+}

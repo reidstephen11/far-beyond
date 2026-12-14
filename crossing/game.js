@@ -12,7 +12,8 @@ import * as T from 'three';
 import { trail } from './trail.js';
 import { world } from './world.js';
 import { truck } from './truck.js';
-import { clamp } from './drive.js';
+import { clamp, start } from './drive.js';
+import { online } from './online.js';
 import { init, create, operate, step } from './simulation.js';
 import { sound, mix } from './sound.js';
 import { Hud } from '../src/ui/hud.ts';
@@ -159,13 +160,23 @@ async function play() {
   resize();
   window.addEventListener('resize', resize);
   const { water, obstacles, shadeRock } = world(scene);
+  // Online test: drivers who open the same ?room= drive together (crossing/online.js).
+  const room = options.get('room');
+  const net = room ? online({ room, vehicle: id, scene, server: options.get('server') }) : null;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
     truck(scene, cam, obstacles, shadeRock, draw, id),
+    net?.ready,
   ]);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = options.get('start') === 'climb' ? 209 : undefined;
-  let c = create(R, obstacles, id, climbStart);
+  // Each later driver in a room starts a truck length and a bit further up the track.
+  const ahead = 9 * (net?.seat ?? 0);
+  const home = (climbStart ?? start) + ahead;
+  let c = create(R, obstacles, id, home);
+  net?.attach(c);
+  // For checks/online.mjs: the run and the other drivers, as this game sees them.
+  if (net) window.farBeyondOnline = { net, run: () => c };
   const tracks = trail(scene);
   touch.el.inert = false;
   document.addEventListener('visibilitychange', () => {
@@ -214,7 +225,7 @@ async function play() {
       pois: [],
       discovered,
       supplies: true,
-      anchorInReach: c.phase === 'driving' && c.s > 27,
+      anchorInReach: c.phase === 'driving' && (c.s > 27 || !!net?.inReach()),
       episode: {
         title: ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
         mission: guide
@@ -264,7 +275,8 @@ async function play() {
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
     old.physics.free();
-    c = create(R, obstacles, id, retry ? old.retryAt : beach ? undefined : climbStart);
+    c = create(R, obstacles, id, retry ? old.retryAt : beach ? start + ahead : home);
+    net?.attach(c);
     if (retry) {
       c.retries = (old.retries || 0) + 1;
       if (low) operate(c, 'range');
@@ -423,7 +435,8 @@ async function play() {
   window.addEventListener('blur', () => {
     focused = false;
     releaseInputs();
-    if (!menu && !paused && c.phase === 'driving') pause();
+    // Online, clicking into a second window must not stop this truck for everyone else.
+    if (!menu && !paused && c.phase === 'driving' && !net) pause();
     mix(c, false, 0, false);
   });
   const canvas = draw.domElement;
@@ -515,6 +528,7 @@ async function play() {
     previous = now;
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
+    net?.frame(c, now);
     if (ridge && c.phase === 'finished' && now - lastVista > 33) {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
@@ -529,6 +543,7 @@ async function play() {
       bucket += delta;
       clock += delta;
       while (bucket >= dt) {
+        net?.beforeStep(c, dt);
         step(c, input, dt, sound);
         head(c, dt);
         bucket -= dt;

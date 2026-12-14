@@ -257,12 +257,16 @@ export function operate(c, key, sound) {
       const d = Math.hypot(dx, dz),
         align = (dx * dir.x + dz * dir.z) / d;
       if (align < 0.48 || d < 3 || d > 31) continue;
-      options.push({ a, score: d * 0.028 + (1 - align) * 3.6 + (a.kind === 'tree' ? 0 : 0.5) });
+      // Online, a mate's truck in front is the anchor the driver means.
+      const kind = a.kind === 'vehicle' ? -1 : a.kind === 'tree' ? 0 : 0.5;
+      options.push({ a, score: d * 0.028 + (1 - align) * 3.6 + kind });
     }
     for (const { a } of options.sort((a, b) => a.score - b.score)) {
       if (w.attach(v, a)) return a.label + ' attached · ' + Math.round(w.length) + ' m';
     }
-    return 'Face a tree or boulder within 30 m';
+    return c.anchors.some((a) => a.kind === 'vehicle')
+      ? 'Face a tree, boulder or truck within 30 m'
+      : 'Face a tree or boulder within 30 m';
   }
 }
 export function step(c, i, dt = 1 / 60, sound) {
@@ -285,6 +289,8 @@ export function step(c, i, dt = 1 / 60, sound) {
   input.winchIn = !!i.winchIn;
   input.winchOut = !!i.winchOut;
   c.tools.updateFreeRoll(v, input);
+  // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
+  if (c.towed) v.freeRoll = true;
   if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
   if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
   v.step(input, dt);
