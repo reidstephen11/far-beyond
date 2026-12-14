@@ -180,183 +180,426 @@ export function tritonBoards(index: number) {
   return buildStowedPair('maxtrax', { x: index ? 0.36 : -0.36, y: 0.44, z: 1.5, zone: Z.Trim });
 }
 
-function nose(b: Builder) {
+// The front is a set of cross-sections running from the grille round to the
+// guard. Adjacent sections share vertices, so reflections follow the panel.
+type Section = T.Vector3[];
+function skin(b: Builder, rows: Section[], col: T.Color, slot: VehicleMaterialId = M.Paint) {
+  const g = new T.BufferGeometry(),
+    indices: number[] = [];
+  const w = rows[0].length;
+  g.setFromPoints(rows.flat());
+  for (let j = 1; j < rows.length; j++)
+    for (let i = 1; i < w; i++) {
+      const d = j * w + i,
+        a = d - w - 1;
+      indices.push(a, d - 1, d, a, d, a + 1);
+    }
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  b.slot = slot;
+  b.geometry(g, col);
+}
+function curve(points: Section) {
+  return new T.CatmullRomCurve3(points, false, 'catmullrom', 0.42).getPoints((points.length - 1) * 4);
+}
+function frontHalf() {
+  const b = new Builder();
   b.tag = Z.Front;
-  b.block(0, 0.326, -1.61, 1.124, 0.536, 1.292, trim, M.Rubber, Z.Front, 0.044);
-  b.block(0, 0.308, -2.161, 1.683, 0.431, 0.277, white, M.Paint, Z.Front, 0.072);
-  b.block(0, 0.131, -2.19, 1.703, 0.147, 0.301, white, M.Paint, Z.Front, 0.052);
-  b.block(0, 0.081, -2.278, 1.182, 0.068, 0.142, trim, M.Rubber, Z.Front, 0.015);
-  // Raised bonnet shoulders, rolled leading edge and a falling centre.
-  const rows = [
-    [-2.312, 0.596, 0.705],
-    [-2.28, 0.634, 0.762],
-    [-2.16, 0.667, 0.838],
-    [-1.82, 0.713, 0.859],
-    [-1.2, 0.751, 0.866],
-    [-1.005, 0.748, 0.857],
-  ];
-  for (const s of sides) {
-    const out = v(s, 0, 0);
-    const hood = ([z, y, w]: number[]) => [
-      v(0, y, z),
-      v(s * w * 0.57, y + 0.004, z + 0.013),
-      v(s * w * 0.7, y + 0.026, z + 0.025),
-      v(s * w * 0.913, y + 0.02, z + 0.047),
-      v(s * w, y - 0.017, z + 0.079),
-    ];
-    for (let i = 1; i < rows.length; i++) {
-      const a = hood(rows[i - 1]),
-        c = hood(rows[i]);
-      b.tag = Z.Front;
-      for (let j = 1; j < a.length; j++) panel(b, [a[j - 1], a[j], c[j], c[j - 1]], v(0, 1, -0.3), white);
-      panel(b, [a[4], c[4], v(c[4].x, 0.53, c[4].z), v(a[4].x, 0.53, a[4].z)], out, white);
-      b.rod(a[3], c[3], 0.0035, dark, M.Rubber);
-    }
-    // Pressed front wings with a flared lip and black inner liner.
-    const arch = [
-      [-2.074, 0.091],
-      [-2.009, 0.152],
-      [-1.951, 0.262],
-      [-1.881, 0.35],
-      [-1.77, 0.409],
-      [-1.62, 0.438],
-      [-1.4, 0.439],
-      [-1.25, 0.415],
-      [-1.133, 0.361],
-      [-1.059, 0.267],
-      [-1.014, 0.146],
-      [-0.976, 0.029],
-    ];
-    const edge = ([z, y]: number[]) => [
-      v(0.556 * s, y - 0.009, z),
-      v(0.89 * s, y - 0.009, z),
-      v(0.903 * s, y + 0.015, z),
-      v(0.897 * s, y + 0.064, z),
-      v(0.867 * s, y + 0.118, z),
-      v(0.858 * s, 0.634 + 0.062 * (z + 2), z),
-    ];
-    b.tag = Z.Sides;
-    for (let i = 1; i < arch.length; i++) {
-      const a = edge(arch[i - 1]),
-        c = edge(arch[i]);
-      panel(b, [a[0], a[1], c[1], c[0]], v(0, -1, 0), trim, M.Rubber);
-      for (let j = 2; j < a.length; j++) panel(b, [a[j - 1], a[j], c[j], c[j - 1]], out, white);
-    }
-    b.block(s * 0.759, 0.017, -1.012, 0.283, 0.257, 0.032, black, M.Rubber);
-    b.block(s * 0.813, 0.343, -2.119, 0.135, 0.46, 0.23, white, M.Paint, Z.Front, 0.046);
-    b.block(s * 0.866, 0.628, -1.073, 0.022, 0.034, 0.087, steel, M.Lamp, Z.Sides, 0.01);
-    b.block(s * 0.878, 0.627, -1.073, 0.006, 0.012, 0.042, amber, M.Amber);
-    // Dynamic shield: slim swept lamps above the vertical fog pockets.
-    b.push()
-      .translate(s * 0.625, 0.555, -2.266)
-      .rotate(0, -s * 0.34, 0);
-    const face = (p: number[][], depth: number, col: T.Color, mat: VehicleMaterialId) =>
-      panel(
-        b,
-        p.map(([x, y]) => v(x * s, y, depth)),
-        v(0, 0, -1),
-        col,
-        mat,
-      );
-    b.tag = Z.Front;
-    face(
-      [
-        [-0.253, 0.065],
-        [0.225, 0.071],
-        [0.164, -0.041],
-        [-0.136, -0.084],
-      ],
-      0,
-      black,
-      M.Rubber,
+  // Outer corner and lower lip. The grille narrows at the sill, and the
+  // corners turn away from the centre well before the wheel opening.
+  const bumper = [
+    [
+      v(0.365, 0.054, -2.312),
+      v(0.51, 0.057, -2.29),
+      v(0.68, 0.074, -2.228),
+      v(0.79, 0.091, -2.139),
+      v(0.857, 0.111, -1.995),
+    ],
+    [
+      v(0.396, 0.075, -2.38),
+      v(0.54, 0.078, -2.353),
+      v(0.704, 0.092, -2.299),
+      v(0.81, 0.109, -2.209),
+      v(0.888, 0.134, -1.995),
+    ],
+    [
+      v(0.428, 0.126, -2.402),
+      v(0.568, 0.127, -2.373),
+      v(0.726, 0.131, -2.322),
+      v(0.832, 0.14, -2.228),
+      v(0.897, 0.158, -1.995),
+    ],
+    [
+      v(0.454, 0.157, -2.397),
+      v(0.574, 0.157, -2.366),
+      v(0.724, 0.166, -2.311),
+      v(0.83, 0.176, -2.227),
+      v(0.9, 0.186, -1.995),
+    ],
+    [
+      v(0.486, 0.19, -2.367),
+      v(0.564, 0.184, -2.338),
+      v(0.71, 0.208, -2.266),
+      v(0.816, 0.222, -2.204),
+      v(0.902, 0.224, -1.985),
+    ],
+    [
+      v(0.511, 0.266, -2.358),
+      v(0.556, 0.257, -2.334),
+      v(0.708, 0.277, -2.26),
+      v(0.823, 0.281, -2.196),
+      v(0.898, 0.292, -1.976),
+    ],
+    [
+      v(0.516, 0.405, -2.36),
+      v(0.555, 0.41, -2.337),
+      v(0.711, 0.412, -2.278),
+      v(0.822, 0.418, -2.206),
+      v(0.896, 0.432, -1.96),
+    ],
+    [
+      v(0.51, 0.438, -2.364),
+      v(0.56, 0.449, -2.345),
+      v(0.708, 0.458, -2.299),
+      v(0.822, 0.467, -2.21),
+      v(0.89, 0.49, -1.955),
+    ],
+    [
+      v(0.486, 0.465, -2.358),
+      v(0.559, 0.47, -2.348),
+      v(0.709, 0.48, -2.301),
+      v(0.818, 0.492, -2.212),
+      v(0.881, 0.54, -1.948),
+    ],
+  ].map(curve);
+  skin(b, bumper, white);
+  // Turn the moulded lip back under the front apron.
+  skin(b, [bumper[0].map((p) => v(p.x * 0.96, 0.07, -1.985)), bumper[0]], trim, M.Rubber);
+  b.chain(bumper[3], 0.003, steel, M.Paint, Z.Front);
+  const lower = bumper.at(-1)!;
+  const upper = curve([
+    v(0.379, 0.567, -2.389),
+    v(0.536, 0.57, -2.36),
+    v(0.706, 0.578, -2.302),
+    v(0.81, 0.596, -2.199),
+    v(0.858, 0.622, -1.825),
+  ]);
+  const at = (u: number, t: number, offset = 0) => {
+    const i = Math.min(15, Math.floor(u * 16)),
+      f = u * 16 - i;
+    const p = lower[i]
+      .clone()
+      .lerp(lower[i + 1], f)
+      .lerp(upper[i].clone().lerp(upper[i + 1], f), t);
+    return p.add(v(offset * u, 0, -offset * (1 - u * u)));
+  };
+  // The thin lenses taper to a point in the wings. Keep the silver light
+  // guides on the lens surface all the way round, including the return.
+  skin(b, [lower, upper], black, M.Rubber);
+  const strip = (
+    u0: number,
+    u1: number,
+    t0: number,
+    t1: number,
+    depth: number,
+    col: T.Color,
+    mat: VehicleMaterialId,
+  ) => {
+    skin(
+      b,
+      [t0, t1].map((t) =>
+        Array.from({ length: 17 }, (_, i) => at(T.MathUtils.lerp(u0, u1, i / 16), t, depth)),
+      ),
+      col,
+      mat,
     );
-    face(
-      [
-        [-0.204, 0.05],
-        [0.206, 0.058],
-        [0.148, -0.028],
-        [-0.109, -0.063],
-      ],
-      -0.006,
-      steel,
-      M.Metal,
+  };
+  strip(0.047, 0.949, 0.09, 0.9, 0.004, dark, M.Metal);
+  strip(0.053, 0.944, 0.12, 0.19, 0.009, silver, M.Headlamp);
+  strip(0.06, 0.936, 0.79, 0.86, 0.007, steel, M.Metal);
+  strip(0.72, 0.927, 0.27, 0.69, 0.008, glass, M.Metal);
+  for (const u of [0.746, 0.775, 0.804, 0.833, 0.862, 0.891])
+    strip(u, u + 0.01, 0.31, 0.67, 0.01, steel, M.Metal);
+  for (const u of [0.19, 0.405, 0.605]) {
+    const p = at(u, 0.49, 0.009),
+      n = at(u, 0.49, 0.02).sub(p).normalize();
+    const radius = u > 0.5 ? 0.029 : 0.036;
+    b.rod(p, p.clone().addScaledVector(n, 0.007), radius, steel, M.Metal);
+    b.rod(
+      p.clone().addScaledVector(n, 0.007),
+      p.clone().addScaledVector(n, 0.011),
+      radius * 0.76,
+      glass,
+      M.Lamp,
     );
-    for (const x of [-0.079, 0.027, 0.123]) {
-      const r = x > 0.1 ? 0.029 : 0.043;
-      b.rod(v(x * s, 0.005, 0), v(x * s, 0.005, -0.011), r, dark, M.Metal);
-      b.rod(v(x * s, 0.005, -0.012), v(x * s, 0.005, -0.016), r * 0.8, silver, M.Headlamp);
-    }
-    b.chain(
-      [v(-s * 0.186, 0.035, -0.017), v(-s * 0.105, -0.044, -0.017), v(0.143 * s, -0.017, -0.017)],
-      0.007,
-      white,
+    b.rod(
+      p.clone().addScaledVector(n, 0.011),
+      p.clone().addScaledVector(n, 0.014),
+      radius * 0.51,
+      silver,
       M.Headlamp,
     );
-    b.pop();
-    b.push()
-      .translate(0.69 * s, 0.348, -2.302)
-      .rotate(0, -s * 0.153, 0);
-    b.tag = Z.Front;
-    face(
-      [
-        [-0.088, 0.117],
-        [0.073, 0.118],
-        [0.088, -0.14],
-        [-0.033, -0.077],
-        [-0.088, -0.016],
-      ],
-      -0.004,
-      black,
-      M.Rubber,
-    );
-    b.block(0, 0.062, -0.011, 0.11, 0.076, 0.019, steel, M.Lamp, Z.Front);
-    for (const dx of [-0.03, -0.01, 0.01, 0.03])
-      b.block(dx, 0.062, -0.023, 0.006, 0.067, 0.005, amber, M.Amber);
-    b.rod(v(0.017 * s, -0.023, -0.005), v(0.017 * s, -0.023, -0.025), 0.041, steel, M.Lamp);
-    b.ring(0.017 * s, -0.023, -0.026, 0.042, 0.005, dark);
-    b.pop();
-    b.chain(
-      [
-        v(s * 0.437, 0.59, -2.339),
-        v(s * 0.563, 0.473, -2.301),
-        v(s * 0.546, 0.204, -2.321),
-        v(s * 0.396, 0.145, -2.34),
-      ],
-      0.025,
-      white,
-      M.Paint,
-      Z.Front,
-    );
   }
-  b.block(0, 0.374, -2.299, 1.077, 0.448, 0.071, black, M.Rubber, Z.Front, 0.017);
-  for (let i = 0; i < 5; i++) b.block(0, 0.196 + 0.04 * i, -2.34, 1.046, 0.009, 0.017, trim, M.Rubber);
-  for (let i = -8; i <= 8; i++) b.block(i * 0.061, 0.276, -2.339, 0.009, 0.175, 0.014, trim, M.Rubber);
-  b.block(0, 0.425, -2.335, 1.078, 0.105, 0.042, trim, M.Rubber, Z.Front, 0.011);
-  b.block(0, 0.556, -2.327, 0.954, 0.089, 0.045, dark, M.Metal, Z.Front, 0.012);
-  b.block(0, 0.585, -2.351, 0.912, 0.008, 0.011, steel, M.Metal);
-  for (const a of [0, (2 * Math.PI) / 3, (-2 * Math.PI) / 3]) {
-    b.push().translate(0, 0.52, -2.371).rotate(0, 0, a);
-    panel(
+  b.chain([at(0.075, 0.8, 0.012), at(0.1, 0.29, 0.012), at(0.163, 0.145, 0.012)], 0.006, white, M.Headlamp);
+  // The centre of the bonnet hangs over the grille. The two pressed
+  // ridges run back into the scuttle, dropping to a fine seam at the sides.
+  const bonnet = [
+    [v(0, 0.565, -2.415), v(0.2, 0.566, -2.408), upper[0], upper[4], upper[8], upper[12], upper[16]],
+    [
+      v(0, 0.589, -2.413),
+      v(0.207, 0.59, -2.405),
+      v(0.4, 0.594, -2.386),
+      v(0.551, 0.601, -2.356),
+      v(0.695, 0.608, -2.289),
+      v(0.791, 0.616, -2.18),
+      v(0.856, 0.635, -1.817),
+    ],
+    [
+      v(0, 0.626, -2.35),
+      v(0.22, 0.627, -2.347),
+      v(0.443, 0.636, -2.32),
+      v(0.57, 0.648, -2.288),
+      v(0.677, 0.64, -2.216),
+      v(0.778, 0.641, -2.07),
+      v(0.855, 0.646, -1.777),
+    ],
+    [
+      v(0, 0.672, -2.181),
+      v(0.238, 0.67, -2.17),
+      v(0.48, 0.682, -2.139),
+      v(0.598, 0.699, -2.084),
+      v(0.68, 0.679, -2.024),
+      v(0.792, 0.661, -1.956),
+      v(0.86, 0.661, -1.721),
+    ],
+    [
+      v(0, 0.716, -1.831),
+      v(0.25, 0.709, -1.814),
+      v(0.506, 0.725, -1.808),
+      v(0.621, 0.743, -1.776),
+      v(0.687, 0.72, -1.742),
+      v(0.805, 0.701, -1.698),
+      v(0.866, 0.675, -1.574),
+    ],
+    [
+      v(0, 0.749, -1.379),
+      v(0.25, 0.744, -1.38),
+      v(0.54, 0.751, -1.38),
+      v(0.654, 0.764, -1.38),
+      v(0.719, 0.747, -1.377),
+      v(0.82, 0.726, -1.363),
+      v(0.87, 0.703, -1.298),
+    ],
+    [
+      v(0, 0.751, -1.008),
+      v(0.255, 0.748, -1.009),
+      v(0.563, 0.749, -1.005),
+      v(0.7, 0.759, -1.001),
+      v(0.761, 0.749, -0.996),
+      v(0.836, 0.74, -0.991),
+      v(0.867, 0.731, -0.97),
+    ],
+  ].map(curve);
+  bonnet[0].splice(8, 17, ...upper);
+  skin(b, bonnet, white);
+  b.chain(
+    bonnet.map((row) => row[20]),
+    0.0025,
+    trim,
+    M.Rubber,
+  );
+  b.chain(bonnet[0], 0.0045, black, M.Rubber);
+  // A bowed two-level grille, with the horizontal bars following its face.
+  const centre = (p: T.Vector3) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const t = i / 8;
+      return v(p.x * t, p.y, p.z - 0.042 * (1 - t * t));
+    });
+  const grille = bumper.map((row) => centre(row[0]));
+  grille.push(bonnet[0].slice(0, 9));
+  skin(b, [grille[0].map((p) => v(p.x * 0.96, 0.07, -1.985)), grille[0]], trim, M.Rubber);
+  skin(b, grille.slice(0, 2), trim, M.Rubber);
+  skin(b, grille.slice(1, 4), white);
+  skin(b, grille.slice(3), black, M.Rubber);
+  function bar(
+    row: number,
+    f: number,
+    g: number,
+    depth: number,
+    colour: T.Color,
+    material: VehicleMaterialId,
+  ) {
+    skin(
       b,
-      [v(0, 0, 0), v(-0.035, 0.057, 0), v(0, 0.116, 0), v(0.035, 0.057, 0)],
-      v(0, 0, -1),
-      silver,
-      M.Paint,
+      [f, g].map((t) =>
+        grille[row].map((p, i) =>
+          p
+            .clone()
+            .lerp(grille[row + 1][i], t)
+            .add(v(0, 0, -depth)),
+        ),
+      ),
+      colour,
+      material,
     );
-    b.rod(v(0, 0, -0.002), v(0, 0.108, -0.002), 0.002, steel);
+  }
+  for (const [row, f] of [
+    [4, 0.29],
+    [4, 0.69],
+    [5, 0.12],
+    [5, 0.36],
+    [5, 0.6],
+    [5, 0.84],
+  ])
+    bar(row, f, f + 0.071, 0.008, trim, M.Rubber);
+  bar(6, 0, 1, 0.009, trim, M.Rubber);
+  bar(7, 0, 1, 0.01, trim, M.Rubber);
+  bar(8, 0.09, 0.45, 0.012, dark, M.Metal);
+  bar(8, 0.61, 0.93, 0.01, dark, M.Metal);
+  bar(8, 0.9, 0.969, 0.013, steel, M.Metal);
+  // Inset driving lamp and indicator under the outer end of each headlamp.
+  b.push().translate(0.697, 0.32, -2.307).rotate(0, -0.44, 0);
+  const front = v(0, 0, -1);
+  const pocket = [
+    v(-0.074, 0.104, 0),
+    v(-0.058, 0.119, 0),
+    v(0.061, 0.119, 0),
+    v(0.076, 0.097, 0),
+    v(0.069, -0.12, 0),
+    v(-0.042, -0.063, 0),
+    v(-0.072, -0.025, 0),
+  ];
+  panel(b, pocket, front, black, M.Rubber);
+  for (let i = 0; i < pocket.length; i++) {
+    const a = pocket[i],
+      c = pocket[(i + 1) % pocket.length];
+    const inside = (p: T.Vector3) => v(p.x * 1.12, p.y * 1.06, 0.047);
+    panel(b, [a, c, inside(c), inside(a)], v(a.x, a.y, -0.01), white);
+  }
+  b.block(0, 0.066, -0.004, 0.108, 0.073, 0.016, steel, M.Lamp, Z.Front);
+  b.chain(
+    [
+      v(-0.083, 0.122, 0.008),
+      v(-0.095, 0.097, 0.008),
+      v(-0.097, -0.03, 0.008),
+      v(-0.057, -0.09, 0.008),
+      v(0.071, -0.132, 0.009),
+    ],
+    0.009,
+    white,
+    M.Paint,
+    Z.Front,
+  );
+  for (const dx of [-0.034, -0.017, 0, 0.017, 0.034])
+    b.block(dx, 0.066, -0.014, 0.006, 0.057, 0.005, amber, M.Amber);
+  b.rod(v(0.002, -0.024, 0), v(0.002, -0.024, -0.014), 0.039, steel, M.Lamp);
+  b.ring(0.002, -0.024, -0.016, 0.04, 0.005, dark);
+  b.pop();
+  // The leading edge of the wing meets every section of the bumper.
+  // Run a raised lip around the opening and return it into the liner.
+  b.tag = Z.Sides;
+  const lip = curve([
+    bumper[0][16],
+    v(0.898, 0.237, -1.93),
+    v(0.9, 0.353, -1.842),
+    v(0.899, 0.412, -1.73),
+    v(0.897, 0.431, -1.515),
+    v(0.896, 0.418, -1.306),
+    v(0.898, 0.36, -1.151),
+    v(0.896, 0.241, -1.072),
+    v(0.886, 0.033, -0.976),
+  ]);
+  const edge = [...bumper.map((row) => row[16]), ...bonnet.map((row) => row[24])];
+  const rim = lip.map((p, i) => {
+    const a = (Math.PI * i) / (lip.length - 1);
+    return p
+      .clone()
+      .add(v(0.007 * Math.sin(a), 0, 0))
+      .addScaledVector(v(0, Math.sin(a), -Math.cos(a)), 0.024 * Math.sin(a));
+  });
+  const inner = lip.map((p) => v(0.545, p.y, p.z));
+  skin(b, [inner, lip], trim, M.Rubber);
+  skin(b, [lip, rim], white);
+  // Match all of the bumper and bonnet knots, then follow the door
+  // shut line down to the sill. The arch opens towards both ends.
+  edge.push(v(0.872, 0.117, -0.97));
+  const steps = [1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 3, 5, 5, 5];
+  const outer = [edge[0]];
+  steps.forEach((n, i) => {
+    for (let j = 1; j <= n; j++) outer.push(edge[i].clone().lerp(edge[i + 1], j / n));
+  });
+  const shoulder = rim.map((p, i) =>
+    p
+      .clone()
+      .lerp(outer[i], 0.31)
+      .add(v(-0.024 * Math.sin((Math.PI * i) / (rim.length - 1)), 0.001, 0)),
+  );
+  skin(b, [rim, shoulder, outer], white);
+  b.block(0.759, 0.017, -1.012, 0.283, 0.257, 0.032, black, M.Rubber);
+  b.block(0.877, 0.628, -1.073, 0.022, 0.034, 0.087, steel, M.Lamp, Z.Sides, 0.01);
+  b.block(0.889, 0.627, -1.073, 0.006, 0.012, 0.042, amber, M.Amber);
+  return b.build();
+}
+
+function nose(b: Builder) {
+  b.block(0, 0.307, -1.557, 1.08, 0.525, 1.226, trim, M.Rubber, Z.Front, 0.04);
+  b.tag = Z.Front;
+  // Reflect the finished panels and their normals. Reverse the triangle
+  // order on the passenger side so the outer skin still faces out.
+  const right = frontHalf();
+  const left = right.clone().scale(-1, 1, 1);
+  const count = left.getAttribute('position').count;
+  const reverse = [];
+  for (let i = 0; i < count; i += 3) reverse.push(i, i + 2, i + 1);
+  left.setIndex(reverse);
+  const start = b.vertexCount;
+  const tags = right.getAttribute('tag');
+  b.geometry(right, white).geometry(left, white);
+  for (let i = 0; i < 2 * count; i++) b.tags[start + i] = tags.getX(i % count);
+
+  for (const a of [0, (2 * Math.PI) / 3, (-2 * Math.PI) / 3]) {
+    b.push().translate(0, 0.479, -2.446).rotate(0, 0, a);
+    const poly = [v(0, 0, 0), v(-0.031, 0.05, 0), v(0, 0.1, 0), v(0.031, 0.05, 0)];
+    panel(b, [poly[0], poly[1], poly[2]], v(0, 0, -1), silver);
+    panel(b, [poly[0], poly[2], poly[3]], v(0, 0, -1), steel);
     b.pop();
   }
-  plate(b, 0, 0.335, -2.366, Math.PI);
-  b.block(0, 0.192, -2.354, 0.254, 0.054, 0.032, steel, M.Metal, Z.Front, 0.01);
-  b.block(0, 0.192, -2.372, 0.213, 0.025, 0.007, black, M.Rubber);
+  plate(b, 0, 0.333, -2.422, Math.PI);
+  b.block(0, 0.193, -2.417, 0.254, 0.048, 0.032, steel, M.Metal, Z.Front, 0.01);
+  b.block(0, 0.193, -2.435, 0.213, 0.022, 0.007, black, M.Rubber);
 }
 
 function cabin(b: Builder, t: VehicleTuning) {
   b.block(0, 0.093, -0.379, 1.677, 0.136, 1.26, white, M.Paint, Z.Sides, 0.046);
   b.block(0, 0.712, 0.183, 1.525, 1.144, 0.094, white, M.Paint, Z.Sides, 0.027);
   b.block(0, 0.868, 0.123, 1.45, 0.826, 0.05, trim, M.Fabric, Z.Trim);
-  b.block(0, 1.29, -0.117, 1.49, 0.075, 0.723, white, M.Paint, Z.Roof, 0.036);
-  b.block(0, 1.331, -0.095, 1.347, 0.031, 0.612, white, M.Paint, Z.Roof, 0.015);
+  // A single crowned roof panel rolls into the windscreen header.
+  b.tag = Z.Roof;
+  const roof = [
+    [-0.461, 1.244, 0.695],
+    [-0.454, 1.275, 0.716],
+    [-0.39, 1.311, 0.733],
+    [-0.255, 1.33, 0.741],
+    [0.019, 1.335, 0.748],
+    [0.161, 1.326, 0.749],
+    [0.223, 1.298, 0.75],
+    [0.235, 1.25, 0.75],
+  ].map(([z, y, w]) =>
+    curve([
+      v(-w, y - 0.049, z + 0.013),
+      v(-w + 0.046, y - 0.014, z + 0.007),
+      v(-0.53, y - 0.004, z),
+      v(0, y, z - 0.008),
+      v(0.53, y - 0.004, z),
+      v(w - 0.046, y - 0.014, z + 0.007),
+      v(w, y - 0.049, z + 0.013),
+    ]),
+  );
+  skin(b, roof, white);
+  for (const i of [0, 24]) {
+    const line = roof.map((r) => r[i]);
+    b.chain(line, 0.018, white, M.Paint, Z.Roof);
+  }
   const base = (s: number) => v(s * 0.807, 0.742, -1.047),
     header = (s: number) => v(s * 0.691, 1.263, -0.442);
   b.tag = Z.Glass;
@@ -426,9 +669,11 @@ function cabin(b: Builder, t: VehicleTuning) {
     b.push()
       .translate(s * 0.989, 0.858, -0.774)
       .rotate(0, -s * 0.22, 0);
-    b.block(0, 0, 0, 0.255, 0.159, 0.145, trim, M.Rubber, Z.Trim, 0.067);
-    b.block(0, 0, 0.056, 0.248, 0.148, 0.057, black, M.Rubber, Z.Trim, 0.028);
-    b.block(0, 0, 0.079, 0.213, 0.12, 0.022, steel, M.Mirror, Z.Trim, 0.011);
+    b.slot = M.Rubber;
+    b.tag = Z.Trim;
+    b.geometry(new T.SphereGeometry(1, 20, 12).scale(0.137, 0.091, 0.108).translate(0, 0.008, 0.01), trim);
+    b.block(0, 0, 0.068, 0.248, 0.148, 0.057, black, M.Rubber, Z.Trim, 0.028);
+    b.block(0, 0, 0.112, 0.213, 0.12, 0.022, steel, M.Mirror, Z.Trim, 0.011);
     b.pop();
     // Seat cushions, bolsters, exposed headrest posts and headrests.
     b.block(s * 0.405, 0.326, -0.216, 0.5, 0.148, 0.484, trim, M.Fabric, Z.Trim, 0.066);

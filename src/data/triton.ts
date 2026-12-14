@@ -63,7 +63,7 @@ export const tritonTuning: VehicleTuning = {
   steering: { ...perentieTuning.steering, maxAngleDeg: 34 },
   intakeHeight: 1.015,
   intake: { x: -0.52, y: 0.505, z: -2 },
-  winchMount: { x: 0, y: 0.19, z: -2.37 },
+  winchMount: { x: 0, y: 0.193, z: -2.439 },
   towPoint: { x: 0, y: 0.08, z: 2.68 },
   hitch: undefined,
 };
