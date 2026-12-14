@@ -1,0 +1,97 @@
+import type { VehicleTuning } from './vehicle';
+import type { CabinLayout } from './vehicles';
+import { perentieTuning } from './perentie';
+
+// Game estimates for the 3.0 turbo diesel space cab carrying the alloy tray,
+// canopy and camping gear. Both axles are modelled by the game's 4WD rig.
+export const rodeoTuning: VehicleTuning = {
+  ...perentieTuning,
+  id: 'rodeo',
+  name: 'Holden Rodeo LX',
+  transfer: 'partTime',
+  autoHubs: true,
+  mass: 2010,
+  com: { x: 0, y: 0.265, z: -0.048 },
+  inertia: { x: 4010, y: 4360, z: 924 },
+  wheelRadius: 0.396,
+  wheelWidth: 0.252,
+  wheels: [-1.5125, 1.5125].flatMap((z) => [-0.738, 0.738].map((x) => ({ x, y: 0.32, z, front: z < 0 }))),
+  damperCompression: 1.72,
+  damperRelaxation: 2.51,
+  antiRoll: { front: 7500, rear: 4700 },
+  bodyBoxes: [
+    ...[-0.42, 0.42].map((cx) => ({ cx, cy: 0.046, cz: 0.055, hx: 0.046, hy: 0.084, hz: 2.33 })),
+    { cx: 0, cy: -0.006, cz: -0.43, hx: 0.27, hy: 0.093, hz: 0.52 },
+    { cx: 0, cy: 0.331, cz: -1.592, hx: 0.539, hy: 0.287, hz: 0.659 },
+    { cx: 0, cy: 0.215, cz: -2.359, hx: 0.855, hy: 0.084, hz: 0.13 },
+    { cx: 0, cy: 0.439, cz: -2.478, hx: 0.44, hy: 0.218, hz: 0.038 },
+    { cx: 0, cy: 0.37, cz: -0.134, hx: 0.837, hy: 0.35, hz: 0.856 },
+    { cx: 0, cy: 0.968, cz: 0.124, hx: 0.755, hy: 0.289, hz: 0.58 },
+    { cx: 0, cy: 0.491, cz: 1.7, hx: 0.904, hy: 0.17, hz: 0.918 },
+    { cx: 0, cy: 0.982, cz: 1.7, hx: 0.792, hy: 0.346, hz: 0.896 },
+    { cx: 0, cy: 0.23, cz: 2.514, hx: 0.847, hy: 0.082, hz: 0.099 },
+    { cx: 0, cy: 0.058, cz: 2.135, hx: 0.394, hy: 0.122, hz: 0.394 },
+  ],
+  engine: {
+    ...perentieTuning.engine,
+    torqueCurve: [
+      [600, 106],
+      [1000, 159],
+      [1450, 234],
+      [1900, 275],
+      [2500, 272],
+      [3200, 258],
+      [3700, 238],
+      [4200, 183],
+      [4500, 34],
+    ],
+    airflow: 1100000,
+    idleAir: 0.017,
+    redlineRpm: 4200,
+    inertia: 0.36,
+    fuel: { ...perentieTuning.engine.fuel, tankLitres: 76 },
+  },
+  gearbox: {
+    ...perentieTuning.gearbox,
+    ratios: [3.77, 2.31, 1.4, 1, 0.81],
+    reverse: 3.87,
+    finalDrive: 4.3,
+    shiftTime: 0.48,
+  },
+  ranges: {
+    high: { ratio: 1, topSpeedKmh: 110, reverseTopKmh: 18 },
+    low: { ratio: 2.48, topSpeedKmh: 30, reverseTopKmh: 10 },
+  },
+  steering: { ...perentieTuning.steering, maxAngleDeg: 35 },
+  intakeHeight: 0.985,
+  intake: { x: 0.455, y: 0.469, z: -2.03 },
+  winchMount: { x: 0, y: 0.222, z: -2.517 },
+  towPoint: { x: 0, y: 0.094, z: 2.659 },
+  hitch: { x: 0, y: 0.113, z: 2.673 },
+};
+
+export const rodeoCabin: CabinLayout = {
+  eye: { x: 0.392, y: 1.048, z: 0.025 },
+  pitch: -0.143,
+  dialY: 0.697,
+  dialZ: -0.57,
+  dials: {
+    speed: { x: 0.477, radius: 0.059, max: 180, major: 20, minor: 10 },
+    rpm: { x: 0.307, radius: 0.059, max: 6000, major: 1000, minor: 250 },
+    oil: { x: 0.392, radius: 0.019, max: 1, major: 0.5, minor: 0.25 },
+  },
+  lamps: { xs: [0.302, 0.332, 0.362, 0.392, 0.422, 0.452, 0.482], y: 0.619, z: -0.573 },
+  handbrake: {
+    kind: 'lever',
+    base: { x: 0.076, y: 0.268, z: -0.018 },
+    tip: { x: 0.076, y: 0.382, z: -0.221 },
+    travel: 0.4,
+  },
+  steeringWheel: {
+    centre: { x: 0.392, y: 0.709, z: -0.342 },
+    columnBase: { x: 0.392, y: 0.58, z: -0.64 },
+    radius: 0.184,
+    ratio: 19,
+    spokes: 4,
+  },
+};

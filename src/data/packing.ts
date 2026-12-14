@@ -22,6 +22,7 @@ const kit: Record<VehicleId, { spareKg: number; roomKg: number }> = {
   ute40: { spareKg: 35, roomKg: 250 },
   camel: { spareKg: 30, roomKg: 90 },
   perentie: { spareKg: 35, roomKg: 140 },
+  rodeo: { spareKg: 36, roomKg: 145 },
   triton: { spareKg: 32, roomKg: 150 },
   hilux: { spareKg: 30, roomKg: 120 },
   unimog: { spareKg: 100, roomKg: 400 },

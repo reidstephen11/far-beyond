@@ -12,6 +12,8 @@ import {
   buildPatrolPlank,
   buildPatrolWheel,
 } from './patrolBody';
+import { buildRodeoBody, rodeoWheel, rodeoBoards } from './rodeoBody';
+import { rodeoFinish } from './rodeoFinish';
 import { buildTritonBody, tritonBoards, tritonWheel } from './tritonBody';
 import { tritonFinish } from './tritonSigns';
 import { buildPerentieBody, buildPerentiePlank, buildPerentieWheel } from './perentieBody';
@@ -158,6 +160,20 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       head: [-0.56, 0.56].map((x) => ({ x, y: 0.335, z: -2.026 })),
       // The two driving lamps on the bar come on with high beam.
       roof: RANGIE_DRIVING_LAMPS,
+    },
+  },
+  rodeo: {
+    name: 'holden-rodeo-lx',
+    body: buildRodeoBody,
+    wheel: rodeoWheel,
+    plank: rodeoBoards,
+    paint: { roughness: 0.41, metalness: 0.065, clearcoat: 0.38, clearcoatRoughness: 0.31 },
+    finish: rodeoFinish,
+    springs: 'leaf',
+    suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.4, rear: 0.304, axleX: 0.51 } },
+    lamps: {
+      head: [-0.57, 0.57].map((x) => ({ x, y: 0.38, z: -2.342 })),
+      roof: [-0.39, 0, 0.39].map((x) => ({ x, y: 1.396, z: 0.734 })),
     },
   },
   triton: {

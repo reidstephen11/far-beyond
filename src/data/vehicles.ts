@@ -1,4 +1,5 @@
 import { camelTuning } from './camel';
+import { rodeoCabin, rodeoTuning } from './rodeo';
 import { tritonCabin, tritonTuning } from './triton';
 import { hiluxTuning } from './hilux';
 import { hj60Cabin, hj60Tuning } from './hj60';
@@ -344,6 +345,12 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
     cabin: perentieCabin,
   },
+  rodeo: {
+    tuning: rodeoTuning,
+    blurb:
+      'Holden Rodeo LX space cab with the 3.0 intercooled turbo diesel, five-speed manual and alloy camping tray.',
+    cabin: rodeoCabin,
+  },
   triton: {
     tuning: tritonTuning,
     blurb: 'PPM Mitsubishi Triton single cab with a lockable service canopy and a six-speed diesel.',
@@ -536,6 +543,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'camel',
   'rangie',
   'perentie',
+  'rodeo',
   'triton',
   'hilux',
   'xtracab',

@@ -30,12 +30,13 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     model.useReflections(reflection);
     cabinLight(model);
   }
-  if (id === 'triton') {
+  if (id === 'triton' || id === 'rodeo') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
+  if (id === 'rodeo') model.body.material[M.Glass].opacity = 0.8;
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
   model.root.traverse((m) => {
@@ -86,11 +87,13 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   }
   function pose(c, dt, alpha) {
     const v = c.vehicle;
-    // Leave the long canopy and its contact strip clear of the instruments.
-    if (id === 'triton') {
+    // Keep the long canopy utes clear of the instruments.
+    if (id === 'triton' || id === 'rodeo') {
       const close = chase.preset === 'rear',
         side = chase.preset === 'frontLeft' || chase.preset === 'frontRight';
-      chase.scale = close ? (cam.aspect < 1 ? 1.49 : 1.2) : side && cam.aspect < 1 ? 1.95 : 1;
+      if (close) chase.scale = cam.aspect < 1 ? 1.49 : 1.2;
+      else if (side && cam.aspect < 1) chase.scale = 1.95;
+      else chase.scale = side && id === 'rodeo' && cam.aspect > 1.85 ? 0.92 : 1;
     }
     model.setCockpitView(chase.preset === 'cockpit');
     model.update(v, alpha, dt);
