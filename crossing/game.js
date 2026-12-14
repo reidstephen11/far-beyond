@@ -1,3 +1,4 @@
+import { chooseVehicle } from './garage.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
@@ -24,6 +25,14 @@ import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
 const $ = (id) => document.getElementById(id);
 async function play() {
+  const id = await chooseVehicle();
+  $('garage')?.remove();
+  $('hud').hidden = false;
+  $('change-vehicle').onclick = () => {
+    const url = new URL(location.href);
+    url.searchParams.delete('vehicle');
+    location.assign(url);
+  };
   const keys = new Set();
   const phone = isTouchDevice();
   const held = new Set();
@@ -93,11 +102,6 @@ async function play() {
   const guide = ridge ? story(reset) : training ? trainingGuide(reset) : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   const options = new URLSearchParams(location.search);
-  const requested = options.get('vehicle');
-  const id =
-    requested === 'ranger' || requested === 'rodeo' || requested === 'triton' || requested === 'perentie'
-      ? requested
-      : 'shortie';
   sound.setVehicle(id);
   $('rig').textContent = {
     shortie: 'FJ40',
@@ -391,6 +395,7 @@ async function play() {
     drawTools();
   }
   window.addEventListener('keydown', (e) => {
+    if (e.target.matches('#dialog button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('textarea,input')) {
       if (e.code === 'Escape') {
         e.target.blur();

@@ -80,7 +80,7 @@ export default defineConfig({
       // Let the next build take over when players close the old tabs,
       // instead of reloading the page while someone is driving (v1.23).
       registerType: 'prompt',
-      // Only register under the Far Beyond Pages path.
+      // Only register under the Far Beyond Driven Pages path.
       injectRegister: 'script',
       base: PAGES_BASE,
       scope: PAGES_BASE,
@@ -88,8 +88,8 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: PAGES_BASE,
-        name: 'Far Beyond',
-        short_name: 'Far Beyond',
+        name: 'Far Beyond Driven',
+        short_name: 'Far Beyond Driven',
         description: 'Take the old line from Paperbark Crossing to Wire Ridge.',
         start_url: PAGES_BASE,
         scope: PAGES_BASE,

@@ -1,0 +1,98 @@
+import './garage.css';
+
+const fleet = [
+  ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
+  ['perentie', 'Perentie', 'Land Rover Perentie', '3.9 L diesel', 'Manual'],
+  ['triton', 'PPM Triton', 'Mitsubishi Triton', 'PPM service canopy', 'Manual'],
+  ['rodeo', 'Rodeo', 'Holden Rodeo LX', '3.0 L turbo diesel', 'Manual'],
+  ['ranger', 'Wildtrak', 'Ford Ranger Wildtrak', '3.0 L V6 turbo diesel', 'Automatic'],
+];
+
+export async function chooseVehicle() {
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('vehicle');
+  const direct = fleet.find(([id]) => id === requested);
+  if (direct) return direct[0];
+
+  const get = (id) => document.getElementById(id);
+  const garage = get('garage');
+  const buttons = fleet.map(([id, label, name]) => {
+    const button = document.createElement('button');
+    button.setAttribute('aria-label', name);
+    button.innerHTML = '<span class="rig-shot"></span><span>' + label + '</span>';
+    button.firstChild.style.backgroundImage = 'url("./garage/' + id + '.webp")';
+    get('fleet').append(button);
+    return button;
+  });
+  let index = 0;
+  try {
+    index = Math.max(
+      0,
+      fleet.findIndex(([id]) => id === localStorage.getItem('far-beyond-rig')),
+    );
+  } catch {}
+  function show(next) {
+    index = (next + fleet.length) % fleet.length;
+    const [id, , name, engine, gearbox] = fleet[index];
+    get('preview').src = './garage/' + id + '.webp';
+    get('rig-name').textContent = name;
+    get('rig-details').textContent = engine + '   /   ' + gearbox;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
+  }
+  buttons.forEach((b, i) => (b.onclick = () => show(i)));
+  show(index);
+  get('trail-start').textContent =
+    url.searchParams.get('start') === 'climb' ? 'Big Red' : 'Paperbark Crossing';
+  get('load').hidden = true;
+  garage.hidden = false;
+  await new Promise((resolve) => {
+    function start() {
+      clearInterval(timer);
+      window.removeEventListener('keydown', keys);
+      resolve();
+    }
+    function keys(e) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(index + (e.key === 'ArrowRight' ? 1 : -1));
+        if (buttons.includes(document.activeElement)) buttons[index].focus();
+      } else if (e.key === 'Enter' && !e.repeat && !buttons.includes(document.activeElement)) {
+        e.preventDefault();
+        start();
+      }
+    }
+    window.addEventListener('keydown', keys);
+    get('start-drive').onclick = start;
+    // Keep gamepad play available from the title. Require a fresh press.
+    let last = null;
+    function poll() {
+      const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
+      if (pad) {
+        const pressed = (i) => pad.buttons[i]?.pressed;
+        const action =
+          pressed(0) || pressed(9)
+            ? 'drive'
+            : pressed(14) || pad.axes[0] < -0.6
+              ? -1
+              : pressed(15) || pad.axes[0] > 0.6
+                ? 1
+                : 0;
+        if (last === 0 && action) {
+          if (action === 'drive') start();
+          else show(index + action);
+        }
+        last = action;
+      }
+    }
+    const timer = setInterval(poll, 65);
+  });
+  get('load').hidden = false;
+  const id = fleet[index][0];
+  try {
+    localStorage.setItem('far-beyond-rig', id);
+  } catch {}
+  url.searchParams.set('vehicle', id);
+  history.replaceState(null, '', url);
+  return id;
+}

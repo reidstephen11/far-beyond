@@ -1,16 +1,18 @@
-# Far Beyond · Wire Ridge
+# Far Beyond Driven · Wire Ridge
 
-[Drive the FJ40](https://reidstephen11.github.io/far-beyond/) · [Drive the Perentie](https://reidstephen11.github.io/far-beyond/?vehicle=perentie) · [Drive the PPM Triton](https://reidstephen11.github.io/far-beyond/?vehicle=triton)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
-Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Take your time reading the water, the mud and the rock steps.
+Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Select a vehicle and press **Drive**. Use **Change vehicle** from the pause screen to start a new drive. Left and right arrows change the selection and Enter starts the drive.
 
-To drive the silver Ford Ranger Wildtrak, use `?vehicle=ranger` or `?vehicle=ranger&start=climb` for Big Red. This touring build uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom alloy canopy, rear spare and black wheels.
+Direct links skip the title screen. Add `&start=climb` to start that vehicle at Big Red.
 
-To drive the Holden Rodeo LX, add `?vehicle=rodeo` to the local game URL or `?vehicle=rodeo&start=climb` to start at Big Red.
+- [Toyota Land Cruiser FJ40](https://reidstephen11.github.io/far-beyond/?vehicle=shortie)
+- [Land Rover Perentie](https://reidstephen11.github.io/far-beyond/?vehicle=perentie)
+- [PPM Mitsubishi Triton](https://reidstephen11.github.io/far-beyond/?vehicle=triton)
+- [Holden Rodeo LX](https://reidstephen11.github.io/far-beyond/?vehicle=rodeo)
+- [Ford Ranger Wildtrak](https://reidstephen11.github.io/far-beyond/?vehicle=ranger)
 
-For the PPM Triton, you can also [start at Big Red](https://reidstephen11.github.io/far-beyond/?vehicle=triton&start=climb).
-
-For a shorter test, add `?start=climb` to the game URL to start at Big Red. Read the [track references and driving tests](ridge/references.md).
+The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The vehicle previews are in-game views from Big Red. Read the [track references and driving tests](ridge/references.md).
 
 ## Phone
 
@@ -31,6 +33,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
+- Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
 Pushing to main publishes the game through GitHub Pages. Use a separate branch for work in progress.

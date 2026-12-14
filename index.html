@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-    <title>Wire Ridge · Far Beyond</title>
+    <title>Far Beyond Driven · Wire Ridge</title>
     <meta name="theme-color" content="#14251f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Far Beyond" />
+    <meta name="apple-mobile-web-app-title" content="Far Beyond Driven" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="icon" href="/pwa-192x192.png" />
@@ -171,8 +171,51 @@
   </head>
   <body>
     <div id="ui"></div>
-    <div id="load">FAR BEYOND / WIRE RIDGE</div>
-    <div id="hud">
+    <div id="load">FAR BEYOND DRIVEN / WIRE RIDGE</div>
+    <main id="garage" hidden>
+      <img id="preview" alt="" />
+      <div class="trail-title">
+        <div class="place">
+          <svg viewBox="0 0 36 28" aria-hidden="true">
+            <path d="M2 24 15 4l6 9 4-5 10 16H2Zm8-12 5 4 4-4M17 24l5-8" />
+          </svg>
+          Wire Ridge <i></i> Cape York
+        </div>
+        <h1 aria-label="Far Beyond Driven">
+          <svg viewBox="0 0 389 275" fill-rule="evenodd" aria-hidden="true">
+            <g transform="translate(40 3) skewX(-8)" fill="currentColor">
+              <path
+                d="M0 0H54V19H23V36H48V55H23V89H0Z M51 89 69 0H100L116 89H93L91 73H76L73 89ZM78 56H89L84 20Z M121 0H168L180 12V46L170 55 182 89H158L148 58H144V89H121ZM144 18V40H157V18Z"
+              />
+              <path
+                fill="#ffba48"
+                d="M192 89 211 54H235L216 89ZM224 89 253 36H277L248 89ZM256 89 305 0H329L280 89Z"
+              />
+              <path
+                d="M0 97H43L54 108V135L47 142 56 150V175L45 186H0ZM22 114V133H33V114ZM22 150V169H34V150Z M62 97H111V115H84V131H107V149H84V168H111V186H62Z M114 97H137L145 129 153 97H176L156 151V186H133V151Z M179 108 190 97H225L236 108V175L225 186H190L179 175ZM201 115V168H214V115Z M243 97H265L281 140V97H301V186H280L263 142V186H243Z M308 97H351L364 110V173L351 186H308ZM330 115V168H342V115Z"
+              />
+              <path
+                fill="#ffba48"
+                d="M0 194H43L55 206V258L43 270H0ZM22 210V254H34V210Z M66 194H113L124 205V233L115 242 126 270H103L94 245H88V270H66ZM88 210V229H102V210Z M137 194H159V270H137Z M169 194H192L201 248 211 194H233L216 270H186Z M242 194H292V210H264V223H288V239H264V254H292V270H242Z M303 194H325L343 233V194H364V270H342L324 232V270H303Z"
+              />
+            </g>
+          </svg>
+        </h1>
+      </div>
+      <section class="current-rig" aria-live="polite">
+        <h2 id="rig-name"></h2>
+        <p id="rig-details"></p>
+      </section>
+      <section class="picker" aria-labelledby="choose-title">
+        <h3 id="choose-title">Choose your vehicle</h3>
+        <div id="fleet"></div>
+      </section>
+      <button id="start-drive">
+        <span>Drive <small id="trail-start"></small></span>
+        <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M1 11H29M19 1l10 10-10 10" /></svg>
+      </button>
+    </main>
+    <div id="hud" hidden>
       <nav>
         <button id="tools" title="Tools (Q)" aria-label="Tools">
           <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16M10 12v2h4v-2" /></svg>
@@ -205,11 +248,14 @@
       <output id="perf" hidden></output>
     </div>
     <div id="dialog" hidden>
-      <small>Far Beyond &nbsp; / &nbsp; Wire Ridge</small>
+      <small>Far Beyond Driven &nbsp; / &nbsp; Wire Ridge</small>
       <h2 id="title"></h2>
       <p id="summary"></p>
       <div id="phoneSettings" hidden><button id="scheme"></button><button id="swap"></button></div>
-      <div><button id="resume">Resume</button><button id="again">Restart</button></div>
+      <div>
+        <button id="resume">Resume</button><button id="again">Restart</button
+        ><button id="change-vehicle">Change vehicle</button>
+      </div>
     </div>
     <script type="module" src="./crossing/game.js"></script>
   </body>

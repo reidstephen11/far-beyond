@@ -227,6 +227,7 @@ function doubleCab(b: Builder, t: VehicleTuning) {
   );
   press(b, roof, up, silver);
   b.block(0, 1.282, 0.352, 1.539, 0.06, 1.424, trim, M.Fabric, Z.Trim, 0.024);
+  b.block(0, 1.266, -0.404, 1.568, 0.065, 0.106, trim, M.Fabric, Z.Trim, 0.02);
   const base = (s: number) => v(0.875 * s, 0.822, -1.144),
     top = (s: number) => v(0.778 * s, 1.244, -0.438);
   b.tag = Z.Glass;

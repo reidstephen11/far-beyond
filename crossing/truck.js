@@ -96,7 +96,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       else if (id === 'ranger' && chase.preset === 'follow') chase.scale = cam.aspect < 1 ? 1.21 : 1.095;
       else if (close) chase.scale = cam.aspect < 1 ? 1.49 : 1.2;
       else if (side && cam.aspect < 1) chase.scale = 1.95;
-      else chase.scale = side && id === 'rodeo' && cam.aspect > 1.85 ? 0.92 : 1;
+      else chase.scale = side && (id === 'rodeo' || id === 'ranger') && cam.aspect > 1.85 ? 0.92 : 1;
     }
     model.setCockpitView(chase.preset === 'cockpit');
     model.update(v, alpha, dt);

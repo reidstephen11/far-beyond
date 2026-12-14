@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 const url = process.env.URL || 'http://127.0.0.1:5240/far-beyond/';
 const ios = Boolean(process.env.WEBKIT);
 const vehicle = new URL(url).searchParams.get('vehicle');
-const rig = { perentie: 'Perentie', triton: 'PPM Triton' }[vehicle] ?? 'FJ40';
+const rig =
+  { ranger: 'Ranger Wildtrak', rodeo: 'Holden Rodeo', perentie: 'Perentie', triton: 'PPM Triton' }[vehicle] ??
+  'FJ40';
 const folder = 'work/next/' + (ios ? 'webkit' : url.startsWith('https:') ? 'published' : 'phone');
 await mkdir(folder, { recursive: true });
 const b = ios
@@ -46,6 +48,11 @@ try {
     await p.screenshot({ path: folder + '/' + name + '.jpg', quality: 92, scale: 'css' });
   };
   await p.goto(url);
+  if (!vehicle) {
+    await p.waitForSelector('#garage');
+    assert.equal(await p.locator('#fleet button').count(), 5);
+    await tap('#start-drive');
+  }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });
   await p.waitForSelector('.touch-stick-base', { state: 'visible' });
   await assertRig();
@@ -85,11 +92,12 @@ try {
     await shot(width + 'x' + height);
   }
   const stick = await p.locator('.touch-stick-base').boundingBox();
+  assert.ok(stick.width >= 150 && stick.height === stick.width);
   const x = stick.x + stick.width / 2,
     y = stick.y + stick.height / 2;
   await p.mouse.move(x, y);
   await p.mouse.down();
-  await p.mouse.move(x + 8, y - 60, { steps: 4 });
+  await p.mouse.move(x + 8, y - stick.height / 2, { steps: 4 });
   await p.waitForTimeout(3200);
   await shot('06-drive');
   await p.mouse.up();

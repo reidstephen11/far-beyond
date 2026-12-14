@@ -14,8 +14,8 @@ let pan = 0,
 export function story(reset) {
   const get = (id) => document.getElementById(id),
     dialog = get('dialog');
-  document.title = 'Wire Ridge · Far Beyond';
-  get('load').textContent = 'FAR BEYOND  /  WIRE RIDGE';
+  document.title = 'Far Beyond Driven · Wire Ridge';
+  get('load').textContent = 'FAR BEYOND DRIVEN  /  WIRE RIDGE';
   dialog.classList.add('ridge');
   const note = document.createElement('aside');
   note.id = 'logbook';
