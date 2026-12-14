@@ -105,6 +105,7 @@ async function play() {
   hud.onCameraReset = () => chase.recenter();
   let paused = false,
     audio = true,
+    focused = true,
     menu = false,
     selection = 0,
     padMode = false;
@@ -402,7 +403,9 @@ async function play() {
     keys.add(e.code);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('focus', () => (focused = true));
   window.addEventListener('blur', () => {
+    focused = false;
     releaseInputs();
     if (!menu && !paused && c.phase === 'driving') pause();
     mix(c, false, 0, false);
@@ -497,10 +500,13 @@ async function play() {
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
     if (ridge && c.phase === 'finished' && now - lastVista > 33) {
-      clock += Math.min(0.1, (now - lastVista) / 1000);
+      const gap = Math.min(0.1, (now - lastVista) / 1000);
+      clock += gap;
       lastVista = now;
       water(clock, c);
       overlook(cam, c);
+      // Take in the view keeps a little wind; the truck and tools stay silent.
+      mix(c, audio && focused && $('dialog').classList.contains('quiet'), gap, false, true);
       draw.render(scene, cam);
     }
     if (!paused && !menu && c.phase !== 'finished' && c.phase !== 'stuck') {
