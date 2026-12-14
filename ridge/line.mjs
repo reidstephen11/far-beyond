@@ -2,7 +2,7 @@ import { road, bar, clamp, smooth } from '../crossing/drive.js';
 import { beds } from './climb.js';
 import { notch } from './route.js';
 export function steering(c, id, mode = 'main') {
-  const ahead = c.s<209?3.5:2.9;
+  const ahead = c.s < 209 ? 3.5 : 2.9;
   const s = c.s + ahead;
   let goal = road(s);
   if (mode !== 'centre') {
@@ -19,7 +19,11 @@ export function steering(c, id, mode = 'main') {
         : offset(87, 95, -0.55) +
           offset(97, 101, 0.73) +
           (mode === 'shelf' ? -3.16 * notch(s) : offset(138, 164, -2.43, 10)) +
-          beds.reduce((sum,[at, ,high,h])=>sum+(h<.4?0:offset(at-2,at+2, -Math.sign(high)*.85,3.9)),0);
+          beds.reduce(
+            (sum, [at, , high, h]) =>
+              sum + (h < 0.4 ? 0 : offset(at - 2, at + 2, -Math.sign(high) * 0.85, 3.9)),
+            0,
+          );
     }
   }
   const a = Math.atan2(goal - c.x, ahead) - c.yaw;

@@ -1,6 +1,6 @@
 import { ridge, side } from '../ridge/route.js';
 import { bed as ridgeBed, point, tint, crags, forest } from '../ridge/land.js';
-import {scarp} from '../ridge/stone.js';
+import { scarp, scree } from '../ridge/stone.js';
 import { vista } from '../ridge/vista.js';
 import { training, distance, centre, ford, shore } from '../training/route.js';
 import { trainingScene } from '../training/scene.js';
@@ -317,7 +317,7 @@ function plants(scene, obstacles) {
       : training
         ? distance(x, s) < 10
         : abs(x) < 22 && s > -12 && s < 106;
-    if (near && abs(x - road(s)) > (ridge && s>206 ? 5.4 : 3.1)) {
+    if (near && abs(x - road(s)) > (ridge && s > 206 ? 5.4 : 3.1)) {
       // Drooping side shoots break up the high fork silhouette.
       for (let j = 0; j < 3; j++) {
         const a = s + j * 2.4;
@@ -455,7 +455,7 @@ function plants(scene, obstacles) {
     false,
   );
   for (let i = 0; i < (ridge ? 15900 : 11900); i++) {
-    const s = ridge ? rnd() * (finish+2) : training ? 30 + rnd() * 246 : rnd() * 122 - 15,
+    const s = ridge ? rnd() * (finish + 2) : training ? 30 + rnd() * 246 : rnd() * 122 - 15,
       x = ridge
         ? road(s) + (rnd() - 0.5) * 22
         : training
@@ -463,7 +463,7 @@ function plants(scene, obstacles) {
           : (rnd() - 0.5) * 41,
       d = ridge ? side(x - road(s), s) : training ? distance(x, s) : abs(x - road(s)),
       y = ground(x, s);
-    if (ridge && (s > finish-10 || abs(river(x, s)) < 10)) continue;
+    if (ridge && (s > finish - 10 || abs(river(x, s)) < 10)) continue;
     if (training && (abs(ford(x, s)) < 9 || (s < 45 && x < centre(s) + 3))) continue;
     if (y < 0.12 || d < (run ? width() : 2) + rnd() * 0.9) continue;
     const size = 0.34 + rnd() ** 2 * 1.2;
@@ -577,7 +577,9 @@ export function world(scene) {
   }
   const bed = run ? buildSoil(scene) : terrain(scene);
   obstacles.push({ terrain: true, points: bed.attributes.position.array, indices: bed.index.array });
-  const shadeRock = run ? outcrops(scene, obstacles, bed) : addSandstone(scene, obstacles, bed, ridge?scarp():[]);
+  const shadeRock = run
+    ? outcrops(scene, obstacles, bed)
+    : addSandstone(scene, obstacles, bed, ridge ? scarp() : [], ridge ? scree() : []);
   if (ridge) crags(scene, obstacles, bed);
   plants(scene, obstacles);
   if (ridge) return { shadeRock, obstacles, water: vista(scene, sun, creek(scene), obstacles) };

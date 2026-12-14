@@ -1,4 +1,4 @@
-import {seam,erosion} from './climb.js';
+import { seam, erosion } from './climb.js';
 import * as T from 'three';
 import { outcrops } from '../playground/rocks.js';
 import { ground, road, smooth as ramp } from '../crossing/drive.js';
@@ -20,7 +20,9 @@ export function point(i) {
 export function bed() {
   return new T.PlaneGeometry(1, 1, cols, 2170).rotateX(-Math.PI / 2);
 }
-const quartz = new T.Color(0xc8a17b), basalt = new T.Color(0x766357),tex = new T.Color(0xdd9251);
+const quartz = new T.Color(0xc8a17b),
+  basalt = new T.Color(0x766357),
+  tex = new T.Color(0xdd9251);
 const rust = new T.Color(0xb84720),
   shade = new T.Color(0x4f3021),
   clay = new T.Color(0x8d391b),
@@ -38,70 +40,56 @@ export function tint(c, x, s, m) {
     .lerp(shade, pit(a, s))
     .lerp(moss, edge);
   mix.multiplyScalar((1 - 0.23 * r - 0.19 * edge + 0.19 * m + 0.08 * cos(2 * x + s)) * (1 - 0.19 * w));
-  if (s>209 && s<394 && abs(a)<6){
-    const stone=seam(a,s,true),cut=erosion(a,s)-seam(a,s);
-    const q=sin(4*a+.77*s)+.52*cos(8*s-1.2*x);
-    mix.lerp(tex,red(s)*(.42+.13*m)*(1-edge));
-    mix.lerp(basalt.clone().lerp(quartz, .55+.19*q+.15*m), ramp(.025,.64,stone+.08*m));
-    mix.multiplyScalar(1+.16*m+.066*q+.43*Math.min(0,cut)-.22*ramp(.02,.18,-cut));
+  if (s > 209 && s < 394 && abs(a) < 6) {
+    const stone = seam(a, s, true),
+      cut = erosion(a, s) - seam(a, s);
+    const q = sin(4 * a + 0.77 * s) + 0.52 * cos(8 * s - 1.2 * x);
+    mix.lerp(tex, red(s) * (0.63 + 0.16 * m) * (1 - edge));
+    mix.lerp(basalt.clone().lerp(quartz, 0.55 + 0.19 * q + 0.15 * m), ramp(0.07, 0.72, stone + 0.13 * m));
+    mix.multiplyScalar(1 + 0.16 * m + 0.066 * q + 0.43 * Math.min(0, cut) - 0.22 * ramp(0.02, 0.18, -cut));
   }
   c.lerp(mix, ramp(72, 82, s));
 }
 export function crags(scene, obstacles, geo) {
-  const round=true;
   const field = [
-          [-2.31, 89, 1.18, 1.08, 1.04],
-          [0.72, 91, 0.84, 0.65, 0.2],
-          [2.5, 94, 1.29, 1.24, 0.86],
-          [-0.87, 96, 0.73, 0.76, 0.26],
-          [-2.35, 98, 1.1, 1.45, 0.96],
-          [0.3, 99.6, 0.62, 0.62, 0.21],
-          [2.32, 100.8, 0.89, 0.6, 0.82],
-          [-4.8, 134, 1.31, 0.91, 0.84],
-          [3.36, 157, 1.14, 1.57, 0.9],
-          [-3.69, 171, 1.26, 0.83, 0.72],
-        ];
-    const place = (form, rnd) => {
-      for (const r of field) form(...r);
-      for (let i = 0; i < 44; i++) {
-        const s = 84 + rnd() * 19,
-          r = 0.39 + rnd() * 1.26;
-        form(
-          (i % 2 ? 1 : -1) * ((s > 241 ? 4.25 : 3.6) + rnd() * 2.6),
-          s,
-          r,
-          0.81 * r,
-          r * (0.52 + rnd() * 0.51),
-        );
-      }
-      for (let i = 0; i < 725; i++) {
-        const r = 0.018 + 0.073 * rnd() ** 2;
-        form(
-          (rnd() - 0.5) * 8,
-          81 + rnd() * 51,
-          r,
-          r * 0.71,
-          r * 0.48,
-          rnd() * 3,
-          true,
-        );
-      }
-    };
-    function shade(footprints) {
-      const { position: p, color: c } = geo.attributes;
-      for (const { x, s, rx, rz } of footprints) {
-        const row = join - Math.round((s - 80) * 5),
-          n = Math.ceil(5 * (max(rx, rz) + 0.68));
-        for (let j = row - n; j <= row + n; j++)
-          for (let i = (cols + 1) * j + 38; i < (cols + 1) * j + 155; i++) {
-            const q = Math.hypot((p.getX(i) - x) / (rx + 0.1), (p.getZ(i) + s) / (rz + 0.1));
-            if (q > 1.35) continue;
-            const a = 0.49 + 0.51 * ramp(0.5, 1.35, q);
-            c.setXYZ(i, c.getX(i) * a, c.getY(i) * a, c.getZ(i) * a);
-          }
-      }
+    [-2.31, 89, 1.18, 1.08, 1.04],
+    [0.72, 91, 0.84, 0.65, 0.2],
+    [2.5, 94, 1.29, 1.24, 0.86],
+    [-0.87, 96, 0.73, 0.76, 0.26],
+    [-2.35, 98, 1.1, 1.45, 0.96],
+    [0.3, 99.6, 0.62, 0.62, 0.21],
+    [2.32, 100.8, 0.89, 0.6, 0.82],
+    [-4.8, 134, 1.31, 0.91, 0.84],
+    [3.36, 157, 1.14, 1.57, 0.9],
+    [-3.69, 171, 1.26, 0.83, 0.72],
+  ];
+  const place = (form, rnd) => {
+    for (const r of field) form(...r);
+    for (let i = 0; i < 44; i++) {
+      const s = 84 + rnd() * 19,
+        r = 0.39 + rnd() * 1.26;
+      form((i % 2 ? 1 : -1) * (3.6 + rnd() * 2.6), s, r, 0.81 * r, r * (0.52 + rnd() * 0.51));
     }
-    outcrops(scene, obstacles, geo, { line: road, height: ground, round, place, shade });
+    for (let i = 0; i < 725; i++) {
+      const r = 0.018 + 0.073 * rnd() ** 2;
+      form((rnd() - 0.5) * 8, 81 + rnd() * 51, r, r * 0.71, r * 0.48, rnd() * 3, true);
+    }
+  };
+  function shade(footprints) {
+    const { position: p, color: c } = geo.attributes;
+    for (const { x, s, rx, rz } of footprints) {
+      const row = join - Math.round((s - 80) * 5),
+        n = Math.ceil(5 * (max(rx, rz) + 0.68));
+      for (let j = row - n; j <= row + n; j++)
+        for (let i = (cols + 1) * j + 38; i < (cols + 1) * j + 155; i++) {
+          const q = Math.hypot((p.getX(i) - x) / (rx + 0.1), (p.getZ(i) + s) / (rz + 0.1));
+          if (q > 1.35) continue;
+          const a = 0.49 + 0.51 * ramp(0.5, 1.35, q);
+          c.setXYZ(i, c.getX(i) * a, c.getY(i) * a, c.getZ(i) * a);
+        }
+    }
+  }
+  outcrops(scene, obstacles, geo, { line: road, height: ground, round: true, place, shade });
 }
 export function forest(gum, rnd) {
   for (let i = 0; i < 1400; i++) {

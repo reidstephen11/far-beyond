@@ -71,17 +71,28 @@ export function highland(x, s, a) {
   const shelf =
     notch(s) * ramp(1.55, 3.9, -a) * (0.29 + 0.112 * cos(s * 0.86) + 0.049 * sin(2.8 * s + 3 * a));
   const nook = ramp(390, 415, s);
-  const embankment=red(s)*ramp(1.88+.22*sin(s*.63),3.32,verge)*(1.03+.26*sin(.81*s)+.16*cos(a*4+s));
+  const embankment =
+    red(s) *
+    ramp(1.88 + 0.22 * sin(s * 0.63), 3.32, verge) *
+    (1.03 + 0.26 * sin(0.81 * s) + 0.16 * cos(a * 4 + s));
   const shoulder =
     ramp(1.94 + nook * 1.9, 5.86 + nook * 2.3, verge) *
     (2.53 + 0.66 * sin(s * 0.57 + x * 0.25) + 0.46 * cos(x * 0.86 - s * 0.34));
-  const open = max(span(s, 102, 119, 12), span(s, 178, 206, 13), span(s, 244, 265, 10), span(s, 337, 361, 9), ramp(389, 405, s));
+  const open = max(
+    span(s, 102, 119, 12),
+    span(s, 178, 206, 13),
+    span(s, 244, 265, 10),
+    span(s, 337, 361, 9),
+    ramp(389, 405, s),
+  );
   const flank =
     shoulder * (1 - open * ramp(0.2, 2.1, a)) + ramp(6, 38, d) * (11 + 4 * sin(0.17 * s + x * 0.09));
   const land =
     ground +
-    flank + embankment + erosion(a,s) +
-    (0.026 * w * sin(8 * x + 6 * s) + shelf - cuts*(1-r) - mud) * (1 - ramp(3.9, 6, d));
+    flank +
+    embankment +
+    erosion(a, s) +
+    (0.026 * w * sin(8 * x + 6 * s) + shelf - cuts * (1 - r) - mud) * (1 - ramp(3.9, 6, d));
   // The road is cut into a spur. The exposed shoulder falls into the river gorge.
   const drop = max(
     open * ramp(2.38 + nook, 11 + nook * 5, a),
@@ -103,7 +114,7 @@ export function surface(x, s, a) {
         : abs(a) > 2.04
           ? S.Gravel
           : S.Clay;
-  if (seam(a,s,true)>.32) return S.Rock;
+  if (seam(a, s, true) > 0.32) return S.Rock;
   if (red(s) > 0.4) return abs(rut(a, s)) < 0.19 ? S.Clay : S.Dirt;
   return s < 126 || s > 390 ? S.Gravel : S.Dirt;
 }

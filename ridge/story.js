@@ -94,10 +94,10 @@ export function story(reset) {
 }
 // Leave the road and river unobstructed when the book closes.
 export function overlook(cam, c) {
-  cam.position.set(c.x - 2.45, c.y + 4.58, -c.s + 8.25);
+  cam.position.set(c.x - 2.45, c.y + 5.21, -c.s + 8.25);
   cam.lookAt(
     cam.position.x + 14.55 * Math.sin(0.334 + pan),
-    c.y - 0.32 + 14.55 * tilt,
+    c.y - 0.59 + 14.55 * tilt,
     cam.position.z - 14.55 * Math.cos(0.334 + pan),
   );
 }

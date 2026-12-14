@@ -4,6 +4,8 @@
 
 Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Take your time reading the water, the mud and the rock steps.
 
+For a shorter test, add `?start=climb` to the game URL to start at Big Red. Read the [track references and driving tests](ridge/references.md).
+
 ## Phone
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.

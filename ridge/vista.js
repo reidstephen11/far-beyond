@@ -55,7 +55,8 @@ function valley(scene) {
         0.07 * cos(130 * a);
       const radius =
         72 + 56 * k + 62 * h + 11 * sin(5 * a + 2 * k) + 5 * w + 4 * sin(23 * a + h * 7) + 1.8 * rnd();
-      const peak = 40 + 18 * k + (7 + k) * w + 1.98 * rnd() - 19 * Math.exp(-((a - 0.47) ** 2) / 0.056);
+      const peak =
+        25 + 23 * k + (7 + k) * w + 1.98 * rnd() - (k < 2 ? 69 : 31) * Math.exp(-((a - 0.49) ** 2) / 0.068);
       const y =
         -26 +
         (peak + 26) * h +

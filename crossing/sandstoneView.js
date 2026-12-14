@@ -71,6 +71,10 @@ function tint(g, tone, rock) {
       const buried = 1 - T.MathUtils.smoothstep(h - ground(p.getX(i), -p.getZ(i)), -0.06, 0.18);
       c.multiplyScalar((1 - 0.27 * edge) * (1 - 0.34 * buried));
     }
+    if (p.getZ(i) < -208) {
+      const face = 1 - Math.max(0, n.getY(i));
+      c.lerp(palette[5], 0.23 * face).multiplyScalar(1.14 - 0.18 * face);
+    }
     colours.push(c.r, c.g, c.b);
     const x = p.getX(i),
       y = p.getY(i),
@@ -128,7 +132,7 @@ function bedShade(terrain, blocks) {
   }
 }
 
-export function addSandstone(scene, obstacles, terrain, summit=[]) {
+export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []) {
   const blocks = [...sandstoneShelf(), ...exitLedges(), ...submergedStones(), ...channelSpurs()];
   obstacles.push(...blocks.filter((b) => !b.bed));
   bedShade(terrain, blocks);
@@ -146,7 +150,7 @@ export function addSandstone(scene, obstacles, terrain, summit=[]) {
   // Fragments collect in joints and at the toe of each exposure. Sample
   // the upper envelope once so a chip cannot float over a gap or steep face.
   const rng = stream(381);
-  const debris = [...shaleFragments(), ...exitRubble()];
+  const debris = [...shaleFragments(), ...exitRubble(), ...flakes];
   for (const b of blocks) {
     if (b.bed) continue;
     const offset = b.ring * 3;
@@ -251,13 +255,26 @@ export function addSandstone(scene, obstacles, terrain, summit=[]) {
       vec3 stain=mix(vec3(.77,.64,.56),vec3(1.16,1.19,1.23),wear);
       float variation=.98+.38*(grain.b-.5)+.38*(fleck.r-.5)+.27*(fleck.b-.5);
       diffuseColor.rgb *= stain*(variation-seam-.43*crack)*mix(vec3(1.),vec3(.52,.63,.68),wet);
+      if(stoneP.z < -208.) {
+        // Worn edges and iron oxide patches break up the exposed faces.
+        float split=1.-smoothstep(.004,.035,abs(grain.g-.47+.19*(fleck.r-.5)));
+        float scale=smoothstep(.45,.71,grain.r+.31*(fleck.r-.5));
+        diffuseColor.rgb *= (1.02-.49*split+.58*(fleck.b-.5)+.38*(grain.b-.5))*mix(vec3(.91,.92,1.),vec3(1.23,1.19,1.12),scale);
+      }
       vec2 slabUV=(vec2(stoneP.x,-stoneP.z)-vec2(-2.,50.))/12.;
       float polish=texture2D(tyreWear,slabUV).r;
       diffuseColor.rgb *= 1.-polish*.29;
       float glint=pow(1.-abs(dot(normalize(cameraPosition-stoneP),vec3(0.,1.,0.))),4.);
       diffuseColor.rgb+=vec3(.14,.15,.135)*glint*(wet+polish);
       `
-          : ''
+          : `
+      if(stoneP.z < -209. && stoneP.z > -395.){
+        vec2 st=vec2(stoneP.x+.54*stoneP.y,stoneP.z-.47*stoneP.y);
+        float grit=texture2D(map,st*.94).r;
+        float shade=texture2D(map,st*.39).b;
+        diffuseColor.rgb *= clamp(.98+1.18*(grit-.67)+.84*(shade-.64),.51,1.45);
+      }
+      `
       }
       vec2 d = stoneP.xz - chassis.xy;
       vec2 local = vec2(dot(d, chassis.zw),dot(d, vec2(-chassis.w,chassis.z))) / vec2(1.82,3.06);
