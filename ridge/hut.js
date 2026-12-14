@@ -32,8 +32,10 @@ export function hut(scene, obstacles) {
     [112, -3.35, 4.8],
     [183, -3.58, 5.22],
     [240, -3.54, 4.89],
-    [282, -3.4, 5.65],
-    [305, -2.6, 6],
+    [296, -3.3, 5.4],
+    [343, -3.46, 5.65],
+    [402, -3.4, 5.65],
+    [425, -2.6, 6],
   ]) {
     const x = road(s) + off,
       y = ground(x, s) + h;
@@ -46,9 +48,9 @@ export function hut(scene, obstacles) {
       rod(v(x, y - 1, -s), v(x + dx, y - 0.34, -s), 0.016, 0x39291b);
     }
   }
-  const x = road(300) - 4.42,
-    y = profile(300),
-    z = -302.2;
+  const x = road(420) - 4.42,
+    y = profile(420),
+    z = -422.2;
   obstacles.push({ wood: true, x, y: y + 1.31, s: -z, w: 3.78, d: 4.88, h: 2.88 });
   for (let i = -9; i <= 9; i++) {
     beam(x + 0.202 * i, y + 0.34, z, 0.198, 0.15, 4.91, timber);

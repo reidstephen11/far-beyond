@@ -18,12 +18,17 @@ export const exposure = [
   [202, 0.45],
   [214, 0.16], // Big Red stays low for revs and wheelspin
   [236, 0.16],
-  [244, 0.48], // the Saddle
-  [252, 0.48],
-  [262, 0.22], // the upper pitch
-  [272, 0.24],
-  [286, 0.55], // the last spur and the hut
-  [300, 0.58],
+  [244, 0.48], // the open shoulder at the Tilt
+  [265, 0.48],
+  [277, 0.22],
+  [300, 0.16], // Split Gully
+  [325, 0.16],
+  [337, 0.48], // the exposed turn into the Staircase
+  [361, 0.48],
+  [373, 0.22],
+  [389, 0.24],
+  [405, 0.55], // the last spur and the hut
+  [420, 0.58],
 ];
 export function open(s) {
   if (s <= exposure[0][0]) return exposure[0][1];
@@ -35,8 +40,7 @@ export function open(s) {
   }
   return exposure[exposure.length - 1][1];
 }
-// The ridge tops out near 25 m, below where the shared wind curve starts to rise, so the
-// level hands the ambience the altitude at which that curve gives this exposure.
+// Feed the shared wind curve the altitude corresponding to local shelter.
 export const air = (s) => W.lowAltitude + open(s) * (W.highAltitude - W.lowAltitude);
 // Running water at the ford. The shared creek is full strength at the water's edge and
 // masks gravel slip. This keeps its rise and fall but eases the top to `peak` (about 5 dB

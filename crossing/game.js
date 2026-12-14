@@ -150,7 +150,8 @@ async function play() {
     truck(scene, cam, obstacles, shadeRock, draw, id),
   ]);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
-  let c = create(R, obstacles, id);
+  const climbStart = options.get('start') === 'climb' ? 209 : undefined;
+  let c = create(R, obstacles, id, climbStart);
   const tracks = trail(scene);
   touch.el.inert = false;
   document.addEventListener('visibilitychange', () => {
@@ -249,7 +250,7 @@ async function play() {
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
     old.physics.free();
-    c = create(R, obstacles, id, retry ? old.retryAt : undefined);
+    c = create(R, obstacles, id, retry ? old.retryAt : beach ? undefined : climbStart);
     if (retry) {
       c.retries = (old.retries || 0) + 1;
       if (low) operate(c, 'range');
