@@ -26,9 +26,9 @@ export function drive(mode, id, spawn = 10) {
   let last = spawn,
     pull = 0,
     uses = 0;
-  for (let i = 0; i < 22000 && ['ready', 'driving'].includes(c.phase); i++) {
+  for (let i = 0; i < 33000 && ['ready', 'driving'].includes(c.phase); i++) {
     if (process.env.AIR && i === 0) for (let k = 0; k < 2; k++) operate(c, 'tyres');
-    if (c.s > (Number(process.env.UNTIL) || 320)) break;
+    if (c.s > (Number(process.env.UNTIL) || end+20)) break;
     if (mode === 'reverse' && c.s > 50 && slow > 135 && !reverseAt) reverseAt = c.time;
     const axis = steering(c, id, mode === 'reverse' ? (reverseAt ? 'retry' : 'square') : mode);
     if (mode === 'winch' && slow > 160 && !uses) {

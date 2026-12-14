@@ -55,12 +55,12 @@ function valley(scene) {
         0.07 * cos(130 * a);
       const radius =
         72 + 56 * k + 62 * h + 11 * sin(5 * a + 2 * k) + 5 * w + 4 * sin(23 * a + h * 7) + 1.8 * rnd();
-      const peak = 17 + 18 * k + (7 + k) * w + 1.98 * rnd() - 19 * Math.exp(-((a - 0.47) ** 2) / 0.056);
+      const peak = 40 + 18 * k + (7 + k) * w + 1.98 * rnd() - 19 * Math.exp(-((a - 0.47) ** 2) / 0.056);
       const y =
         -26 +
         (peak + 26) * h +
         sin(h * 3.14) * (5 * sin(a * 26 + 12 * h) + 4 * cos(12 * a - 6 * h) + 3 * sin(78 * a - 17 * h));
-      p.setXYZ(i, radius * sin(a), y, -299 - radius * cos(a));
+      p.setXYZ(i, radius * sin(a), y, -419 - radius * cos(a));
       const c = dark
         .clone()
         .lerp(
@@ -96,20 +96,20 @@ function valley(scene) {
     };
     scene.add(m);
   }
-  const g = new T.PlaneGeometry(520, 470, 390, 350).rotateX(-Math.PI / 2).translate(55, 0, -336),
+  const g = new T.PlaneGeometry(520, 470, 390, 350).rotateX(-Math.PI / 2).translate(55, 0, -456),
     p = g.attributes.position,
     cols = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       s = -p.getZ(i),
-      u = s - 300;
+      u = s - 420;
     const d = abs(x - riverX(u));
     const m = 0.59 * sin(x * 0.12 + s * 0.08) + 0.28 * cos(s * 0.32 - x * 0.24) + 0.26 * rnd();
     const k = T.MathUtils.smoothstep(d, 5.1, 14);
     p.setY(
       i,
       -16 +
-        T.MathUtils.smoothstep(s, 291, 323) *
+        T.MathUtils.smoothstep(s, 411, 443) *
           (17.1 + Math.min(1, Math.max(0, u / 26)) * (1.8 + m * 3.6) * k + 1.5 * rnd() * k),
     );
     const c = new T.Color(0x294c3c)
@@ -127,9 +127,9 @@ function valley(scene) {
   const o = new T.Object3D();
   trees.count = 0;
   for (let j = 0; j < 4600; j++) {
-    const s = 316 + rnd() * 122,
+    const s = 436 + rnd() * 122,
       x = -53 + rnd() * 185,
-      u = s - 300;
+      u = s - 420;
     const d = abs(x - riverX(u));
     if (d < 7.85) continue;
     const a = 1.12 + 1.81 * rnd();
@@ -179,7 +179,7 @@ function valley(scene) {
     r = river.attributes.position;
   for (let i = 0; i < r.count; i++) {
     const u = 191 - Math.floor(i / 15) * 0.69;
-    r.setXYZ(i, riverX(u) + ((i % 15) - 7) * (0.82 + 0.13 * cos(u * 0.29)), 2.1, -300 - u);
+    r.setXYZ(i, riverX(u) + ((i % 15) - 7) * (0.82 + 0.13 * cos(u * 0.29)), 2.1, -420 - u);
   }
   const time = { value: 0 };
   scene.add(
@@ -203,7 +203,7 @@ function valley(scene) {
   const tuft = new T.InstancedMesh(new T.ConeGeometry(1, 1, 4), new T.MeshLambertMaterial(), 2300);
   tuft.count = 0;
   for (let i = 0; i < 260; i++) {
-    const s = 286 + rnd() * 22,
+    const s = 406 + rnd() * 22,
       x = road(s) + 2.18 + 2.4 * rnd() + sin(s * 1.2) * 0.42,
       y = ground(x, s);
     for (let j = 0; j < 8; j++) {
@@ -223,10 +223,10 @@ function valley(scene) {
 export function vista(scene, sun, flow, obstacles) {
   scene.fog.color.setHex(0xe6ceaa);
   scene.fog.density = 0.0083;
-  sun.position.set(99, 142, -261);
-  sun.target.position.set(0, 15, -151);
+  sun.position.set(116, 183, -334);
+  sun.target.position.set(0, 29, -210);
   sun.color.setHex(0xffdda3);
-  Object.assign(sun.shadow.camera, { left: -157, right: 157, bottom: -160, top: 160, near: 1, far: 420 });
+  Object.assign(sun.shadow.camera, { left: -194, right: 194, bottom: -205, top: 205, near: 1, far: 490 });
   const size = globalThis.matchMedia?.('(pointer: coarse)').matches ? 2048 : 4096;
   sun.shadow.mapSize.set(size, size);
   evening(scene);

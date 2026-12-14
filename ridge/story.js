@@ -7,7 +7,7 @@ const notes = [
     'Last pole went in today. From the hut you can see the whole river turn gold.',
   ],
   [121, 'Pig Hollow   /   June 1986', 'Lost a boot here. Mick put a little cross on the map.'],
-  [273, 'Wire Ridge   /   August 1986', 'Left the billy hanging on the verandah.'],
+  [393, 'Wire Ridge   /   August 1986', 'Left the billy hanging on the verandah.'],
 ];
 let pan = 0,
   tilt = 0;
@@ -97,7 +97,7 @@ export function overlook(cam, c) {
   cam.position.set(c.x - 2.45, c.y + 4.58, -c.s + 8.25);
   cam.lookAt(
     cam.position.x + 14.55 * Math.sin(0.334 + pan),
-    c.y + 1.52 + 14.55 * tilt,
+    c.y - 0.32 + 14.55 * tilt,
     cam.position.z - 14.55 * Math.cos(0.334 + pan),
   );
 }

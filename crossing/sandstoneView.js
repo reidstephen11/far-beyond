@@ -128,10 +128,12 @@ function bedShade(terrain, blocks) {
   }
 }
 
-export function addSandstone(scene, obstacles, terrain) {
+export function addSandstone(scene, obstacles, terrain, summit=[]) {
   const blocks = [...sandstoneShelf(), ...exitLedges(), ...submergedStones(), ...channelSpurs()];
   obstacles.push(...blocks.filter((b) => !b.bed));
   bedShade(terrain, blocks);
+  obstacles.push(...summit);
+  blocks.push(...summit);
   const chips = new T.IcosahedronGeometry(1, 0);
   const geos = blocks.map((b) => {
     const points = [];
