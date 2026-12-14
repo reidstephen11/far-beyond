@@ -1,3 +1,4 @@
+import { lightRidge } from './light.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { profile } from './route.js';
@@ -222,14 +223,9 @@ function valley(scene) {
   return time;
 }
 export function vista(scene, sun, flow, obstacles) {
-  scene.fog.color.setHex(0xe6ceaa);
-  scene.fog.density = 0.0083;
-  sun.position.set(116, 183, -334);
-  sun.target.position.set(0, 29, -210);
-  sun.color.setHex(0xffdda3);
-  Object.assign(sun.shadow.camera, { left: -194, right: 194, bottom: -205, top: 205, near: 1, far: 490 });
-  const size = globalThis.matchMedia?.('(pointer: coarse)').matches ? 2048 : 4096;
-  sun.shadow.mapSize.set(size, size);
+  scene.fog.color.setHex(0xf0d9ba);
+  scene.fog.density = 0.008;
+  lightRidge(scene,sun);
   evening(scene);
   const time = valley(scene);
   hut(scene, obstacles);
