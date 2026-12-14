@@ -17,16 +17,16 @@ function evening(scene) {
  float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 d=normalize(dir);float y=max(0.,d.y);
- float sun=max(0.,dot(d,normalize(vec3(.48,.208,-1.))));
- vec3 base=mix(vec3(1.,.66,.39),vec3(.16,.45,.72),smoothstep(.01,.49,y));
+ float sun=max(0.,dot(d,normalize(vec3(.48,.112,-1.))));
+ vec3 base=mix(vec3(1.,.49,.23),vec3(.16,.42,.74),smoothstep(.01,.49,y));
  base=mix(base,vec3(.036,.17,.42),smoothstep(.32,1.,y));
  vec2 p=3.*d.xz/(y+.09);p.y*=1.73;
  float q=.51*n(p)+.24*n(p*2.43)+.15*n(p*5.1)+.07*n(p*11.7)+.03*n(p*22.);
  float cloud=smoothstep(.44,.70,q)*smoothstep(.015,.15,y);
  vec3 edge=mix(vec3(1.,.85,.61),vec3(.59,.56,.55),smoothstep(.49,.77,q));
  base=mix(base,edge,cloud*.92);
- base+=vec3(1.,.64,.23)*(.19*pow(sun,6.)+.66*pow(sun,60.)+1.5*pow(sun,1000.));
- base+=vec3(1.,.87,.51)*smoothstep(.99976,.9999,sun)*3.;
+ base+=vec3(1.,.53,.16)*(.17*pow(sun,8.)+.57*pow(sun,65.)+1.5*pow(sun,900.));
+ base+=vec3(1.,.95,.83)*smoothstep(.99970,.99979,sun)*2.;
  gl_FragColor=vec4(base,1.);
  #include <colorspace_fragment>
  }`,
@@ -43,8 +43,8 @@ function valley(scene) {
     const g = new T.PlaneGeometry(1, 1, 660, 34),
       p = g.attributes.position,
       colors = [];
-    const dark = new T.Color([0x3a5b4c, 0x486866, 0x627989, 0x968e94][k]),
-      pale = new T.Color([0xa6a36b, 0x9fa690, 0xb6b4a3, 0xe1b795][k]);
+    const dark = new T.Color([0x22493f, 0x36565b, 0x536480, 0x977b88][k]),
+      pale = new T.Color([0x8d9850, 0x87936a, 0xbb9385, 0xea9964][k]);
     for (let i = 0; i < p.count; i++) {
       const a = ((i % 661) / 660) * 4.8 - 2.36,
         h = 1 - Math.floor(i / 661) / 34;
@@ -73,7 +73,7 @@ function valley(scene) {
             0.18 * rnd() +
             0.07 * cos(121 * a - 34 * h),
         )
-        .lerp(new T.Color(0xeac699), 0.55 * (1 - h));
+        .lerp(new T.Color(0xeac699), 0.37 * (1 - h));
       colors.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
@@ -88,11 +88,16 @@ function valley(scene) {
           '#include <color_fragment>',
           `#include <color_fragment>
     float dist=distance(peak,cameraPosition);
+    vec3 sight=normalize(peak-cameraPosition);
+    float rim=max(0.,dot(sight,normalize(vec3(.48,.112,-1.))));
+    float backlight=pow(rim,19.)*.27+pow(rim,116.)*.35+pow(rim,501.)*.55;
     vec3 l=normalize(cross(dFdx(peak),dFdy(peak)));
     float facet=dot(l,normalize(vec3(.57,.53,-.73)));
     float tex=fract(sin(dot(floor(peak*1.38),vec3(4.1,13.2,9.3)))*1455.);
     float ridge=mix(facet,.28,.5)+.22*tex;
-    diffuseColor.rgb*=1.+(ridge-.25)*.48*(1.-smoothstep(90.,330.,dist));
+    diffuseColor.rgb*=1.+(ridge-.25)*.61*(1.-smoothstep(90.,330.,dist));
+    diffuseColor.rgb+=vec3(1.,.49,.125)*backlight*smoothstep(76.,298.,dist);
+    diffuseColor.rgb+=vec3(.043,.047,.057)*(1.-smoothstep(-.44,.07,sight.y));
    `,
         );
     };
@@ -194,7 +199,7 @@ function valley(scene) {
  vec3 v=normalize(p-cameraPosition);
  float d=abs(v.x+.48*v.z);
  float q=sin(33.*p.z+2.*sin(p.x*7.+time)+time)*sin(25.*p.x+p.z*19.-time);
- vec3 col=mix(vec3(.32,.48,.46),vec3(1.,.64,.21)*(.92+q*.48),1.-smoothstep(.04,.52,d));
+ vec3 col=mix(vec3(.16,.31,.36),vec3(1.,.56,.14)*(1.04+q*.41),1.-smoothstep(.06,.41,d));
  col+=vec3(1.,.94,.65)*smoothstep(.6,.83,q)*(1.-smoothstep(.02,.25,d));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -225,7 +230,7 @@ function valley(scene) {
 export function vista(scene, sun, flow, obstacles) {
   scene.fog.color.setHex(0xf0d9ba);
   scene.fog.density = 0.008;
-  lightRidge(scene,sun);
+  lightRidge(scene, sun);
   evening(scene);
   const time = valley(scene);
   hut(scene, obstacles);

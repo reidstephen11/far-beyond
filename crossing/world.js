@@ -129,8 +129,16 @@ export function creek(scene) {
   const t = { value: 0 },
     car = { value: new T.Vector3() },
     heading = { value: new T.Vector2() };
+  const light = scene.children.find((o) => o.isDirectionalLight);
   const mat = new T.ShaderMaterial({
-    uniforms: { t, car, heading, canopySky: { value: null } },
+    uniforms: {
+      t,
+      car,
+      heading,
+      canopySky: { value: null },
+      lightDepth: { value: null },
+      sunSpace: { value: light.shadow.matrix },
+    },
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -139,6 +147,8 @@ export function creek(scene) {
    void main(){ w=position; d=depth; gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.); }
   `,
     fragmentShader: `
+   uniform highp sampler2DShadow lightDepth;
+   uniform mat4 sunSpace;
    varying vec3 w; varying float d; uniform samplerCube canopySky; uniform float t;uniform vec3 car;uniform vec2 heading;
    void main(){
     vec2 a=w.xz;
@@ -176,13 +186,21 @@ export function creek(scene) {
     float ribbon=a.y+.09*a.x+1.4*sin(.28*a.x)+.08*sin(u*2.+a.y*1.1);
     float flecks=sin(u*3.3+sin(ribbon*33.))+sin(ribbon*28.+sin(u*1.3))+sin(ribbon*11.-u);
     float white=smoothstep(2.35,2.97,flecks)*smoothstep(.22,.59,d);
-    c+=white*vec3(.47,.62,.59);
-    vec3 sun=normalize(vec3(-.62,.82,-.33));
-    c+=vec3(1.,.82,.55)*pow(max(0.,dot(reflect(-v,bend),sun)),82.)*2.2;
-    c+=vec3(1.,.97,.84)*(smoothstep(.54,.82,q)*(.56-.38*deep)+foam*.9);
+    // Use the tree shadows already captured for the banks. The pale,
+    // submerged gravel stays visible even below a shaded section of water.
+    vec3 sc=(sunSpace*vec4(w,1.)).xyz;
+    float exposed=texture(lightDepth,sc-vec3(0.,0.,.0001));
+    c*=mix(vec3(.62,.82,.95),vec3(1.13,1.06,.88),exposed);
+    c+=vec3(.16,.105,.041)*(1.-deep)*(.75+.25*q);
+    c+=white*vec3(.44,.58,.57)*(.36+.64*exposed);
+    vec3 sun=normalize(vec3(.48,.22,-1.));
+    float gleam=max(0.,dot(reflect(-v,bend),sun));
+    c+=vec3(1.,.58,.21)*exposed*(.27*pow(gleam,19.)+1.35*pow(gleam,216.));
+    c+=vec3(1.,.82,.55)*pow(gleam,82.)*.79*exposed;
+    c+=vec3(1.,.97,.84)*(smoothstep(.54,.82,q)*(.56-.38*deep)*(.25+.75*exposed)+foam*.9);
     // A little clearer over the shallow stone bed. The deep channels and wake are unchanged.
     float stoneReach=smoothstep(33.,36.,-a.y)*(1.-smoothstep(51.,54.,-a.y));
-    float clearBed=stoneReach*(1.-deep)*.115;
+    float clearBed=stoneReach*(1.-deep)*.19;
     gl_FragColor=vec4(c,clamp(.28+deep*.61+sky*.17+q*.15+foam*.55-clearBed,.16,.97));
     #include <colorspace_fragment>
    }
@@ -190,6 +208,9 @@ export function creek(scene) {
   });
   const m = new T.Mesh(g, mat);
   m.name = 'flowing creek';
+  m.onBeforeRender = () => {
+    mat.uniforms.lightDepth.value = light.shadow.map.depthTexture;
+  };
   m.renderOrder = 2;
   scene.add(m);
   return (time, c) => {
