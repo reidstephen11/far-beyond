@@ -268,9 +268,12 @@ export class TouchControls {
 
   private moveStick(e: PointerEvent): void {
     const r = this.stickBase.getBoundingClientRect();
-    this.stick.move(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    // Match full steering and throttle to the visible edge on every screen.
+    const radius = r.width / 2;
+    if (!radius) return;
+    this.stick.move(e.clientX - (r.left + radius), e.clientY - (r.top + radius), radius);
     this.input.touchJoystick(this.stick.x, this.stick.y);
-    this.drawKnob();
+    this.drawKnob(radius);
   }
 
   private releaseStick(): void {
@@ -280,8 +283,8 @@ export class TouchControls {
     this.drawKnob();
   }
 
-  private drawKnob(): void {
-    const k = this.stick.knob();
+  private drawKnob(radius?: number): void {
+    const k = this.stick.knob(radius);
     this.knob.style.transform = `translate(${k.x}px, ${k.y}px)`;
   }
 }

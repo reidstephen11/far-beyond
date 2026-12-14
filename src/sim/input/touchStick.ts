@@ -41,8 +41,8 @@ export class TouchStick {
   }
 
   /** Thumb offset from the stick's centre in CSS pixels (y down). Returns new menu presses. */
-  move(dx: number, dy: number): Action[] {
-    const { joystickRadius: r, joystickDeadzone: dz } = this.tuning;
+  move(dx: number, dy: number, r = this.tuning.joystickRadius): Action[] {
+    const dz = this.tuning.joystickDeadzone;
     const len = Math.hypot(dx, dy);
     const clamped = Math.min(len, r);
     const mag = clamped / r < dz ? 0 : (clamped / r - dz) / (1 - dz);
@@ -58,8 +58,7 @@ export class TouchStick {
   }
 
   /** Where the knob is drawn, in CSS pixels from the centre. */
-  knob(): { x: number; y: number } {
-    const r = this.tuning.joystickRadius;
+  knob(r = this.tuning.joystickRadius): { x: number; y: number } {
     return { x: this.x * r, y: this.y * r };
   }
 
