@@ -173,7 +173,8 @@ async function play() {
   // Each later driver in a room starts a truck length and a bit further up the track.
   const ahead = 9 * (net?.seat ?? 0);
   const home = (climbStart ?? start) + ahead;
-  let c = create(R, obstacles, id, home);
+  // Online, a reloaded tab picks up where its truck had safely got to.
+  let c = create(R, obstacles, id, net?.resumeAt ?? home);
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c };

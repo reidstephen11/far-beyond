@@ -14,10 +14,13 @@ import { loadFj40Glb } from '../src/render/fj40Glb.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
+import { road } from './drive.js';
 
 const NAMES = { shortie: 'FJ40', perentie: 'Perentie', ranger: 'Ranger', rodeo: 'Rodeo', triton: 'Triton' };
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';
 const SEND_EVERY = 1000 / 15;
+/** How long a dropped driver's truck stays, parked and marked away, waiting for them (ms). */
+const AWAY_FOR = 90000;
 /** How far behind the newest message the other trucks are drawn (ms). */
 const DELAY = 140;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
@@ -30,20 +33,44 @@ export function online({ room, vehicle, scene, server }) {
     : location.hostname.endsWith('github.io')
       ? CLOUD_RELAY
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
-  const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(room)}`;
+  // This tab's driver: the same id and seat after a dropped connection or a reload, so the
+  // others see the same truck come back. Kept for the tab only (sessionStorage).
+  const KEY = 'far-beyond-online:' + room;
+  let saved = {};
+  try {
+    saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+  } catch {}
+  const key =
+    typeof saved.key === 'string' && /^[a-z0-9]{6,24}$/.test(saved.key)
+      ? saved.key
+      : Math.random().toString(36).slice(2, 12);
+  function remember(more) {
+    saved = { ...saved, ...more, key };
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(saved));
+    } catch {}
+  }
+  remember({});
+  // Where this tab's truck had safely got to, for a reload.
+  const resume = typeof saved.at === 'number' ? saved.at : null;
+  const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(room)}&me=${key}`;
   const peers = new Map();
   let me = null,
-    seat = 0,
+    seat = Number.isInteger(saved.seat) ? saved.seat : 0,
     c = null,
     status = 'Connecting…',
+    full = false,
+    joined = false,
     lastSend = 0,
+    lastSaved = 0,
+    safeAt = null,
     clock = performance.now() - DELAY;
 
   const chip = document.createElement('div');
   chip.id = 'online';
   Object.assign(chip.style, {
     position: 'fixed',
-    top: '8px',
+    top: 'max(8px, env(safe-area-inset-top))',
     left: '50%',
     transform: 'translateX(-50%)',
     padding: '4px 12px',
@@ -51,45 +78,119 @@ export function online({ room, vehicle, scene, server }) {
     background: '#121e1cd0',
     color: '#f3ead2',
     font: '600 12px system-ui, sans-serif',
-    zIndex: 40,
+    whiteSpace: 'nowrap',
+    zIndex: 90,
     pointerEvents: 'none',
   });
   document.body.append(chip);
   const show = () => {
-    const drivers = 1 + [...peers.values()].filter((p) => p.vehicle).length;
+    const all = [...peers.values()].filter((p) => p.vehicle);
+    const away = all.filter((p) => p.away).length;
     chip.textContent = me
-      ? `Online · ${room} · you are Driver ${seat + 1} · ${drivers} driving`
+      ? `Online · ${room} · you are Driver ${seat + 1} · ${1 + all.length - away} driving` +
+        (away ? ` · ${away} away` : '')
       : `Online · ${room} · ${status}`;
   };
   show();
 
-  const ws = new WebSocket(url);
+  // The connection: try again after a drop (sooner when the game comes back on screen), and
+  // treat a line that has gone quiet as dropped. The relay answers "ping" with "pong".
+  let ws = null,
+    tries = 0,
+    retry = 0,
+    heard = 0,
+    resolveReady;
   const ready = new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), 4000);
-    ws.addEventListener('message', (e) => {
-      const m = JSON.parse(e.data);
-      if (m.k === 'welcome') {
-        me = m.id;
-        seat = m.seat;
-        for (const p of m.peers) peer(p.id, p.seat);
-        clearTimeout(timer);
-        resolve(true);
-      } else if (m.k === 'full') status = 'Room full';
-      else if (m.k === 'join') peer(m.id, m.seat);
-      else if (m.k === 'leave') drop(m.id);
-      else if (m.k === 's') receive(m);
-      show();
-    });
-    ws.addEventListener('close', () => {
-      clearTimeout(timer);
-      resolve(false);
-      if (me) status = 'Disconnected';
-      else if (status === 'Connecting…') status = 'No relay at ' + origin;
-      me = null;
-      for (const id of [...peers.keys()]) drop(id);
-      show();
-    });
+    resolveReady = resolve;
+    setTimeout(() => resolve(false), 4000);
   });
+  function connect() {
+    clearTimeout(retry);
+    if (full || (ws && ws.readyState <= WebSocket.OPEN)) return;
+    const socket = new WebSocket(url + (Number.isInteger(saved.seat) ? '&seat=' + saved.seat : ''));
+    ws = socket;
+    heard = performance.now();
+    socket.addEventListener('message', (e) => {
+      if (socket !== ws) return;
+      heard = performance.now();
+      if (e.data !== 'pong') handle(JSON.parse(e.data));
+    });
+    socket.addEventListener('close', () => {
+      if (socket !== ws) return;
+      ws = null;
+      me = null;
+      if (full) status = 'Room full';
+      else {
+        status = joined ? 'Reconnecting…' : 'Looking for the relay…';
+        retry = setTimeout(connect, Math.min(8000, 400 * 2 ** tries++));
+      }
+      show();
+    });
+  }
+  function reconnect() {
+    const old = ws;
+    ws = null;
+    me = null;
+    try {
+      old?.close();
+    } catch {}
+    connect();
+  }
+  function handle(m) {
+    if (m.k === 'welcome') {
+      me = m.id;
+      seat = m.seat;
+      tries = 0;
+      joined = true;
+      remember({ seat });
+      const here = new Set(m.peers.map((p) => p.id));
+      for (const p of m.peers) back(p.id, p.seat);
+      // Anyone who left for good while this game was away.
+      for (const id of [...peers.keys()]) if (!here.has(id)) drop(id);
+      resolveReady(true);
+    } else if (m.k === 'full') full = true;
+    else if (m.k === 'join') back(m.id, m.seat);
+    else if (m.k === 'leave') away(m.id);
+    else if (m.k === 's') receive(m);
+    show();
+  }
+  setInterval(() => {
+    if (ws?.readyState === WebSocket.OPEN) {
+      if (performance.now() - heard > 12000) reconnect();
+      else ws.send('ping');
+    }
+  }, 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    // Back on screen: a phone has usually dropped the line while it was in the background.
+    if (!ws || performance.now() - heard > 5000) reconnect();
+  });
+  addEventListener('online', reconnect);
+  connect();
+
+  function retag(p) {
+    show();
+    if (!p.tag) return;
+    const next = tag(label(p) + (p.away ? ' · away' : ''));
+    p.tag.material.map.dispose();
+    p.tag.material.dispose();
+    p.tag.material = next.material;
+  }
+
+  /** A driver's connection dropped: leave their truck where it stopped, marked away, for a while. */
+  function away(id) {
+    const p = peers.get(id);
+    if (!p) return;
+    p.away = performance.now();
+    retag(p);
+  }
+  function back(id, seat) {
+    const p = peer(id, seat);
+    if (p.away) {
+      p.away = 0;
+      retag(p);
+    }
+  }
 
   function peer(id, seat) {
     let p = peers.get(id);
@@ -115,6 +216,11 @@ export function online({ room, vehicle, scene, server }) {
   function receive(m) {
     const p = peer(m.from);
     if (!vehicles[m.v]) return;
+    // Their page reloaded: its clock started again.
+    if (p.poses.length && m.t < p.poses[p.poses.length - 1].t) {
+      p.poses = [];
+      p.offset = Infinity;
+    }
     // Keep the fastest delivery seen as the gap between their clock and ours.
     p.offset = Math.min(p.offset, performance.now() - m.t);
     p.poses.push(m);
@@ -134,7 +240,7 @@ export function online({ room, vehicle, scene, server }) {
     model.root.visible = false;
     scene.add(model.root);
     p.model = model;
-    p.tag = tag(label(p));
+    p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
     p.cable = new T.Mesh(
       new T.CylinderGeometry(0.018, 0.018, 1, 7),
@@ -263,9 +369,16 @@ export function online({ room, vehicle, scene, server }) {
       return seat;
     },
     ready,
+    /** Where this tab's truck had safely got to before a reload (distance up the track), or null. */
+    resumeAt: resume,
+    /** For checks/online.mjs: drop the line as a phone going into the background would. */
+    dropForTest() {
+      ws?.close();
+    },
     /** A new run (start, restart, retry) has a new physics world: put the other trucks in it. */
     attach(next) {
       c = next;
+      safeAt = null;
       for (const p of peers.values()) {
         p.proxy = null;
         addProxy(p);
@@ -319,7 +432,19 @@ export function online({ room, vehicle, scene, server }) {
         lastSend = now;
         ws.send(JSON.stringify(state(now)));
       }
+      // The last place this truck was upright, dry and on the track: where a reload starts.
+      if (c?.phase === 'driving' && c.vehicle.up().y > 0.9 && c.depth < 0.02 && Math.abs(c.x - road(c.s)) < 3)
+        safeAt = c.s;
+      if (now - lastSaved > 2000 && c) {
+        lastSaved = now;
+        remember({ at: c.phase === 'finished' ? null : (safeAt ?? c.retryAt) });
+      }
       for (const p of peers.values()) {
+        // Away this long: they are not coming back.
+        if (p.away && now - p.away > AWAY_FOR) {
+          drop(p.id);
+          continue;
+        }
         if (!p.model) continue;
         const s = sample(p, clock);
         const root = p.model.root;
@@ -358,6 +483,7 @@ export function online({ room, vehicle, scene, server }) {
         at: p.model?.root.position.toArray(),
         pull: p.pull,
         winch: p.winch,
+        away: !!p.away,
       }));
     },
     /** Another truck close enough to show the winch prompt. */

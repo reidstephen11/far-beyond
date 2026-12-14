@@ -86,6 +86,22 @@ try {
   assert.ok(rb.s - 19 > 1.5, 'B moved');
   assert.ok(near(view.at, rb.at) < 0.6, 'A sees B where B is');
 
+  // B's line drops, as a phone's does in the background: B comes back by itself as the
+  // same driver, and A keeps the same truck where it was.
+  const chipHas = (p, text) =>
+    p.waitForFunction((t) => document.getElementById('online')?.textContent.includes(t), text, {
+      timeout: 15000,
+    });
+  await b.evaluate(() => window.farBeyondOnline.net.dropForTest());
+  await chipHas(b, 'Reconnecting');
+  await chipHas(b, 'you are Driver 2 · 2 driving');
+  await chipHas(a, '2 driving');
+  const again = (await seen(a))[0];
+  console.log('B dropped and came back:', await chip(b));
+  assert.equal(again.id, view.id, 'B is the same driver to A');
+  assert.equal(again.away, false);
+  assert.ok(near(again.at, rb.at) < 0.6, 'B is where it was');
+
   // B lets the handbrake off, as a driver waiting to be pulled out would.
   await b.keyboard.press('Space');
   // A hooks B's rear recovery point and pulls in with the handbrake on: B comes back to A.
@@ -120,12 +136,22 @@ try {
   assert.equal((await run(a)).winch, null);
   assert.equal((await seen(b))[0].pull, 0);
 
-  // B leaves; A's game takes the truck away.
+  // B reloads: the same driver comes back at the last safe spot it reached.
+  await b.waitForTimeout(2300); // the spot is kept every 2 s
+  const safe = await b.evaluate((r) => JSON.parse(sessionStorage.getItem('far-beyond-online:' + r)).at, room);
+  assert.ok(safe > 20, 'the spot is up the track, not the start');
+  await b.reload();
+  await b.waitForSelector('#load', { state: 'hidden', timeout: 60000 });
+  await chipHas(b, 'you are Driver 2 · 2 driving');
+  const back = await run(b);
+  console.log(`B reloaded: last safe spot s=${safe.toFixed(1)}, starts again at s=${back.s.toFixed(1)}`);
+  assert.ok(Math.abs(back.s - safe) < 2.5, 'B starts from its safe spot');
+  assert.equal((await seen(a))[0].id, view.id, 'still the same driver to A');
+
+  // B closes the game: A keeps the truck, marked away, for a while.
   await b.close();
-  await a.waitForFunction(() => document.getElementById('online')?.textContent.includes('1 driving'), null, {
-    timeout: 5000,
-  });
-  assert.equal((await seen(a)).length, 0);
+  await chipHas(a, '1 away');
+  assert.equal((await seen(a))[0].away, true);
   console.log('A after B left:', await chip(a));
   assert.deepEqual(errors, []);
   console.log('Online check passed');
