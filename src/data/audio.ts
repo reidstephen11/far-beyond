@@ -981,6 +981,7 @@ export const engineSynthTunings = {
   // The Ninety has the Perentie's engine sound but revs to 4600 rpm.
   camel: { ...dieselSynthTuning, ...howl(4600, 'diesel') },
   perentie: dieselSynthTuning,
+  ranger: { ...dieselSixSynthTuning, ...howl(4300, 'diesel') },
   rodeo: dieselSynthTuning,
   triton: dieselSynthTuning,
   hilux: petrolFourSynthTuning,

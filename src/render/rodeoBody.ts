@@ -1,3 +1,4 @@
+import { face, press, smooth } from './bodyPanels';
 import * as T from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { rodeoCabin } from '../data/rodeo';
@@ -24,49 +25,6 @@ const white = new T.Color('#f1f5f4'),
   amber = new T.Color('#f59a34'),
   red = new T.Color('#b51a1b');
 const sides = [-1, 1];
-
-function face(
-  b: Builder,
-  points: T.Vector3[],
-  out: T.Vector3,
-  color: T.Color,
-  slot: VehicleMaterialId = M.Paint,
-) {
-  b.slot = slot;
-  const [a, c, d] = points;
-  if (c.clone().sub(a).cross(d.clone().sub(a)).dot(out) < 0) points.reverse();
-  for (let i = 2; i < points.length; i++) b.tri(points[0], points[i - 1], points[i], color);
-}
-
-// Smooth the pressed sheet between successive sections. At each deliberate
-// fold or panel gap begin a fresh run so the crease catches the light.
-function press(
-  b: Builder,
-  rows: T.Vector3[][],
-  out: T.Vector3,
-  color = white,
-  slot: VehicleMaterialId = M.Paint,
-) {
-  const g = new T.BufferGeometry().setFromPoints(rows.flat()),
-    indices: number[] = [];
-  const width = rows[0].length;
-  for (let j = 1; j < rows.length; j++)
-    for (let i = 1; i < width; i++) {
-      const a = rows[j - 1][i - 1],
-        dx = rows[j - 1][i].clone().sub(a),
-        dy = rows[j][i - 1].clone().sub(a);
-      const k = j * width + i,
-        h = k - width - 1;
-      if (dx.cross(dy).dot(out) > 0) indices.push(h, h + 1, k, h, k, k - 1);
-      else indices.push(h, k, h + 1, h, k - 1, k);
-    }
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  b.slot = slot;
-  b.geometry(g, color);
-}
-const smooth = (p: T.Vector3[]) =>
-  new T.CatmullRomCurve3(p, false, 'catmullrom', 0.39).getPoints(4 * (p.length - 1));
 
 function tagPlate(b: Builder, x: number, y: number, z: number, turn = 0) {
   b.push().translate(x, y, z).rotate(0, turn, 0);
@@ -107,7 +65,7 @@ function bonnet(b: Builder) {
       ...half,
     ]);
   });
-  press(b, sections, v(0, 1, -0.55));
+  press(b, sections, v(0, 1, -0.55), white);
   b.chain(sections[0], 0.005, rubber, M.Rubber);
   for (const s of sides) {
     const outer = v(s, 0, 0);
@@ -141,7 +99,7 @@ function bonnet(b: Builder) {
       p.clone().add(v(s * 0.013, 0.052 * Math.sin((Math.PI * i) / (opening.length - 1)) + 0.015, 0)),
     );
     const lip = opening.map((p) => p.clone().add(v(s * 0.007, 0.012, 0)));
-    press(b, [opening, lip, ridge, top], outer);
+    press(b, [opening, lip, ridge, top], outer, white);
     b.chain(ridge.slice(4), 0.003, white, M.Paint, Z.Sides);
     b.chain(opening.slice(4), 0.011, rubber, M.Rubber);
     press(b, [opening.map((p) => v(s * 0.55, p.y - 0.008, p.z)), opening], v(0, -1, 0), rubber, M.Rubber);
@@ -190,7 +148,7 @@ function bonnet(b: Builder) {
       v(w, base, z),
     ]),
   );
-  press(b, scoop, v(0, 1, 0));
+  press(b, scoop, v(0, 1, 0), white);
   b.block(0, 0.722, -1.581, 0.575, 0.059, 0.017, rubber, M.Rubber, Z.Front);
   face(b, scoop[0].slice(), v(0, 0, -1), rubber, M.Rubber);
   b.chain(scoop[0], 0.008, white, M.Paint, Z.Front);
@@ -302,7 +260,7 @@ function spaceCab(b: Builder, t: VehicleTuning) {
       v(0.738, h - 0.045, z),
     ]),
   );
-  press(b, roof, v(0, 1, 0));
+  press(b, roof, v(0, 1, 0), white);
   b.block(0, 1.216, 0.104, 1.44, 0.022, 1.025, slate, M.Fabric, Z.Trim);
   const base = (s: number) => v(0.793 * s, 0.719, -1.047),
     top = (s: number) => v(0.699 * s, 1.194, -0.454);
@@ -558,7 +516,7 @@ function tray(b: Builder) {
     d = end(2.568);
   face(b, a.slice(), v(0, 0, -1), white);
 
-  press(b, [a, d], v(0, 1, 0));
+  press(b, [a, d], v(0, 1, 0), white);
   trayInterior(b, a, d);
   rearNet(b, d);
   b.push().translate(0, 0.527, 2.596);

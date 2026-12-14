@@ -12,6 +12,8 @@ import {
   buildPatrolPlank,
   buildPatrolWheel,
 } from './patrolBody';
+import { buildRangerBody, rangerWheel, rangerBoards } from './rangerBody';
+import { rangerFinish } from './rangerFinish';
 import { buildRodeoBody, rodeoWheel, rodeoBoards } from './rodeoBody';
 import { rodeoFinish } from './rodeoFinish';
 import { buildTritonBody, tritonBoards, tritonWheel } from './tritonBody';
@@ -161,6 +163,17 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       // The two driving lamps on the bar come on with high beam.
       roof: RANGIE_DRIVING_LAMPS,
     },
+  },
+  ranger: {
+    name: 'ford-ranger-wildtrak',
+    body: buildRangerBody,
+    wheel: rangerWheel,
+    plank: rangerBoards,
+    paint: { roughness: 0.345, metalness: 0.31, clearcoat: 0.53, clearcoatRoughness: 0.25 },
+    finish: rangerFinish,
+    springs: 'leaf',
+    suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.42, rear: 0.324, axleX: 0.55 } },
+    lamps: { head: [-0.738, 0.738].map((x) => ({ x, y: 0.579, z: -2.445 })) },
   },
   rodeo: {
     name: 'holden-rodeo-lx',

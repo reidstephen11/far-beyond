@@ -1,0 +1,572 @@
+import * as T from 'three';
+import type { VehicleTuning } from '../data/vehicle';
+import { rangerCabin as cabin } from '../data/ranger';
+import {
+  VehicleBuilder as Builder,
+  VehicleMaterial as M,
+  BodyZone as Z,
+  type VehicleMaterialId,
+} from './vehicleGeometry';
+import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
+import { buildStowedPair } from './stowedBoards';
+import { face, press, smooth } from './bodyPanels';
+import { mark } from './rangerFinish';
+
+const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+const [silver, black, trim, slate, alloy, bright, glass, amber, red, accent, steel] = [
+  '#bdc7d0',
+  '#101419',
+  '#222831',
+  '#424b55',
+  '#d7e0e6',
+  '#f4fbff',
+  '#13253a',
+  '#ff9b25',
+  '#bc131a',
+  '#fb6516',
+  '#808991',
+].map((c) => new T.Color(c));
+const sides = [-1, 1],
+  front = v(0, 0, -1),
+  up = v(0, 1, 0),
+  rear = v(0, 0, 1);
+function plate(b: Builder, y: number, z: number) {
+  b.push()
+    .translate(z > 0 ? 0.161 : 0, y, z)
+    .rotate(0, z < 0 ? Math.PI : 0, 0);
+  b.block(0, 0, 0, 0.406, 0.153, 0.03, black, M.Rubber, z < 0 ? Z.Front : Z.Rear, 0.012);
+  mark(b, 'plate', v(0, 0, 0.016), v(0.38, 0, 0), v(0, 0.125, 0));
+  b.pop();
+}
+
+function nose(b: Builder) {
+  b.block(0, 0.376, -1.72, 1.16, 0.623, 1.4, trim, M.Rubber, Z.Front, 0.04);
+  // Crown, raised shoulders and the rolled leading edge of the bonnet.
+  const rows = [
+    [-2.482, 0.718, 0.719, 0.838, 0.702],
+    [-2.467, 0.748, 0.757, 0.873, 0.717],
+    [-2.412, 0.784, 0.806, 0.897, 0.738],
+    [-2.324, 0.8, 0.831, 0.919, 0.76],
+    [-2.16, 0.815, 0.842, 0.927, 0.774],
+    [-1.925, 0.83, 0.853, 0.939, 0.785],
+    [-1.647, 0.839, 0.862, 0.938, 0.799],
+    [-1.371, 0.843, 0.862, 0.931, 0.808],
+    [-1.166, 0.846, 0.852, 0.92, 0.812],
+  ].map(([z, h, peak, w, edge]) => {
+    const half = [
+      v(0, h, z),
+      v(0.256, h, z + 0.004),
+      v(0.345, peak - 0.004, z + 0.014),
+      v(0.46, peak, z + 0.023),
+      v(0.62, h - 0.006, z + 0.042),
+      v(w - 0.124, h - 0.009, z + 0.059),
+      v(w - 0.049, h - 0.02, z + 0.075),
+      v(w, edge, z + 0.087),
+    ];
+    return smooth([
+      ...half
+        .slice(1)
+        .reverse()
+        .map((p) => v(-p.x, p.y, p.z)),
+      ...half,
+    ]);
+  });
+  press(b, rows, v(0, 1, -0.5), silver);
+  b.chain(rows[0], 0.005, black, M.Rubber);
+  for (const s of sides) {
+    const out = v(s, 0, 0);
+    b.chain(
+      rows.map((row) => row[s < 0 ? 8 : 48]),
+      0.003,
+      trim,
+      M.Rubber,
+    );
+    const rim = smooth([
+      v(s * 0.952, 0.026, -2.163),
+      v(s * 0.965, 0.214, -2.053),
+      v(s * 0.974, 0.341, -1.879),
+      v(s * 0.977, 0.39, -1.635),
+      v(s * 0.976, 0.343, -1.399),
+      v(s * 0.96, 0.207, -1.22),
+      v(s * 0.939, 0.019, -1.119),
+    ]);
+    const flare = rim.map((p) => p.clone().add(v(-s * 0.008, (p.y + 0.12) * 0.167, (p.z + 1.635) * 0.085)));
+    const top = rows.map((row) => row[s < 0 ? 0 : 56]),
+      shoulder = [top[0]];
+    [1, 1, 1, 1, 3, 5, 6, 6].forEach((n, i) => {
+      for (let j = 1; j <= n; j++) shoulder.push(top[i].clone().lerp(top[i + 1], j / n));
+    });
+    const lead = [
+      v(0.884 * s, 0.043, -2.349),
+      v(0.917 * s, 0.182, -2.353),
+      v(0.919 * s, 0.379, -2.361),
+      v(0.913 * s, 0.688, -2.356),
+    ];
+    face(b, [lead[3], ...top.slice(0, 4)], out, silver);
+    const lower = [lead[2], v(0.929 * s, 0.38, -2.283), v(0.936 * s, 0.38, -2.18), ...flare.slice(4)];
+    face(b, [lower[2], lower[1], lead[2], lead[1], lead[0], ...flare.slice(0, 5)], out, silver);
+    const upper = [lead[3], top[3], ...shoulder.slice(4)];
+    // Bridge the bumper corner and arch with a continuous guard.
+    const edge = [upper[0], upper[0].clone().lerp(upper[1], 0.5), ...upper.slice(1)];
+    press(b, [lower, edge], out, silver);
+    press(b, [rim, flare], out, trim, M.Rubber);
+    press(b, [rim, rim.map((p) => v(0.578 * s, p.y, p.z))], v(0, -1, 0), black, M.Rubber);
+    b.chain(flare, 0.007, trim, M.Rubber);
+    b.block(0.812 * s, -0.012, -1.119, 0.254, 0.214, 0.022, black, M.Rubber);
+    // Recessed V6 vent behind the front arch.
+    b.push()
+      .translate(0.94 * s, 0.622, -1.257)
+      .rotate(-0.09, 0, 0);
+    b.block(0, 0, 0, 0.039, 0.264, 0.134, trim, M.Rubber, Z.Sides, 0.019);
+    for (let i = -2; i <= 2; i++) b.block(0.021 * s, 0.039 * i, 0, 0.01, 0.018, 0.098, black, M.Rubber);
+    mark(b, 'vent', v(s * 0.028, 0.048, 0), v(0, 0, -s * 0.089), v(0, 0.039, 0));
+    b.pop();
+    b.block(0.946 * s, 0.66, -1.409, 0.017, 0.048, 0.081, alloy, M.Lamp);
+    // Stacked projectors. The daytime light returns under the centre bar.
+    b.push()
+      .translate(s * 0.694, 0.558, -2.406)
+      .rotate(0, -s * 0.225, 0);
+    b.block(0, 0, 0.047, 0.426, 0.337, 0.149, black, M.Rubber, Z.Front, 0.052);
+    b.block(0, 0, -0.023, 0.393, 0.305, 0.037, slate, M.Metal, Z.Front, 0.018);
+    for (const y of [-0.068, 0.068]) {
+      b.block(s * 0.088, y, -0.044, 0.101, 0.089, 0.032, trim, M.Paint, Z.Front, 0.015);
+      b.block(s * 0.088, y, -0.059, 0.076, 0.061, 0.021, alloy, M.Headlamp, Z.Front, 0.01);
+      b.block(s * 0.088, y + 0.007, -0.072, 0.055, 0.027, 0.008, bright, M.Lamp);
+    }
+    b.chain(
+      smooth(
+        [
+          [-0.148, 0.132],
+          [0.126, 0.132],
+          [0.166, 0.102],
+          [0.17, 0.015],
+          [0.165, -0.073],
+          [0.115, -0.132],
+          [-0.103, -0.132],
+        ].map(([x, y]) => v(x * s, y, -0.055)),
+      ),
+      0.014,
+      bright,
+      M.Headlamp,
+      Z.Front,
+    );
+    b.block(-s * 0.039, 0.121, -0.048, 0.196, 0.033, 0.02, bright, M.Headlamp, Z.Front);
+    b.block(0, -0.349, 0.062, 0.429, 0.358, 0.204, silver, M.Paint, Z.Front, 0.075);
+    b.block(s * 0.045, -0.354, -0.042, 0.217, 0.151, 0.047, trim, M.Rubber, Z.Front, 0.023);
+    b.block(s * 0.045, -0.354, -0.065, 0.178, 0.11, 0.024, black, M.Rubber, Z.Front, 0.012);
+    for (const j of [-1, 0, 1])
+      b.block(s * 0.043, -0.354 + j * 0.03, -0.081, 0.16, 0.009, 0.008, slate, M.Metal);
+    b.block(0.094 * s, -0.354, -0.087, 0.046, 0.037, 0.017, bright, M.Headlamp);
+    b.pop();
+  }
+  b.block(0, 0.516, -2.423, 1.128, 0.405, 0.124, trim, M.Paint, Z.Front, 0.058);
+  mark(b, 'grille', v(0, 0.518, -2.487), v(-1.041, 0, 0), v(0, 0.372, 0));
+  b.block(0, 0.561, -2.494, 1.176, 0.103, 0.047, slate, M.Metal, Z.Front, 0.022);
+  b.block(0, 0.561, -2.518, 1.1, 0.054, 0.022, black, M.Rubber);
+  b.block(0, 0.561, -2.541, 0.316, 0.141, 0.046, black, M.Rubber, Z.Front, 0.023);
+  mark(b, 'ford', v(0, 0.561, -2.566), v(-0.287, 0, 0), v(0, 0.117, 0));
+  b.block(0, 0.193, -2.411, 1.318, 0.281, 0.166, black, M.Rubber, Z.Front, 0.052);
+  for (let i = 0; i < 6; i++) b.block(0, 0.134 + i * 0.029, -2.493, 1.08, 0.011, 0.018, trim, M.Paint);
+  b.block(0, 0.062, -2.376, 1.71, 0.105, 0.167, trim, M.Rubber, Z.Front, 0.045);
+  b.block(0, 0.109, -2.459, 1.193, 0.107, 0.133, slate, M.Paint, Z.Front, 0.042);
+  for (const s of sides) {
+    b.push()
+      .translate(0.561 * s, 0.562, -2.5)
+      .rotate(0, -s * 0.165, 0);
+    b.block(0, 0, 0, 0.304, 0.142, 0.071, trim, M.Paint, Z.Front, 0.034);
+    b.block(0, 0, -0.033, 0.245, 0.084, 0.038, black, M.Rubber, Z.Front, 0.019);
+    b.block(0, 0, -0.054, 0.204, 0.014, 0.012, accent, M.Paint);
+    b.pop();
+    const border = [
+      [0.56, 0.495],
+      [0.604, 0.331],
+      [0.689, 0.149],
+      [0.666, 0.069],
+    ].map(([x, y]) => v(x * s, y, -2.469));
+    press(b, [border, border.map((p) => p.clone().add(v(-s * 0.127, 0, -0.036)))], front, trim);
+    b.chain(border, 0.014, slate, M.Metal);
+    b.chain(
+      smooth([
+        v(0.5 * s, 0.487, -2.5),
+        v(0.446 * s, 0.38, -2.506),
+        v(0.32 * s, 0.336, -2.507),
+        v(0.02 * s, 0.329, -2.509),
+      ]),
+      0.014,
+      black,
+      M.Rubber,
+    );
+  }
+  b.block(0, 0.16, -2.513, 0.239, 0.036, 0.025, black, M.Rubber);
+  b.block(0, 0.16, -2.526, 0.204, 0.012, 0.005, steel, M.Metal);
+  plate(b, 0.287, -2.534);
+}
+
+function doubleCab(b: Builder, t: VehicleTuning) {
+  b.block(0, 0.094, 0.019, 1.768, 0.158, 2.191, silver, M.Paint, Z.Sides, 0.047);
+  b.block(0, 0.448, -1.025, 1.769, 0.736, 0.157, trim, M.Fabric);
+  b.block(0, 0.572, 1.051, 1.743, 0.991, 0.123, silver, M.Paint, Z.Sides, 0.052);
+  b.block(0, 1.058, 1.042, 1.561, 0.414, 0.089, glass, M.Glass, Z.Glass, 0.023);
+  b.tag = Z.Roof;
+  const roof = [
+    [-0.438, 1.263],
+    [-0.357, 1.304],
+    [-0.204, 1.327],
+    [0.416, 1.335],
+    [0.885, 1.324],
+    [1.02, 1.296],
+    [1.076, 1.227],
+  ].map(([z, h]) =>
+    smooth([
+      v(-0.808, h - 0.054, z),
+      v(-0.749, h - 0.012, z),
+      v(0, h, z),
+      v(0.749, h - 0.012, z),
+      v(0.808, h - 0.054, z),
+    ]),
+  );
+  press(b, roof, up, silver);
+  b.block(0, 1.282, 0.352, 1.539, 0.06, 1.424, trim, M.Fabric, Z.Trim, 0.024);
+  const base = (s: number) => v(0.875 * s, 0.822, -1.144),
+    top = (s: number) => v(0.778 * s, 1.244, -0.438);
+  b.tag = Z.Glass;
+  face(b, [base(-1), base(1), top(1), top(-1)], front, glass, M.Glass);
+  b.rod(base(-1), base(1), 0.023, black, M.Rubber);
+  b.rod(top(-1), top(1), 0.017, black, M.Rubber);
+  for (const s of sides) {
+    const out = v(s, 0, 0),
+      side = (y: number, z: number) => v((0.913 - 0.207 * (y - 0.8)) * s, y, z);
+    const skin = (z: number) => {
+      const depth = 0.033 * Math.min(1, Math.max(0, (z + 1.08) * 2), Math.max(0, (1.12 - z) * 3));
+      return [
+        v(0.864 * s, 0.026, z),
+        v(0.898 * s, 0.066, z),
+        v(0.911 * s, 0.191, z),
+        v((0.92 - depth) * s, 0.313, z),
+        v((0.926 - depth) * s, 0.433 + 0.013 * z, z),
+        v(0.928 * s, 0.515 + 0.017 * z, z),
+        v(0.928 * s, 0.703, z),
+        v(0.918 * s, 0.784, z),
+        v(0.903 * s, 0.814, z),
+      ];
+    };
+    const doors = [-1.09, -1.031, -0.923, -0.771, -0.59, -0.1, 0.08, 0.35, 0.71, 0.85, 1.014, 1.105].map(
+      skin,
+    );
+    b.tag = Z.Sides;
+    press(b, doors, out, silver);
+    for (const z of [-1.079, 0.08, 1.093]) b.chain(skin(z), 0.0038, trim, M.Rubber);
+    b.block(0.839 * s, 0.428, 0.025, 0.039, 0.735, 2.126, trim, M.Fabric);
+    const windows = [
+      [
+        [0.814, -0.957],
+        [0.861, -0.928],
+        [1.16, -0.427],
+        [1.208, -0.313],
+        [1.223, -0.176],
+        [1.223, 0.015],
+        [0.814, 0.015],
+      ],
+      [
+        [0.814, 0.151],
+        [1.224, 0.151],
+        [1.216, 0.836],
+        [1.196, 0.907],
+        [0.932, 0.964],
+        [0.877, 0.892],
+        [0.834, 0.773],
+      ],
+    ];
+    for (const [i, points] of windows.entries()) {
+      const line = points.map(([y, z]) => side(y, z));
+      b.tag = Z.Glass;
+      if (i)
+        face(
+          b,
+          line.map((p) => p.clone().add(v(-0.012 * s, 0, 0))),
+          out,
+          glass,
+        );
+      face(b, line.slice(), out, glass, M.Glass);
+      b.chain([...line, line[0]], 0.014, black, M.Rubber);
+    }
+    face(b, [side(0.799, 0), side(1.234, 0), side(1.234, 0.17), side(0.799, 0.17)], out, trim, M.Rubber);
+    b.rod(side(0.799, 0.083), side(1.244, 0.083), 0.005, black, M.Rubber);
+    face(
+      b,
+      [side(0.797, 0.74), side(0.918, 0.95), side(1.231, 0.894), side(1.252, 1.055), side(0.794, 1.11)],
+      out,
+      silver,
+    );
+    b.chain([side(0.807, 1.028), side(1.197, 1.003), side(1.232, 0.942)], 0.04, silver, M.Paint);
+    b.chain(
+      [
+        side(0.8, 1.065),
+        side(1.227, 1.025),
+        side(1.245, 0.942),
+        side(1.254, -0.275),
+        side(1.228, -0.406),
+        base(s),
+      ],
+      0.04,
+      silver,
+      M.Paint,
+      Z.Roof,
+    );
+    b.chain([side(0.802, -1.064), side(1.209, -0.389), side(1.239, -0.245)], 0.038, silver, M.Paint);
+    face(b, [side(0.795, -1.113), side(0.938, -0.775), side(0.815, -0.737)], out, black, M.Rubber);
+    b.rod(side(0.799, -1.084), side(0.799, 0.874), 0.014, black, M.Rubber);
+    for (const z of [-0.119, 0.839]) {
+      b.block(0.931 * s, 0.705, z, 0.021, 0.069, 0.149, slate, M.Metal, Z.Trim, 0.01);
+      b.block(0.953 * s, 0.704, z, 0.049, 0.036, 0.216, silver, M.Paint, Z.Trim, 0.017);
+      b.block(0.979 * s, 0.705, z - 0.069, 0.006, 0.009, 0.013, trim, M.Rubber);
+    }
+    b.rod(side(0.826, -0.871), v(1.026 * s, 0.881, -0.812), 0.038, black, M.Rubber);
+    b.push()
+      .translate(1.048 * s, 0.933, -0.821)
+      .rotate(0, -s * 0.216, 0);
+    b.block(0, 0, 0, 0.25, 0.161, 0.151, trim, M.Paint, Z.Trim, 0.063);
+    b.block(0, -0.043, -0.006, 0.252, 0.048, 0.144, black, M.Rubber, Z.Trim, 0.023);
+    b.block(0, -0.023, -0.076, 0.198, 0.013, 0.011, alloy, M.Lamp);
+    b.block(0, 0.002, 0.074, 0.217, 0.123, 0.022, steel, M.Mirror, Z.Trim, 0.01);
+    b.pop();
+    b.block(0.929 * s, -0.019, 0.016, 0.208, 0.054, 2.188, trim, M.Rubber, Z.Trim, 0.025);
+    b.block(1.026 * s, -0.029, 0.016, 0.014, 0.014, 2.106, steel, M.Metal);
+    for (let i = 0; i < 37; i++)
+      b.block(0.946 * s, 0.011, -0.998 + i * 0.056, 0.15, 0.008, 0.019, slate, M.Rubber);
+    for (const z of [-0.777, 0.747]) b.block(0.664 * s, -0.024, z, 0.526, 0.046, 0.079, black, M.Metal);
+    b.chain(
+      smooth(
+        [
+          [-0.342, 1.295],
+          [-0.244, 1.353],
+          [-0.031, 1.367],
+          [0.816, 1.365],
+          [0.961, 1.337],
+          [1.004, 1.28],
+        ].map(([z, y]) => v(s * 0.688, y, z)),
+      ),
+      0.024,
+      steel,
+      M.Metal,
+      Z.Roof,
+    );
+    const x = 0.415 * s;
+    b.rod(v(x + 0.241, 0.85, -1.145), v(x - 0.222, 0.868, -1.09), 0.009, black, M.Rubber);
+    for (const z of [0.112, 0.942]) {
+      b.block(x, 0.315, z - 0.249, 0.518, 0.158, 0.489, trim, M.Fabric, Z.Trim, 0.06);
+      b.seatBack(x, 0.674, z, 0.154);
+      b.block(0, 0, 0, 0.488, 0.612, 0.146, trim, M.Fabric, Z.Trim, 0.056);
+      b.block(0, 0.416, 0, 0.276, 0.189, 0.148, trim, M.Fabric, Z.Trim, 0.054);
+      for (const i of sides)
+        b.rod(v(i * 0.175, -0.219, -0.078), v(i * 0.165, 0.234, -0.078), 0.005, accent, M.Fabric);
+      b.pop();
+    }
+  }
+  // Right-hand drive, portrait trail display, orange cabin trim and live instruments.
+  b.block(0, 0.602, -0.853, 1.721, 0.391, 0.481, trim, M.Fabric, Z.Trim, 0.053);
+  b.block(0, 0.723, -0.834, 1.775, 0.131, 0.483, slate, M.Fabric, Z.Trim, 0.045);
+  b.block(0, 0.696, -0.586, 1.66, 0.008, 0.019, accent, M.Fabric);
+  b.block(0.415, 0.752, -0.621, 0.443, 0.211, 0.104, black, M.Rubber, Z.Trim, 0.04);
+  b.block(0.415, 0.856, -0.683, 0.456, 0.028, 0.291, trim, M.Rubber, Z.Trim, 0.014);
+  for (const x of [-0.753, -0.163, 0.161, 0.754]) {
+    b.block(x, 0.663, -0.58, 0.084, 0.192, 0.054, black, M.Rubber, Z.Trim, 0.021);
+    for (let j = -2; j <= 2; j++) b.block(x + j * 0.013, 0.661, -0.549, 0.004, 0.144, 0.012, steel, M.Metal);
+  }
+  b.block(0, 0.594, -0.564, 0.244, 0.382, 0.079, black, M.Rubber, Z.Trim, 0.024);
+  mark(b, 'screen', v(0, 0.621, -0.523), v(0.204, 0, 0), v(0, 0.304, 0));
+  b.block(0, 0.278, -0.128, 0.284, 0.149, 0.769, trim, M.Rubber, Z.Trim, 0.028);
+  b.block(0, 0.41, -0.304, 0.099, 0.152, 0.094, black, M.Rubber, Z.Trim, 0.039);
+  addDialFaces(b, cabin, t.engine.redlineRpm, true);
+  for (const key of ['speed', 'rpm'] as const) {
+    const { x, radius } = cabin.dials[key],
+      d = radius * 1.94;
+    mark(b, key, v(x, cabin.dialY, cabin.dialZ + 0.0045), v(d, 0, 0), v(0, d, 0));
+  }
+  addSteeringColumn(b, cabin);
+}
+
+// Full-length service canopy. The upper doors taper towards the roof rack.
+function canopy(b: Builder, spare: T.BufferGeometry) {
+  const section = (z: number) =>
+    [
+      [-0.956, 0.41],
+      [0.956, 0.41],
+      [0.956, 0.768],
+      [0.808, 1.386],
+      [-0.808, 1.386],
+      [-0.956, 0.768],
+    ].map(([x, y]) => v(x, y, z));
+  const a = section(1.171),
+    d = section(2.848);
+  b.tag = Z.Rear;
+  face(b, d.slice(), rear, silver);
+  face(b, a.slice(), front, trim);
+  for (let i = 0; i < 6; i++) {
+    const j = (i + 1) % 6;
+    face(b, [a[i], d[i], d[j], a[j]], v(a[j].y - a[i].y, a[i].x - a[j].x, 0), i === 3 ? alloy : trim);
+  }
+  b.chain([...d, d[0]], 0.023, trim, M.Rubber);
+  b.block(0, 0.396, 2.01, 1.946, 0.092, 1.716, trim, M.Paint, Z.Rear, 0.021);
+  b.block(0, 0.891, 2.87, 1.359, 0.802, 0.043, slate, M.Metal, Z.Rear, 0.02);
+  b.block(0, 0.891, 2.897, 1.313, 0.752, 0.032, silver, M.Paint, Z.Rear, 0.015);
+  b.block(0, 1.358, 2.867, 0.415, 0.034, 0.023, red, M.Red, Z.Rear, 0.011);
+  // Rear carrier with a full-size matching spare and two support arms.
+  for (const x of [-0.624, -0.214]) b.rod(v(x, 0.404, 2.888), v(-0.41, 0.898, 3.006), 0.034, trim);
+  b.push()
+    .translate(-0.41, 0.899, 3.047)
+    .rotate(0, -Math.PI / 2, 0)
+    .geometry(spare.clone(), bright)
+    .pop();
+  b.block(-0.41, 0.899, 3.179, 0.146, 0.074, 0.022, trim, M.Paint, Z.Rear, 0.01);
+  mark(b, 'ford', v(-0.41, 0.899, 3.191), v(0.128, 0, 0), v(0, 0.052, 0));
+  b.block(0.333, 0.846, 2.919, 0.564, 0.099, 0.022, black, M.Rubber, Z.Rear, 0.011);
+  mark(b, 'badge', v(0.333, 0.846, 2.931), v(0.548, 0, 0), v(0, 0.087, 0));
+  b.block(0, 0.264, 2.759, 1.826, 0.177, 0.172, trim, M.Paint, Z.Rear, 0.033);
+  plate(b, 0.266, 2.856);
+  b.block(0, 0.091, 2.763, 0.104, 0.098, 0.538, trim, M.Metal);
+  b.rod(v(0, 0.091, 3.01), v(0, 0.146, 3.01), 0.019, steel);
+  b.push()
+    .translate(0, 0.151, 3.01)
+    .geometry(new T.SphereGeometry(0.03, 12, 8), alloy)
+    .pop();
+  for (const s of sides) {
+    b.tag = Z.Sides;
+    const lower = (z: number) => v(0.968 * s, 0.76, z),
+      upper = (z: number) => v(0.829 * s, 1.355, z);
+    face(b, [lower(1.216), upper(1.216), upper(2.808), lower(2.808)], v(s, 0.2, 0), alloy);
+    b.block(0.954 * s, 0.605, 2.012, 0.033, 0.312, 1.594, silver, M.Paint, Z.Sides, 0.014);
+    for (const z of [1.473, 2.546]) {
+      b.block(0.982 * s, 0.58, z, 0.036, 0.145, 0.136, black, M.Rubber, Z.Trim, 0.018);
+      b.block(1.002 * s, 0.58, z, 0.018, 0.103, 0.094, trim, M.Metal);
+      b.block(1.012 * s, 0.586, z, 0.009, 0.038, 0.063, black, M.Rubber);
+      b.rod(v(s * 1.012, 0.552, z), v(s * 1.018, 0.552, z), 0.009, alloy);
+    }
+    b.block(0.813 * s, 1.42, 2.008, 0.041, 0.099, 1.794, alloy, M.Metal, Z.Roof, 0.016);
+    for (let i = 0; i < 18; i++)
+      for (const off of [0, 0.036]) {
+        const z = 1.182 + 0.095 * i + off;
+        b.rod(v(0.833 * s, 1.425, z), v(0.839 * s, 1.425, z), 0.017, black, M.Rubber);
+      }
+    b.block(0.553 * s, 1.413, 2.008, 0.053, 0.048, 1.745, trim, M.Rubber, Z.Roof);
+    for (const sign of sides) {
+      b.push()
+        .translate(0.8 * s, 0.186, 1.635 + sign * 0.493)
+        .rotate(-sign * 0.388, 0, 0);
+      b.block(0, 0, 0, 0.362, 0.435, 0.035, trim, M.Rubber);
+      b.block(s * 0.174, 0, 0, 0.022, 0.443, 0.066, slate, M.Paint);
+      b.pop();
+    }
+    b.block(0.796 * s, -0.123, 2.211, 0.36, 0.309, 0.027, black, M.Rubber);
+    const toolbox = [
+      [2.14, 0.349],
+      [2.768, 0.349],
+      [2.68, 0.162],
+      [2.26, 0.079],
+    ].map(([z, y]) => v(s * 0.93, y, z));
+    face(b, toolbox, v(s, 0, 0), silver);
+    b.block(0.777 * s, 0.261, 2.46, 0.293, 0.191, 0.481, slate, M.Metal, Z.Trim, 0.027);
+    b.block(0.939 * s, 0.237, 2.432, 0.026, 0.079, 0.095, black, M.Rubber, Z.Trim, 0.012);
+    for (const [i, col] of [bright, red, red].entries()) {
+      const x = s * (0.481 + 0.146 * i);
+      b.rod(v(x, 0.269, 2.836), v(x, 0.269, 2.859), 0.071, black, M.Rubber);
+      b.rod(v(x, 0.269, 2.86), v(x, 0.269, 2.87), 0.058, col, i ? M.Red : M.Lamp);
+      b.ring(x, 0.269, 2.871, 0.042, 0.007, i === 2 ? amber : alloy, i === 2 ? M.Amber : M.Metal);
+    }
+  }
+  for (let j = 0; j < 12; j++)
+    b.block(0, 1.449, 1.176 + 0.151 * j, 1.623, 0.024, 0.074, trim, M.Metal, Z.Roof, 0.009);
+}
+export function rangerBoards(i: number) {
+  return buildStowedPair('maxtrax', { x: i ? 0.356 : -0.356, y: 0.479, z: 2.013, zone: Z.Trim });
+}
+export function buildRangerBody(t: VehicleTuning, spare: T.BufferGeometry) {
+  const b = new Builder();
+  for (const s of sides) {
+    b.block(0.436 * s, 0.048, 0.098, 0.096, 0.168, 4.88, trim, M.Rubber);
+    b.block(0.436 * s, 0.212, 1.983, 0.101, 0.223, 1.623, slate, M.Metal);
+  }
+  for (const z of [1.201, 1.784, 2.477]) b.block(0, 0.338, z, 1.76, 0.073, 0.075, trim, M.Metal);
+  b.block(0, 0, -0.413, 0.584, 0.184, 1.02, trim, M.Metal, Z.Trim, 0.033);
+  nose(b);
+  doubleCab(b, t);
+  canopy(b, spare);
+  return b.build();
+}
+
+export function rangerWheel(t: VehicleTuning) {
+  const b = new Builder(),
+    r = t.wheelRadius,
+    w = t.wheelWidth;
+  const tyre = new T.Color('#25282a');
+  const lathe = (profile: number[][], color: T.Color, slot: VehicleMaterialId) => {
+    b.slot = slot;
+    b.push()
+      .rotate(0, 0, -Math.PI / 2)
+      .geometry(
+        new T.LatheGeometry(
+          profile.map(([rad, x]) => new T.Vector2(rad, x)),
+          48,
+        ),
+        color,
+      )
+      .pop();
+  };
+  lathe(
+    [
+      [0.214, -0.119],
+      [0.284, -0.143],
+      [0.365, -0.137],
+      [r - 0.018, -0.104],
+      [r - 0.018, 0.104],
+      [0.365, 0.137],
+      [0.284, 0.143],
+      [0.214, 0.119],
+    ],
+    tyre,
+    M.Rubber,
+  );
+  for (const s of sides) {
+    b.slot = M.Rubber;
+    for (let i = 0; i < 36; i++) {
+      b.push()
+        .rotate(((i + s * 0.22) * Math.PI) / 18, 0, 0)
+        .translate(w * s * 0.329, r - 0.019, 0)
+        .rotate(0, 0.242 * s, 0)
+        .box(0.093, 0.039, 0.051, tyre)
+        .pop();
+      b.push()
+        .rotate(((i - s * 0.146) * Math.PI) / 18, 0, 0)
+        .translate(w * s * 0.111, r - 0.018, 0)
+        .rotate(0, -0.35 * s, 0)
+        .box(0.062, 0.036, 0.052, tyre)
+        .pop();
+    }
+    b.ring(0.14 * s, 0, 0, 0.292, 0.003, slate, M.Rubber, 'x');
+    b.ring(0.126 * s, 0, 0, 0.224, 0.009, trim, M.Paint, 'x');
+  }
+  lathe(
+    [
+      [0.227, 0.125],
+      [0.202, 0.12],
+      [0.188, 0.08],
+      [0.18, 0.041],
+      [0, 0.041],
+    ],
+    black,
+    M.Rubber,
+  );
+  b.ring(0.124, 0, 0, 0.208, 0.004, slate, M.Metal, 'x');
+  b.rod(v(0.034, 0, 0), v(0.112, 0, 0), 0.092, trim, M.Paint);
+  for (let i = 0; i < 12; i++) {
+    b.push().rotate((i * Math.PI) / 6, 0, 0);
+    b.block(0.091, 0.138, 0, 0.041, 0.125, 0.049, trim, M.Paint, Z.Trim, 0.012);
+    b.block(0.112, 0.153, 0, 0.009, 0.069, 0.021, black, M.Rubber);
+    b.rod(v(0.121, 0.21, 0), v(0.131, 0.21, 0), 0.005, steel);
+    if (i % 2 === 0) b.rod(v(0.109, 0.073, 0), v(0.126, 0.073, 0), 0.011, steel);
+    b.pop();
+  }
+  b.rod(v(0.112, 0, 0), v(0.138, 0, 0), 0.058, black, M.Paint);
+  b.ring(0.138, 0, 0, 0.051, 0.004, slate, M.Metal, 'x');
+  return b.build();
+}

@@ -95,11 +95,14 @@ async function play() {
   const options = new URLSearchParams(location.search);
   const requested = options.get('vehicle');
   const id =
-    requested === 'rodeo' || requested === 'triton' || requested === 'perentie' ? requested : 'shortie';
+    requested === 'ranger' || requested === 'rodeo' || requested === 'triton' || requested === 'perentie'
+      ? requested
+      : 'shortie';
   sound.setVehicle(id);
   $('rig').textContent = {
     shortie: 'FJ40',
     perentie: 'Perentie',
+    ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     triton: 'PPM Triton',
   }[id];
