@@ -26,6 +26,16 @@ import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
 const $ = (id) => document.getElementById(id);
+/** Online starting spots on Wire Ridge, by seat: [distance up the track, metres right of centre]. */
+// Each checked with every truck: it starts level and dry and drives out to the creek.
+const GRID = [
+  [10, 0],
+  [19, 0],
+  [4, 0],
+  [-2, 0],
+  [-8, 0],
+  [10, -2.5],
+];
 takeUpdates();
 async function play() {
   const id = await chooseVehicle();
@@ -172,14 +182,22 @@ async function play() {
   ]);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = options.get('start') === 'climb' ? 209 : undefined;
-  // Each later driver in a room starts a truck length and a bit further up the track.
-  const ahead = 9 * (net?.seat ?? 0);
-  const home = (climbStart ?? start) + ahead;
+  // Where this driver starts: [distance up the track, metres right of its centre line].
+  const seat = net?.seat ?? 0;
+  const beachSpot =
+    net && ridge
+      ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
+        GRID[seat % GRID.length]
+      : [start + 9 * seat, 0];
+  const home = climbStart === undefined ? beachSpot : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
-  let c = create(R, obstacles, id, net?.resumeAt ?? home);
+  const resume = net?.resumeAt;
+  let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
+  // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
+  if (resume) c.retryAt = home[0];
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
-  if (net) window.farBeyondOnline = { net, run: () => c };
+  if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
   touch.el.inert = false;
@@ -279,7 +297,14 @@ async function play() {
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
     old.physics.free();
-    c = create(R, obstacles, id, retry ? old.retryAt : beach ? start + ahead : home);
+    // Retry goes back to the last stop passed; before the first one, to this driver's own spot.
+    const back = beach ? beachSpot : home;
+    c = create(
+      R,
+      obstacles,
+      id,
+      ...(retry && old.retryAt > Math.max(back[0], start) ? [old.retryAt, 0] : back),
+    );
     net?.attach(c);
     if (retry) {
       c.retries = (old.retries || 0) + 1;

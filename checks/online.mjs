@@ -47,6 +47,7 @@ const run = (p) =>
       seat: window.farBeyondOnline.net.seat,
       winch: c.winch.anchor?.label ?? null,
       tension: c.winch.tension,
+      up: c.vehicle.up().y,
     };
   });
 const seen = (p) => p.evaluate(() => window.farBeyondOnline.net.peers());
@@ -69,7 +70,13 @@ try {
     rb = await run(b);
   assert.equal(ra.seat, 0);
   assert.equal(rb.seat, 1);
-  assert.ok(rb.s - ra.s > 7, `Driver 2 starts ahead (${ra.s.toFixed(1)} → ${rb.s.toFixed(1)})`);
+  // In single file on the beach, clear of each other, level.
+  const startB = rb.s;
+  console.log(
+    `Starts: A s=${ra.s.toFixed(1)} x=${ra.at[0].toFixed(1)}, B s=${rb.s.toFixed(1)} x=${rb.at[0].toFixed(1)}`,
+  );
+  assert.ok(near(ra.at, rb.at) > 4, 'the two trucks start apart');
+  for (const r of [ra, rb]) assert.ok(r.up > 0.96, 'each starts level');
 
   // B drives up the track; A's game shows B's truck where B's game has it.
   await b.keyboard.down('KeyW');
@@ -83,7 +90,7 @@ try {
     `B drove to s=${rb.s.toFixed(1)}; A draws B ${near(view.at, rb.at).toFixed(2)} m from where B is`,
   );
   assert.equal(view.vehicle, 'triton');
-  assert.ok(rb.s - 19 > 1.5, 'B moved');
+  assert.ok(rb.s - startB > 1.5, 'B moved');
   assert.ok(near(view.at, rb.at) < 0.6, 'A sees B where B is');
 
   // B's line drops, as a phone's does in the background: B comes back by itself as the
@@ -147,6 +154,13 @@ try {
   console.log(`B reloaded: last safe spot s=${safe.toFixed(1)}, starts again at s=${back.s.toFixed(1)}`);
   assert.ok(Math.abs(back.s - safe) < 2.5, 'B starts from its safe spot');
   assert.equal((await seen(a))[0].id, view.id, 'still the same driver to A');
+
+  // B retries before the first stop: back to its own spot on the beach, level.
+  await b.evaluate(() => window.farBeyondOnline.retry());
+  await b.waitForTimeout(500);
+  const again2 = await run(b);
+  console.log(`B retried: s=${again2.s.toFixed(1)} x=${again2.at[0].toFixed(1)} up=${again2.up.toFixed(2)}`);
+  assert.ok(Math.abs(again2.s - startB) < 1.5 && again2.up > 0.96, 'retry puts B back on its own spot');
 
   // B closes the game: A keeps the truck, marked away, for a while.
   await b.close();

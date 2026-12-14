@@ -52,7 +52,10 @@ export function online({ room, vehicle, scene, server }) {
   }
   remember({});
   // Where this tab's truck had safely got to, for a reload.
-  const resume = typeof saved.at === 'number' ? saved.at : null;
+  const resume =
+    typeof saved.at === 'number'
+      ? { s: saved.at, side: typeof saved.side === 'number' ? saved.side : 0 }
+      : null;
   const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(room)}&me=${key}`;
   const peers = new Map();
   let me = null,
@@ -369,7 +372,7 @@ export function online({ room, vehicle, scene, server }) {
       return seat;
     },
     ready,
-    /** Where this tab's truck had safely got to before a reload (distance up the track), or null. */
+    /** Where this tab's truck had safely got to before a reload ({ s, side }), or null. */
     resumeAt: resume,
     /** For checks/online.mjs: drop the line as a phone going into the background would. */
     dropForTest() {
@@ -432,12 +435,18 @@ export function online({ room, vehicle, scene, server }) {
         lastSend = now;
         ws.send(JSON.stringify(state(now)));
       }
-      // The last place this truck was upright, dry and on the track: where a reload starts.
-      if (c?.phase === 'driving' && c.vehicle.up().y > 0.9 && c.depth < 0.02 && Math.abs(c.x - road(c.s)) < 3)
-        safeAt = c.s;
+      // The last place this truck sat level, dry and on the track: where a reload starts.
+      if (
+        c?.phase === 'driving' &&
+        c.vehicle.up().y > 0.96 &&
+        c.depth < 0.02 &&
+        Math.abs(c.x - road(c.s)) < 3
+      )
+        safeAt = { s: c.s, side: c.x - road(c.s) };
       if (now - lastSaved > 2000 && c) {
         lastSaved = now;
-        remember({ at: c.phase === 'finished' ? null : (safeAt ?? c.retryAt) });
+        const spot = c.phase === 'finished' ? null : safeAt;
+        remember({ at: spot?.s ?? null, side: spot?.side ?? 0 });
       }
       for (const p of peers.values()) {
         // Away this long: they are not coming back.
