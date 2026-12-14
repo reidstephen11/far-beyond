@@ -38,6 +38,24 @@
     linear-gradient(90deg, #081411ec 0%, #0c1916ac 24%, transparent 54%),
     linear-gradient(0deg, var(--night) 0%, #0c1716ed 13%, #0a15146e 29%, transparent 45%);
 }
+#game-version {
+  position: absolute;
+  top: max(12px, 2.5dvh, env(safe-area-inset-top));
+  right: max(14px, 2.5vw, env(safe-area-inset-right));
+  padding: 0.3em 0.65em;
+  background: #0e1917e8;
+  border: 1px solid #fff7e44d;
+  border-radius: 5px;
+  color: var(--gold);
+  font:
+    bold clamp(12px, 1.05vw, 18px) / 1.2 ui-monospace,
+    monospace;
+}
+@media (max-aspect-ratio: 6/5) {
+  #game-version {
+    top: calc(var(--y) + 4dvh);
+  }
+}
 #garage button {
   cursor: pointer;
   touch-action: manipulation;

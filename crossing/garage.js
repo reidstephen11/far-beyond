@@ -16,6 +16,9 @@ export async function chooseVehicle() {
 
   const get = (id) => document.getElementById(id);
   const garage = get('garage');
+  const version = get('game-version');
+  version.textContent = __GAME_VERSION__;
+  version.title = __BUILD_LABEL__;
   const buttons = fleet.map(([id, label, name]) => {
     const button = document.createElement('button');
     button.setAttribute('aria-label', name);

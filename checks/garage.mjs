@@ -25,6 +25,13 @@ try {
   const waitMenu = () => menu.waitFor({ state: 'visible', timeout: 30000 });
   await waitMenu();
   assert.match(await p.title(), /Far Beyond Driven/);
+  const version = p.locator('#game-version');
+  assert.ok(await version.isVisible());
+  assert.match(
+    await version.textContent(),
+    url.startsWith('https://') ? /^v\d+\.\d+$/ : /^(Local|v\d+\.\d+)$/,
+  );
+  console.log('Title screen', await version.textContent(), await version.getAttribute('title'));
   const cards = p.locator('#fleet button');
   assert.equal(await cards.count(), 5);
   await p.keyboard.press('ArrowLeft');

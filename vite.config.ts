@@ -73,7 +73,15 @@ function rapierWasmAsFile(): Plugin {
 // (/far-beyond/) and from any other static host or sub-folder.
 export default defineConfig({
   base: PAGES_BASE,
-  define: { __BUILD_LABEL__: JSON.stringify(buildLabel()) },
+  define: {
+    __BUILD_LABEL__: JSON.stringify(buildLabel()),
+    // Every Pages run gets a new version, including a retry of the same commit.
+    __GAME_VERSION__: JSON.stringify(
+      process.env.GITHUB_RUN_NUMBER
+        ? `v${process.env.GITHUB_RUN_NUMBER}.${process.env.GITHUB_RUN_ATTEMPT || '1'}`
+        : 'Local',
+    ),
+  },
   plugins: [
     rapierWasmAsFile(),
     VitePWA({
