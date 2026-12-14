@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <title>Wire Ridge · Far Beyond</title>
+    <meta name="theme-color" content="#14251f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Far Beyond" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" href="/pwa-192x192.png" />
+    <link rel="stylesheet" href="./src/ui/styles.css" />
+    <link rel="stylesheet" href="./src/ui/hudStyles.css" />
+    <style>
+      #hud,
+      #dialog,
+      #load {
+        position: fixed;
+        inset: 0;
+        color: #fff9e8;
+        --gold: #ffd16d;
+        --milk: #fff9e8;
+        --dim: #13201def;
+        --ink: #15211e;
+        --pad: 24px;
+        pointer-events: none;
+      }
+      #dialog,
+      #load {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        background: #15221fe6;
+        pointer-events: auto;
+        z-index: 5;
+      }
+      #load {
+        background: #162720;
+        letter-spacing: 0.2em;
+      }
+      #dialog[hidden],
+      #hud[hidden],
+      #hud [hidden],
+      #load[hidden] {
+        display: none !important;
+      }
+      #hud button,
+      #dialog button {
+        border: none;
+        color: inherit;
+        background: var(--dim);
+        cursor: pointer;
+        pointer-events: auto;
+        font: inherit;
+        touch-action: none;
+      }
+      #hud button:hover,
+      #dialog button:hover {
+        background: #34463f;
+      }
+      #hud nav {
+        display: flex;
+        gap: 6px;
+        position: absolute;
+        right: 16px;
+        top: 14px;
+      }
+      #hud nav button {
+        border-radius: 50%;
+        padding: 10px;
+        background: #17211cbf;
+      }
+      #hud nav svg {
+        display: block;
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #kit {
+        pointer-events: auto;
+      }
+      #kit small,
+      #dialog small {
+        letter-spacing: 0.16em;
+        color: var(--gold);
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      #dialog {
+        backdrop-filter: blur(6px);
+      }
+      #dialog h2 {
+        font-size: clamp(40px, 6vw, 78px);
+        letter-spacing: -0.05em;
+        margin: 12px 0;
+      }
+      #dialog p {
+        max-width: min(400px, 86vw);
+        margin: 0 auto 22px;
+        line-height: 1.6;
+        font-weight: 500;
+      }
+      #dialog button {
+        border-radius: 7px;
+        padding: 14px 22px;
+        margin: 5px;
+      }
+      #dialog #resume {
+        color: var(--ink);
+        background: var(--gold);
+      }
+      #perf {
+        position: fixed;
+        left: var(--pad);
+        top: 27%;
+        background: #121e1cbd;
+        font: 12px monospace;
+        padding: 8px;
+      }
+      #kit {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(390px, 92vw);
+        max-height: 92vh;
+        overflow: auto;
+        pointer-events: auto;
+        background: #101f1df5;
+        border: 1px solid #fff3;
+        box-shadow: 0 15px 40px #0004;
+        padding: 20px;
+        border-radius: 16px;
+        z-index: 4;
+      }
+      #options {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+        margin-top: 14px;
+      }
+      #kit button {
+        font-size: 14px;
+        padding: 13px 10px;
+        border-radius: 7px;
+        background: #ffffff14;
+      }
+      #kit button.selected,
+      #kit button:hover,
+      #kit #close {
+        color: #15211e;
+        background: var(--gold);
+      }
+      #kit #close {
+        width: 100%;
+      }
+      #kit p {
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 450;
+      }
+      #ui .notices {
+        top: 70px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui"></div>
+    <div id="load">FAR BEYOND / WIRE RIDGE</div>
+    <div id="hud">
+      <nav>
+        <button id="tools" title="Tools (Q)" aria-label="Tools">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16M10 12v2h4v-2" /></svg>
+        </button>
+        <button id="sound" title="Sound (M)" aria-label="Mute sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9v6h4l6 5V4L7 9Z" />
+            <path id="wave" d="M17 8q4 4 0 8m3-11q6 7 0 14" />
+          </svg>
+        </button>
+        <button id="camera" title="Change camera (C)" aria-label="Change camera">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h5l2-3h4l2 3h5v13H3Z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+        <button id="retry" title="Restart (Backspace)" aria-label="Restart">
+          <svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7" /></svg>
+        </button>
+        <button id="pause" title="Pause (Esc)" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12" /></svg>
+        </button>
+      </nav>
+      <section id="kit" hidden>
+        <small><span id="rig">FJ40</span> &nbsp; / &nbsp; Field tools</small>
+        <div id="options"></div>
+        <p>Hold R to pull or F to pay out. Hold J to right a rollover. Drag the view to look around.</p>
+        <button id="close">Back to driving</button>
+      </section>
+      <output id="perf" hidden></output>
+    </div>
+    <div id="dialog" hidden>
+      <small>Far Beyond &nbsp; / &nbsp; Wire Ridge</small>
+      <h2 id="title"></h2>
+      <p id="summary"></p>
+      <div id="phoneSettings" hidden><button id="scheme"></button><button id="swap"></button></div>
+      <div><button id="resume">Resume</button><button id="again">Restart</button></div>
+    </div>
+    <script type="module" src="./crossing/game.js"></script>
+  </body>
+</html>

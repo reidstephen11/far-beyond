@@ -1,0 +1,94 @@
+import * as T from 'three';
+import assert from 'node:assert/strict';
+globalThis.location = { pathname: '/ridge.html' };
+const { init, create, operate, step } = await import('../crossing/simulation.js');
+const { world } = await import('../crossing/world.js');
+const { steering } = await import('./line.mjs');
+const { stops, end } = await import('./route.js');
+const { finish } = await import('../crossing/drive.js');
+assert.equal(finish, end);
+globalThis.document = {
+  createElement: () => ({
+    getContext: () =>
+      new Proxy({ createImageData: () => ({ data: { set() {} } }) }, { get: (t, k) => t[k] || (() => {}) }),
+  }),
+};
+const R = await init(),
+  scene = new T.Scene(),
+  { obstacles } = world(scene);
+export function drive(mode, id, spawn = 10) {
+  const c = create(R, obstacles, id, spawn);
+  if (mode !== 'high') for (const key of ['range', 'front', 'rear', 'crawl']) operate(c, key);
+  let reverseAt = 0;
+  let best = 0,
+    slow = 0;
+  const contact = new Set();
+  let last = spawn,
+    pull = 0,
+    uses = 0;
+  for (let i = 0; i < 22000 && ['ready', 'driving'].includes(c.phase); i++) {
+    if (process.env.AIR && i === 0) for (let k = 0; k < 2; k++) operate(c, 'tyres');
+    if (c.s > (Number(process.env.UNTIL) || 320)) break;
+    if (mode === 'reverse' && c.s > 50 && slow > 135 && !reverseAt) reverseAt = c.time;
+    const axis = steering(c, id, mode === 'reverse' ? (reverseAt ? 'retry' : 'square') : mode);
+    if (mode === 'winch' && slow > 160 && !uses) {
+      console.log('recovery', c.s.toFixed(1), operate(c, 'winch'));
+      assert.ok(c.winch.attached);
+      uses++;
+    }
+    if (mode === 'winch' && c.winch.attached && c.s > 59) operate(c, 'winch');
+    if (process.env.WINCH && c.s > 14 && slow > 94 && !c.winch.attached && uses < 8) {
+      const result = operate(c, 'winch');
+      console.log('recovery', c.s.toFixed(1), result);
+      if (!c.winch.attached) break;
+      pull = c.s;
+      uses++;
+      slow = 0;
+    }
+    if (mode !== 'winch' && c.winch.attached && c.s - pull > 2.8) operate(c, 'winch');
+    if (reverseAt && c.time - reverseAt < 3) step(c, { drive: -1, axis: 0 });
+    else
+      step(c, { drive: 1, axis: mode === 'winch' && c.winch.attached ? 0 : axis, winchIn: c.winch.attached });
+    if (c.s > best + 0.22) {
+      slow = 0;
+      best = c.s;
+    } else if (++slow > (mode === 'reverse' || mode === 'winch' ? 900 : 240)) break;
+    for (const w of c.vehicle.wheels) if (w.contact) contact.add(w.surface);
+    if (last !== c.retryAt) {
+      console.log('gate', c.retryAt, c.time.toFixed(1));
+      last = c.retryAt;
+    }
+    if (process.env.SPLIT && c.retryAt > spawn) break;
+  }
+  console.log(
+    id,
+    mode,
+    spawn,
+    c.phase,
+    c.s.toFixed(2),
+    c.x.toFixed(2),
+    c.time.toFixed(1),
+    c.peak.toFixed(2),
+    [...contact].join(','),
+  );
+  if (!process.env.UNTIL && !process.env.SPLIT && mode === 'main' && spawn === 10) {
+    assert.equal(c.phase, 'finished');
+    assert.equal(c.retryAt, stops.at(-1)[0]);
+    assert.ok(c.peak > 0.15);
+    for (const id of [3, 4, 5, 7, 9]) assert.ok(contact.has(id), 'Missing surface ' + id);
+  }
+  if (process.env.SPLIT) assert.ok(c.retryAt > spawn || c.phase === 'finished', 'Failed to leave ' + spawn);
+  if (mode === 'reverse' || mode === 'winch')
+    assert.ok(c.s >= 76 && (reverseAt || uses) && !c.winch.attached);
+  if (process.env.CHECK && mode === 'centre') assert.ok(c.s < 40 && c.peak > 0.65 && slow > 240);
+  if (process.env.CHECK && mode === 'square') assert.ok(c.s > 54 && c.s < 58 && slow > 240);
+  if (process.env.CHECK && mode === 'shelf') assert.ok(c.s >= 181);
+  if (process.env.CHECK && spawn === 127 && mode === '0') assert.ok(c.s < 165 && contact.has(8));
+  c.physics.free();
+  return c.phase === 'finished';
+}
+if (process.env.PROBE)
+  for (const m of process.env.PROBE.split(','))
+    drive(m, process.env.RIG || 'shortie', Number(process.env.START) || 209);
+else if (process.env.SPLIT) for (const st of stops) drive('main', process.env.RIG || 'shortie', st[0]);
+else drive(process.env.MODE || 'main', process.env.RIG || 'shortie', Number(process.env.START) || 10);

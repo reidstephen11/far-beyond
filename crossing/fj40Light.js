@@ -1,0 +1,141 @@
+import { training, centre, height } from '../training/route.js';
+import { run } from '../playground/sections.js';
+import { elevation, line } from '../playground/course.js';
+import * as T from 'three';
+import { BodyZone, VehicleMaterial as M, groupVehicleMaterials } from '../src/render/vehicleGeometry.ts';
+
+// Capture the creek once before the car is added. Three filters this map for
+// the different roughness of paint, brightwork and glass, then reuses it.
+export function creekLight(renderer, scene) {
+  const type = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType;
+  const cube = new T.WebGLCubeRenderTarget(globalThis.matchMedia?.('(pointer: coarse)').matches ? 128 : 256, {
+    type,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
+  const eye = new T.CubeCamera(0.08, 430, cube);
+  eye.position.set(3.4, 1.45, -36);
+  if (run) eye.position.set(line(27), elevation(line(27), 27) + 1.52, -27);
+  if (training) eye.position.set(centre(162), height(centre(162), 162) + 1.56, -162);
+  eye.update(renderer, scene);
+  return cube.texture;
+}
+
+// The FJ40 batches the dash with the exterior chrome and paint. Give the
+// fittings inside the cab the same diffuse lighting as the cabin lining.
+export function cabinLight(model) {
+  const { geometry, material } = model.body;
+  const { materialSlot, tag, position } = geometry.attributes;
+  // Trim between the doors, from the dash to the front seats, below the windscreen.
+  const cab = new T.Box3(new T.Vector3(-0.73, 0.22, -0.22), new T.Vector3(0.73, 0.9, 0.65));
+  const point = new T.Vector3();
+  const insideCab = (i) => cab.containsPoint(point.fromBufferAttribute(position, i));
+  for (let i = 0; i < position.count; i += 3) {
+    const slot = materialSlot.getX(i);
+    if (tag.getX(i) !== BodyZone.Trim || (slot !== M.Metal && slot !== M.Paint)) continue;
+    if (!insideCab(i) || !insideCab(i + 1) || !insideCab(i + 2)) continue;
+    for (let j = i; j < i + 3; j++) materialSlot.setX(j, M.Fabric);
+  }
+  groupVehicleMaterials(geometry);
+
+  // The lining and the painted firewall are flush. Let the lining win the depth test.
+  const lining = material[M.Fabric];
+  Object.assign(lining, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+
+  // Moving parts share the body's material array. Keep the lamp and needle materials live.
+  const inside = material.slice();
+  inside[M.Metal] = lining;
+  model.instruments.group.traverse((mesh) => {
+    if (mesh.material === material) mesh.material = inside;
+  });
+}
+
+// Separate close-up sun depth for the FJ40. Only two draws (opaque body and
+// four instanced tyres). The landscape keeps its existing cached shadow.
+export function vehicleLight(renderer, scene, model) {
+  const n = globalThis.matchMedia?.('(pointer: coarse)').matches ? 384 : 768,
+    light = new T.OrthographicCamera(-2.94, 2.94, 2.94, -2.94, 0.1, 10);
+  const sun = scene.children.find((o) => o.isDirectionalLight);
+  const dir = sun.position.clone().sub(sun.target.position).normalize();
+  const target = new T.WebGLRenderTarget(n, n, { depthTexture: new T.DepthTexture(n, n, T.UnsignedIntType) });
+  target.depthTexture.compareFunction = T.LessEqualCompare;
+  target.depthTexture.minFilter = target.depthTexture.magFilter = T.LinearFilter;
+  const depth = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide });
+  const casters = new T.Scene();
+  const g = new T.BufferGeometry(),
+    source = model.body.geometry;
+  g.setAttribute('position', source.attributes.position);
+  const indices = [];
+  for (const group of source.groups) {
+    if (group.materialIndex === 2) continue;
+    for (let i = group.start; i < group.start + group.count; i++) indices.push(source.index.getX(i));
+  }
+  g.setIndex(indices);
+  const body = new T.Mesh(g, depth);
+  body.matrixAutoUpdate = false;
+  const wheels = new T.InstancedMesh(model.wheels[0].mesh.geometry, depth, 4);
+  wheels.frustumCulled = false;
+  casters.add(body, wheels);
+  const transform = new T.Matrix4(),
+    centre = new T.Vector3();
+  function shade(m, ground) {
+    const prev = m.onBeforeCompile,
+      key = m.customProgramCacheKey();
+    m.customProgramCacheKey = () => key + '-fj-sun-' + ground;
+    m.onBeforeCompile = function (s, r) {
+      prev.call(this, s, r);
+      s.uniforms.fjSun = { value: target.depthTexture };
+      s.uniforms.fjLight = { value: transform };
+      s.vertexShader =
+        'uniform mat4 fjLight; varying vec3 fjUV;\n' +
+        s.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+        fjUV = (fjLight * modelMatrix * vec4(transformed,1.0)).xyz * .5 + .5;`,
+        );
+      s.fragmentShader =
+        'uniform highp sampler2DShadow fjSun; varying vec3 fjUV;\n' +
+        s.fragmentShader.replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+        if(all(lessThan(abs(fjUV - .5),vec3(.499)))){
+          vec3 coord=fjUV;
+          coord.z -= ${ground ? '0.0010' : '0.00155'};
+          vec2 d=vec2(.00085, .00044);
+          float lit=.25*(texture(fjSun,coord+vec3(d,0.))+texture(fjSun,coord-vec3(d,0.))
+            +texture(fjSun,coord+vec3(d.y,-d.x,0.))+texture(fjSun,coord-vec3(d.y,-d.x,0.)));
+          reflectedLight.directDiffuse *= lit;
+          reflectedLight.directSpecular *= lit;
+          #ifdef USE_CLEARCOAT
+            clearcoatSpecularDirect *= lit;
+          #endif
+          reflectedLight.indirectDiffuse *= mix(${ground ? '.79' : '.68'},1.,lit);
+        }`,
+        );
+    };
+    m.needsUpdate = true;
+  }
+  const materials = new Set(model.body.material);
+  for (const w of model.wheels) for (const m of w.mesh.material) materials.add(m);
+  for (const m of materials) shade(m, false);
+  for (const o of scene.children)
+    if (o.name === 'ford terrain' || o.name === 'playground stone' || o.name.startsWith('sandstone approach'))
+      shade(o.material, true);
+  return () => {
+    model.root.updateMatrixWorld(true);
+    body.matrix.copy(model.body.matrixWorld);
+    body.matrixWorldNeedsUpdate = true;
+    for (let i = 0; i < 4; i++) wheels.setMatrixAt(i, model.wheels[i].mesh.matrixWorld);
+    wheels.instanceMatrix.needsUpdate = true;
+    centre.copy(model.root.position);
+    centre.y += 0.6;
+    light.position.copy(centre).addScaledVector(dir, 5);
+    light.lookAt(centre);
+    light.updateMatrixWorld();
+    transform.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse);
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    renderer.render(casters, light);
+    renderer.setRenderTarget(previous);
+  };
+}

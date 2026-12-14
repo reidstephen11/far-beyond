@@ -1,0 +1,558 @@
+import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
+import { throttleBrakeFromStick } from '../src/data/touch.ts';
+import './phone.css';
+import { ridge } from '../ridge/route.js';
+import { story, overlook } from '../ridge/story.js';
+import { training } from '../training/route.js';
+import { trainingGuide } from '../training/guide.js';
+import { run } from '../playground/sections.js';
+import { fieldControls } from '../playground/cockpit.js';
+import * as T from 'three';
+import { trail } from './trail.js';
+import { world } from './world.js';
+import { truck } from './truck.js';
+import { clamp } from './drive.js';
+import { init, create, operate, step } from './simulation.js';
+import { sound, mix } from './sound.js';
+import { Hud } from '../src/ui/hud.ts';
+import { buildHudState } from '../src/core/hudState.ts';
+import { applyUiSize } from '../src/ui/uiScale.ts';
+import { defaultUiSize } from '../src/data/uiSize.ts';
+import { applyHudStyle } from '../src/data/hudStyles.ts';
+import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { nextHeadlightMode } from '../src/data/headlights.ts';
+import { cameraPresets } from '../src/data/camera.ts';
+const $ = (id) => document.getElementById(id);
+async function play() {
+  const keys = new Set();
+  const phone = isTouchDevice();
+  const held = new Set();
+  let touchX = 0,
+    touchY = 0;
+  const touchActions = { precision: 'crawl', handbrake: 'park', frontDiff: 'front', rearDiff: 'rear' };
+  const touch = new TouchControls($('ui'), {
+    touchPress(a) {
+      padMode = false;
+      if (a === 'pause') pause();
+      else if (a === 'toolMenu') tools();
+      else if (a === 'sound') mute();
+      else act(touchActions[a] ?? a);
+    },
+    touchHold(a, on) {
+      if (on) held.add(a);
+      else held.delete(a);
+    },
+    touchJoystick(x, y) {
+      touchX = x;
+      touchY = y;
+    },
+  });
+  touch.el.inert = true;
+  let pedals = false,
+    right = false;
+  try {
+    pedals = localStorage.getItem('far-beyond-pedals') === 'true';
+    right = localStorage.getItem('far-beyond-right') === 'true';
+  } catch {}
+  function layout() {
+    touch.setDriveScheme(pedals ? 'pedals' : 'stick');
+    touch.setStickSide(right ? 'right' : 'left');
+    $('scheme').textContent = pedals ? 'Use joystick only' : 'Use pedals';
+    $('swap').textContent = right ? 'Move stick left' : 'Move stick right';
+    try {
+      localStorage.setItem('far-beyond-pedals', String(pedals));
+      localStorage.setItem('far-beyond-right', String(right));
+    } catch {}
+  }
+  $('scheme').onclick = () => {
+    pedals = !pedals;
+    layout();
+  };
+  $('swap').onclick = () => {
+    right = !right;
+    layout();
+  };
+  layout();
+  function releaseInputs() {
+    keys.clear();
+    touch.clear();
+  }
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'touch') {
+        padMode = false;
+        touch.setActive(true);
+      }
+    },
+    true,
+  );
+  window.addEventListener('orientationchange', releaseInputs);
+  window.addEventListener('resize', () => touch.measure());
+
+  const guide = ridge ? story(reset) : training ? trainingGuide(reset) : null;
+  const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
+  const options = new URLSearchParams(location.search);
+  const id = options.get('vehicle') === 'perentie' ? 'perentie' : 'shortie';
+  sound.setVehicle(id);
+  $('rig').textContent = id === 'shortie' ? 'FJ40' : 'Perentie';
+  applyHudStyle('dash');
+  applyUiSize(defaultUiSize);
+  const hud = new Hud($('ui'), (action) =>
+    act({ precision: 'crawl', frontDiff: 'front', rearDiff: 'rear' }[action]),
+  );
+  hud.onCameraPreset = () => act('view');
+  hud.onCameraReset = () => chase.recenter();
+  let paused = false,
+    audio = true,
+    menu = false,
+    selection = 0,
+    padMode = false;
+  let previous = performance.now(),
+    bucket = 0,
+    clock = 0,
+    frames = 0,
+    elapsed = 0,
+    scale = 1;
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(52, 1, 0.046, 440);
+  function renderer() {
+    try {
+      return new T.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
+    } catch (e) {
+      $('load').textContent = 'Enable WebGL in your browser to drive Wire Ridge.';
+      throw e;
+    }
+  }
+  const draw = renderer();
+  draw.domElement.id = 'game-canvas';
+  document.body.prepend(draw.domElement);
+  draw.shadowMap.enabled = true;
+  draw.shadowMap.type = T.PCFShadowMap;
+  draw.shadowMap.autoUpdate = false;
+  draw.shadowMap.needsUpdate = true;
+  function resize() {
+    cam.aspect = innerWidth / innerHeight;
+    cam.fov = cam.aspect < 1 ? 68 : 54;
+    cam.updateProjectionMatrix();
+    const ratio =
+      Math.min(devicePixelRatio, Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight))) * scale;
+    draw.setPixelRatio(ratio);
+    // Keep the displayed size in window pixels even when Retina or the frame rate changes the render size.
+    draw.setSize(innerWidth, innerHeight);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const { water, obstacles, shadeRock } = world(scene);
+  const [R, { pose, chase, head }] = await Promise.all([
+    init(),
+    truck(scene, cam, obstacles, shadeRock, draw, id),
+  ]);
+  if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
+  let c = create(R, obstacles, id);
+  const tracks = trail(scene);
+  touch.el.inert = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      releaseInputs();
+      if (!paused && !menu && c.phase === 'driving') pause();
+    }
+  });
+  const tell = (text) => hud.toast(text, 1500);
+  function updateTouch() {
+    const v = c.vehicle;
+    touch.update({
+      covered: menu || paused || !active(),
+      mode: 'drive',
+      lowRange: v.transfer.mode === '4L',
+      transferMode: v.transfer.mode,
+      parkBrake: v.parkBrake,
+      frontLocked: v.differentials.front,
+      rearLocked: v.differentials.rear,
+      precision: v.precisionCrawl,
+      lightsOn: v.lights !== 'off',
+      winchAttached: c.winch.attached,
+      jackAvailable: c.jack.state === 'available',
+    });
+  }
+  const active = () => c.phase === 'ready' || c.phase === 'driving';
+  const discovered = new Set();
+  function info() {
+    const v = c.vehicle;
+    updateTouch();
+    const device = padMode
+      ? 'gamepad'
+      : document.body.classList.contains('touch-mode')
+        ? 'touch'
+        : 'keyboard';
+    hud.cameraHelp(device, !menu, true, chase.preset);
+    hud.cockpitView = chase.preset === 'cockpit';
+    const ahead = cam.getWorldDirection(direction);
+    const state = buildHudState({
+      vehicle: v,
+      tools: c.tools,
+      device,
+      touchDrive: pedals ? 'pedals' : 'stick',
+      mode: 'drive',
+      cameraHeading: (360 + (Math.atan2(ahead.x, -ahead.z) * 180) / Math.PI) % 360,
+      pois: [],
+      discovered,
+      supplies: true,
+      anchorInReach: c.phase === 'driving' && c.s > 27,
+      episode: {
+        title: ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
+        mission: guide
+          ? guide.mission(c)
+          : run
+            ? run.label + ' · ' + run.name
+            : c.s < 59
+              ? 'Climb the far bank'
+              : 'Pass between the flags',
+        clock: '',
+        deadline: '',
+        urgent: false,
+      },
+    });
+    if (c.phase === 'ready' && device !== 'touch')
+      state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
+    hud.update(state);
+  }
+  const direction = new T.Vector3();
+  function dialog() {
+    const end = !active();
+    updateTouch();
+    $('phoneSettings').hidden = !(paused && document.body.classList.contains('touch-mode'));
+    $('dialog').hidden = !paused && !end;
+    $('hud').hidden = paused || end;
+    hud.setVisible(!paused && !end);
+    $('resume').hidden = end;
+    if (!paused && !end) return;
+    $('title').textContent = paused ? 'Paused' : c.phase === 'finished' ? 'Across the creek' : c.reason;
+    $('summary').textContent = paused
+      ? 'Cross the creek and pass between the orange flags. Press Q for tools when driving.'
+      : c.phase === 'finished'
+        ? c.time.toFixed(1) + ' seconds · Peak average wheel depth ' + c.peak.toFixed(2) + ' m'
+        : 'Try the pale gravel on the upstream side.';
+    $('again').textContent = end ? 'Drive again' : 'Restart';
+    sectionDialog?.(c, paused);
+    releaseInputs();
+    mix(c, false, 0, false);
+  }
+  function reset(beach = false) {
+    const retry = (ridge || training) && !beach && c.phase !== 'finished';
+    const old = c,
+      v = old.vehicle;
+    const psi = pressurePsi(v.condition);
+    const low = v.transfer.mode === '4L',
+      front = v.differentials.front,
+      rear = v.differentials.rear,
+      crawl = v.precisionCrawl;
+    old.physics.free();
+    c = create(R, obstacles, id, retry ? old.retryAt : undefined);
+    if (retry) {
+      c.retries = (old.retries || 0) + 1;
+      if (low) operate(c, 'range');
+      if (front) operate(c, 'front');
+      if (rear) operate(c, 'rear');
+      if (crawl) operate(c, 'crawl');
+      for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
+    }
+    chase.reset();
+    if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
+    paused = false;
+    menu = false;
+    $('kit').hidden = true;
+    releaseInputs();
+    bucket = 0;
+    dialog();
+  }
+  function pause() {
+    if (menu) {
+      tools();
+      return;
+    }
+    if (!active()) return;
+    paused = !paused;
+    dialog();
+  }
+  const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
+  function drawTools() {
+    const v = c.vehicle;
+    const labels = [
+      'L · ' + v.transfer.mode,
+      'P · Crawl ' + (v.precisionCrawl ? 'on' : 'off'),
+      'Z · Front ' + (v.differentials.front ? 'locked' : 'open'),
+      'X · Rear ' + (v.differentials.rear ? 'locked' : 'open'),
+      'T · ' + pressurePsi(v.condition) + ' psi',
+      c.winch.attached ? 'E · Release' : 'E · Attach winch',
+      'N · Lights ' + v.lights,
+      'C · ' + cameraPresets[chase.preset].label,
+    ];
+    $('options').replaceChildren(
+      ...actions.map((k, i) => {
+        const b = document.createElement('button');
+        b.textContent = document.body.classList.contains('touch-mode')
+          ? labels[i].split(' · ').pop()
+          : labels[i];
+        b.classList.toggle('selected', i === selection);
+        b.onclick = () => act(k);
+        return b;
+      }),
+    );
+  }
+  function tools() {
+    if (paused || !active()) return;
+    menu = !menu;
+    $('kit').hidden = !menu;
+    releaseInputs();
+    if (menu) {
+      $('kit').querySelector('p').textContent = touch.visible
+        ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
+        : 'Hold R to pull or F to pay out. Hold J to right a rollover. Drag the view to look around.';
+      drawTools();
+      mix(c, false, 0, false);
+    }
+    info();
+  }
+  function act(key) {
+    if (!active() || paused) return;
+    if (menu) tools();
+    const v = c.vehicle;
+    if (key === 'view') {
+      chase.cyclePreset();
+      tell(cameraPresets[chase.preset].label);
+    } else if (key === 'lights') {
+      v.lights = nextHeadlightMode(v.lights);
+      sound.lightSwitch(v.lights === 'high');
+      tell('Lights ' + v.lights);
+    } else tell(operate(c, key, sound));
+  }
+  function mute() {
+    audio = !audio;
+    const speaker = touch.el.querySelector('[data-tap="sound"]');
+    speaker.textContent = audio ? 'SOUND' : 'MUTED';
+    speaker.setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
+    $('wave').setAttribute('d', audio ? 'M17 8q4 4 0 8m3-11q6 7 0 14' : 'm17 10 5 5m0-5-5 5');
+    $('sound').setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
+  }
+  for (const [id, fn] of Object.entries({
+    pause,
+    resume: pause,
+    retry: reset,
+    again: reset,
+    sound: mute,
+    camera: () => act('view'),
+
+    tools,
+    close: tools,
+  })) {
+    $(id).onclick = () => {
+      $(id).blur();
+      fn();
+    };
+  }
+  const hotkeys = {
+    KeyM: mute,
+    KeyI: () => {
+      hud.gaugeMode = hud.gaugeMode === 'auto' ? 'on' : hud.gaugeMode === 'on' ? 'off' : 'auto';
+      tell('Gauges · ' + hud.gaugeMode);
+    },
+    KeyQ: tools,
+    Escape: pause,
+    Backspace: reset,
+    KeyV: () => chase.recenter(),
+    Numpad5: () => chase.recenter(),
+  };
+  const binding = {
+    KeyL: 'range',
+    KeyZ: 'front',
+    KeyX: 'rear',
+    KeyP: 'crawl',
+    KeyE: 'winch',
+    KeyT: 'tyres',
+    KeyC: 'view',
+    KeyN: 'lights',
+    Space: 'park',
+  };
+  function move(n) {
+    selection = (selection + n + actions.length) % actions.length;
+    drawTools();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches('textarea,input')) {
+      if (e.code === 'Escape') {
+        e.target.blur();
+        if (paused) pause();
+      }
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    padMode = false;
+    if (e.code === 'Space' || e.code === 'Backspace' || e.code.startsWith('Arrow')) e.preventDefault();
+    if (!e.repeat) {
+      if (menu && e.code.startsWith('Arrow'))
+        move({ ArrowUp: -2, ArrowDown: 2, ArrowLeft: -1, ArrowRight: 1 }[e.code]);
+      else if (e.code === 'Enter' || (menu && e.code === 'KeyE')) {
+        if (menu) act(actions[selection]);
+        else if (!active()) reset();
+        else if (paused) pause();
+      } else if (binding[e.code]) act(binding[e.code]);
+      else hotkeys[e.code]?.();
+    }
+    keys.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => {
+    releaseInputs();
+    if (!menu && !paused && c.phase === 'driving') pause();
+    mix(c, false, 0, false);
+  });
+  const canvas = draw.domElement;
+  let drag;
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = e;
+  };
+  canvas.onpointermove = (e) => {
+    if (drag && e.pointerId === drag.pointerId && !menu) {
+      chase.orbit((e.clientX - drag.clientX) * 0.006, (e.clientY - drag.clientY) * 0.006);
+      drag = e;
+    }
+  };
+  canvas.onlostpointercapture = () => (drag = null);
+  canvas.onwheel = (e) => chase.zoom(Math.sign(e.deltaY));
+  const down = (...names) => Number(names.some((k) => keys.has(k)));
+  let padPrev = [];
+  function controls(delta) {
+    const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+    const btn = (i) => pad?.buttons[i]?.value || 0;
+    const edge = (i) => !!btn(i) && !padPrev[i];
+    const axis = (i) => {
+      const v = pad?.axes[i] || 0;
+      return Math.sign(v) * Math.max(0, (Math.abs(v) - 0.12) / 0.88);
+    };
+    if (pad && !document.activeElement.matches('textarea')) {
+      if (pad.buttons.some((b) => b.value > 0.1) || axis(0)) padMode = true;
+      if (!active()) {
+        if (edge(0) || edge(9)) reset();
+      } else if (edge(9)) pause();
+      else if (menu) {
+        if (btn(4) && edge(11)) act('view');
+        else if (edge(4) || edge(1)) tools();
+        else if (edge(0)) act(actions[selection]);
+        else
+          for (const [k, inc] of [
+            [12, -2],
+            [13, 2],
+            [14, -1],
+            [15, 1],
+          ])
+            if (edge(k)) move(inc);
+      } else if (!paused) {
+        if (edge(4) && !edge(11)) tools();
+        if (edge(3)) act('range');
+        if (edge(2)) act('park');
+        if (edge(5)) act('winch');
+        if (edge(11)) {
+          if (btn(4)) act('view');
+          else chase.recenter();
+        }
+        if (edge(8)) act('view');
+        chase.orbit(axis(2) * delta * 1.8, axis(3) * delta * 1.8);
+        if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
+      }
+    }
+    padPrev = pad?.buttons.map((b) => b.value) || [];
+    const stick = throttleBrakeFromStick(pedals ? 0 : touchY);
+    const pedal = Number(held.has('accelerate')) - Number(held.has('brake'));
+    return {
+      drive: clamp(
+        pedal +
+          stick.throttle -
+          stick.brake +
+          down('KeyW', 'ArrowUp') -
+          down('KeyS', 'ArrowDown') +
+          btn(7) -
+          btn(6),
+        -1,
+        1,
+      ),
+      steer: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+      axis: Math.abs(touchX) > Math.abs(axis(0)) ? touchX : axis(0),
+      horn: down('KeyH') || btn(10),
+      jack: held.has('jack') || down('KeyJ') || btn(1),
+      winchIn: held.has('winchIn') || down('KeyR') || btn(12),
+      winchOut: held.has('winchOut') || down('KeyF') || btn(13),
+    };
+  }
+  const dt = 1 / 60;
+  let lastVista = 0;
+  function frame(now) {
+    const raw = (now - previous) / 1000;
+    if (raw < 0.012) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    previous = now;
+    const delta = clamp(raw, 0, 0.1);
+    const input = controls(delta);
+    if (ridge && c.phase === 'finished' && now - lastVista > 33) {
+      clock += Math.min(0.1, (now - lastVista) / 1000);
+      lastVista = now;
+      water(clock, c);
+      overlook(cam, c);
+      draw.render(scene, cam);
+    }
+    if (!paused && !menu && c.phase !== 'finished' && c.phase !== 'stuck') {
+      bucket += delta;
+      clock += delta;
+      while (bucket >= dt) {
+        step(c, input, dt, sound);
+        head(c, dt);
+        bucket -= dt;
+        if (c.phase === 'finished' || c.phase === 'stuck') {
+          dialog();
+          break;
+        }
+      }
+      if (ridge && c.phase === 'finished') chase.selectPreset('follow');
+      pose(c, delta, clamp(bucket / dt));
+      if (ridge && c.phase === 'finished') overlook(cam, c);
+      water(clock, c);
+      tracks(c, delta);
+      info();
+      mix(c, audio && $('dialog').hidden, delta, chase.preset === 'cockpit');
+      draw.render(scene, cam);
+      if (raw < 0.25) {
+        frames++;
+        elapsed += raw;
+      }
+      if (elapsed > 2) {
+        const fps = frames / elapsed;
+        $('perf').textContent =
+          Math.round(fps) +
+          ' fps · ' +
+          draw.domElement.width +
+          ' × ' +
+          draw.domElement.height +
+          ' · ' +
+          draw.info.render.calls +
+          ' draws · ' +
+          sound.info().engineVoice;
+        if (fps < 48 && scale > 0.68) {
+          scale = Math.max(0.68, scale - 0.12);
+          resize();
+        }
+        frames = elapsed = 0;
+      }
+    }
+    $('load').hidden = true;
+    requestAnimationFrame(frame);
+  }
+  $('perf').hidden = !location.hash.includes('fps');
+  requestAnimationFrame(frame);
+}
+play().catch((error) => {
+  console.error(error);
+  $('load').textContent = 'Unable to load Wire Ridge · ' + error.message;
+});

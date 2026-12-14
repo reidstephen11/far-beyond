@@ -1,0 +1,192 @@
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-mode #hud nav {
+  display: none;
+}
+.touch-mode #kit,
+.touch-mode #dialog {
+  z-index: 80;
+}
+.touch-mode #hud:has(#kit:not([hidden])) {
+  background: #0914127d;
+  pointer-events: auto;
+  z-index: 60;
+}
+.touch-mode #dialog {
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.touch-mode #dialog button {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 10px 14px;
+}
+.touch-mode #dialog:not(.arrival) h2 {
+  font-size: 32px;
+  margin: 6px 0;
+}
+.touch-mode #dialog p {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+.touch-mode #kit {
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 14px;
+}
+.touch-mode #kit button {
+  min-height: 44px;
+  padding: 8px 6px;
+}
+.touch-mode #kit p {
+  margin: 9px 0;
+}
+.touch-mode #ui .touch-wide {
+  grid-column: span 2;
+}
+.touch-mode #ui .touch-stick {
+  max-width: 44vw;
+}
+.touch-mode #ui .touch-pedals {
+  gap: 6px;
+}
+.touch-mode #ui .touch-pedal {
+  width: min(80px, 20vw);
+  height: clamp(58px, 19vh, 96px);
+}
+.touch-mode #ui .touch-top {
+  gap: 5px;
+}
+.touch-mode #ui .touch-top button {
+  padding: 0 8px;
+}
+.touch-mode #ui .touch-right {
+  gap: 6px;
+}
+.touch-mode #logbook {
+  width: min(312px, 45vw);
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(max(env(safe-area-inset-top), 8px) + 48px);
+  padding: 6px 12px;
+  background: linear-gradient(95deg, #101b16db, #101b16a6);
+  border-radius: 2px 8px 8px 2px;
+}
+.touch-mode #logbook small {
+  font-size: 10px;
+}
+.touch-mode #logbook p {
+  font-size: 15px;
+  margin: 3px 0;
+}
+@media (orientation: portrait) {
+  .touch-mode #logbook {
+    top: calc(max(env(safe-area-inset-top), 8px) + 50px);
+    width: min(400px, 94vw);
+  }
+  .touch-mode #ui .touch-pile {
+    grid-template-columns: repeat(2, 56px);
+  }
+}
+@media (max-height: 465px) and (orientation: landscape) {
+  .touch-mode #ui[data-hud='dash'] .hud-stack {
+    left: max(8px, env(safe-area-inset-left));
+    top: calc(max(8px, env(safe-area-inset-top)) + 125px);
+  }
+  .touch-mode #ui[data-hud='dash'] .hud-stack .mission {
+    display: none;
+  }
+  .touch-mode #ui .touch-stick {
+    bottom: max(3px, env(safe-area-inset-bottom));
+    height: min(155px, 43vh);
+  }
+  .touch-mode #ui .touch-right {
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .touch-mode #ui[data-hud='dash'] .inst-cluster {
+    --speedo: 63px;
+    --dial: 40px;
+  }
+
+  .touch-mode #kit {
+    width: min(540px, 88vw);
+  }
+  .touch-mode #options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .touch-mode #logbook {
+    width: clamp(190px, 34vw, 320px);
+  }
+}
+
+.touch-mode #ui[data-hud] .touch-grid {
+  grid-template-columns: repeat(2, 66px);
+}
+.touch-mode #ui[data-hud] .touch-pile-marks {
+  gap: 2px;
+}
+.touch-mode #ui[data-hud] .touch-pile-marks i {
+  min-width: 12px;
+  padding: 0;
+  font-size: 11px;
+}
+@media (orientation: portrait) {
+  .touch-mode:has(#logbook:not([hidden])) #ui :is(.inst-cluster, .inst-compass) {
+    visibility: hidden;
+  }
+  .touch-mode #logbook p {
+    font-size: 14px;
+  }
+  .touch-mode #ui[data-hud] .touch-pile {
+    grid-template-columns: repeat(2, 66px);
+  }
+}
+@media (orientation: landscape) {
+  .touch-mode #ui[data-hud='dash'] .hud .prompts {
+    top: calc(max(env(safe-area-inset-top), 8px) + 54px);
+    right: max(env(safe-area-inset-right), 12px);
+    bottom: auto;
+    left: auto;
+    width: min(26vw, 192px);
+  }
+  .touch-mode #ui[data-hud='dash'] .hud .prompt {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .touch-mode #ui[data-hud='dash'] .touch-right .touch-pile {
+    grid-template-columns: repeat(4, 55px);
+  }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .touch-mode #logbook {
+    top: 42px;
+    width: 39vw;
+  }
+  .touch-mode #logbook p {
+    font-size: 14px;
+  }
+  .touch-mode #logbook small {
+    font-size: 9px;
+  }
+  .touch-mode #ui[data-hud='dash'] .touch-right .touch-pile {
+    grid-template-columns: repeat(4, 49px);
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .touch-mode #ui[data-hud='dash'] .hud-stack {
+    max-width: 232px;
+  }
+  .touch-mode:has(.touch-right .touch-pedals.touch-drive)
+    #ui
+    .touch-controls:not(.stick-drive).pile-open
+    .touch-grid {
+    gap: 3px;
+  }
+  .touch-mode:has(.touch-controls:not(.stick-drive).pile-open) #ui .hud .prompts {
+    visibility: hidden;
+  }
+}

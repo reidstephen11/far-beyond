@@ -1,0 +1,317 @@
+import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
+import { training, waterline, surface, clay, peat, stageAt } from '../training/route.js';
+import { run } from '../playground/sections.js';
+import { materialAt } from '../playground/course.js';
+import { ground, road, river, bar, clamp, start, finish, softness, smooth } from './drive.js';
+import { Physics, loadRapier, Groups, groups } from '../src/sim/physics.ts';
+import { Vehicle } from '../src/sim/vehicle/vehicle.ts';
+import { ChurnMap } from '../src/sim/world/churn.ts';
+import { vehicles } from '../src/data/vehicles.ts';
+import { SurfaceId as S } from '../src/data/surfaces.ts';
+import { VehicleTools } from '../src/sim/tools/tools.ts';
+import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { updateWear } from '../src/sim/vehicle/wear.ts';
+import { updateDamage } from '../src/sim/vehicle/damage.ts';
+import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
+
+const heightAt = (x, z) => ground(x, -z);
+const terrain = {
+  heightAt,
+  waterSurfaceAt: (x, z) =>
+    training ? waterline(x, -z) : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0 ? 0 : null,
+  waterFlowAt(x, z, out) {
+    const strength =
+      (1.94 + 1.4 * smooth(0.4, 1.08, -heightAt(x, z))) * (1 - smooth(4, 12, Math.abs(river(x, -z))));
+    if (training) {
+      out.x = -1.65 * (1 - smooth(4, 10, Math.abs(river(x, -z))));
+      out.z = out.x * -0.13;
+      return out;
+    }
+    out.x = -strength;
+    out.z = strength * (0.09 + 0.392 * Math.cos(x * 0.28));
+    return out;
+  },
+  surfaceAt(x, z) {
+    if (ridge && -z > 75) return ridgeSurface(x, -z, x - road(-z));
+    if (training) return surface(x, -z);
+    if (run) return materialAt(x, -z);
+    const d = Math.abs(river(x, -z)),
+      off = Math.abs(x - road(-z));
+    if (d < 15 && heightAt(x, z) < 0) return Math.abs(x - bar(-z)) > 2.45 ? S.SoftBed : S.Water;
+    if (d < 13) return off > 2.5 ? S.Sand : S.Gravel;
+    if (off > 2.5) return S.Grass;
+    return d < 18 ? S.Clay : S.Dirt;
+  },
+};
+export const init = loadRapier;
+export function create(R, obstacles, id = 'shortie', spawn = start) {
+  const physics = new Physics(R, terrain);
+  // Directly reuse the renderer's indexed triangles. A vertical ray through
+  // the seam of two heightfield cells can otherwise miss the shared edge.
+  const { points, indices } = obstacles.find((o) => o.terrain);
+  const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
+  physics.terrainCollider = physics.world.createCollider(
+    R.ColliderDesc.trimesh(points, indices, flags)
+      .setFriction(0.8)
+      .setCollisionGroups(groups(Groups.TERRAIN, 0xffff)),
+  );
+  const anchors = [];
+  for (const {
+    terrain,
+    wood,
+    y: cy,
+    w: width,
+    h: height,
+    d: length,
+    bedTriangles,
+    bedIndices,
+    x,
+    s,
+    r,
+    tree,
+    tie,
+    foot,
+    knee,
+    fork,
+    rock,
+    vertices,
+    anchor,
+    topY,
+  } of obstacles) {
+    if (terrain) continue;
+    if (wood) {
+      const shape = R.ColliderDesc.cuboid(width / 2, height / 2, length / 2).setTranslation(x, cy, -s);
+      const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
+      physics.colliderSurface.set(hit.handle, S.Wood);
+      continue;
+    }
+    if (bedTriangles) {
+      // Small submerged cobbles share one triangle mesh. Convex hull
+      // simplification can lose the crowns of the smallest stones.
+      physics.addStaticMesh(
+        bedTriangles,
+        bedIndices
+          ? Uint32Array.from(bedIndices)
+          : new Uint32Array(Array.from({ length: bedTriangles.length / 3 }, (_, i) => i)),
+        S.Rock,
+        0.92,
+      );
+      continue;
+    }
+    if (s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)) continue;
+    const y = ground(x, s);
+    if (tree) {
+      // Rotate both sections with the visible leaning trunk. The cable wraps
+      // around the trunk at waist height, not around the centre of the stump.
+      for (const [a, b, radius] of [
+        [foot, knee, r],
+        [knee, fork, r * 0.55],
+      ]) {
+        const l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+        const w = l + b.y - a.y,
+          norm = Math.sqrt(2 * l * w);
+        const shape = R.ColliderDesc.cylinder(l * 0.5, radius)
+          .setRotation({ x: (b.z - a.z) / norm, y: 0, z: (a.x - b.x) / norm, w: w / norm })
+          .setTranslation((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5);
+        const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
+        physics.colliderSurface.set(hit.handle, S.Wood);
+      }
+      anchors.push({ id: 'tree-' + anchors.length, kind: 'tree', label: 'Tree', radius: r, point: tie });
+      continue;
+    }
+    const shape = rock ? R.ColliderDesc.convexHull(vertices) : R.ColliderDesc.ball(r);
+    if (!shape) throw Error('Invalid sandstone hull on the approach');
+    // Hull vertices are already in world space, as used by the visible rock.
+    shape.setTranslation(rock ? 0 : x, rock ? 0 : y - r * 0.18, rock ? 0 : -s);
+    if (rock) shape.setFriction(0.92);
+    const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
+    physics.colliderSurface.set(hit.handle, S.Rock);
+    if (rock && anchor)
+      anchors.push({
+        id: String(hit.handle),
+        kind: 'rock',
+        label: 'Rock',
+        radius: r,
+        point: { x, y: topY - 0.018, z: -s },
+      });
+  }
+  const v = new Vehicle(
+    'first-crossing',
+    physics,
+    vehicles[id].tuning,
+    {
+      x: road(spawn),
+      y: ground(road(spawn), spawn) + 0.74,
+      z: -spawn,
+      headingDeg:
+        training || (ridge && spawn > 10)
+          ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
+          : run
+            ? 0
+            : 14,
+    },
+    { wetness: run?.wetness ?? 0.25, waterLevelOffset: 0, churn: new ChurnMap() },
+  );
+  const rates = v.tuning.steering;
+  const tools = new VehicleTools();
+  const c = {
+    physics,
+    vehicle: v,
+    anchors,
+    tools,
+    winch: tools.winch,
+    jack: tools.jack,
+    retryAt: spawn,
+    time: 0,
+    peak: 0,
+    phase: 'ready',
+    reason: '',
+    steering: new SteeringSmoother(rates.keyboardRiseRate, rates.keyboardReturnRate),
+    pad: 0,
+    tyres: [{}, {}, {}, {}],
+  };
+  v.switchOff();
+  const hold = { ...emptyInput(), handbrake: true };
+  for (let i = 0; i < 75; i++) {
+    v.step(hold, 1 / 60);
+    physics.step();
+    v.postStep(1 / 60);
+  }
+  v.snapshot();
+  read(c);
+  return c;
+}
+function read(c) {
+  const v = c.vehicle,
+    p = v.position,
+    f = v.forward();
+  c.x = p.x;
+  c.s = -p.z;
+  c.y = p.y;
+  c.v = v.speed;
+  c.yaw = Math.atan2(f.x, -f.z);
+  c.steer = (v.wheels[0].steer + v.wheels[1].steer) * 0.5;
+  c.depth = 0;
+  c.spin = 0;
+  v.wheels.forEach((w, i) => {
+    const pt = w.contact
+      ? w.contactPoint
+      : v.localToWorld(v.tuning.wheels[i].x, 0.32 - w.suspension - 0.38, v.tuning.wheels[i].z);
+    const t = c.tyres[i];
+    t.x = pt.x;
+    t.s = -pt.z;
+    t.h = pt.y;
+    t.depth = training
+      ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
+      : Math.abs(river(t.x, t.s)) < 15
+        ? Math.max(0, -t.h)
+        : 0;
+    t.soft = softness(t.x, t.s);
+    t.contact = w.contact;
+    c.depth += t.depth / 4;
+    c.spin = Math.max(c.spin, w.spin);
+  });
+  c.peak = Math.max(c.peak, c.depth);
+}
+export function operate(c, key, sound) {
+  const v = c.vehicle,
+    w = c.winch;
+  if (key === 'range') {
+    const why = v.rangeShiftReason();
+    if (why) return why;
+    v.toggleRange();
+    sound?.drivetrainClunk('range');
+    return v.transfer.mode;
+  }
+  if (key === 'front' || key === 'rear') {
+    if (!v.toggleDiff(key)) return 'Slow to walking pace to lock the axle';
+    const on = v.differentials[key];
+    sound?.drivetrainClunk(on ? 'lockOn' : 'lockOff');
+    return (key === 'front' ? 'Front' : 'Rear') + (on ? ' locked' : ' unlocked');
+  }
+  if (key === 'crawl') {
+    v.precisionCrawl = !v.precisionCrawl;
+    return v.precisionCrawl ? 'Crawl control on' : 'Crawl control off';
+  }
+  if (key === 'park') {
+    v.parkBrake = !v.parkBrake;
+    sound?.parkBrake(v.parkBrake);
+    return v.parkBrake ? 'Handbrake on' : 'Handbrake off';
+  }
+  if (key === 'tyres') {
+    if (Math.abs(v.speed) > 0.35) return 'Stop to change tyre pressure';
+    const psi = pressurePsi(v.condition);
+    setPressure(v.condition, psi === 36 ? 24 : psi === 24 ? 18 : 36);
+    return pressurePsi(v.condition) + ' psi';
+  }
+  if (key === 'winch') {
+    if (w.attached) {
+      w.detach();
+      return 'Cable released';
+    }
+    const dir = v.forward();
+    const options = [];
+    for (const a of c.anchors) {
+      const dx = a.point.x - c.x,
+        dz = a.point.z + c.s;
+      const d = Math.hypot(dx, dz),
+        align = (dx * dir.x + dz * dir.z) / d;
+      if (align < 0.48 || d < 3 || d > 31) continue;
+      options.push({ a, score: d * 0.028 + (1 - align) * 3.6 + (a.kind === 'tree' ? 0 : 0.5) });
+    }
+    for (const { a } of options.sort((a, b) => a.score - b.score)) {
+      if (w.attach(v, a)) return a.label + ' attached · ' + Math.round(w.length) + ' m';
+    }
+    return 'Face a tree or boulder within 30 m';
+  }
+}
+export function step(c, i, dt = 1 / 60, sound) {
+  if (c.phase === 'finished' || c.phase === 'stuck') return;
+  const { physics, vehicle: v, winch, jack } = c;
+  if (c.phase === 'ready' && !i.drive && !i.winchIn && !i.horn) return;
+  c.phase = 'driving';
+  c.time += dt;
+  const kb = c.steering.update(i.steer || 0, dt),
+    rate = v.tuning.steering.padRate * dt;
+  c.pad += clamp((i.axis || 0) - c.pad, -rate, rate);
+  const input = {
+    ...emptyInput(),
+    throttle: Math.max(0, i.drive),
+    brake: Math.max(0, -i.drive),
+    steer: Math.abs(kb) > Math.abs(c.pad) ? kb : c.pad,
+    horn: !!i.horn,
+    handbrake: !!i.hold,
+  };
+  input.winchIn = !!i.winchIn;
+  input.winchOut = !!i.winchOut;
+  c.tools.updateFreeRoll(v, input);
+  if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
+  if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
+  v.step(input, dt);
+  if (v.startedByPedal) sound?.engineEvent('starting');
+  if (v.floodEvent) sound?.engineEvent(v.floodEvent);
+  winch.step(v, !!i.winchIn, !!i.winchOut, dt);
+  jack.step(v, !!i.jack, dt, physics.R, heightAt);
+  if (jack.state === 'righting') winch.detach();
+  physics.step();
+  v.postStep(dt);
+  for (const impact of v.wheelImpacts) if (impact > 0) sound?.wheelImpact(impact);
+  if (v.bodyContact.knock > 0) sound?.bodyKnock(v.bodyContact.knock);
+  if (updateWear(v, dt)) sound?.dent(v.lastImpact);
+  for (const event of updateDamage(v, 'mild', dt)) sound?.damage(event.part, event.health <= 0);
+  v.condition.fuel = Math.max(0, v.condition.fuel - v.drivetrain.fuelRate * dt);
+  read(c);
+  if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
+    c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
+  if (ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
+    c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
+  if (v.condition.engine <= 0) c.reason = 'Engine damaged';
+  else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))
+    c.reason = 'Outside the training ground';
+  else if (ridge && (Math.abs(c.x - road(c.s)) > 21 || c.s < -10 || c.s > finish + 9))
+    c.reason = 'Off the ridge';
+  else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
+    c.reason = 'Outside the test track';
+  if (c.reason) c.phase = 'stuck';
+  else if (c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5) c.phase = 'finished';
+}

@@ -1,0 +1,73 @@
+#switch-run,
+.test-links {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#switch-run {
+  position: absolute;
+  left: 16px;
+  top: 56px;
+  pointer-events: auto;
+}
+#switch-run a,
+.test-links a {
+  background: #18221ed9;
+  border-radius: 7px;
+  color: #fff7df;
+  text-decoration: none;
+  font: 600 13px system-ui;
+  padding: 8px 12px;
+  pointer-events: auto;
+}
+#switch-run a:hover,
+.test-links a:hover {
+  background: #384c3d;
+}
+#dialog.testing {
+  overflow: auto;
+  padding: 20px;
+  justify-items: center;
+  align-content: safe center;
+}
+#dialog.testing h2 {
+  font-size: clamp(27px, 5vw, 52px);
+  margin: 6px 0;
+}
+#dialog.testing p {
+  margin-bottom: 10px;
+}
+.driver-note {
+  width: min(460px, 84vw);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  text-align: left;
+  font: 600 14px system-ui;
+  margin: 15px auto;
+}
+.driver-note em {
+  font: 400 12px system-ui;
+  opacity: 0.75;
+}
+.driver-note textarea {
+  grid-column: 1/-1;
+  padding: 10px 12px;
+  border: 1px solid #958e79;
+  background: #fff9eb;
+  color: #24291e;
+  resize: vertical;
+  border-radius: 6px;
+  font: 15px/1.4 system-ui;
+  min-height: 3.7em;
+  width: 100%;
+}
+.test-links a {
+  font-size: 15px;
+  color: #ffd379;
+}
+@media (max-width: 760px), (max-height: 470px) {
+  #switch-run {
+    display: none;
+  }
+}

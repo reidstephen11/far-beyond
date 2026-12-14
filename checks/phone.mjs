@@ -1,0 +1,120 @@
+import { chromium, webkit } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const url = process.env.URL || 'http://127.0.0.1:5240/far-beyond/';
+const ios = Boolean(process.env.WEBKIT);
+const folder = 'work/next/' + (ios ? 'webkit' : url.startsWith('https:') ? 'published' : 'phone');
+await mkdir(folder, { recursive: true });
+const b = ios
+  ? await webkit.launch({ headless: true })
+  : await chromium.launch({
+      channel: 'chrome',
+      headless: true,
+      args: ['--mute-audio', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
+    });
+try {
+  const p = await b.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  const errors = [];
+  p.on('pageerror', (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  p.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text().slice(0, 350));
+      console.error(errors.at(-1));
+    }
+  });
+  p.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url() + ' ' + r.status());
+  });
+  const tap = async (s) => p.locator(s).tap({ timeout: 5000 });
+  const shot = async (name) => {
+    await p.waitForTimeout(290);
+    await p.screenshot({ path: folder + '/' + name + '.jpg', quality: 92, scale: 'css' });
+  };
+  await p.goto(url);
+  await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });
+  await p.waitForSelector('.touch-stick-base', { state: 'visible' });
+  await shot('01-ready');
+  await tap('.touch-pile-toggle');
+  await tap('[data-tap=range]');
+  await tap('[data-tap=precision]');
+  await tap('[data-tap=frontDiff]');
+  await tap('[data-tap=rearDiff]');
+  await shot('02-4wd');
+  for (const action of ['range', 'precision', 'frontDiff', 'rearDiff'])
+    await p
+      .locator('[data-tap=' + action + '][aria-pressed=true]')
+      .waitFor({ state: 'attached', timeout: 2500 });
+  await tap('.touch-pile-toggle');
+  await tap('[data-tap=toolMenu]');
+  await shot('03-tools');
+  await tap('#close');
+  await tap('[data-tap=pause]');
+  await shot('04-pause');
+  await tap('#scheme');
+  await tap('#resume');
+  await shot('05-pedals');
+  await tap('[data-tap=pause]');
+  await tap('#scheme');
+  await tap('#resume');
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+    [667, 320],
+    [844, 390],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await shot(width + 'x' + height);
+  }
+  const stick = await p.locator('.touch-stick-base').boundingBox();
+  const x = stick.x + stick.width / 2,
+    y = stick.y + stick.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x + 8, y - 60, { steps: 4 });
+  await p.waitForTimeout(3200);
+  await shot('06-drive');
+  await p.mouse.up();
+  console.log(
+    'Controls',
+    await p
+      .locator('#ui')
+      .innerText()
+      .then((t) => t.split('\n').slice(-23).join(' ')),
+  );
+  await p.locator('.touch-stick-knob').evaluate((el) => {
+    if (!el.style.transform.includes('0px, 0px')) throw Error('stick did not return to neutral');
+  });
+  assert.ok(!(await p.locator('#ui').innerText()).includes('Start the engine'));
+  await tap('[data-tap=pause]');
+  await tap('#again');
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-tap=range]').getAttribute('aria-pressed'), 'true');
+  if (!ios) {
+    const worker = await p.evaluate(async () =>
+      Promise.race([
+        navigator.serviceWorker.ready.then((sw) => sw.scope),
+        new Promise((resolve) => setTimeout(() => resolve('timeout'), 12000)),
+      ]),
+    );
+    console.log('App cache', worker);
+    assert.ok(worker.endsWith('/far-beyond/'));
+    await p.context().setOffline(true);
+    await p.reload();
+    await p.waitForSelector('#load', { state: 'hidden', timeout: 35000 });
+    await p.waitForSelector('.touch-stick-base', { state: 'visible' });
+    await p.context().setOffline(false);
+    console.log('Offline restart passed');
+  }
+  assert.deepEqual(errors, []);
+  console.log('Phone checks passed', url);
+} finally {
+  await b.close();
+}

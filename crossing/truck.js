@@ -1,0 +1,109 @@
+import * as T from 'three';
+import { cabinLight, creekLight, vehicleLight } from './fj40Light.js';
+import { ground } from './drive.js';
+
+import { VehicleModel } from '../src/render/vehicleModel.ts';
+import { ChaseCamera } from '../src/render/chaseCamera.ts';
+import { vehicles } from '../src/data/vehicles.ts';
+import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
+export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
+  if (id === 'shortie') {
+    await loadFj40Glb();
+    if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
+  }
+  const model = new VehicleModel(vehicles[id].tuning);
+  const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
+  if (creek) creek.visible = false;
+  const reflection = creekLight(renderer, scene);
+  if (creek?.name === 'mud pools') {
+    Object.assign(scene.getObjectByName('ford terrain').material, {
+      envMap: reflection,
+      envMapIntensity: 0.38,
+    });
+  }
+  if (creek) {
+    creek.material.uniforms.canopySky.value = reflection;
+    creek.visible = true;
+  }
+  if (id === 'shortie') {
+    model.useReflections(reflection);
+    cabinLight(model);
+  }
+  const cast = vehicleLight(renderer, scene, model);
+  // The landscape shadows are cached. Don't bake a parked truck into the road.
+  model.root.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = false;
+      for (const mat of [m.material].flat()) mat.fog = false;
+    }
+  });
+  scene.add(model.root);
+  const trees = obstacles.filter((o) => o.tree);
+  const chase = new ChaseCamera(
+    cam,
+    (from, dir, limit) => {
+      const planar = dir.x ** 2 + dir.z ** 2;
+      if (planar < 0.001) return limit;
+      for (const o of trees) {
+        const dx = o.x - from.x,
+          dz = -o.s - from.z;
+        const a = (dx * dir.x + dz * dir.z) / planar;
+        if (a > 2.6 && a < limit && (dx - dir.x * a) ** 2 + (dz - dir.z * a) ** 2 < (o.r + 0.12) ** 2)
+          limit = a;
+      }
+      return limit;
+    },
+    (x, z) => ground(x, -z),
+  );
+  chase.seat = vehicles[id].cabin;
+  chase.zoom(1.5);
+  const forward = new T.Vector3(),
+    q = new T.Quaternion();
+  const cable = new T.Mesh(
+    new T.CylinderGeometry(0.018, 0.018, 1, 7),
+    new T.MeshBasicMaterial({ color: 0xf0b756 }),
+  );
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0);
+  scene.add(cable);
+  function head(c, dt) {
+    const v = c.vehicle,
+      eye = chase.seat.eye,
+      seat = v.localToWorld(eye.x, eye.y, eye.z);
+    chase.headMotion.step(dt, {
+      position: seat,
+      velocity: v.body.velocityAtPoint(seat),
+      rotation: q.copy(v.rotation),
+    });
+  }
+  function pose(c, dt, alpha) {
+    const v = c.vehicle;
+    model.setCockpitView(chase.preset === 'cockpit');
+    model.update(v, alpha, dt);
+    model.applyCondition(v.condition);
+
+    forward.set(0, 0, -1).applyQuaternion(model.root.quaternion);
+    chase.update(dt, {
+      position: model.root.position,
+      rotation: model.root.quaternion,
+      alpha,
+      forward,
+      speed: v.speed,
+      slopeDeg: (Math.abs(Math.asin(T.MathUtils.clamp(forward.y, -1, 1))) * 180) / Math.PI,
+    });
+    const w = c.winch;
+    cable.visible = w.attached;
+    if (w.attached) {
+      const m = v.tuning.winchMount;
+      a.set(m.x, m.y, m.z).applyQuaternion(model.root.quaternion).add(model.root.position);
+      b.copy(w.anchorPos);
+      cable.position.lerpVectors(a, b, 0.5);
+      cable.scale.y = a.distanceTo(b);
+      cable.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
+    }
+    cast();
+    shadeRock(c);
+  }
+  return { pose, chase, head };
+}

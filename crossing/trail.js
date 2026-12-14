@@ -1,0 +1,156 @@
+import { ridge, wet } from '../ridge/route.js';
+import { training, clay, peat, waterline } from '../training/route.js';
+import * as T from 'three';
+import { ground, clamp } from './drive.js';
+
+// The newest tracks replace the oldest. Spray and dust share a small fixed pool.
+export function trail(scene) {
+  const prints = scene.getObjectByName('ford terrain')?.userData.prints;
+  const pools = !!scene.getObjectByName('mud pools');
+  const max = 1300,
+    marks = new T.InstancedMesh(
+      new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -1,
+      }),
+      max,
+    );
+  const n = 320,
+    particles = [];
+  const clouds = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshBasicMaterial({ transparent: true, opacity: 0.48, depthWrite: false }),
+    n,
+  );
+  const matrix = new T.Object3D(),
+    colour = new T.Color();
+  for (const m of [marks, clouds]) {
+    m.frustumCulled = false;
+    m.count = 0;
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    scene.add(m);
+  }
+  clouds.renderOrder = 3;
+  let index = 0,
+    last = [],
+    player,
+    emit = 0;
+  return (c, dt) => {
+    if (player !== c) {
+      player = c;
+      marks.count = index = particles.length = 0;
+      last = [];
+      emit = 0;
+    }
+    const mud = ridge ? wet(c.s) > 0.21 : training ? Math.max(peat(c.s), clay(c.s)) > 0.2 : pools;
+    const speed = Math.abs(c.v),
+      sn = Math.sin(c.yaw),
+      cs = Math.cos(c.yaw);
+    prints?.(c);
+    emit += dt * (speed + c.spin * 5) * (c.depth > 0.025 ? 53 : mud ? 27 : prints ? 10 : 5);
+    if (!prints)
+      for (let i = 0; i < 4; i++) {
+        const w = c.tyres[i],
+          x = w.x,
+          s = w.s;
+        if (!w.contact) {
+          last[i] = null;
+          continue;
+        }
+        const prev = last[i];
+        if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
+        last[i] = { x, s };
+        if (!prev || w.depth > 0.05 || (s > 51 && s < 61) || w.h - ground(x, s) > 0.09) continue;
+        const u = (x + prev.x) / 2,
+          v = (s + prev.s) / 2;
+        matrix.position.set(u, ground(u, v) + 0.027, -v);
+        matrix.rotation.set(
+          Math.atan((ground(u, v + 0.13) - ground(u, v - 0.13)) / 0.26),
+          0,
+          Math.atan((ground(u + 0.13, v) - ground(u - 0.13, v)) / 0.26),
+        );
+        matrix.rotateY(-c.yaw - (i < 2 ? c.steer : 0));
+        matrix.scale.set(0.22, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
+        matrix.updateMatrix();
+        marks.setMatrixAt(index, matrix.matrix);
+        marks.setColorAt(index, colour.set(w.soft > 0.3 ? 0x382b20 : 0x744427));
+        marks.count = Math.min(marks.count + 1, max);
+        index = (index + 1) % max;
+        marks.instanceMatrix.needsUpdate = true;
+        marks.instanceColor.needsUpdate = true;
+      }
+    while (emit >= 1) {
+      emit--;
+      if (particles.length >= n) {
+        emit = 0;
+        break;
+      }
+      const i = Math.floor(Math.random() * 4),
+        w = c.tyres[i],
+        wet = w.depth > 0.015;
+      if (!wet && !w.contact) continue;
+      const clod = mud && w.soft > 0.35;
+      if (!wet && speed < (prints ? 1.05 : 2.3) && !c.spin) continue;
+      const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
+        back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * c.spin : 1);
+      particles.push({
+        x: w.x,
+        y: wet ? (training ? waterline(w.x, w.s) : 0) + 0.03 : w.h + 0.14,
+        s: w.s,
+        vx: cs * sideways - sn * back,
+        vs: -sn * sideways - cs * back,
+        clod,
+        floor: wet && training ? waterline(w.x, w.s) : w.h - 0.05,
+        tint: clod
+          ? Math.random() < 0.55
+            ? 0x462315
+            : 0x74432c
+          : prints && w.soft > 0.35
+            ? 0xe2bc83
+            : 0xc99562,
+        vy: clod
+          ? 0.73 + Math.random() * (1.48 + 2 * c.spin)
+          : wet
+            ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
+            : 0.45 + Math.random() * 0.76,
+        wet,
+        t: 0,
+        r: clod
+          ? 0.012 + 0.039 * Math.random()
+          : wet
+            ? 0.006 + Math.random() ** 2 * 0.025
+            : 0.026 + Math.random() * 0.047,
+      });
+    }
+    let j = 0;
+    matrix.rotation.set(0, 0, 0);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const a = particles[i];
+      a.t += dt;
+      a.x += dt * a.vx;
+      a.s += dt * a.vs;
+      a.y += a.vy * dt;
+      if (a.wet || a.clod) a.vy -= dt * 9.81;
+      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < (training ? a.floor : 0))) {
+        particles.splice(i, 1);
+        continue;
+      }
+      const r = a.clod ? a.r : a.wet ? a.r * (1 - 0.65 * a.t) : (a.r + a.t * 0.27) * (1 - a.t / 0.73);
+      matrix.position.set(a.x, a.y, -a.s);
+      matrix.scale.set(r, a.wet ? 1.6 * r : r, r);
+      matrix.updateMatrix();
+      clouds.setMatrixAt(j, matrix.matrix);
+      clouds.setColorAt(j++, colour.set(a.wet ? 0xdaf4ea : a.tint));
+    }
+    clouds.count = j;
+    if (j) {
+      clouds.instanceMatrix.needsUpdate = true;
+      clouds.instanceColor.needsUpdate = true;
+    }
+  };
+}

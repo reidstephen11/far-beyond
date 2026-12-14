@@ -1,0 +1,109 @@
+#logbook {
+  position: absolute;
+  left: 24px;
+  top: 88px;
+  width: min(318px, 32vw);
+  padding: 6px 18px;
+  border-left: 2px solid #ffcc77;
+  text-shadow:
+    0 1px 6px #181705,
+    0 1px 3px #100e04;
+  background: linear-gradient(95deg, #101b16ba, transparent);
+  color: #fff8e8;
+}
+#logbook small {
+  font: 700 10px/1.5 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #ffda8f;
+}
+#logbook p {
+  font:
+    italic 20px/1.26 Georgia,
+    serif;
+  margin: 6px 0;
+}
+#dialog.ridge button[hidden] {
+  display: none;
+}
+#dialog.ridge {
+  overflow: auto;
+  align-content: safe center;
+  padding: 1em;
+}
+#dialog.ridge.arrival {
+  background: linear-gradient(transparent 50%, #0a1516bc);
+  backdrop-filter: none;
+  place-content: end start;
+  text-align: left;
+  padding: 4vw;
+  text-shadow: 0 1px 5px #0d130d;
+  color: #fff6e1;
+}
+#dialog.arrival h2 {
+  font:
+    normal clamp(32px, 4vw, 62px)/1 Georgia,
+    serif;
+  margin: 0.2em 0;
+  letter-spacing: -0.03em;
+}
+#dialog.arrival p {
+  margin: 8px 0 15px;
+  font:
+    italic 19px/1.4 Georgia,
+    serif;
+}
+#dialog.arrival button {
+  padding: 10px 14px;
+  margin: 0 10px 0 0;
+}
+#dialog.arrival button:first-of-type + button {
+  color: #242416;
+  background: #ffda91;
+}
+#dialog.arrival.quiet {
+  background: none;
+  padding: 14px;
+}
+#dialog.arrival.quiet :is(small, h2, p, #again) {
+  display: none;
+}
+#dialog.arrival.quiet button {
+  opacity: 0.5;
+  background: #15221f;
+  color: white;
+  font-size: 12px;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  #logbook {
+    top: 54px;
+    left: 10px;
+    padding: 3px 8px;
+    width: min(58vw, 290px);
+  }
+  #logbook small {
+    font-size: 9px;
+  }
+  #logbook p {
+    font-size: 15px;
+  }
+}
+body:has(#dialog.arrival:not([hidden])) :is(#ui, #hud) {
+  display: none !important;
+}
+#dialog.ridge.arrival.quiet #again {
+  display: none;
+}
+#dialog.ridge.arrival.quiet #resume + button {
+  color: white;
+  background: #12211d;
+}
+
+#dialog.ridge.arrival.quiet {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#dialog.ridge.arrival.quiet:active {
+  cursor: grabbing;
+}
