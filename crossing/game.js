@@ -14,6 +14,7 @@ import { world } from './world.js';
 import { truck } from './truck.js';
 import { clamp, start } from './drive.js';
 import { online } from './online.js';
+import { takeUpdates, holdUpdatesWhile } from './update.js';
 import { init, create, operate, step } from './simulation.js';
 import { sound, mix } from './sound.js';
 import { Hud } from '../src/ui/hud.ts';
@@ -25,6 +26,7 @@ import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
 const $ = (id) => document.getElementById(id);
+takeUpdates();
 async function play() {
   const id = await chooseVehicle();
   $('garage')?.remove();
@@ -178,6 +180,7 @@ async function play() {
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c };
+  holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
   touch.el.inert = false;
   document.addEventListener('visibilitychange', () => {
