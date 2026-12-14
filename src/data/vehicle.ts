@@ -191,6 +191,7 @@ export type VehicleId =
   | 'ute40'
   | 'perentie'
   | 'camel'
+  | 'triton'
   | 'hilux'
   | 'unimog'
   | 'troopy'

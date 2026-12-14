@@ -12,6 +12,8 @@ import {
   buildPatrolPlank,
   buildPatrolWheel,
 } from './patrolBody';
+import { buildTritonBody, tritonBoards, tritonWheel } from './tritonBody';
+import { tritonFinish } from './tritonSigns';
 import { buildPerentieBody, buildPerentiePlank, buildPerentieWheel } from './perentieBody';
 import { buildCamelBody, buildCamelPlank } from './camelBody';
 import { buildCamelWheel } from './camelWheel';
@@ -157,6 +159,17 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       // The two driving lamps on the bar come on with high beam.
       roof: RANGIE_DRIVING_LAMPS,
     },
+  },
+  triton: {
+    name: 'ppm-mitsubishi-triton',
+    body: buildTritonBody,
+    wheel: tritonWheel,
+    plank: tritonBoards,
+    paint: { roughness: 0.42, metalness: 0.04, clearcoat: 0.24, clearcoatRoughness: 0.32 },
+    finish: tritonFinish,
+    springs: 'leaf',
+    suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.43, rear: 0.33, axleX: 0.52 } },
+    lamps: { head: [-0.62, 0.62].map((x) => ({ x, y: 0.56, z: -2.287 })) },
   },
   perentie: {
     name: 'land-rover-110-perentie',

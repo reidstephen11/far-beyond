@@ -3,6 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const url = process.env.URL || 'http://127.0.0.1:5240/far-beyond/';
 const ios = Boolean(process.env.WEBKIT);
+const vehicle = new URL(url).searchParams.get('vehicle');
+const rig = { perentie: 'Perentie', triton: 'PPM Triton' }[vehicle] ?? 'FJ40';
 const folder = 'work/next/' + (ios ? 'webkit' : url.startsWith('https:') ? 'published' : 'phone');
 await mkdir(folder, { recursive: true });
 const b = ios
@@ -34,6 +36,11 @@ try {
     if (r.status() >= 400) errors.push(r.url() + ' ' + r.status());
   });
   const tap = async (s) => p.locator(s).tap({ timeout: 5000 });
+  const assertRig = () =>
+    p
+      .locator('#rig')
+      .textContent()
+      .then((name) => assert.equal(name, rig));
   const shot = async (name) => {
     await p.waitForTimeout(290);
     await p.screenshot({ path: folder + '/' + name + '.jpg', quality: 92, scale: 'css' });
@@ -41,6 +48,10 @@ try {
   await p.goto(url);
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });
   await p.waitForSelector('.touch-stick-base', { state: 'visible' });
+  await assertRig();
+  // Keep browser playtests quiet without changing the host's sound settings.
+  await p.keyboard.press('m');
+  assert.equal(await p.locator('#sound').getAttribute('aria-label'), 'Enable sound');
   await shot('01-ready');
   await tap('.touch-pile-toggle');
   await tap('[data-tap=range]');
@@ -110,6 +121,7 @@ try {
     await p.reload();
     await p.waitForSelector('#load', { state: 'hidden', timeout: 35000 });
     await p.waitForSelector('.touch-stick-base', { state: 'visible' });
+    await assertRig();
     await p.context().setOffline(false);
     console.log('Offline restart passed');
   }

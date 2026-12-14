@@ -93,9 +93,10 @@ async function play() {
   const guide = ridge ? story(reset) : training ? trainingGuide(reset) : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   const options = new URLSearchParams(location.search);
-  const id = options.get('vehicle') === 'perentie' ? 'perentie' : 'shortie';
+  const requested = options.get('vehicle');
+  const id = requested === 'triton' || requested === 'perentie' ? requested : 'shortie';
   sound.setVehicle(id);
-  $('rig').textContent = id === 'shortie' ? 'FJ40' : 'Perentie';
+  $('rig').textContent = { shortie: 'FJ40', perentie: 'Perentie', triton: 'PPM Triton' }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);
   const hud = new Hud($('ui'), (action) =>

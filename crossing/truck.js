@@ -2,6 +2,7 @@ import * as T from 'three';
 import { cabinLight, creekLight, vehicleLight } from './fj40Light.js';
 import { ground } from './drive.js';
 
+import { VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
@@ -28,6 +29,12 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   if (id === 'shortie') {
     model.useReflections(reflection);
     cabinLight(model);
+  }
+  if (id === 'triton') {
+    Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
+    Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
+    Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
+    Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
@@ -79,6 +86,12 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   }
   function pose(c, dt, alpha) {
     const v = c.vehicle;
+    // Leave the long canopy and its contact strip clear of the instruments.
+    if (id === 'triton') {
+      const close = chase.preset === 'rear',
+        side = chase.preset === 'frontLeft' || chase.preset === 'frontRight';
+      chase.scale = close ? (cam.aspect < 1 ? 1.49 : 1.2) : side && cam.aspect < 1 ? 1.95 : 1;
+    }
     model.setCockpitView(chase.preset === 'cockpit');
     model.update(v, alpha, dt);
     model.applyCondition(v.condition);

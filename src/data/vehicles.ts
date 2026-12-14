@@ -1,4 +1,5 @@
 import { camelTuning } from './camel';
+import { tritonCabin, tritonTuning } from './triton';
 import { hiluxTuning } from './hilux';
 import { hj60Cabin, hj60Tuning } from './hj60';
 import { LC79_CAB_LIFT, lc79Tuning } from './lc79';
@@ -343,6 +344,11 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
     cabin: perentieCabin,
   },
+  triton: {
+    tuning: tritonTuning,
+    blurb: 'PPM Mitsubishi Triton single cab with a lockable service canopy and a six-speed diesel.',
+    cabin: tritonCabin,
+  },
   hilux: {
     tuning: hiluxTuning,
     blurb: '1979–83 Toyota Hilux 4WD single cab with the styleside tub, 2.0 L petrol four, four-speed.',
@@ -530,6 +536,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'camel',
   'rangie',
   'perentie',
+  'triton',
   'hilux',
   'xtracab',
   'unimog',

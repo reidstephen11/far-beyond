@@ -1,8 +1,10 @@
 # Far Beyond · Wire Ridge
 
-[Drive the FJ40](https://reidstephen11.github.io/far-beyond/) · [Drive the Perentie](https://reidstephen11.github.io/far-beyond/?vehicle=perentie)
+[Drive the FJ40](https://reidstephen11.github.io/far-beyond/) · [Drive the Perentie](https://reidstephen11.github.io/far-beyond/?vehicle=perentie) · [Drive the PPM Triton](https://reidstephen11.github.io/far-beyond/?vehicle=triton)
 
 Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Take your time reading the water, the mud and the rock steps.
+
+For the PPM Triton, you can also [start at Big Red](https://reidstephen11.github.io/far-beyond/?vehicle=triton&start=climb).
 
 For a shorter test, add `?start=climb` to the game URL to start at Big Red. Read the [track references and driving tests](ridge/references.md).
 
@@ -22,7 +24,7 @@ Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
-- `npm test` and `RIG=perentie npm test` drive the route in each vehicle.
+- `npm test`, `RIG=perentie npm test` and `RIG=triton npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
