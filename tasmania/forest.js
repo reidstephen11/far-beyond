@@ -26,7 +26,7 @@ function scatter(scene, geo, material, count, cast = false) {
 }
 
 // One long curved frond. The smaller leaflets fan out either side of its stem.
-function frond() {
+export function frond() {
   const canvas = document.createElement('canvas');
   canvas.width = 192;
   canvas.height = 768;
@@ -84,7 +84,7 @@ function frond() {
   material.name = 'fern';
   return [geo, material];
 }
-function sedge() {
+export function sedge() {
   const geo = new T.BufferGeometry(),
     p = [],
     col = [],

@@ -89,7 +89,7 @@ app
         listener = shared = null;
         return '';
       }
-      track = choice === 'glasshouse' ? 'glasshouse' : 'ridge';
+      track = ['glasshouse', 'fraser'].includes(choice) ? choice : 'ridge';
       if (shared) return shared;
       const ip = Object.values(os.networkInterfaces())
         .flat()

@@ -4,6 +4,7 @@ globalThis.location={pathname:'/',search:'?track=fraser'};
 const {init,create,operate,step}=await import('../crossing/simulation.js');
 const {world}=await import('../crossing/world.js');
 const {line,at,metres,waterAt,stages,offset,creeks,end,length,height}=await import('./route.js');
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
 const {obstacles}=world(new T.Scene());
 const R=await init();
 for(const h of stages){

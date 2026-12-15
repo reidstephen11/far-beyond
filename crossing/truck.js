@@ -121,6 +121,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   );
   chase.seat = vehicles[id].cabin;
   chase.zoom(fraser ? .55 : tas ? 0.35 : 1.5);
+  if (fraser) chase.orbit(0,-.098);
   if (tas) chase.orbit(0, 0.085);
   const forward = new T.Vector3(),
     q = new T.Quaternion();

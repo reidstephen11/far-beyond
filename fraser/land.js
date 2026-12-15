@@ -1,3 +1,5 @@
+import { dawn } from './dawn.js';
+import {rainforest} from './forest.js';
 import * as T from 'three';
 import { ramp } from '../playground/course.js';
 import { grain } from '../tasmania/grain.js';
@@ -10,7 +12,7 @@ export function terrain(){
   const g=new T.PlaneGeometry(1,1,columns,rows);
   const {position:p,uv}=g.attributes;
   const colours=new Float32Array(3*p.count);
-  const [sand,white,ruts,mulch,moss,damp]=[0xf8ce92,0xfff4db,0x99704c,0x563d27,0x4b5b26,0xb28c63].map(c=>new T.Color(c));
+  const [sand,white,ruts,mulch,moss,damp]=[0xfbd9a5,0xfff4db,0x99704c,0x563d27,0x4b5b26,0xb28c63].map(c=>new T.Color(c));
   const col=new T.Color();
   for(let j=0;j<=rows;j++){
     const s=far-j*spacing,m=metres(s),scale=span(s),centre=line(s),f=forest(m);
@@ -42,17 +44,22 @@ export function terrain(){
   return g;
 }
 
-function sandMaterial(){
+function sandMaterial(axle){
   const mat=new T.MeshLambertMaterial({vertexColors:true});
   mat.customProgramCacheKey=()=> 'fraser-sand';
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.axle=axle;
     shader.uniforms.sandTile={value:grain()};
     shader.vertexShader='varying vec2 sandPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       sandPoint = uv;`);
-    shader.fragmentShader='uniform sampler2D sandTile; varying vec2 sandPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader='uniform vec4 axle; uniform sampler2D sandTile; varying vec2 sandPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 p=sandPoint;
+      vec2 d=p-axle.xy;
+      vec2 local=vec2(dot(d,axle.wz*vec2(1.,-1.)),dot(d,axle.zw));
+      float occlusion=length(max(vec2(0.),abs(local)-vec2(.54,1.09)));
+      diffuseColor.rgb*=mix(.32,1.,smoothstep(0.,.93,occlusion));
       vec3 fleck=texture2D(sandTile,p*.48).rgb-.5;
       vec3 sand=texture2D(sandTile,p*.047).rgb-.5;
       float waves=p.y*32.+p.x*8.+sand.x*15.+sand.y*2.+2.*sin(.48*p.x+.72*p.y);
@@ -64,8 +71,9 @@ function sandMaterial(){
   };
   return mat;
 }
-export function landscape(scene,sun){
-  const g=terrain(),land=new T.Mesh(g,sandMaterial());
+export function landscape(scene,sun,canopy,barkMap){
+  const axle={value:new T.Vector4(0,10,0,1)};
+  const g=terrain(),land=new T.Mesh(g,sandMaterial(axle));
   land.name='ford terrain';
   land.receiveShadow=true;
   scene.add(land);
@@ -76,5 +84,9 @@ export function landscape(scene,sun){
     g.setDrawRange(row*columns*6,Math.ceil(2*reach/spacing+2)*columns*6);
   }
   trim(10);
-  return {obstacles,shadeRock(){},water(t,c){trim(c.s);}};
+  const sunbeams=dawn(scene,sun);
+  sunbeams.light(land.material);
+  sunbeams.update({x:0,s:10,y:1});
+  const plants=rainforest(scene,obstacles,canopy,barkMap,sunbeams.light);
+  return {obstacles,shadeRock(c){axle.value.set(c.x,c.s,sin(c.yaw),cos(c.yaw));},water(t,c){trim(c.s);plants(t,c);sunbeams.update(c);}};
 }

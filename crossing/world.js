@@ -251,7 +251,7 @@ function canopy() {
         ctx.ellipse(
           u,
           v,
-          tas || glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
+          fraser || tas || glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
           4 + rnd() * 7,
           rnd() * 2 - 1,
           0,
@@ -263,7 +263,7 @@ function canopy() {
   });
 }
 function barkMap() {
-  const a = canvas(tas || glass ? 768 : 256, (ctx, n) => {
+  const a = canvas(fraser || tas || glass ? 768 : 256, (ctx, n) => {
     ctx.fillStyle = '#e1dcd4';
     ctx.fillRect(0, 0, n, n);
     // Streaks of peeling paperbark. Use a separate sequence for scenery textures.
@@ -278,7 +278,7 @@ function barkMap() {
       ctx.ellipse(x, y, r, r * (1.5 + rand() * 4), rand() * 0.37 - 0.18, 0, tau);
       ctx.fill();
     }
-    if (tas || glass) {
+    if (fraser || tas || glass) {
       for (let i = 0; i < 10500; i++) {
         const x = n * rand(),
           y = n * rand(),
@@ -634,7 +634,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
-  if (fraser) return islandLandscape(scene,sun);
+  if (fraser) return islandLandscape(scene,sun,canopy,barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);
   if (glass) return landscape(scene, sun, plants, stoneMap, evening);
   if (training) {

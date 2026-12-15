@@ -68,7 +68,7 @@ export const channel=(x,s,c)=>{
   return s-c.s-c.angle*a-.77*sin(.26*a);
 };
 export const nearest=s=>s<at(340)?creeks[0]:creeks[1];
-export const lakeEdge=(x,s)=>Math.hypot((x-69)*.86,(s-13)*1.04)-53+.62*sin(s*.23)+.9*cos(x*.18);
+export const lakeEdge=(x,s)=>Math.hypot((x-67)*.86,(s-21)*.84)-53+.62*sin(s*.23)+.9*cos(x*.18);
 export const coast=(s)=>east.at(-1)+11+1.8*sin(.032*(s-end))+.6*sin(.12*s);
 export const forest=m=>ramp(28,82,m)*(1-ramp(526,588,m));
 export const width=m=>2.15+.18*sin(m*.18)+.17*cos(m*.092)+1.2*(1-forest(m));
@@ -77,16 +77,19 @@ export const groove=(u,m)=>abs(abs(u-.115*sin(.53*m)-.085*sin(.21*m))-.79-.033*c
 function profile(m){
   if(m<550) return 1+2.8*ramp(33,79,m)+1.3*ramp(89,133,m)-1.44*ramp(145,192,m)
     +3.62*ramp(226,282,m)-2.9*ramp(315,371,m)+1.9*ramp(380,413,m)-1.8*ramp(418,458,m)
-    +1.32*ramp(490,540,m)+.17*sin(.15*m)*ramp(25,60,m);
-  return 5.5+16.2*ramp(563,684,m)-10.5*ramp(695,764,m)+18.7*ramp(772,921,m)
-    -23.6*ramp(925,1040,m)-5.55*ramp(1040,1090,m);
+    +1.32*ramp(490,540,m)+.17*sin(.15*m)*ramp(25,60,m)*(1-ramp(525,550,m))+.1*ramp(495,550,m);
+  return 5.5+14.2*ramp(563,684,m)-9.5*ramp(695,764,m)+16.7*ramp(772,921,m)
+    -20.6*ramp(925,1040,m)-5.55*ramp(1040,1090,m);
 }
 function dunes(x,s,m,u){
-  // Two overlapping chains of wind-blown crests, offset from the driving line.
-  const a=abs(u), phase=s*.054+.035*x+1.7*sin(x*.045-s*.014);
-  const ridge=1-Math.sqrt(.012+(1+cos(phase))*.5);
-  const high=11+ridge*26+6*sin(.043*x-.031*s)+5*sin(.065*x+.02*s);
-  return high*ramp(2.5,54,a)+ramp(1.7,15,a)*(1.45+2.8*sin(.082*s+.24*x)+1.2*sin(.19*s-.35*x));
+  // Long arcs of sand spill downwind into shallow hollows. Let the outer
+  // slopes fall away to the low timber line instead of enclosing the road.
+  const a=abs(u), phase=.033*s+.046*x+.68*sin(.025*s+.031*x);
+  const shoulder=sin(phase)+.22*sin(2*phase+.52);
+  const slip=sin(.027*s-.054*x+.74*sin(.045*s));
+  const rise=4.9*shoulder+3.6*slip+2.6*sin(.062*s+.02*x);
+  return rise*ramp(2,33,a)+ramp(2,13,a)*(.63+.85*sin(.092*s+.115*x))
+    -ramp(19,110,a)*(profile(m)-5)*.83;
 }
 export function height(x,s){
   const m=metres(s),u=offset(x,s),a=abs(u),f=forest(m),e=a-width(m);
@@ -95,13 +98,13 @@ export function height(x,s){
   let y=profile(m)+bank*f;
   if(m<116){
     const d=lakeEdge(x,s);
-    y=mix(y, min(1,d*.14)+ramp(5,28,d)*(3.5+sin(s*.19)+cos(x*.23)),ramp(2,9,u)*(1-ramp(72,115,m)));
+    y=mix(y, min(1,d*.14)+ramp(9,28,d)*(3.5+sin(s*.19)+cos(x*.23)),ramp(1.8,5.2,u)*(1-ramp(72,115,m)));
     y+=ramp(3,17,-u)*(1-f)*(1.62+sin(.09*s+.4*x));
   }
   if(m>520){
     y+=dunes(x,s,m,u)*ramp(520,615,m)*(1-ramp(965,1085,m));
     const d=coast(s)-x;
-    const beach=min(.92,d*.072)+ramp(23,68,d)*(7+4.2*sin(.047*s+.033*x)+2*sin(.11*s+.13*x));
+    const beach=min(.92,d*.072)+ramp(23,68,d)*(4.5+1.5*sin(.047*s+.033*x)+.76*sin(.11*s+.13*x));
     y=mix(y,beach,ramp(1040-35*ramp(4,34,u),1090-50*ramp(4,34,u),m));
   }
   const rut=bell(groove(u,m)/.27);
