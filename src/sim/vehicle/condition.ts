@@ -15,6 +15,7 @@ export interface Dent {
   nx: number;
   ny: number;
   nz: number;
+  /** Metres pushed in. Zero marks paint scraped off without a dent. */
   depth: number;
   radius: number;
 }

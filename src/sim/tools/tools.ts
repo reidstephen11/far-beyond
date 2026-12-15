@@ -17,13 +17,12 @@ export type ToolEvent =
   | { type: 'noAnchor' };
 
 /** Roadside jobs from the tool menu. */
-export type RepairKind = 'field' | 'spare' | 'plug' | 'refuel' | 'pump' | 'hubs' | 'dig';
+export type RepairKind = 'spare' | 'plug' | 'refuel' | 'pump' | 'hubs' | 'dig';
 
 /** A repair under way at the roadside: the car stays put until it's done. */
 export interface RepairJob {
   /**
-   * Field repair (mild damage), fitting a spare or plugging a puncture (realistic), or
-   * pouring in a jerry can, or pumping let-down tyres back up with the compressor.
+   * Tyre work, refuelling, locking the hubs or digging out.
    */
   kind: RepairKind;
   /** Seconds left, out of `total`. */

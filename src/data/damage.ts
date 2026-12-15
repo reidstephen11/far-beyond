@@ -1,22 +1,4 @@
-/**
- * Mechanical damage (SPEC §11), chosen in the settings:
- * - off: no mechanical damage (the body still dents and gets dirty);
- * - mild: damage slows you down but never strands you;
- * - realistic: a tyre can go flat and the engine can fail.
- */
-export type DamageMode = 'off' | 'mild' | 'realistic';
-
-export const damageModes: readonly DamageMode[] = ['off', 'mild', 'realistic'];
-
-export const damageLabels: Record<DamageMode, string> = {
-  off: 'Off',
-  mild: 'Mild',
-  realistic: 'Realistic',
-};
-
-export const isDamageMode = (x: unknown): x is DamageMode => damageModes.includes(x as DamageMode);
-
-/** Health ranges from 1 (as new) to 0 (flat tyre, collapsed corner, dead engine). */
+/** Realistic damage on all tracks. An intact part starts at 1. */
 export const damageTuning = {
   tyre: {
     /**
@@ -33,16 +15,15 @@ export const damageTuning = {
     lowPressureCut: 1.2,
     /** Landing harder than this (m/s), about a 1.9 m drop, tears the sidewall instead. */
     sidewallSpeed: 6,
-    /**
-     * Seconds from a cut to fully down: mild damage's soft tyre, a realistic puncture's
-     * slow leak, a torn sidewall, or a tyre rolled off its rim (all at once).
-     */
-    deflateSeconds: { mild: 14, puncture: 40, sidewall: 5, rim: 1 },
+    /** Seconds until flat for each type of tyre failure. */
+    deflateSeconds: { puncture: 40, sidewall: 5, rim: 1 },
     /**
      * Spinning a wheel hard on rock wears through the tread: this many seconds of full
      * spin (less spin counts for less) punctures the tyre. Crawling in low range barely spins.
      */
     abrasionSeconds: 6,
+    /** Tread slipping over the rock at this speed (m/s) under full load wears at the full rate. */
+    abrasionSpeed: 10,
     /** Spin (0..1) below this on rock does no harm. */
     abrasionSpin: 0.45,
     /**
@@ -72,7 +53,7 @@ export const damageTuning = {
     /** ...with this chance per second for each m/s² over it. */
     rimRollPerSecond: 0.5,
     /** How far down a cut tyre goes. */
-    floor: { mild: 0.5, realistic: 0 },
+    floor: 0,
     /** A flat tyre (health 0): its rolling radius drops this much (m), leaving the rim a few centimetres off the ground. */
     flatDrop: 0.12,
     /** ...rising and falling this much (m) once a turn as the folded tyre flaps round, which shakes the car at speed... */
@@ -89,7 +70,7 @@ export const damageTuning = {
     bendSpeed: 5.6,
     /** Health lost per m/s above it. */
     perSpeed: 0.22,
-    floor: { mild: 0.6, realistic: 0.15 },
+    floor: 0.15,
     /** Hitting a hole harder still (a strike, as for tyres: 25 cm squarely at 55 km/h) bends that corner... */
     strike: 4.8,
     /** ...losing this much health. */
@@ -140,13 +121,13 @@ export const damageTuning = {
     perSpeed: 0.09,
     /** Running upside down starves the engine of oil: health lost per second. */
     invertedPerSecond: 0.06,
-    /** In realistic mode, water drawn in through the intake bends a rod: health lost per flooding stall. */
+    /** Water drawn in through the intake bends a rod: health lost per flooding stall. */
     floodStall: 0.35,
-    floor: { mild: 0.5, realistic: 0 },
+    floor: 0,
   },
   /** Roadside jobs from the tool menu: seconds stopped while you work. */
   /** Pumping all four tyres back up takes a minute: about 4½ minutes on the CREB's clock. */
-  repair: { fieldSeconds: 6, spareSeconds: 8, plugSeconds: 10, refuelSeconds: 12, pumpSeconds: 60 },
+  repair: { spareSeconds: 8, plugSeconds: 10, refuelSeconds: 12, pumpSeconds: 60 },
   /** Fuel in one jerry can (L). */
   jerryCanLitres: 20,
   /** Below this health a part counts as damaged on the HUD. */

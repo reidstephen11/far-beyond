@@ -79,11 +79,24 @@ try {
   for (const r of [ra, rb]) assert.ok(r.up > 0.96, 'each starts level');
 
   // B drives up the track; A's game shows B's truck where B's game has it.
-  await b.keyboard.down('KeyW');
-  await b.waitForTimeout(2500);
-  await b.keyboard.up('KeyW');
-  await b.keyboard.press('Space');
-  await b.waitForTimeout(2500);
+  // Stop on the flat stretch within winch range. On a busy machine,
+  // wall time doesn't correspond to distance or even time spent braking.
+  // Release the accelerator in the driving tab on the frame it reaches
+  // the mark, even when the test runner takes seconds to get CPU time.
+  await b.evaluate((target) => {
+    const key = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    key('keydown', 'KeyW');
+    function drive() {
+      if (window.farBeyondOnline.run().s < target) return requestAnimationFrame(drive);
+      key('keyup', 'KeyW');
+      key('keydown', 'Space');
+      key('keyup', 'Space');
+    }
+    requestAnimationFrame(drive);
+  }, startB + 6);
+  await b.waitForFunction((target) => window.farBeyondOnline.run().s >= target, startB + 6);
+  await b.waitForFunction(() => Math.abs(window.farBeyondOnline.run().vehicle.speed) < 0.1);
+  await b.waitForTimeout(500);
   rb = await run(b);
   const view = (await seen(a))[0];
   console.log(
@@ -125,6 +138,9 @@ try {
     await a.waitForTimeout(500);
     const pull = (await seen(b))[0].pull;
     peak = Math.max(peak, pull);
+    // Stop once the pull is clear. A fixed eight seconds can tow B
+    // all the way back past the spot the reload check needs.
+    if (before - (await run(b)).s > 3) break;
   }
   await a.keyboard.up('KeyR');
   await a.waitForTimeout(500);
@@ -155,12 +171,29 @@ try {
   assert.ok(Math.abs(back.s - safe) < 2.5, 'B starts from its safe spot');
   assert.equal((await seen(a))[0].id, view.id, 'still the same driver to A');
 
+  // B's damaged body is drawn on A's screen and the retry clears it.
+  await b.evaluate(() => {
+    window.farBeyondOnline.run().vehicle.condition.dents.push({
+      x: -0.76,
+      y: 0.53,
+      z: -2.31,
+      nx: 0,
+      ny: 0,
+      nz: 1,
+      depth: 0.18,
+      radius: 0.89,
+    });
+  });
+  await a.waitForFunction(() => window.farBeyondOnline.net.peers()[0]?.dents === 1);
+
   // B retries before the first stop: back to its own spot on the beach, level.
   await b.evaluate(() => window.farBeyondOnline.retry());
   await b.waitForTimeout(500);
   const again2 = await run(b);
   console.log(`B retried: s=${again2.s.toFixed(1)} x=${again2.at[0].toFixed(1)} up=${again2.up.toFixed(2)}`);
   assert.ok(Math.abs(again2.s - startB) < 1.5 && again2.up > 0.96, 'retry puts B back on its own spot');
+
+  await a.waitForFunction(() => window.farBeyondOnline.net.peers()[0]?.dents === 0);
 
   // B closes the game: A keeps the truck, marked away, for a while.
   await b.close();

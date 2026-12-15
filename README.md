@@ -27,6 +27,12 @@ All scored runs start at the beginning of the track. A retry from a later stop e
 
 The four breakdowns are present from the start. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
 
+## Vehicle damage
+
+Every drive uses realistic damage. A scrape takes the paint off. Harder hits fold the panel where you struck it and can crack glass or break lights. A broken headlight leaves less light on the track. Other drivers see the damage too.
+
+Tyres can go flat and the engine can fail. Water washes off mud, but the body stays damaged until you retry or start a new drive.
+
 ## Phone
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
@@ -63,6 +69,7 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
+- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all seven vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.

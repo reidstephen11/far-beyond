@@ -218,7 +218,17 @@ export class Vehicle {
    * (N), how fast it slides at the contact (m/s), what it's on, and the sharpest
    * new knock (impulse, N·s; 0 = none). Sound and the HUD read these.
    */
-  readonly bodyContact = { force: 0, slide: 0, surface: SurfaceId.Rock as SurfaceId, knock: 0 };
+  readonly bodyContact = {
+    force: 0,
+    slide: 0,
+    surface: SurfaceId.Rock as SurfaceId,
+    knock: 0,
+    // Strongest contact on a body panel this step, in the car's own coordinates.
+    point: v3(),
+    inward: v3(),
+    impulse: 0,
+    rub: 0,
+  };
   /** Compression speed of each wheel that hit hard this step (0 = no hit). */
   readonly wheelImpacts = [0, 0, 0, 0];
   /**
@@ -1258,6 +1268,8 @@ export class Vehicle {
     const bc = this.bodyContact;
     const wasTouching = bc.force > 0;
     let impulse = 0;
+    bc.impulse = 0;
+    let panelObstacle: RAPIER.Collider | undefined;
     let slideSum = 0;
     let surface: SurfaceId = bc.surface;
     let biggest = 0;
@@ -1266,7 +1278,7 @@ export class Vehicle {
       const box = own[k];
       world.contactPairsWith(box, (other) => {
         if (other.parent() === this.body) return;
-        world.contactPair(box, other, (m) => {
+        world.contactPair(box, other, (m, flipped) => {
           const n = m.numSolverContacts();
           if (n === 0) return;
           let j = 0;
@@ -1286,10 +1298,62 @@ export class Vehicle {
           const slide = Math.hypot(vx - normal.x * vn, vy - normal.y * vn, vz - normal.z * vn);
           impulse += j;
           slideSum += slide * j;
+          // The chassis boxes are translated, never rotated relative to the car.
+          // Weight by impulse so a square hit spans the bumper and a glancing
+          // strike stays on the corner. Exclude the underside and frame rails.
+          if (j > bc.impulse) {
+            const b = this.tuning.bodyBoxes[k];
+            const out = flipped ? m.localNormal2() : m.localNormal1();
+            if (out.y > -0.65 && b.cy + b.hy > 0.13) {
+              let x = 0,
+                y = 0,
+                z = 0;
+              for (let i = 0; i < m.numContacts(); i++) {
+                const pt = flipped ? m.localContactPoint2(i) : m.localContactPoint1(i);
+                if (!pt) continue;
+                const share = m.contactImpulse(i) / j;
+                x += pt.x * share;
+                y += pt.y * share;
+                z += pt.z * share;
+              }
+              bc.point.x = x + b.cx;
+              bc.point.y = y + b.cy;
+              bc.point.z = z + b.cz;
+              bc.inward.x = -out.x;
+              bc.inward.y = -out.y;
+              bc.inward.z = -out.z;
+              bc.impulse = j;
+              bc.rub = slide;
+              panelObstacle = other;
+            }
+          }
           if (j > biggest) {
             biggest = j;
             surface = this.physics.surfaceOfCollider(other, p.x, p.z);
           }
+        });
+      });
+    }
+    // A post wedged between a tyre and its guard loads the guard too.
+    // Require the same object to be pressing on the adjacent panel and
+    // the upper half of the tyre. Ignore the weight carried by the tread.
+    if (panelObstacle) {
+      const obstacle = panelObstacle;
+      this.tuning.wheels.forEach((w, i) => {
+        if (Math.abs(bc.point.x - w.x) > 0.4 || Math.abs(bc.point.z - w.z) > 0.6) return;
+        const tyre = own[this.tuning.bodyBoxes.length + i];
+        world.contactPair(tyre, obstacle, (m, flipped) => {
+          if (!m.numSolverContacts() || !m.numContacts()) return;
+          const out = flipped ? m.localNormal2() : m.localNormal1();
+          const lateral = Math.hypot(out.x, out.z);
+          if (out.y < 0 || lateral < 0.6) return;
+          const push = m.contactImpulse(0) * lateral;
+          if (push <= bc.impulse) return;
+          bc.impulse = push;
+          bc.point.x = w.x;
+          bc.inward.x = -out.x / lateral;
+          bc.inward.y = 0;
+          bc.inward.z = -out.z / lateral;
         });
       });
     }

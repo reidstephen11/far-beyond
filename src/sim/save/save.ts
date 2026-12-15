@@ -23,7 +23,6 @@ import {
 } from '../../data/episodes';
 import { rememberPack, type SavedPacks } from '../../data/packing';
 import { isTimeOfDay, isWeather, type Conditions } from '../../data/environment';
-import { isDamageMode, type DamageMode } from '../../data/damage';
 import { readDeliveryState } from '../trailerState';
 import { isGearboxSetting, type GearboxSetting } from '../vehicle/drivetrain';
 import { defaultUiSize, isUiSize, type UiSize } from '../../data/uiSize';
@@ -37,8 +36,6 @@ export interface Settings {
   engineVolume: number;
   ambienceVolume: number;
   units: 'kmh' | 'mph';
-  /** Mechanical damage, and with it how an episode can end: off, mild or realistic. */
-  damage: DamageMode;
   /** How the on-screen stick drives on a phone. Missing on older saves: pedals. */
   touchDrive: TouchDriveScheme;
   /** Which side the on-screen joystick is on. Missing on older saves: left. */
@@ -99,7 +96,6 @@ export const defaultSettings: Settings = {
   engineVolume: 0.8,
   ambienceVolume: 0.7,
   units: 'kmh',
-  damage: 'mild',
   touchDrive: defaultTouchDrive,
   touchStickSide: defaultTouchStickSide,
   hudStyle: defaultHudStyle,
@@ -153,7 +149,6 @@ export function loadSave(s: KeyValueStore | null = store()): SaveData | null {
         engineVolume: clamp01(st.engineVolume, defaultSettings.engineVolume),
         ambienceVolume: clamp01(st.ambienceVolume, defaultSettings.ambienceVolume),
         units: st.units === 'mph' ? 'mph' : 'kmh',
-        damage: isDamageMode(st.damage) ? st.damage : defaultSettings.damage,
         touchDrive: isTouchDriveScheme(st.touchDrive) ? st.touchDrive : defaultTouchDrive,
         touchStickSide: isTouchStickSide(st.touchStickSide) ? st.touchStickSide : defaultTouchStickSide,
         hudStyle: isHudStyle(st.hudStyle) ? st.hudStyle : defaultHudStyle,

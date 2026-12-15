@@ -1,16 +1,8 @@
 import { SurfaceId, surfaces } from '../../data/surfaces';
 import { wearTuning as W } from '../../data/tools';
 import type { Vehicle } from './vehicle';
-import { unrotate } from './math';
 
-/** Visual body extents used to place dents (local space). */
-const BODY = { cx: 0, cy: 0.7, cz: 0.02, hx: 0.82, hy: 0.78, hz: 1.9 };
-
-/**
- * Light damage (SPEC §6.4): dirt builds up per zone on dirt and mud and is partly
- * washed off by water; hard impacts push small dents into the body. Visual only —
- * stored in VehicleCondition for the renderer to read.
- */
+/** Mud washes off. Paint loss, deformed panels and broken glass last for the drive. */
 export function updateWear(v: Vehicle, dt: number): boolean {
   const c = v.condition;
   const dirt = c.dirt;
@@ -49,39 +41,38 @@ export function updateWear(v: Vehicle, dt: number): boolean {
     dirt.wheels = Math.max(0, dirt.wheels - k * 2);
   }
 
-  // Dents from hard knocks.
-  if (v.lastImpact > W.dentThreshold) {
-    const q = v.body.rotation();
-    // The side that was hit is opposite the velocity change.
-    const d = unrotate(q, -v.lastImpactDir.x, -v.lastImpactDir.y, -v.lastImpactDir.z);
-    const tx = Math.abs(d.x) > 1e-4 ? BODY.hx / Math.abs(d.x) : Infinity;
-    const ty = Math.abs(d.y) > 1e-4 ? BODY.hy / Math.abs(d.y) : Infinity;
-    const tz = Math.abs(d.z) > 1e-4 ? BODY.hz / Math.abs(d.z) : Infinity;
-    const t = Math.min(tx, ty, tz);
-    const px = BODY.cx + d.x * t;
-    const py = BODY.cy + d.y * t;
-    const pz = BODY.cz + d.z * t;
-    // Inward normal of the face that was hit.
-    const nx = t === tx ? -Math.sign(d.x) : 0;
-    const ny = t === ty ? -Math.sign(d.y) : 0;
-    const nz = t === tz ? -Math.sign(d.z) : 0;
-    const depth = Math.min(W.dentMaxDepth, (v.lastImpact - W.dentThreshold + 1) * W.dentPerMs);
-    const near = c.dents.find((dent) => Math.hypot(dent.x - px, dent.y - py, dent.z - pz) < 0.35);
-    if (near) near.depth = Math.min(W.dentMaxDepth, near.depth + depth * 0.5);
-    else {
-      c.dents.push({
-        x: px,
-        y: py,
-        z: pz,
-        nx,
-        ny,
-        nz,
-        depth,
-        radius: 0.3 + Math.min(0.25, v.lastImpact * 0.03),
-      });
-      if (c.dents.length > W.maxDents) c.dents.shift();
-    }
-    return true;
+  const hit = v.bodyContact;
+  if (!hit.impulse) return false;
+  // Use the impulse on this panel, not a velocity change from braking,
+  // winching, dropping onto the tyres or landing on a skid plate.
+  const speed = hit.impulse / v.mass;
+  const dented = speed > W.dentThreshold;
+  if (!dented && speed < 0.55 && (hit.rub < W.scrapeSpeed || speed < 0.012)) return false;
+
+  const { x, y, z } = hit.point;
+  const { x: nx, y: ny, z: nz } = hit.inward;
+  const near = c.dents.findIndex(
+    (d) =>
+      d.nx * nx + d.ny * ny + d.nz * nz > 0.45 &&
+      (x - d.x) ** 2 + (y - d.y) ** 2 + (z - d.z) ** 2 < 0.34 ** 2,
+  );
+  const old = c.dents[near];
+  // Sample a continuous scrape once per strip of paint. Only another
+  // blow can deepen the metal, and a scuff never triggers a crash sound.
+  if (old && (!dented || old.depth >= W.dentMaxDepth)) return false;
+  const crush = dented ? (speed - W.dentThreshold + 0.8) * W.dentPerMs : 0;
+  const depth = Math.min(W.dentMaxDepth, Math.max(crush, (old?.depth ?? 0) + crush * 0.65));
+  const radius = dented ? Math.min(1.02, 0.43 + depth * 2.55) : 0.31 + Math.min(0.23, hit.rub * 0.043);
+  const mark = { x, y, z, nx, ny, nz, depth, radius };
+  if (old) {
+    // Keep the centre of a crease in place as it deepens.
+    c.dents[near] = old.depth ? { ...old, depth, radius } : mark;
+  } else if (c.dents.length < W.maxDents) c.dents.push(mark);
+  else {
+    // A long rub against a wall mustn't mend a broken lamp or window.
+    const lightest = c.dents.reduce((i, d, j) => (d.depth < c.dents[i].depth ? j : i), 0);
+    if (c.dents[lightest].depth >= W.lensDepth || depth <= c.dents[lightest].depth) return false;
+    c.dents[lightest] = mark;
   }
-  return false;
+  return dented;
 }
