@@ -9,7 +9,7 @@ import {
 } from './vehicleGeometry';
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
-import { cabFrame, outline, windscreenPost, face, press, smooth } from './bodyPanels';
+import { cabFrame, mirrorInsert, outline, windscreenPost, face, press, smooth } from './bodyPanels';
 import { mark } from './rangerFinish';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -279,7 +279,7 @@ function doubleCab(b: Builder, t: VehicleTuning) {
     // A narrow painted reveal for each shut line, following the stamped panel.
     for (const z of [-1.065, 0.08, 1.078]) {
       const seam = skin(z).map((p) => p.addScaledVector(out, 0.0015));
-      press(b, [seam, seam.map((p) => p.clone().add(v(0, 0, 0.005)))], out, trim, M.Rubber);
+      press(b, [seam, seam.map((p) => p.clone().add(v(0, 0, 0.007)))], out, trim, M.Rubber);
     }
     b.block(0.839 * s, 0.428, 0.025, 0.055, 0.765, 2.151, trim, M.Fabric);
     b.block(0.841 * s, 0.789, 0.017, 0.096, 0.049, 2.153, trim, M.Fabric, Z.Trim, 0.014);
@@ -340,7 +340,7 @@ function doubleCab(b: Builder, t: VehicleTuning) {
     b.block(0, 0, 0, 0.25, 0.161, 0.151, trim, M.Paint, Z.Trim, 0.063);
     b.block(0, -0.043, -0.006, 0.252, 0.048, 0.144, black, M.Rubber, Z.Trim, 0.023);
     b.block(0, -0.023, -0.076, 0.198, 0.013, 0.011, alloy, M.Lamp);
-    b.block(0, 0.002, 0.074, 0.217, 0.123, 0.022, steel, M.Mirror, Z.Trim, 0.01);
+    mirrorInsert(b, 0.215, 0.121, 0.083, 0.039, black);
     b.pop();
     b.block(0.929 * s, -0.019, 0.016, 0.208, 0.054, 2.188, trim, M.Rubber, Z.Trim, 0.025);
     b.block(1.026 * s, -0.029, 0.016, 0.014, 0.014, 2.106, steel, M.Metal);
@@ -440,8 +440,8 @@ function canopy(b: Builder, spare: T.BufferGeometry) {
     .pop();
   b.block(-0.41, 0.899, 3.179, 0.146, 0.074, 0.022, trim, M.Paint, Z.Rear, 0.01);
   mark(b, 'ford', v(-0.41, 0.899, 3.191), v(0.128, 0, 0), v(0, 0.052, 0));
-  b.block(0.433, 0.846, 2.919, 0.423, 0.084, 0.022, black, M.Rubber, Z.Rear, 0.011);
-  mark(b, 'badge', v(0.433, 0.846, 2.931), v(0.403, 0, 0), v(0, 0.067, 0));
+  b.block(0.426, 1.134, 2.919, 0.423, 0.084, 0.022, black, M.Rubber, Z.Rear, 0.011);
+  mark(b, 'badge', v(0.426, 1.134, 2.931), v(0.403, 0, 0), v(0, 0.067, 0));
   b.block(0, 0.264, 2.759, 1.826, 0.177, 0.172, trim, M.Paint, Z.Rear, 0.033);
   plate(b, 0.266, 2.856);
   b.block(0, 0.091, 2.763, 0.104, 0.098, 0.538, trim, M.Metal);

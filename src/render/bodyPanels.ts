@@ -155,3 +155,44 @@ export function windscreenPost(
 
   b.rod(base, top, 0.011, lining, M.Rubber);
 }
+
+// A dark lip, a recessed edge and a shallow convex face. Use the existing
+// sky reflection so the glass catches light without another camera.
+export function mirrorInsert(
+  b: Builder,
+  width: number,
+  height: number,
+  depth: number,
+  r: number,
+  frame: T.Color,
+) {
+  const x = width / 2,
+    y = height / 2;
+  const rim = outline(
+    [
+      [y, x, r],
+      [y, -x, r],
+      [-y, -x, r],
+      [-y, x, r],
+    ],
+    (h, w) => new T.Vector3(w, h, depth),
+  );
+  const out = new T.Vector3(0, 0, 1);
+  b.tag = Z.Trim;
+  face(b, rim.slice(), out, frame, M.Rubber);
+  b.chain([...rim, rim[0]], 0.009, frame, M.Rubber);
+  const lens = rim.map((p) => new T.Vector3(0.94 * p.x, 0.9 * p.y, p.z + 0.003));
+  const points = [new T.Vector3(0, 0, depth + 0.007), ...lens];
+  const g = new T.BufferGeometry().setFromPoints(points);
+  const normals = points.map((p) => new T.Vector3(p.x * 1.6, p.y * 1.6, 1).normalize());
+  g.setAttribute(
+    'normal',
+    new T.Float32BufferAttribute(
+      normals.flatMap((n) => n.toArray()),
+      3,
+    ),
+  );
+  g.setIndex(lens.flatMap((_, i) => [0, i + 1, 1 + ((i + 1) % lens.length)]));
+  b.slot = M.Mirror;
+  b.geometry(g, new T.Color('#b8cede'));
+}

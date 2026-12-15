@@ -1,4 +1,4 @@
-import { cabFrame, outline, press, windscreenPost } from './bodyPanels';
+import { cabFrame, mirrorInsert, outline, press, windscreenPost } from './bodyPanels';
 import * as T from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { tritonCabin } from '../data/triton';
@@ -688,7 +688,7 @@ function cabin(b: Builder, t: VehicleTuning) {
       M.Rubber,
     );
     b.block(s * 0.848, 0.716, -1.015, 0.039, 0.077, 0.117, white, M.Paint, Z.Sides, 0.012);
-    for (const z of [-0.945, 0.158]) b.block(s * 0.873, 0.432, z, 0.004, 0.588, 0.005, dark, M.Rubber);
+    for (const z of [-0.945, 0.158]) b.block(s * 0.873, 0.432, z, 0.004, 0.588, 0.007, dark, M.Rubber);
     b.block(s * 0.878, 0.63, -0.023, 0.017, 0.061, 0.142, steel, M.Paint);
     b.block(s * 0.893, 0.63, -0.023, 0.042, 0.034, 0.191, trim, M.Rubber, Z.Trim, 0.015);
     b.push()
@@ -718,9 +718,9 @@ function cabin(b: Builder, t: VehicleTuning) {
       .rotate(0, -s * 0.22, 0);
     b.slot = M.Rubber;
     b.tag = Z.Trim;
-    b.geometry(new T.SphereGeometry(1, 20, 12).scale(0.137, 0.091, 0.108).translate(0, 0.008, 0.01), trim);
-    b.block(0, 0, 0.068, 0.248, 0.148, 0.057, black, M.Rubber, Z.Trim, 0.028);
-    b.block(0, 0, 0.112, 0.213, 0.12, 0.022, steel, M.Mirror, Z.Trim, 0.011);
+    b.geometry(new T.SphereGeometry(1, 20, 12).scale(0.137, 0.091, 0.095).translate(0, 0.008, 0.01), trim);
+    b.block(0, 0, 0.072, 0.248, 0.148, 0.065, black, M.Rubber, Z.Trim, 0.028);
+    mirrorInsert(b, 0.215, 0.121, 0.106, 0.048, black);
     b.pop();
     // Seat cushions, bolsters, exposed headrest posts and headrests.
     b.block(s * 0.405, 0.326, -0.216, 0.5, 0.148, 0.484, trim, M.Fabric, Z.Trim, 0.066);

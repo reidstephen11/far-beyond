@@ -1,4 +1,4 @@
-import { cabFrame, outline, windscreenPost, face, press, smooth } from './bodyPanels';
+import { cabFrame, mirrorInsert, outline, windscreenPost, face, press, smooth } from './bodyPanels';
 import * as T from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { rodeoCabin } from '../data/rodeo';
@@ -294,7 +294,7 @@ function spaceCab(b: Builder, t: VehicleTuning) {
     b.block(s * 0.83, 0.317, -0.127, 0.024, 0.037, 1.687, white, M.Paint, Z.Sides, 0.011);
     b.block(s * 0.835, 0.354, -0.132, 0.017, 0.009, 1.691, galv, M.Paint);
     b.block(s * 0.824, 0.096, -0.136, 0.029, 0.036, 1.668, white, M.Paint, Z.Sides, 0.013);
-    for (const z of [-0.967, 0.169]) b.block(s * 0.841, 0.407, z, 0.005, 0.614, 0.005, liner, M.Rubber);
+    for (const z of [-0.967, 0.169]) b.block(s * 0.841, 0.407, z, 0.005, 0.614, 0.007, liner, M.Rubber);
     const side = (y: number, z: number) => v(s * (0.837 - 0.185 * Math.max(0, y - 0.715)), y, z);
     const wind = outline(
       [
@@ -364,7 +364,7 @@ function spaceCab(b: Builder, t: VehicleTuning) {
       .rotate(0, -s * 0.23, 0);
     b.block(0, 0, 0, 0.235, 0.166, 0.098, rim, M.Rubber, Z.Trim, 0.035);
     b.block(0, 0, 0.043, 0.233, 0.162, 0.038, rubber, M.Rubber, Z.Trim, 0.018);
-    b.block(0, 0, 0.061, 0.205, 0.137, 0.016, alloy, M.Mirror);
+    mirrorInsert(b, 0.201, 0.132, 0.069, 0.025, rubber);
     b.pop();
     b.block(0.872 * s, 0.013, -0.149, 0.191, 0.043, 1.689, alloy, M.Metal, Z.Trim, 0.016);
     for (let i = 0; i < 5; i++)
