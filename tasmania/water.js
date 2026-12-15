@@ -272,8 +272,6 @@ export function pools(scene) {
     scene.fog.density =
       0.026 + 0.008 * squall + 0.008 * band(m, 864, 955, 32) + 0.004 * band(m, 967, 1150, 25);
     rain.material.opacity = 0.22 + 0.12 * squall;
-    const glow = Math.exp(-((c.time - (c.thunder ?? 6) + 1.12) ** 2) / 0.13);
-    scene.background.copy(scene.fog.color).multiplyScalar(1.05 + 0.21 * glow);
     u.time.value = t;
     const speed = Math.abs(c.v),
       wet = Math.min(1, c.depth * 9);

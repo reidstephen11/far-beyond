@@ -49,8 +49,7 @@ function horn({ ctx, ambienceBus }, distance = 1) {
     tone.stop(t + 4);
   }
 }
-let next = 6,
-  arrival,
+let arrival,
   lastHorn = -50;
 export function storm(c, frame, sound, enabled) {
   const m = station(c.s),
@@ -58,13 +57,18 @@ export function storm(c, frame, sound, enabled) {
   a.rain = 0.9 + 0.095 * Math.sin(c.time * 0.66);
   a.altitude = 82 + 34 * band(m, 520, 697, 16) + 24 * band(m, 945, 1200, 44) + 15 * Math.sin(c.time * 0.63);
   a.creekDistance = Math.max(0, Math.abs(m - 324) - 14);
+  // Let lightning keep its own time when the player has muted sound.
+  c.thunder ??= 6;
+  if (c.time >= c.thunder && c.phase !== 'finished') {
+    if (enabled) sound.playAmbience(thunder);
+    c.thunder = c.time + 16 + Math.random() * 17;
+  }
   if (!enabled) return;
   if (c.phase === 'finished') {
     frame.engine.running = false;
     if (arrival !== c && sound.playAmbience(horn)) arrival = c;
   } else {
     if (c.time < 0.1) {
-      next = 6;
       lastHorn = -50;
     }
     if (
@@ -74,7 +78,5 @@ export function storm(c, frame, sound, enabled) {
       sound.playAmbience((graph) => horn(graph, 0.15 + (0.28 * (m - 972)) / 190))
     )
       lastHorn = c.time;
-    c.thunder = next;
-    if (c.time > next && sound.playAmbience(thunder)) next = c.time + 16 + Math.random() * 17;
   }
 }
