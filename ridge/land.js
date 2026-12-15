@@ -2,7 +2,7 @@ import { seam, erosion } from './climb.js';
 import * as T from 'three';
 import { outcrops } from '../playground/rocks.js';
 import { ground, road, smooth as ramp } from '../crossing/drive.js';
-import { side, wet, pit, red, rut } from './route.js';
+import { hutSite, side, wet, pit, red, rut } from './route.js';
 const { abs, sin, cos, max } = Math;
 const cols = 192,
   join = 1770;
@@ -47,6 +47,14 @@ export function tint(c, x, s, m) {
     mix.lerp(tex, red(s) * (0.63 + 0.16 * m) * (1 - edge));
     mix.lerp(basalt.clone().lerp(quartz, 0.55 + 0.19 * q + 0.15 * m), ramp(0.07, 0.72, stone + 0.13 * m));
     mix.multiplyScalar(1 + 0.16 * m + 0.066 * q + 0.43 * Math.min(0, cut) - 0.22 * ramp(0.02, 0.18, -cut));
+  }
+  // Shade the soil where the sleepers and step block the sky.
+  if (abs(s - hutSite.s) < 3.5) {
+    const dx = abs(x - road(hutSite.s) - hutSite.offset),
+      dz = hutSite.s - s;
+    const base = max(dx - 1.82, abs(dz) - 2.38);
+    const step = max(dx - 0.85, abs(dz - 2.62) - 0.26);
+    mix.multiplyScalar(0.3 + 0.7 * ramp(0, 0.46, Math.min(base, step)));
   }
   c.lerp(mix, ramp(72, 82, s));
 }

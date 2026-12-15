@@ -4,6 +4,7 @@ import { ramp } from '../playground/course.js';
 import { rise, seam, erosion } from './climb.js';
 export const ridge = true;
 export const end = 420;
+export const hutSite = { s: 422.2, offset: -4.42 };
 const { sin, cos, abs, exp, max, min } = Math;
 const bell = (x) => exp(-x * x);
 export const span = (s, a, b, f = 5) => ramp(a - f, a, s) * (1 - ramp(b, b + f, s));
@@ -94,14 +95,16 @@ export function highland(x, s, a) {
     erosion(a, s) +
     (0.026 * w * sin(8 * x + 6 * s) + shelf - cuts * (1 - r) - mud) * (1 - ramp(3.9, 6, d));
   // The road is cut into a spur. The exposed shoulder falls into the river gorge.
+  // Keep the gorge outside the level clearing under the hut.
+  const clearingRadius = 6.5;
   const drop = max(
     open * ramp(2.38 + nook, 11 + nook * 5, a),
     ramp(7, 27, a),
     ramp(425, 451, s),
-    ramp(418, 437, s) * ramp(3, 13, -a),
+    ramp(418, 437, s) * ramp(clearingRadius, 13, -a),
   );
   const ravine = 2.8 + 2.5 * sin(s * 0.17 + 0.12 * x) + 1.8 * cos(x * 0.39 - s * 0.13) + 0.17 * profile(s);
-  const pitch = ramp(411, 416, s) * (1 - ramp(425, 429, s)) * (1 - ramp(6.5, 9, d));
+  const pitch = ramp(411, 416, s) * (1 - ramp(425, 429, s)) * (1 - ramp(clearingRadius, 9, d));
   return (land * (1 - pitch) + profile(420) * pitch) * (1 - drop) + ravine * drop - 23 * ramp(431, 448, s);
 }
 export function surface(x, s, a) {

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { road, ground } from '../crossing/drive.js';
-import { profile } from './route.js';
+import { end, hutSite, profile } from './route.js';
 import { stream } from '../crossing/fracture.js';
 export function hut(scene, obstacles) {
   const rnd = stream(417),
@@ -48,9 +48,9 @@ export function hut(scene, obstacles) {
       rod(v(x, y - 1, -s), v(x + dx, y - 0.34, -s), 0.016, 0x39291b);
     }
   }
-  const x = road(420) - 4.42,
-    y = profile(420),
-    z = -422.2;
+  const x = road(hutSite.s) + hutSite.offset,
+    y = profile(end),
+    z = -hutSite.s;
   obstacles.push({ wood: true, x, y: y + 1.31, s: -z, w: 3.78, d: 4.88, h: 2.88 });
   for (let i = -9; i <= 9; i++) {
     beam(x + 0.202 * i, y + 0.34, z, 0.198, 0.15, 4.91, timber);
@@ -78,7 +78,7 @@ export function hut(scene, obstacles) {
   }
   beam(x, y + 2.62, z + 2.32, 3.8, 0.16, 0.16, timber);
   beam(x, y + 2.47, z + 0.77, 3.75, 0.42, 0.18, timber);
-  beam(x, y + 0.17, z + 2.66, 1.69, 0.18, 0.43, 0x74523a);
+  beam(x, y + 0.11, z + 2.62, 1.69, 0.32, 0.51, 0x74523a);
   // A split timber bench, patched boards and a zinc cap on the ridge.
   beam(x, y + 3.591, z, 0.168, 0.087, 5.62, 0x8c6751);
   beam(x - 1.19, y + 0.87, z + 1.26, 1.1, 0.066, 0.42, 0x836340);
@@ -103,10 +103,14 @@ export function hut(scene, obstacles) {
   rod(v(bx, y + 1.54, bz), v(bx, y + 1.82, bz), 0.164, 0x282823);
   rod(v(bx, y + 1.81, bz), v(bx, y + 1.84, bz), 0.172, 0x6d756c);
   for (const k of [-1, 1]) rod(v(bx + k * 0.16, y + 1.76, bz), v(bx, y + 2, bz), 0.01, 0x1f201d);
+  // Set the lower sleeper into the soil and leave a small lip under the deck.
+  beam(x, y, z, 3.63, 0.28, 4.75, 0x51341f);
+  beam(x, y + 0.2, z, 3.67, 0.14, 4.79, 0x69432a);
   const hut = new T.Mesh(
     mergeGeometries(parts),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
   );
+  hut.name = 'Wire Ridge hut';
   hut.castShadow = hut.receiveShadow = true;
   scene.add(hut);
   for (const g of parts) g.dispose();
