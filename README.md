@@ -14,6 +14,12 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 
 The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The vehicle previews are in-game views from Big Red. Read the [track references and driving tests](ridge/references.md).
 
+## Wire Ridge challenges
+
+For a solo run, select **Challenges** in the garage, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
+
+The four breakdowns are present at the river. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
+
 ## Phone
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
@@ -51,6 +57,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
+- With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 

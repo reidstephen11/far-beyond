@@ -92,6 +92,7 @@ try {
   for (const [width, height] of [
     [390, 844],
     [844, 390],
+    [667, 375],
   ]) {
     await touch.setViewportSize({ width, height });
     for (const key of options) {

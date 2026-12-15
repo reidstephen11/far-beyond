@@ -173,6 +173,10 @@ export async function chooseVehicle() {
     }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.repeat && e.key === 'Enter') {
+        e.preventDefault();
+        return;
+      }
       if (picker?.keys(e)) return;
       if (!e.repeat && e.key.toLowerCase() === 'c') {
         if (!switching) picker?.open();
@@ -206,26 +210,16 @@ export async function chooseVehicle() {
       if (pad) {
         const pressed = (i) => pad.buttons[i]?.pressed;
         const menu = picker?.dialog.open;
-        const action =
-          pressed(12) || (menu && pad.axes[1] < -0.6)
-            ? 'ArrowUp'
-            : pressed(13) || (menu && pad.axes[1] > 0.6)
-              ? 'ArrowDown'
-              : pressed(5)
-                ? 'challenge'
-                : menu && pressed(1)
-                  ? 'back'
-                  : tv?.crew && pressed(2)
-                    ? 'crew'
-                    : tv && pressed(3)
-                      ? 'host'
-                      : pressed(0) || pressed(9)
-                        ? 'drive'
-                        : pressed(14) || pad.axes[0] < -0.6
-                          ? 'ArrowLeft'
-                          : pressed(15) || pad.axes[0] > 0.6
-                            ? 'ArrowRight'
-                            : 0;
+        let action = 0;
+        if (pressed(12) || (menu && pad.axes[1] < -0.6)) action = 'ArrowUp';
+        else if (pressed(13) || (menu && pad.axes[1] > 0.6)) action = 'ArrowDown';
+        else if (pressed(5)) action = 'challenge';
+        else if (menu && pressed(1)) action = 'back';
+        else if (tv?.crew && pressed(2)) action = 'crew';
+        else if (tv && pressed(3)) action = 'host';
+        else if (pressed(0) || pressed(9)) action = 'drive';
+        else if (pressed(14) || pad.axes[0] < -0.6) action = 'ArrowLeft';
+        else if (pressed(15) || pad.axes[0] > 0.6) action = 'ArrowRight';
         if (!switching && last === 0 && action) {
           if (menu) picker.pad(action);
           else if (action === 'ArrowUp' || action === 'ArrowDown') {

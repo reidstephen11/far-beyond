@@ -127,7 +127,7 @@ export const challenges = {
     id: 'alternator',
     name: 'Dead alternator',
     rule: 'About 40 seconds of hard winching.',
-    tip: 'The alternator starts dead. The winch battery won’t recharge. You get about 40 seconds of hard pulling.',
+    tip: 'The alternator is dead from the start. The battery gives you about 40 seconds of hard winching.',
     score: 'time',
     prepare(c) {
       c.battery = 1;

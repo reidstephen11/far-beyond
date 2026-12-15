@@ -29,7 +29,7 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
   const trigger = document.createElement('button');
   trigger.id = 'challenge';
   trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.innerHTML = `${icon('flag')}<span>Challenges<b></b></span>
+  trigger.innerHTML = `${icon('flag')}<span><span>Challenges</span><b></b></span>
     <kbd>${tv ? 'R1 / RB' : 'C'}</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   legend.before(trigger);
 
@@ -38,7 +38,7 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
   dialog.setAttribute('aria-labelledby', 'choose-title');
   dialog.innerHTML = `<header>
     <div><small></small><h2 id="choose-title">Choose a challenge</h2></div>
-    <button data-run="free">${icon('free')}Free drive</button>
+    <button data-run="free">${icon('free')}Free play</button>
     <button aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
     </header>`;
   garage.append(dialog);
@@ -82,10 +82,9 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
   }
   function refresh() {
     trigger.hidden = url.searchParams.has('room');
-    const def = requested(url.searchParams);
     const params = url.searchParams;
-    if (trigger.hidden || !def) params.delete('challenge');
-    const active = requested(params);
+    const active = trigger.hidden ? null : requested(params);
+    if (!active) params.delete('challenge');
     if (active && params.get('start') === 'climb') {
       params.delete('start');
       garage.querySelector('#wire-start').textContent = 'Paperbark Crossing to the hut';
@@ -103,9 +102,8 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     const conflict = blocked(def);
     drive.textContent = conflict ? 'Change run' : 'Drive';
     trigger.classList.toggle('scored', !!def);
-    trigger.querySelector('b').textContent = def
-      ? def.name + (conflict ? ' · Unavailable' : '')
-      : 'Free drive';
+    trigger.querySelector('span span').textContent = conflict ? 'Unavailable' : 'Challenges';
+    trigger.querySelector('b').textContent = def?.name ?? 'Free play';
   }
   function open() {
     if (trigger.hidden || dialog.open) return;
@@ -133,6 +131,7 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     const from = document.activeElement;
     const i = enabled.indexOf(from);
     if (i < 0) return enabled[0].focus();
+    if (i === 0 && key === 'ArrowDown') return enabled[1].focus();
     const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
     if (key === 'ArrowLeft' || key === 'ArrowRight')
       return enabled[(i + step + enabled.length) % enabled.length].focus();

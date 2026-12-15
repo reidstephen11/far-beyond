@@ -272,7 +272,7 @@ async function play() {
   const challenge = wanted && !blocked ? tracker(wanted, id, store) : null;
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
-  if (blocked) hud.toast(blocked + ' · Free drive', 5000);
+  if (blocked) hud.toast(blocked + ' · Free play', 5000);
   const challengeNote = document.createElement('p');
   challengeNote.id = 'challenge-note';
   challengeNote.hidden = true;

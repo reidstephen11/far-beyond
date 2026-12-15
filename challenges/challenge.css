@@ -156,6 +156,10 @@
 #garage #challenges button:is(:enabled:hover, :focus-visible) {
   background: #ffffff21;
 }
+#garage #challenges button:focus:not([aria-pressed='true']) {
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
 #garage #challenges button:disabled {
   cursor: default;
   opacity: 0.6;
@@ -244,7 +248,18 @@
     margin: 0.6em 0 0.32em;
   }
 }
-@media (max-width: 720px) {
+@media (orientation: landscape) and (max-width: 720px) {
+  #challenges {
+    padding: 0.7em;
+  }
+  #garage #challenges section button {
+    padding: 0.44em;
+  }
+  #challenges button b {
+    font-size: 1.09em;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
   #challenges h2 {
     font-size: 1.5em;
   }
