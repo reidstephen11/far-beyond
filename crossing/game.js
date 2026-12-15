@@ -52,6 +52,7 @@ async function play() {
   if (window.tvConvoy) sound.start();
   const id = await chooseVehicle();
   $('garage')?.remove();
+  $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
   $('change-vehicle').onclick = () => {
     const url = new URL(location.href);
@@ -260,10 +261,10 @@ async function play() {
     }
   });
   const tell = (text) => hud.toast(text, 1500);
-  // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
+  // All challenges are solo runs from the beginning of the selected track.
   const wanted = requested(options);
   const blocked = wanted
-    ? unavailable({ offRidge: tas || glass, room, climb: climbStart !== undefined, def: wanted, vehicle: id })
+    ? unavailable({ room, climb: climbStart !== undefined || !!section, def: wanted, vehicle: id })
     : '';
   let store = null;
   try {
@@ -368,7 +369,10 @@ async function play() {
     sectionDialog?.(c, paused);
     challengeNote.hidden = !challenge;
     if (challenge) {
-      if (paused) $('summary').textContent = challenge.tip;
+      if (paused) {
+        $('summary').textContent = challenge.tip;
+        if (recoveryTools) $('title').textContent = 'Paused';
+      }
       challengeNote.textContent = challenge.summary(c, $('rig').textContent);
     }
     if (paused && padMode) $('resume').focus();
@@ -507,6 +511,8 @@ async function play() {
   }
   function act(key) {
     if (!active() || paused) return;
+    // The anchor chooser can attach directly, so it must respect the same ban as E.
+    if (key === 'target' && c.banned?.winch) key = 'winch';
     if (recoveryTools && key === 'target' && !c.winch.attached) {
       if (!menu) tools();
       choosing = winchView(
@@ -757,7 +763,7 @@ async function play() {
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
     net?.frame(c, now);
-    if (ridge && c.phase === 'finished' && now - lastVista > 33) {
+    if (ridge && !glass && c.phase === 'finished' && now - lastVista > 33) {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
       lastVista = now;
@@ -784,12 +790,12 @@ async function play() {
           break;
         }
       }
-      if (ridge && c.phase === 'finished') chase.selectPreset('follow');
+      if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       water(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
-      if (ridge && c.phase === 'finished') {
+      if (ridge && !glass && c.phase === 'finished') {
         if (tas) headland(cam, c);
         else overlook(cam, c);
       }

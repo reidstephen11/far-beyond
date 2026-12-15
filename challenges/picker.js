@@ -1,9 +1,10 @@
 import { challenges, explain, requested, unavailable } from './challenge.js';
 
 // Each row is a group on the wide layout. Portrait phones get one continuous list.
+import { track, finish, wire } from './track.js';
 const groups = [
   ['Personal bests', 'Time breaks a tie', ['hutrun', 'clean', 'fumes']],
-  ['Restrictions', 'Fastest to the hut', ['opendiffs', 'barehands', 'highrange']],
+  ['Restrictions', 'Fastest to ' + finish, ['opendiffs', 'barehands', 'highrange']],
   ['Breakdowns', 'The fault is there from the start', ['cv', 'leak', 'fan', 'alternator']],
 ];
 
@@ -85,15 +86,16 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     const params = url.searchParams;
     const active = trigger.hidden ? null : requested(params);
     if (!active) params.delete('challenge');
-    if (active && params.get('start') === 'climb') {
+    if (active) {
       params.delete('start');
-      garage.querySelector('#wire-start').textContent = 'Paperbark Crossing to the hut';
+      if (wire) garage.querySelector('#wire-start').textContent = 'Paperbark Crossing to the hut';
     }
-    const wire = garage.querySelector('#wire');
-    const link = new URL(wire.href);
-    if (active) link.searchParams.set('challenge', active.id);
-    else link.searchParams.delete('challenge');
-    wire.href = link.href;
+    for (const wire of garage.querySelectorAll('.tracks a')) {
+      const link = new URL(wire.href);
+      if (active) link.searchParams.set('challenge', active.id);
+      else link.searchParams.delete('challenge');
+      wire.href = link.href;
+    }
     history.replaceState(null, '', url);
     describe();
   }
@@ -109,7 +111,7 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     if (trigger.hidden || dialog.open) return;
     const [truck, name] = vehicle();
     const current = requested(url.searchParams)?.id ?? 'free';
-    dialog.querySelector('header small').textContent = 'Wire Ridge   /   ' + name;
+    dialog.querySelector('header small').textContent = track + '   /   ' + name;
     for (const button of choices) {
       const id = button.dataset.run;
       const def = challenges[id];

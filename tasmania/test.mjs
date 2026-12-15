@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 globalThis.location = { pathname: '/', search: '?track=tasmania' };
+const { testDrive } = await import('../challenges/testDrive.mjs');
 const { init, create, step, operate } = await import('../crossing/simulation.js');
 const { world } = await import('../crossing/world.js');
 const {
@@ -125,7 +126,9 @@ const aim = (m) => {
   return line(s) + edge * scale(s);
 };
 for (const id of (process.env.RIG || 'shortie').split(',')) {
-  const c = create(R, obstacles, id, at(from));
+  const c = create(R, obstacles, id, process.env.CHALLENGE ? 10 : at(from));
+  const scored = testDrive(c, id);
+  if (process.env.CHALLENGE === 'cv') operate(c, 'front');
   for (const k of ['range', 'rear', 'tyres', 'tyres']) operate(c, k);
   let pull = null,
     winches = 0,
@@ -153,6 +156,7 @@ for (const id of (process.env.RIG || 'shortie').split(',')) {
     }
     if (c.winch.attached && m > pull + 4.6) operate(c, 'winch');
     step(c, { axis, drive, hold: m > 1199.1, winchIn: c.winch.attached });
+    scored?.step();
     peak = Math.max(c.depth, peak);
     max = Math.max(max, Math.abs(offset(c.x, c.s) / scale(c.s)));
     if (c.s > high + 0.12) {
@@ -188,6 +192,7 @@ for (const id of (process.env.RIG || 'shortie').split(',')) {
     'retry',
     stageAt(c.retryAt).name,
   );
+  scored?.check();
   if (until === 1200 ? c.phase !== 'finished' : station(c.s) < until) process.exitCode = 1;
   c.physics.free();
 }

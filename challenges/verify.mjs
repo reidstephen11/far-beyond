@@ -24,7 +24,7 @@ assert.equal(formatTime(0), '0:00.0');
 assert.equal(formatDelta(-1.24), '−1.2');
 assert.equal(requested(new URLSearchParams('challenge=hutrun')), challenges.hutrun);
 assert.equal(requested(new URLSearchParams('challenge=nope')), null);
-assert.ok(unavailable({ offRidge: true }));
+assert.equal(requested(new URLSearchParams('challenge=constructor')), null);
 assert.ok(unavailable({ room: 'crew' }));
 assert.ok(unavailable({ climb: true }));
 assert.equal(unavailable({}), '');

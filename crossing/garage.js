@@ -40,7 +40,7 @@ export async function chooseVehicle() {
       if (track === 'tas') link.searchParams.set('track', 'tasmania');
       else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
       else link.searchParams.delete('track');
-      if (track !== 'wire') link.searchParams.delete('challenge');
+
       get(track).href = link.href;
       if (track === tracks[current]) get(track).setAttribute('aria-current', 'page');
     }
@@ -54,11 +54,10 @@ export async function chooseVehicle() {
   if (tv) garage.classList.add('tv');
   else if (url.searchParams.has('room'))
     get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
-  // Episode 1 challenges: solo, on Wire Ridge, from the river (challenges/PLAN.md).
-  if (tas || glass || url.searchParams.has('room')) url.searchParams.delete('challenge');
+  // Challenges always start at the beginning of the selected track.
+  if (url.searchParams.has('room')) url.searchParams.delete('challenge');
   let index = 0;
-  const picker =
-    tas || glass ? null : challengePicker({ garage, url, tv, legend, vehicle: () => fleet[index] });
+  const picker = offline ? null : challengePicker({ garage, url, tv, legend, vehicle: () => fleet[index] });
   let switching = false;
   async function setMode(room) {
     if (switching) return;

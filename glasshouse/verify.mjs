@@ -13,11 +13,12 @@ globalThis.document = {
 };
 const R = await init(),
   { obstacles } = world(new T.Scene());
+const { testDrive } = await import('../challenges/testDrive.mjs');
 const { targets } = await import('./recovery.js');
 const { ledges, names } = await import('./forks.js');
 const routes = (process.env.BRANCH || '0,1,2').split(',').map(Number);
 const rig = process.env.RIG || 'shortie';
-const bare = !!process.env.BARE;
+const bare = !!process.env.BARE || process.env.CHALLENGE === 'barehands';
 assert.equal(metres(summit), 150);
 assert.ok(metres(summit - 0.1) < 150);
 if (process.env.GRID) {
@@ -99,6 +100,7 @@ const notes = [
 function drive(mode, route, from) {
   const stop = ends[route] + 1;
   const c = create(R, obstacles, rig, from, line(from, route) - line(from));
+  const scored = testDrive(c, rig);
   console.log('Testing', names[route], metres(ends[route], route));
 
   for (const k of ['range', 'front', 'rear', 'crawl', 'tyres', 'tyres']) operate(c, k);
@@ -163,6 +165,7 @@ function drive(mode, route, from) {
     }
     if (uses.length > 45 || slow > 340 || c.vehicle.up().y < 0.3) break;
     step(c, { drive: 1, axis, winchIn: c.winch.attached });
+    scored?.step();
   }
   console.log(
     rig,
@@ -176,10 +179,11 @@ function drive(mode, route, from) {
     'winch',
     uses,
   );
+  scored?.check();
   if (c.lookout) assert.equal(branch(c.x, c.s), route);
   if (mode === 'line' && !bare && !c.lookout) process.exitCode = 1;
   c.physics.free();
 }
-for (const mode of (process.env.TEST || 'line,centre').split(','))
+for (const mode of (process.env.TEST || (process.env.CHALLENGE ? 'line' : 'line,centre')).split(','))
   for (const b of mode === 'centre' && !process.env.START ? [0] : routes)
     for (const from of (process.env.START || '10').split(',').map(Number)) drive(mode, b, from);
