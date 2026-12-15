@@ -19,7 +19,7 @@ const restrict = (banned) => (c) => {
 
 /**
  * Trucks the winching test driver (challenges/verify.mjs) gets to the hut on the harder runs.
- * The Perentie stops at Pig Hollow or on The Staircase on all three (15 Dec 2026).
+ * The Perentie stops 10 m past The Elbow or on The Staircase on all three (15 Dec 2026).
  */
 const provedWithWinch = { shortie: 'FJ40', triton: 'PPM Triton', rodeo: 'Rodeo', ranger: 'Wildtrak' };
 
