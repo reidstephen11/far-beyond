@@ -32,6 +32,37 @@ export function mark(
       .addScaledVector(across, u * 0.5)
       .addScaledVector(up, v * 0.5);
   b.slot = M.Paint;
+  if (key === 'ford') {
+    // Trim the enamel to its oval. The raised rim joins the grille bar
+    // even where the bar curves back behind the badge.
+    const normal = across.clone().cross(up).normalize();
+    const rim = new T.Color('#b4c3cd');
+    const edge = (i: number) => new T.Vector2(Math.cos((i * Math.PI) / 16), Math.sin((i * Math.PI) / 16));
+    const uv = (a: T.Vector2) => [
+      (x + w * (0.5 + 0.495 * a.x)) / 1024,
+      1 - (y + h * (0.5 - 0.49 * a.y)) / 1024,
+    ];
+    const skirt = (p: T.Vector3) =>
+      p
+        .clone()
+        .lerp(centre, -0.063)
+        .addScaledVector(normal, -0.044 * up.length());
+    const back = (p: T.Vector3) => p.clone().addScaledVector(normal, -0.25 * up.length());
+    for (let i = 0; i < 32; i++) {
+      const a = edge(i),
+        d = edge(i + 1);
+      const q = point(a.x, a.y),
+        t = point(d.x, d.y);
+      b.slot = M.Paint;
+      b.tri(centre, q, t, colour);
+      b.uvs.splice(b.uvs.length - 6, 6, ...uv(new T.Vector2()), ...uv(a), ...uv(d));
+      b.slot = M.Metal;
+      b.quad(q, skirt(q), skirt(t), t, rim);
+      b.quad(skirt(q), back(q), back(t), skirt(t), rim);
+    }
+    b.slot = M.Paint;
+    return;
+  }
   b.quad(point(-1, 1), point(-1, -1), point(1, -1), point(1, 1), colour);
   const l = x / 1024,
     r = (x + w) / 1024,
@@ -109,21 +140,36 @@ export function rangerFinish(material: T.MeshPhysicalMaterial) {
   print(
     'grille',
     (w, h) => {
-      c.lineWidth = 7;
-      for (let i = 0; i < 14; i++)
-        for (let j = 0; j < 7; j++) {
-          const x = (i * w) / 13,
-            y = ((j + 0.5 * (i % 2)) * h) / 6;
+      // Staggered cells with a dark inner return and a sunlit lower lip.
+      // Reuse the body sheet so this costs no extra draw in the game.
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      c.clip();
+      c.lineJoin = 'round';
+      for (let j = 0; j <= 12; j++) {
+        for (let i = -1; i <= 20; i++) {
+          const x = (i + (j % 2) * 0.5) * 52,
+            y = j * 36;
+          const opening = new Path2D();
+          opening.moveTo(x - 16, y - 14);
+          opening.lineTo(x + 16, y - 14);
+          opening.lineTo(x + 24, y);
+          opening.lineTo(x + 16, y + 14);
+          opening.lineTo(x - 16, y + 14);
+          opening.lineTo(x - 24, y);
+          opening.closePath();
+          c.lineWidth = 5;
+          c.strokeStyle = '#384552';
+          c.stroke(opening);
+          c.lineWidth = 3;
+          c.strokeStyle = '#586572';
           c.beginPath();
-          for (let k = 0; k <= 6; k++)
-            c.lineTo(x + 49 * Math.cos((k * Math.PI) / 3), y + 39 * Math.sin((k * Math.PI) / 3));
-          c.strokeStyle = '#3d444c';
+          c.moveTo(x - 21, y + 4);
+          c.lineTo(x - 15, y + 12);
+          c.lineTo(x + 15, y + 12);
           c.stroke();
-          c.translate(0, 6);
-          c.strokeStyle = '#181b21';
-          c.stroke();
-          c.translate(0, -6);
         }
+      }
     },
     '#090c10',
   );
