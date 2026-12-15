@@ -1,3 +1,4 @@
+import { cabFrame, outline, press, windscreenPost } from './bodyPanels';
 import * as T from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { tritonCabin } from '../data/triton';
@@ -20,7 +21,7 @@ const white = new T.Color('#eef5fa'),
   dark = new T.Color('#3c4651'),
   red = new T.Color('#bd1021'),
   amber = new T.Color('#fab045'),
-  glass = new T.Color('#49647b');
+  glass = new T.Color('#243746');
 const sides = [-1, 1];
 
 // Panels face out even when reflected across the centre of the vehicle.
@@ -131,7 +132,23 @@ function serviceBody(b: Builder) {
       b.pop();
     }
     b.block(s * 0.766, -0.111, 2.0, 0.31, 0.26, 0.02, trim, M.Rubber);
-    b.block(s * 0.766, -0.185, 2.012, 0.284, 0.093, 0.005, white);
+    const flap = 0.766 * s;
+    printedPanel(
+      b,
+      'flap',
+      [
+        v(flap - 0.145, -0.119, 2.012),
+        v(flap + 0.145, -0.119, 2.012),
+        v(flap + 0.145, -0.233, 2.012),
+        v(flap - 0.145, -0.233, 2.012),
+      ],
+      white,
+    );
+    for (const i of [-1, 0, 1])
+      b.rod(v(flap + 0.109 * i, -0.034, 2.008), v(flap + 0.109 * i, -0.034, 2.017), 0.008, steel);
+    b.block(0.68 * s, 0.184, 0.602, 0.257, 0.311, 0.519, dark, M.Metal, Z.Sides, 0.041);
+    for (const z of [0.433, 0.769])
+      b.block(0.69 * s, 0.19, z, 0.267, 0.319, 0.032, steel, M.Metal, Z.Sides, 0.015);
     b.block(s * 0.674, 0.223, 2.23, 0.27, 0.273, 0.286, trim, M.Rubber, Z.Trim, 0.016);
     b.block(s * 0.81, 0.223, 2.23, 0.014, 0.052, 0.276, steel, M.Metal);
     // Stepped rear valance and segmented combination lights.
@@ -320,10 +337,33 @@ function frontHalf() {
   strip(0.72, 0.927, 0.27, 0.69, 0.008, glass, M.Metal);
   for (const u of [0.746, 0.775, 0.804, 0.833, 0.862, 0.891])
     strip(u, u + 0.01, 0.31, 0.67, 0.01, steel, M.Metal);
-  for (const u of [0.19, 0.405, 0.605]) {
-    const p = at(u, 0.49, 0.009),
+  // Chrome facets follow the wraparound lens, including the dog-leg
+  // at the outer end where the two strips meet.
+  for (const u of [0.18, 0.377, 0.574]) {
+    const reflector = [
+      at(u - 0.071, 0.74, 0.013),
+      at(u - 0.037, 0.3, 0.013),
+      at(u + 0.049, 0.3, 0.013),
+      at(u + 0.084, 0.74, 0.013),
+    ];
+    panel(b, reflector, v(1, 0, -1), steel, M.Metal);
+    b.chain(
+      [at(u - 0.078, 0.7, 0.015), at(u - 0.037, 0.25, 0.015), at(u + 0.055, 0.25, 0.015)],
+      0.004,
+      silver,
+      M.Lamp,
+    );
+  }
+  b.chain(
+    [at(0.44, 0.808, 0.014), at(0.663, 0.78, 0.014), at(0.773, 0.21, 0.014), at(0.934, 0.21, 0.014)],
+    0.006,
+    silver,
+    M.Headlamp,
+  );
+  for (const u of [0.18, 0.377, 0.574]) {
+    const p = at(u, 0.49, 0.015),
       n = at(u, 0.49, 0.02).sub(p).normalize();
-    const radius = u > 0.5 ? 0.029 : 0.036;
+    const radius = u > 0.5 ? 0.026 : 0.032;
     b.rod(p, p.clone().addScaledVector(n, 0.007), radius, steel, M.Metal);
     b.rod(
       p.clone().addScaledVector(n, 0.007),
@@ -500,13 +540,13 @@ function frontHalf() {
   b.tag = Z.Sides;
   const lip = curve([
     bumper[0][16],
-    v(0.898, 0.237, -1.93),
-    v(0.9, 0.353, -1.842),
-    v(0.899, 0.412, -1.73),
-    v(0.897, 0.431, -1.515),
-    v(0.896, 0.418, -1.306),
-    v(0.898, 0.36, -1.151),
-    v(0.896, 0.241, -1.072),
+    v(0.896, 0.191, -1.923),
+    v(0.9, 0.293, -1.836),
+    v(0.903, 0.356, -1.704),
+    v(0.904, 0.378, -1.507),
+    v(0.903, 0.36, -1.317),
+    v(0.902, 0.301, -1.176),
+    v(0.895, 0.195, -1.081),
     v(0.886, 0.033, -0.976),
   ]);
   const edge = [...bumper.map((row) => row[16]), ...bonnet.map((row) => row[24])];
@@ -515,10 +555,11 @@ function frontHalf() {
     return p
       .clone()
       .add(v(0.007 * Math.sin(a), 0, 0))
-      .addScaledVector(v(0, Math.sin(a), -Math.cos(a)), 0.024 * Math.sin(a));
+      .addScaledVector(v(0, Math.sin(a), -Math.cos(a)), 0.036 * Math.sin(a));
   });
   const inner = lip.map((p) => v(0.545, p.y, p.z));
-  skin(b, [inner, lip], trim, M.Rubber);
+  skin(b, [inner, lip], black, M.Rubber);
+  skin(b, [lip.map((p) => p.clone().add(v(-0.021, -0.009, 0))), lip], trim, M.Rubber);
   skin(b, [lip, rim], white);
   // Match all of the bumper and bonnet knots, then follow the door
   // shut line down to the sill. The arch opens towards both ends.
@@ -576,8 +617,8 @@ function cabin(b: Builder, t: VehicleTuning) {
   // A single crowned roof panel rolls into the windscreen header.
   b.tag = Z.Roof;
   const roof = [
-    [-0.461, 1.244, 0.695],
-    [-0.454, 1.275, 0.716],
+    [-0.454, 1.278, 0.703],
+    [-0.431, 1.298, 0.724],
     [-0.39, 1.311, 0.733],
     [-0.255, 1.33, 0.741],
     [0.019, 1.335, 0.748],
@@ -586,27 +627,24 @@ function cabin(b: Builder, t: VehicleTuning) {
     [0.235, 1.25, 0.75],
   ].map(([z, y, w]) =>
     curve([
-      v(-w, y - 0.049, z + 0.013),
+      v(-w, y - (z === -0.454 ? 0.009 : 0.039), z + 0.013),
       v(-w + 0.046, y - 0.014, z + 0.007),
       v(-0.53, y - 0.004, z),
       v(0, y, z - 0.008),
       v(0.53, y - 0.004, z),
       v(w - 0.046, y - 0.014, z + 0.007),
-      v(w, y - 0.049, z + 0.013),
+      v(w, y - (z === -0.454 ? 0.009 : 0.039), z + 0.013),
     ]),
   );
   skin(b, roof, white);
-  for (const i of [0, 24]) {
-    const line = roof.map((r) => r[i]);
-    b.chain(line, 0.018, white, M.Paint, Z.Roof);
-  }
   const base = (s: number) => v(s * 0.807, 0.742, -1.047),
     header = (s: number) => v(s * 0.691, 1.263, -0.442);
   b.tag = Z.Glass;
   panel(b, [base(-1), base(1), header(1), header(-1)], v(0, 0, -1), glass, M.Glass);
   b.rod(base(-1), base(1), 0.023, black, M.Rubber);
-  b.rod(header(-1), header(1), 0.026, trim, M.Rubber);
-  b.block(0, 1.257, -0.136, 1.425, 0.028, 0.626, trim, M.Fabric, Z.Trim, 0.012);
+  b.rod(header(-1), header(1), 0.013, trim, M.Rubber);
+  press(b, [roof[0], roof[0].map((p) => v(p.x * 0.984, 1.263, -0.442))], v(0, 0, -1), white);
+  b.block(0, 1.256, -0.113, 1.392, 0.032, 0.625, trim, M.Fabric, Z.Trim, 0.012);
   b.block(0, 0.437, -0.963, 1.664, 0.593, 0.137, trim, M.Fabric);
   for (const s of sides) {
     const out = v(s, 0, 0);
@@ -614,32 +652,41 @@ function cabin(b: Builder, t: VehicleTuning) {
     b.block(0.753 * s, 0.427, -0.36, 0.045, 0.603, 1.173, trim, M.Fabric, Z.Trim, 0.019);
     b.block(0.717 * s, 0.49, -0.351, 0.091, 0.065, 0.486, dark, M.Fabric, Z.Trim, 0.023);
     b.block(0.856 * s, 0.097, -0.379, 0.045, 0.109, 1.197, white, M.Paint, Z.Sides, 0.02);
-    b.block(0.862 * s, 0.062, -0.364, 0.142, 0.045, 1.135, trim, M.Rubber, Z.Sides, 0.014);
-    // A and B pillars with an inset rubber surround.
-    const rail = [
-      base(s),
-      v(0.753 * s, 1.096, -0.659),
-      v(s * 0.723, 1.212, -0.501),
-      v(s * 0.699, 1.26, -0.39),
-      v(s * 0.723, 1.26, 0.12),
-      v(s * 0.837, 0.746, 0.143),
-    ];
-    b.tag = Z.Glass;
-    panel(b, rail.slice(), out, glass, M.Glass);
-    const pillar = rail.slice(0, 4);
-    b.chain(pillar, 0.043, white, M.Paint, Z.Sides);
-    b.chain(
-      pillar.map((a) => a.clone().add(v(-0.018 * s, -0.023, 0.042))),
-      0.023,
+    // Ribbed side step on two brackets under the rocker panel.
+    b.block(0.897 * s, 0.021, -0.36, 0.19, 0.048, 1.169, trim, M.Rubber, Z.Trim, 0.022);
+    b.block(0.987 * s, 0.023, -0.36, 0.012, 0.018, 1.112, steel, M.Metal);
+    for (const z of [-0.817, 0.097]) b.block(0.753 * s, 0.026, z, 0.324, 0.059, 0.064, black, M.Metal);
+    for (let i = 0; i < 4; i++)
+      b.block((0.898 + 0.021 * i) * s, 0.046, -0.36, 0.009, 0.006, 1.081, dark, M.Rubber);
+    const side = (y: number, z: number) => v(s * (0.863 - 0.211 * (y - 0.742)), y, z);
+    const wind = outline(
+      [
+        [0.763, -0.928, 0.054],
+        [1.153, -0.47, 0.099],
+        [1.233, -0.328, 0.085],
+        [1.24, 0.063, 0.056],
+        [0.763, 0.096, 0.022],
+      ],
+      side,
+    );
+    const line = roof.map((r) => r[s < 0 ? 0 : 24]);
+    const edge = line.map((p) => side(p.y - 0.015, p.z));
+    const post = side(0.732, -1.049);
+    b.tag = Z.Sides;
+    cabFrame(b, out, [post, ...edge, side(0.734, 0.232)], [wind], white, black, glass);
+    press(b, [line, edge], v(s, 1, 0), white);
+    windscreenPost(b, out, base(s), header(s), post, edge, white, trim);
+    b.rod(side(0.755, -0.934), side(0.755, 0.137), 0.012, trim, M.Rubber);
+    b.rod(side(0.748, 0.158), side(1.258, 0.133), 0.003, dark, M.Rubber);
+    panel(
+      b,
+      [side(0.761, -0.929), side(0.879, -0.79), side(0.761, -0.777)].map((p) =>
+        p.addScaledVector(out, 0.003),
+      ),
+      out,
       black,
       M.Rubber,
     );
-    b.rod(header(s), rail[3], 0.049, trim, M.Rubber);
-    b.rod(rail[3], rail[4], 0.04, white, M.Paint, Z.Roof);
-    b.rod(rail[4], rail[5], 0.05, white, M.Paint, Z.Sides);
-    b.rod(v(0.728 * s, 1.25, 0.066), v(0.839 * s, 0.744, 0.089), 0.019, black, M.Rubber);
-    b.rod(v(s * 0.85, 0.75, 0.154), v(s * 0.837, 0.75, -0.97), 0.016, trim, M.Rubber);
-    b.rod(v(s * 0.76, 1.23, 0.193), v(s * 0.817, 0.688, 0.203), 0.053, white, M.Paint);
     b.block(s * 0.848, 0.716, -1.015, 0.039, 0.077, 0.117, white, M.Paint, Z.Sides, 0.012);
     for (const z of [-0.945, 0.158]) b.block(s * 0.873, 0.432, z, 0.004, 0.588, 0.005, dark, M.Rubber);
     b.block(s * 0.878, 0.63, -0.023, 0.017, 0.061, 0.142, steel, M.Paint);

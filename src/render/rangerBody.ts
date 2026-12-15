@@ -9,7 +9,7 @@ import {
 } from './vehicleGeometry';
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
-import { face, press, smooth } from './bodyPanels';
+import { cabFrame, outline, windscreenPost, face, press, smooth } from './bodyPanels';
 import { mark } from './rangerFinish';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -93,22 +93,24 @@ function nose(b: Builder) {
     const flare = rim.map((p) => p.clone().add(v(-s * 0.008, (p.y + 0.12) * 0.167, (p.z + 1.635) * 0.085)));
     const top = rows.map((row) => row[s < 0 ? 0 : 56]),
       shoulder = [top[0]];
-    [1, 1, 1, 1, 3, 5, 6, 6].forEach((n, i) => {
+    [1, 1, 1, 1, 3, 4, 4, 5].forEach((n, i) => {
       for (let j = 1; j <= n; j++) shoulder.push(top[i].clone().lerp(top[i + 1], j / n));
     });
-    const lead = [
-      v(0.884 * s, 0.043, -2.349),
-      v(0.917 * s, 0.182, -2.353),
-      v(0.919 * s, 0.379, -2.361),
-      v(0.913 * s, 0.688, -2.356),
+    // Pair each arch sample with the shoulder above it, wrapping around
+    // the light and bumper at the front instead of fanning across the arch.
+    const bumper = [
+      v(0.883 * s, 0.042, -2.35),
+      v(0.914 * s, 0.17, -2.355),
+      v(0.925 * s, 0.391, -2.367),
+      v(0.927 * s, 0.559, -2.361),
+      v(0.923 * s, 0.691, -2.355),
     ];
-    face(b, [lead[3], ...top.slice(0, 4)], out, silver);
-    const lower = [lead[2], v(0.929 * s, 0.38, -2.283), v(0.936 * s, 0.38, -2.18), ...flare.slice(4)];
-    face(b, [lower[2], lower[1], lead[2], lead[1], lead[0], ...flare.slice(0, 5)], out, silver);
-    const upper = [lead[3], top[3], ...shoulder.slice(4)];
-    // Bridge the bumper corner and arch with a continuous guard.
-    const edge = [upper[0], upper[0].clone().lerp(upper[1], 0.5), ...upper.slice(1)];
-    press(b, [lower, edge], out, silver);
+    const guard = [...bumper, bumper[4].clone().lerp(top[2], 0.53), ...shoulder.slice(2)];
+    face(b, [bumper[4], top[0], top[1], top[2]], v(s, 1, -1), silver);
+    const belt = flare.map((p, i) => p.clone().lerp(guard[i], 0.36).addScaledVector(out, -0.01));
+    press(b, [flare, belt, guard], out, silver);
+    const rearEdge = [flare[24], top[8]];
+    press(b, [rearEdge, rearEdge.map((p) => v(s * (0.931 - 0.021 * p.y), p.y, -1.065))], out, silver);
     press(b, [rim, flare], out, trim, M.Rubber);
     press(b, [rim, rim.map((p) => v(0.578 * s, p.y, p.z))], v(0, -1, 0), black, M.Rubber);
     b.chain(flare, 0.007, trim, M.Rubber);
@@ -130,8 +132,8 @@ function nose(b: Builder) {
     b.block(0, 0, -0.023, 0.393, 0.305, 0.037, slate, M.Metal, Z.Front, 0.018);
     for (const y of [-0.068, 0.068]) {
       b.block(s * 0.088, y, -0.044, 0.101, 0.089, 0.032, trim, M.Paint, Z.Front, 0.015);
-      b.block(s * 0.088, y, -0.059, 0.076, 0.061, 0.021, alloy, M.Headlamp, Z.Front, 0.01);
-      b.block(s * 0.088, y + 0.007, -0.072, 0.055, 0.027, 0.008, bright, M.Lamp);
+      b.block(s * 0.088, y, -0.059, 0.076, 0.061, 0.021, steel, M.Metal, Z.Front, 0.01);
+      b.block(s * 0.088, y + 0.007, -0.072, 0.054, 0.024, 0.008, bright, M.Headlamp);
     }
     b.chain(
       smooth(
@@ -150,6 +152,7 @@ function nose(b: Builder) {
       M.Headlamp,
       Z.Front,
     );
+    b.block(0, -0.11, -0.045, 0.231, 0.011, 0.01, steel, M.Metal);
     b.block(-s * 0.039, 0.121, -0.048, 0.196, 0.033, 0.02, bright, M.Headlamp, Z.Front);
     b.block(0, -0.349, 0.062, 0.429, 0.358, 0.204, silver, M.Paint, Z.Front, 0.075);
     b.block(s * 0.045, -0.354, -0.042, 0.217, 0.151, 0.047, trim, M.Rubber, Z.Front, 0.023);
@@ -209,7 +212,7 @@ function doubleCab(b: Builder, t: VehicleTuning) {
   b.block(0, 1.058, 1.042, 1.561, 0.414, 0.089, glass, M.Glass, Z.Glass, 0.023);
   b.tag = Z.Roof;
   const roof = [
-    [-0.438, 1.263],
+    [-0.438, 1.271],
     [-0.357, 1.304],
     [-0.204, 1.327],
     [0.416, 1.335],
@@ -218,105 +221,113 @@ function doubleCab(b: Builder, t: VehicleTuning) {
     [1.076, 1.227],
   ].map(([z, h]) =>
     smooth([
-      v(-0.808, h - 0.054, z),
+      v(-0.808, h - (z === -0.438 ? 0.008 : 0.038), z),
       v(-0.749, h - 0.012, z),
       v(0, h, z),
       v(0.749, h - 0.012, z),
-      v(0.808, h - 0.054, z),
+      v(0.808, h - (z === -0.438 ? 0.008 : 0.038), z),
     ]),
   );
   press(b, roof, up, silver);
-  b.block(0, 1.282, 0.352, 1.539, 0.06, 1.424, trim, M.Fabric, Z.Trim, 0.024);
-  b.block(0, 1.266, -0.404, 1.568, 0.065, 0.106, trim, M.Fabric, Z.Trim, 0.02);
+  b.block(0, 1.266, 0.352, 1.526, 0.032, 1.407, trim, M.Fabric, Z.Trim, 0.024);
+  b.block(0, 1.243, -0.371, 1.536, 0.032, 0.114, trim, M.Fabric, Z.Trim, 0.02);
   const base = (s: number) => v(0.875 * s, 0.822, -1.144),
-    top = (s: number) => v(0.778 * s, 1.244, -0.438);
+    top = (s: number) => v(0.775 * s, 1.244, -0.438);
   b.tag = Z.Glass;
   face(b, [base(-1), base(1), top(1), top(-1)], front, glass, M.Glass);
   b.rod(base(-1), base(1), 0.023, black, M.Rubber);
-  b.rod(top(-1), top(1), 0.017, black, M.Rubber);
+  b.rod(top(-1), top(1), 0.012, black, M.Rubber);
+  press(b, [roof[0], roof[0].map((p) => v(p.x * 0.96, 1.244, -0.438))], front, silver);
   for (const s of sides) {
     const out = v(s, 0, 0),
-      side = (y: number, z: number) => v((0.913 - 0.207 * (y - 0.8)) * s, y, z);
+      side = (y: number, z: number) => v((0.907 - 0.187 * (y - 0.8)) * s, y, z);
     const skin = (z: number) => {
-      const depth = 0.033 * Math.min(1, Math.max(0, (z + 1.08) * 2), Math.max(0, (1.12 - z) * 3));
+      const relief =
+        0.01 * T.MathUtils.smoothstep(z, -1.09, -0.43) * (1 - T.MathUtils.smoothstep(z, 0.64, 1.104));
+      const line = 0.45 + 0.023 * z;
       return [
-        v(0.864 * s, 0.026, z),
-        v(0.898 * s, 0.066, z),
-        v(0.911 * s, 0.191, z),
-        v((0.92 - depth) * s, 0.313, z),
-        v((0.926 - depth) * s, 0.433 + 0.013 * z, z),
-        v(0.928 * s, 0.515 + 0.017 * z, z),
-        v(0.928 * s, 0.703, z),
-        v(0.918 * s, 0.784, z),
-        v(0.903 * s, 0.814, z),
-      ];
+        [0.864, 0.026],
+        [0.898, 0.066],
+        [0.914, 0.194],
+        [0.923 - relief, 0.32],
+        [0.924 - relief, line - 0.029],
+        [0.925 - relief, line],
+        [0.929, line + 0.046],
+        [0.931, 0.657],
+        [0.924, 0.737],
+        [0.913, 0.788],
+        [0.904, 0.814],
+      ].map(([x, y]) => v(s * x, y, z));
     };
-    const doors = [-1.09, -1.031, -0.923, -0.771, -0.59, -0.1, 0.08, 0.35, 0.71, 0.85, 1.014, 1.105].map(
-      skin,
-    );
+    const doors = [
+      -1.09, -1.065, -0.923, -0.771, -0.59, -0.43, 0.08, 0.64, 0.82, 0.938, 1.014, 1.078, 1.105,
+    ].map(skin);
     b.tag = Z.Sides;
-    press(b, doors, out, silver);
-    for (const z of [-1.079, 0.08, 1.093]) b.chain(skin(z), 0.0038, trim, M.Rubber);
-    b.block(0.839 * s, 0.428, 0.025, 0.039, 0.735, 2.126, trim, M.Fabric);
-    const windows = [
-      [
-        [0.814, -0.957],
-        [0.861, -0.928],
-        [1.16, -0.427],
-        [1.208, -0.313],
-        [1.223, -0.176],
-        [1.223, 0.015],
-        [0.814, 0.015],
-      ],
-      [
-        [0.814, 0.151],
-        [1.224, 0.151],
-        [1.216, 0.836],
-        [1.196, 0.907],
-        [0.932, 0.964],
-        [0.877, 0.892],
-        [0.834, 0.773],
-      ],
-    ];
-    for (const [i, points] of windows.entries()) {
-      const line = points.map(([y, z]) => side(y, z));
-      b.tag = Z.Glass;
-      if (i)
-        face(
-          b,
-          line.map((p) => p.clone().add(v(-0.012 * s, 0, 0))),
-          out,
-          glass,
-        );
-      face(b, line.slice(), out, glass, M.Glass);
-      b.chain([...line, line[0]], 0.014, black, M.Rubber);
-    }
-    face(b, [side(0.799, 0), side(1.234, 0), side(1.234, 0.17), side(0.799, 0.17)], out, trim, M.Rubber);
-    b.rod(side(0.799, 0.083), side(1.244, 0.083), 0.005, black, M.Rubber);
-    face(
+    press(
       b,
-      [side(0.797, 0.74), side(0.918, 0.95), side(1.231, 0.894), side(1.252, 1.055), side(0.794, 1.11)],
+      doors.map((row) => row.slice(0, 6)),
       out,
       silver,
     );
-    b.chain([side(0.807, 1.028), side(1.197, 1.003), side(1.232, 0.942)], 0.04, silver, M.Paint);
-    b.chain(
-      [
-        side(0.8, 1.065),
-        side(1.227, 1.025),
-        side(1.245, 0.942),
-        side(1.254, -0.275),
-        side(1.228, -0.406),
-        base(s),
-      ],
-      0.04,
+    press(
+      b,
+      doors.map((row) => row.slice(5)),
+      out,
       silver,
-      M.Paint,
-      Z.Roof,
     );
-    b.chain([side(0.802, -1.064), side(1.209, -0.389), side(1.239, -0.245)], 0.038, silver, M.Paint);
-    face(b, [side(0.795, -1.113), side(0.938, -0.775), side(0.815, -0.737)], out, black, M.Rubber);
-    b.rod(side(0.799, -1.084), side(0.799, 0.874), 0.014, black, M.Rubber);
+
+    // A narrow painted reveal for each shut line, following the stamped panel.
+    for (const z of [-1.065, 0.08, 1.078]) {
+      const seam = skin(z).map((p) => p.addScaledVector(out, 0.0015));
+      press(b, [seam, seam.map((p) => p.clone().add(v(0, 0, 0.005)))], out, trim, M.Rubber);
+    }
+    b.block(0.839 * s, 0.428, 0.025, 0.055, 0.765, 2.151, trim, M.Fabric);
+    b.block(0.841 * s, 0.789, 0.017, 0.096, 0.049, 2.153, trim, M.Fabric, Z.Trim, 0.014);
+    const frontPane = outline(
+      [
+        [0.821, -0.966, 0.05],
+        [1.158, -0.41, 0.051],
+        [1.221, -0.28, 0.087],
+        [1.231, 0.015, 0.02],
+        [0.821, 0.015, 0.014],
+      ],
+      side,
+    );
+    const backPane = outline(
+      [
+        [0.821, 0.151, 0.014],
+        [1.231, 0.151, 0.019],
+        [1.224, 0.903, 0.054],
+        [0.94, 0.973, 0.089],
+        [0.846, 0.862, 0.055],
+        [0.823, 0.68, 0.047],
+      ],
+      side,
+    );
+    const header = roof.map((row) => row[s < 0 ? 0 : 16]);
+    const post = side(0.807, -1.125);
+    const edge = header.map((p) => side(p.y - 0.016, p.z));
+    cabFrame(b, out, [post, ...edge, side(0.804, 1.105)], [frontPane, backPane], silver, black, glass);
+    press(b, [header, edge], v(s, 1, 0), silver);
+    face(b, [top(s), header[0], edge[0]], front, silver);
+    face(
+      b,
+      backPane.map((p) => p.clone().addScaledVector(out, -0.014)),
+      out,
+      glass,
+    );
+    windscreenPost(b, out, base(s), top(s), post, edge, silver, trim);
+    const pillar = (y: number, z: number) => side(y, z).addScaledVector(out, 0.002);
+    face(
+      b,
+      [pillar(0.811, 0.013), pillar(1.243, 0.013), pillar(1.243, 0.152), pillar(0.811, 0.152)],
+      out,
+      trim,
+      M.Rubber,
+    );
+    b.rod(pillar(0.811, 0.082), pillar(1.243, 0.082), 0.004, black, M.Rubber);
+    face(b, [pillar(0.811, -1.058), pillar(0.927, -0.814), pillar(0.811, -0.775)], out, black, M.Rubber);
+    b.rod(side(0.811, -1.027), side(0.811, 0.731), 0.012, black, M.Rubber);
     for (const z of [-0.119, 0.839]) {
       b.block(0.931 * s, 0.705, z, 0.021, 0.069, 0.149, slate, M.Metal, Z.Trim, 0.01);
       b.block(0.953 * s, 0.704, z, 0.049, 0.036, 0.216, silver, M.Paint, Z.Trim, 0.017);
@@ -411,6 +422,14 @@ function canopy(b: Builder, spare: T.BufferGeometry) {
   b.block(0, 0.396, 2.01, 1.946, 0.092, 1.716, trim, M.Paint, Z.Rear, 0.021);
   b.block(0, 0.891, 2.87, 1.359, 0.802, 0.043, slate, M.Metal, Z.Rear, 0.02);
   b.block(0, 0.891, 2.897, 1.313, 0.752, 0.032, silver, M.Paint, Z.Rear, 0.015);
+  // Hatch hinges and the recessed fastener on the free side of the spare.
+  for (const x of [-0.484, 0.484]) {
+    b.block(x, 1.267, 2.91, 0.153, 0.046, 0.019, trim, M.Metal, Z.Rear, 0.009);
+    b.rod(v(x - 0.076, 1.268, 2.924), v(x + 0.076, 1.268, 2.924), 0.012, steel, M.Metal);
+  }
+  b.block(0.446, 0.616, 2.918, 0.143, 0.114, 0.025, black, M.Rubber, Z.Rear, 0.012);
+  b.block(0.446, 0.624, 2.933, 0.105, 0.039, 0.018, slate, M.Metal, Z.Rear, 0.008);
+  b.rod(v(0.446, 0.59, 2.929), v(0.446, 0.59, 2.936), 0.009, alloy);
   b.block(0, 1.358, 2.867, 0.415, 0.034, 0.023, red, M.Red, Z.Rear, 0.011);
   // Rear carrier with a full-size matching spare and two support arms.
   for (const x of [-0.624, -0.214]) b.rod(v(x, 0.404, 2.888), v(-0.41, 0.898, 3.006), 0.034, trim);
@@ -421,8 +440,8 @@ function canopy(b: Builder, spare: T.BufferGeometry) {
     .pop();
   b.block(-0.41, 0.899, 3.179, 0.146, 0.074, 0.022, trim, M.Paint, Z.Rear, 0.01);
   mark(b, 'ford', v(-0.41, 0.899, 3.191), v(0.128, 0, 0), v(0, 0.052, 0));
-  b.block(0.333, 0.846, 2.919, 0.564, 0.099, 0.022, black, M.Rubber, Z.Rear, 0.011);
-  mark(b, 'badge', v(0.333, 0.846, 2.931), v(0.548, 0, 0), v(0, 0.087, 0));
+  b.block(0.433, 0.846, 2.919, 0.423, 0.084, 0.022, black, M.Rubber, Z.Rear, 0.011);
+  mark(b, 'badge', v(0.433, 0.846, 2.931), v(0.403, 0, 0), v(0, 0.067, 0));
   b.block(0, 0.264, 2.759, 1.826, 0.177, 0.172, trim, M.Paint, Z.Rear, 0.033);
   plate(b, 0.266, 2.856);
   b.block(0, 0.091, 2.763, 0.104, 0.098, 0.538, trim, M.Metal);
@@ -437,6 +456,11 @@ function canopy(b: Builder, spare: T.BufferGeometry) {
       upper = (z: number) => v(0.829 * s, 1.355, z);
     face(b, [lower(1.216), upper(1.216), upper(2.808), lower(2.808)], v(s, 0.2, 0), alloy);
     b.block(0.954 * s, 0.605, 2.012, 0.033, 0.312, 1.594, silver, M.Paint, Z.Sides, 0.014);
+    for (const z of [1.316, 2.707])
+      for (const height of [0.13, 0.86]) {
+        const stud = lower(z).lerp(upper(z), height);
+        b.rod(stud, stud.clone().add(v(0.005 * s, 0.001, 0)), 0.009, steel, M.Metal);
+      }
     for (const z of [1.473, 2.546]) {
       b.block(0.982 * s, 0.58, z, 0.036, 0.145, 0.136, black, M.Rubber, Z.Trim, 0.018);
       b.block(1.002 * s, 0.58, z, 0.018, 0.103, 0.094, trim, M.Metal);
@@ -561,8 +585,8 @@ export function rangerWheel(t: VehicleTuning) {
   b.rod(v(0.034, 0, 0), v(0.112, 0, 0), 0.092, trim, M.Paint);
   for (let i = 0; i < 12; i++) {
     b.push().rotate((i * Math.PI) / 6, 0, 0);
-    b.block(0.091, 0.138, 0, 0.041, 0.125, 0.049, trim, M.Paint, Z.Trim, 0.012);
-    b.block(0.112, 0.153, 0, 0.009, 0.069, 0.021, black, M.Rubber);
+    b.block(0.091, 0.138, 0, 0.051, 0.131, 0.058, trim, M.Paint, Z.Trim, 0.012);
+    b.block(0.117, 0.134, 0, 0.018, 0.084, 0.042, black, M.Paint, Z.Trim, 0.009);
     b.rod(v(0.121, 0.21, 0), v(0.131, 0.21, 0), 0.005, steel);
     if (i % 2 === 0) b.rod(v(0.109, 0.073, 0), v(0.126, 0.073, 0), 0.011, steel);
     b.pop();

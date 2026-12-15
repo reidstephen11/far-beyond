@@ -13,6 +13,7 @@ const panels = {
   door: [776, 1644, 542, 352],
   plate: [1340, 1644, 456, 150],
   bull: [1812, 1644, 216, 94],
+  flap: [1564, 1917, 212, 96],
   badge: [1340, 1816, 398, 86],
   speed: [1812, 1760, 218, 218],
   rpm: [1340, 1916, 204, 124],
@@ -163,6 +164,10 @@ export function tritonFinish(paint: T.MeshPhysicalMaterial) {
   panel('bull', 216, 94, () => {
     rect(0, 0, 216, 94, ink);
     text('B U L L', 16, 71, 184, 49, white, 'italic bold');
+  });
+  panel('flap', 212, 96, () => {
+    text('BULL', 18, 58, 176, 51, '#8c202b', 'italic 900');
+    text('1300 BULL MB', 14, 85, 184, 20, ink, 'bold');
   });
   panel('badge', 398, 86, () => text('TRITON', 10, 78, 372, 68, ink, 'italic 900'));
   panel('plate', 456, 150, () => {
