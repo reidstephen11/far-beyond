@@ -13,22 +13,79 @@ const screens = {
 export function windscreen(model, id) {
   const [y, z, top, back, width, pivots] = screens[id];
   const h = Math.hypot(top - y, back - z);
-  const canvas = document.createElement('canvas');
-  const w = (canvas.width = 960),
-    d = (canvas.height = Math.round((960 * h) / width));
-  const g = canvas.getContext('2d');
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.generateMipmaps = false;
-  texture.minFilter = T.LinearFilter;
+  // Keep the original wiper coordinates. Send short strokes to the GPU instead
+  // of repainting and uploading an entire transparent windscreen every frame.
+  const w = 960,
+    d = Math.round((w * h) / width),
+    count = 1670;
+  const blades = [
+    [0, 0.61, 5, 2],
+    [0.09, 1, 9, 3],
+    [0.21, 0.87, 2, 4],
+  ];
+  const capacity = count + pivots.length * blades.length;
+  const geometry = new T.InstancedBufferGeometry();
+  const quad = new T.PlaneGeometry(1, 1);
+  geometry.setIndex(quad.index);
+  geometry.setAttribute('position', quad.attributes.position);
+  const ends = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
+  const ink = new T.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('ends', ends);
+  geometry.setAttribute('ink', ink);
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(width, h) * 0.5);
+  geometry.instanceCount = 0;
   const pane = new T.Mesh(
-    new T.PlaneGeometry(width, h),
-    new T.MeshBasicMaterial({
-      map: texture,
+    geometry,
+    new T.ShaderMaterial({
+      uniforms: {
+        pixels: { value: new T.Vector2(w, d) },
+        size: { value: new T.Vector2(width, h) },
+        paint: { value: [0x111a1d, 0x5e3820, 0x25282b, 0x111519, 0x656b68].map((rgb) => new T.Color(rgb)) },
+      },
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      fog: false,
+      forceSinglePass: true,
+      vertexShader: `
+      uniform vec2 pixels, size;
+      attribute vec4 ends;
+      attribute vec2 ink;
+      varying vec2 paneUV;
+      varying vec4 stroke;
+      varying float kind;
+      void main(){
+        vec2 delta = ends.zw - ends.xy;
+        float len = length(delta), r = ink.x * .5;
+        vec2 along = delta / len;
+        vec2 local = position.xy * (vec2(len,0.) + 2. * (r+1.)) + vec2(.5*len,0.);
+        vec2 point = ends.xy + local.x * along + local.y * vec2(-along.y,along.x);
+        paneUV = point / pixels;
+        stroke = vec4(local,len,r);
+        kind = ink.y;
+        vec2 pos = (paneUV - .5) * size * vec2(1.,-1.);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,0.,1.);
+      }`,
+      fragmentShader: `
+      uniform vec3 paint[5];
+      varying vec2 paneUV;
+      varying vec4 stroke;
+      varying float kind;
+      void main(){
+        vec2 offset = vec2(stroke.x - clamp(stroke.x,0.,stroke.z),stroke.y);
+        float distanceToEdge = length(offset) - stroke.w;
+        float aa = clamp(.5*fwidth(distanceToEdge),.35,1.);
+        float mask = 1. - smoothstep(-aa,aa,distanceToEdge);
+        if(any(lessThan(paneUV,vec2(0.))) || any(greaterThan(paneUV,vec2(1.)))) discard;
+        vec3 colour = paint[int(kind+.5)];
+        float alpha = kind < .5 ? .37 : (kind < 1.5 ? .69 : 1.);
+        if(kind < 1.5){
+          float glint = 1. - smoothstep(.15,.74,length(stroke.xy/stroke.w + vec2(.32,.07)));
+          colour = mix(colour,vec3(.93,.96,1.),glint*.84);
+          alpha = mix(alpha,.82,glint);
+        }
+        gl_FragColor = vec4(colour, mask*alpha);
+        #include <colorspace_fragment>
+      }`,
     }),
   );
   pane.position.set(0, (top + y) / 2, (z + back) / 2 + 0.007);
@@ -45,7 +102,7 @@ export function windscreen(model, id) {
     a.speed = rand() ** 4 * 68;
     a.delay = rand() * 0.94;
   };
-  for (let i = 0; i < 1670; i++) {
+  for (let i = 0; i < count; i++) {
     const bead = {};
     reset(bead);
     bead.delay = 0;
@@ -60,8 +117,13 @@ export function windscreen(model, id) {
     if (!visible) return;
     time += dt;
     const angle = 0.18 + 0.93 * (1 - Math.cos(5.12 * time));
-    g.clearRect(0, 0, w, d);
-    g.lineCap = 'round';
+    let index = 0;
+    const low = Math.min(angle, prev) - 0.019,
+      high = Math.max(angle, prev) + 0.019;
+    const leftX = Math.cos(low),
+      leftY = Math.sin(low),
+      rightX = Math.cos(high),
+      rightY = Math.sin(high);
     for (const b of beads) {
       if ((b.delay -= dt) > 0) continue;
       if (c.depth > 0.12 && Math.abs(c.v) > 2.1 && !b.mud && rand() < dt * 0.027) {
@@ -78,48 +140,37 @@ export function windscreen(model, id) {
       }
       let wiped = false;
       for (const x of px) {
-        const a = Math.atan2(d + 3 - b.y, b.x - x),
-          r = Math.hypot(d + 3 - b.y, b.x - x);
+        // Cross products test the swept wedge without two angles per drop.
+        const dx = b.x - x,
+          dy = d + 3 - b.y;
+        const r2 = dx * dx + dy * dy;
         if (
-          r < radius &&
-          r > radius * 0.09 &&
-          a > Math.min(angle, prev) - 0.019 &&
-          a < Math.max(angle, prev) + 0.019
-        )
+          r2 < radius * radius &&
+          r2 > radius * radius * 0.09 * 0.09 &&
+          dy * leftX > dx * leftY &&
+          dy * rightX < dx * rightY
+        ) {
           wiped = true;
+          break;
+        }
       }
       if (wiped) {
         reset(b);
         continue;
       }
-      g.beginPath();
-      g.moveTo(b.x, b.y);
-      g.lineTo(b.x - 0.4, b.y - b.size * (0.37 + b.speed * 0.057));
-      g.lineWidth = b.size * 1.77;
-      g.strokeStyle = b.mud ? 'rgba(94,56,32,.69)' : 'rgba(17,26,29,.37)';
-      g.stroke();
-      g.fillStyle = 'rgba(245,251,255,.72)';
-      g.fillRect(b.x - 0.42 * b.size, b.y, b.size, 0.83 * b.size);
+      ends.setXYZW(index, b.x, b.y, b.x - 0.4, b.y - b.size * (0.37 + b.speed * 0.057));
+      ink.setXY(index++, b.size * 1.77, b.mud ? 1 : 0);
     }
+    const x = radius * Math.cos(angle),
+      y = -radius * Math.sin(angle);
     for (const pivot of px) {
-      g.save();
-      g.translate(pivot, d + 3);
-      g.rotate(-angle);
-      for (const [start, end, wide, tint] of [
-        [0, 0.61, 5, '#25282b'],
-        [0.09, 1, 9, '#111519'],
-        [0.21, 0.87, 2, '#656b68'],
-      ]) {
-        g.strokeStyle = tint;
-        g.lineWidth = wide;
-        g.beginPath();
-        g.moveTo(radius * start, 0);
-        g.lineTo(radius * end, 0);
-        g.stroke();
+      for (const [start, end, wide, tint] of blades) {
+        ends.setXYZW(index, pivot + x * start, d + 3 + y * start, pivot + x * end, d + 3 + y * end);
+        ink.setXY(index++, wide, tint);
       }
-      g.restore();
     }
+    geometry.instanceCount = index;
+    ends.needsUpdate = ink.needsUpdate = true;
     prev = angle;
-    texture.needsUpdate = true;
   };
 }

@@ -9,7 +9,10 @@ import { stream } from '../crossing/fracture.js';
 // opaque. Only standing ripples give away the rocks below the creek.
 export function pools(scene) {
   const ranges = [];
-  let first = 0;
+  let first = 0,
+    wetArea;
+  const view = new T.Frustum(),
+    projection = new T.Matrix4();
   const geometry = mergeGeometries(
     [
       [1, 157, 8],
@@ -30,7 +33,24 @@ export function pools(scene) {
         depth[i] = y - height(x, s);
       }
       g.setAttribute('depth', new T.BufferAttribute(depth, 1));
-      ranges.push({ first, count: g.index.count, lo, hi, y, creek });
+      // The combined geometry spans the entire episode. Test short strips against
+      // the camera so a pool behind the truck never triggers a second scene render.
+      const { widthSegments: cols, heightSegments: rows } = g.parameters;
+      const strips = [];
+      for (let row = 0; row < rows; row += 40) {
+        const end = Math.min(row + 40, rows);
+        const box = new T.Box3();
+        // Plane rows run from the far end to the near end. Include the bow wave.
+        box.min.set(Infinity, y - 0.04, -p.getY(row * (cols + 1)));
+        box.max.set(-Infinity, y + 1.7, -p.getY(end * (cols + 1)));
+        for (let j = row; j <= end; j++) {
+          const k = j * (cols + 1);
+          box.min.x = Math.min(box.min.x, p.getX(k));
+          box.max.x = Math.max(box.max.x, p.getX(k + cols));
+        }
+        strips.push({ box, start: first + row * cols * 6, end: first + end * cols * 6 });
+      }
+      ranges.push({ strips, lo, hi, y, creek });
       first += g.index.count;
       return g;
     }),
@@ -163,10 +183,25 @@ export function pools(scene) {
   if (mobile) lake.getRenderTarget().texture.type = T.UnsignedByteType;
   lake.rotation.x = -Math.PI / 2;
   lake.name = 'Blackwater';
-  // Refresh the reflected view when the vehicle or the camera moves.
+  // Check the live camera before throttling reflections, including after a look back.
   const reflect = lake.onBeforeRender;
   let last = 0;
   lake.onBeforeRender = function (renderer, sc, cam) {
+    if (!wetArea) return;
+    view.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    let start = Infinity,
+      end = 0;
+    for (const strip of wetArea.strips) {
+      if (!view.intersectsBox(strip.box)) continue;
+      start = Math.min(start, strip.start);
+      end = strip.end;
+    }
+    if (!end) {
+      geometry.setDrawRange(0, 0);
+      last = 0;
+      return;
+    }
+    geometry.setDrawRange(start, end - start);
     const now = performance.now();
     if (last && now - last < (mobile ? 77 : 34)) return;
     reflect.call(this, renderer, sc, cam);
@@ -178,26 +213,56 @@ export function pools(scene) {
     rainCount = mobile ? 1060 : 2840,
     coords = new Float32Array(rainCount * 6),
     rnd = stream(894);
-  const drops = Array.from({ length: rainCount }, () => [
-    rnd() * 32 - 16,
-    rnd() * 12,
-    rnd() * 32 - 16,
-    0.65 + 0.7 * rnd(),
-  ]);
-  const points = new T.BufferAttribute(coords, 3).setUsage(T.DynamicDrawUsage);
-  rainGeo.setAttribute('position', points);
-  const rain = new T.LineSegments(
-    rainGeo,
-    new T.LineBasicMaterial({ color: 0xd9e7ee, transparent: true, opacity: 0.27, depthWrite: false }),
-  );
+  // Each streak has two copies of a fixed seed. The sign selects its end.
+  // Animate on the GPU so a squall only uploads the truck pose, time and wind.
+  const rates = new Float32Array(rainCount * 2);
+  for (let i = 0; i < rainCount; i++) {
+    const x = rnd() * 32 - 16,
+      y = rnd() * 12,
+      z = rnd() * 32 - 16;
+    coords.set([x, y, z, x, y, z], i * 6);
+    rates[2 * i] = 0.65 + 0.7 * rnd();
+    rates[2 * i + 1] = -rates[2 * i];
+  }
+  rainGeo.setAttribute('position', new T.BufferAttribute(coords, 3));
+  rainGeo.setAttribute('rate', new T.BufferAttribute(rates, 1));
+  const weather = new T.Vector2(),
+    centre = new T.Vector3();
+  const material = new T.LineBasicMaterial({
+    color: 0xd9e7ee,
+    transparent: true,
+    opacity: 0.27,
+    depthWrite: false,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.weather = { value: weather };
+    shader.uniforms.rainCentre = { value: centre };
+    shader.vertexShader =
+      `attribute float rate;
+      uniform vec2 weather;
+      uniform vec3 rainCentre;
+    ` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      float k = abs(rate), wind = weather.y;
+      float fall = mod(position.y + weather.x * k * 14., 12.);
+      vec3 transformed = vec3(position.x + fall * wind * .69, rainCentre.y + 9. - fall, position.z);
+      transformed.xz += 32. * floor((rainCentre.xz - transformed.xz) / 32. + .5);
+      if (rate < 0.) transformed += vec3(.28 * wind * k, -.41 * k, .048);
+    `,
+      );
+  };
+  const rain = new T.LineSegments(rainGeo, material);
   rain.frustumCulled = false;
   scene.add(rain);
   return (t, c) => {
     const m = station(c.s);
-    const wetArea = ranges.find((r) => m >= r.lo - 64 && m <= r.hi + 64);
+    const area = ranges.find((r) => m >= r.lo - 64 && m <= r.hi + 64);
+    if (area !== wetArea) last = 0;
+    wetArea = area;
     lake.visible = !!wetArea;
     if (wetArea) {
-      geometry.setDrawRange(wetArea.first, wetArea.count);
       lake.position.y = wetArea.y;
       u.current.value = wetArea.creek ? 1 : 0;
     }
@@ -220,15 +285,7 @@ export function pools(scene) {
       const leads = dir > 0 ? i < 2 : i >= 2;
       u.hubs.value[i].set(w.x, -w.s, strength * (leads ? 1 : 0.61), dir * (i % 2 ? 1 : -1));
     });
-    for (let i = 0; i < drops.length; i++) {
-      const [x, y, z, k] = drops[i];
-      const drift = x + ((y + t * k * 14) % 12) * wind * 0.69;
-      const X = drift + 32 * Math.round((c.x - drift) / 32),
-        Z = z + 32 * Math.round((-c.s - z) / 32);
-      const Y = c.y + 9 - ((y + t * k * 14) % 12);
-      points.setXYZ(2 * i, X, Y, Z);
-      points.setXYZ(2 * i + 1, X + 0.28 * wind * k, Y - 0.41 * k, Z + 0.048);
-    }
-    points.needsUpdate = true;
+    weather.set(t, wind);
+    centre.set(c.x, c.y, -c.s);
   };
 }

@@ -64,6 +64,17 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   });
   scene.add(model.root);
   const wipe = tas ? windscreen(model, id) : null;
+  // In the cab the truck first enters the mirror halfway into a crossing.
+  // Prepare its reflected materials during loading, before the first splash.
+  if (bog) {
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(bog.getRenderTarget());
+    try {
+      renderer.compile(model.root, cam, scene);
+    } finally {
+      renderer.setRenderTarget(target);
+    }
+  }
   const trees = obstacles.filter((o) => o.tree);
   const chase = new ChaseCamera(
     cam,

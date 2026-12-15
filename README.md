@@ -100,6 +100,8 @@ The crossing has a gravel shelf, a side current and three submerged rock shapes.
 
 For a solo practice start, add `&start=split-log-creek`, `&start=the-corkscrew` or `&start=the-long-pull` to the Tasmania link.
 
+With the preview running on port 5240, use `node checks/tasmania.mjs` to measure five short drives in the storm. The check reports the game’s frame rate and counts gaps longer than 25 ms between browser frames. Use `MOBILE=1` for a phone-sized window, `WEBKIT=1` for WebKit or `SLOWDOWN=4` to slow Chrome’s CPU work. Compare runs on the same machine.
+
 Run these commands after `npm ci` to drive both branches and build a single-file copy for offline play.
 
 ```sh
