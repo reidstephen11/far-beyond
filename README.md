@@ -74,7 +74,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
-- With Vite running locally, `node checks/menu.mjs` tests track changes, both new finish screens and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 

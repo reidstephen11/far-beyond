@@ -44,6 +44,7 @@ try {
   await a.click('[data-run=hutrun]');
   for (const [id, track, name] of [
     ['tas', 'Tasmania', 'Lighthouse run'],
+    ['fraser', 'Fraser Island', 'Beach run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
     await pickTrack(a, id, track);
@@ -55,8 +56,9 @@ try {
     assert.ok(!/river|hut/i.test(await a.textContent('.run-tip')));
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
-      const route = await import('./' + (id === 'tas' ? 'tasmania' : 'glasshouse') + '/route.js');
-      const s = id === 'tas' ? route.end : route.ends[2] + 0.05;
+      const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser' }[id];
+      const route = await import('./' + path + '/route.js');
+      const s = id === 'glass' ? route.ends[2] + 0.05 : route.end + (id === 'fraser' ? 0.1 : 0);
       const x = route.line(s, 2);
       const c = window.farBeyondRun();
       c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: 0 });
@@ -65,7 +67,10 @@ try {
     await a.keyboard.down('w');
     await a.waitForFunction(() => window.farBeyondRun().phase === 'finished', null, { timeout: 15000 });
     await a.keyboard.up('w');
-    assert.match(await a.textContent('#title'), id === 'tas' ? /Breaker Head/ : /Fern Hollow/);
+    assert.match(
+      await a.textContent('#title'),
+      { tas: /Breaker Head/, fraser: /Seventy Five Mile Beach/, glass: /Fern Hollow/ }[id],
+    );
     assert.match(await a.textContent('#challenge-note'), /First best/);
     console.log(track, name, 'finish screen and score', goal);
     await a.click('#again');
