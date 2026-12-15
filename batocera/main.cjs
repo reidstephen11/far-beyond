@@ -121,15 +121,34 @@ app
         await wait(500);
         console.log("Hosting",await js('document.querySelector("#convoy").textContent'));
       }
-      await js('document.getElementById("start-drive").click()');
+      // A synthetic key press would unlock audio and hide a controller-only startup bug.
+      await js(`{
+        const pad = {
+          buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })),
+          axes: [0, 0, 0, 0],
+        };
+        navigator.getGamepads = () => [pad];
+        window.press = (i, value) => { Object.assign(pad.buttons[i], { value, pressed: !!value }); };
+      }`);
+      await wait(200);
+      await js('window.press(0, 1)');
       for (let i = 0; i < 40; i++) {
         await wait(500);
         if (await js('document.getElementById("load").hidden && !!document.getElementById("game-canvas")'))
           break;
       }
-      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'W' });
-      await wait(4500);
-      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'W' });
+      await js('window.press(0, 0); window.press(7, 1)');
+      const start = Date.now();
+      let audible = false;
+      for (let i = 0; i < 45; i++) {
+        await wait(100);
+        if (!audible && win.webContents.isCurrentlyAudible()) {
+          console.log('Controller audio detected after throttle (ms)', Date.now() - start);
+          audible = true;
+        }
+      }
+      await js('window.press(7, 0)');
+      if (!audible) console.error('Controller drive produced no audible output');
       console.log(
         'Drive',
         await js('document.querySelector("#perf").textContent+" "+document.querySelector("#load").hidden'),

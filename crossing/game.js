@@ -41,6 +41,8 @@ const GRID = [
 ];
 takeUpdates();
 async function play() {
+  // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
+  if (window.tvConvoy) sound.start();
   const id = await chooseVehicle();
   $('garage')?.remove();
   $('hud').hidden = false;
@@ -536,6 +538,10 @@ async function play() {
     mix(c, false, 0, false);
   });
   const canvas = draw.domElement;
+  // A right swipe or right stick should look right. The cab already turns that way.
+  function pan(dx, dy) {
+    chase.orbit(chase.preset === 'cockpit' ? dx : -dx, dy);
+  }
   let drag;
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -543,7 +549,10 @@ async function play() {
   };
   canvas.onpointermove = (e) => {
     if (drag && e.pointerId === drag.pointerId && !menu) {
-      chase.orbit((e.clientX - drag.clientX) * 0.006, (e.clientY - drag.clientY) * 0.006);
+      const dx = (e.clientX - drag.clientX) * 0.006;
+      const dy = (e.clientY - drag.clientY) * 0.006;
+      if (e.pointerType === 'touch') pan(dx, dy);
+      else chase.orbit(dx, dy);
       drag = e;
     }
   };
@@ -593,7 +602,7 @@ async function play() {
           else chase.recenter();
         }
         if (edge(8)) act('view');
-        chase.orbit(axis(2) * delta * 1.8, axis(3) * delta * 1.8);
+        pan(axis(2) * delta * 1.8, axis(3) * delta * 1.8);
         if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
       }
     }
