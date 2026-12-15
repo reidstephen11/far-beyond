@@ -132,7 +132,7 @@ app
       await wait(1300);
       console.log(
         'Garage',
-        await js('document.title+" "+document.getElementById("trail-start").textContent'),
+        await js('document.title+" "+document.getElementById("start-drive").textContent'),
       );
       if (process.env.FBD_CHECK_HOST) {
         await js('document.querySelector("#convoy").click()');

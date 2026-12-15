@@ -301,12 +301,6 @@ export function landmarks(scene, obstacles) {
     for (const h of [0.56, 1.12]) box(x, y + h, s, 0.11, 0.13, 2.34, wood, 0, -0.05);
   }
   pack(1145, 1220);
-  // A distant glint, seen through the gap above the second bend.
-  const farBeacon = lantern.clone();
-  farBeacon.add(lamp.clone());
-  farBeacon.children[1].position.set(0, 0, 0);
-  farBeacon.scale.setScalar(0.34);
-  scene.add(farBeacon);
   const sea = new T.Mesh(
     new T.PlaneGeometry(248, 166, 155, 125),
     new T.ShaderMaterial({
@@ -331,11 +325,6 @@ export function landmarks(scene, obstacles) {
     for (const { from, to, mesh } of sections) mesh.visible = m > from - 86 && m < to + 86;
     lamp.visible = lantern.visible = m > 1115;
     lantern.rotation.y = t * 0.72;
-    farBeacon.visible = m > 847 && m < 913;
-    if (farBeacon.visible) {
-      farBeacon.position.set(line(at(897)) + 24, 3.2, -at(916));
-      farBeacon.rotation.y = lantern.rotation.y;
-    }
     sea.visible = m > 1120;
     sea.material.uniforms.t.value = t;
   };
