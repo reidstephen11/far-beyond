@@ -4,8 +4,7 @@ import { stream } from '../crossing/fracture.js';
 import { at, line, height, bank, end, station, splitX } from './route.js';
 
 const { sin, cos, PI } = Math;
-// Static details share a draw call within each stretch. Moving water, spray
-// and the lantern are animated separately.
+// Static details share a draw call within each stretch. The sea and the lantern move separately.
 export function landmarks(scene, obstacles) {
   const sections = [],
     rnd = stream(813),
@@ -163,8 +162,7 @@ export function landmarks(scene, obstacles) {
     piece(rock, x, -18.29, s, 0.88 + rnd(), 0.48 + rnd() * 0.58, 1.18, 0x504d43, rnd(), rnd(), rnd());
   }
   pack(300, 347);
-  // A band of granite outcrops with white water coming down through the gaps.
-  const falls = [];
+  // Granite outcrops beside the three steps on the Spillway.
   for (const m of [404, 438, 479]) {
     const s = at(m),
       x = line(s) - 9.3,
@@ -191,28 +189,6 @@ export function landmarks(scene, obstacles) {
       const z = s + 4.4 * (rnd() - 0.5);
       piece(rock, x + 4.64, y + 0.54, z, 1.25, 0.9, 0.91, 0x61635c, rnd(), rnd(), rnd());
     }
-    const drop = new T.Mesh(
-      new T.PlaneGeometry(4.3, 6.7),
-      new T.ShaderMaterial({
-        side: T.DoubleSide,
-        transparent: true,
-        depthWrite: false,
-        uniforms: { t: { value: 0 } },
-        vertexShader: `varying vec2 v;void main(){v=uv;vec3 p=position;p.z=2.2*pow(1.-uv.y,2.)+.13*sin(14.*uv.x);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-        fragmentShader: `varying vec2 v;uniform float t;
-      void main(){float a=v.x+.006*sin(18.*v.y+4.*t);
-        float run=.5+.27*sin(67.*a)+.16*cos(317.*a+v.y*9.+8.*t)+.1*cos(451.*a);
-        float mist=.58+.29*cos(41.*v.y+15.*t+run*7.)+.18*cos(438.*a+23.*v.y+39.*t);
-        float edge=smoothstep(0.,.14,min(a,1.-a))*smoothstep(0.,.09,min(v.y,1.-v.y));
-        gl_FragColor=vec4(vec3(.56,.69,.73)+.36*mist,edge*min(1.,run+.23*mist));
-        #include <colorspace_fragment>
-      }`,
-      }),
-    );
-    drop.rotation.y = 1.42;
-    drop.position.set(x + 2.94, y + 4.03, -s);
-    scene.add(drop);
-    falls.push({ drop, m });
   }
   pack(387, 495);
   // A torn root ball blocks the way between the two tracks.
@@ -353,10 +329,6 @@ export function landmarks(scene, obstacles) {
   return (t, c) => {
     const m = station(c.s);
     for (const { from, to, mesh } of sections) mesh.visible = m > from - 86 && m < to + 86;
-    for (const f of falls) {
-      f.drop.visible = Math.abs(m - f.m) < 43;
-      f.drop.material.uniforms.t.value = t;
-    }
     lamp.visible = lantern.visible = m > 1115;
     lantern.rotation.y = t * 0.72;
     farBeacon.visible = m > 847 && m < 913;

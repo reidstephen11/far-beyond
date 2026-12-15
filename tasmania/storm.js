@@ -58,7 +58,6 @@ export function storm(c, frame, sound, enabled) {
   a.rain = 0.9 + 0.095 * Math.sin(c.time * 0.66);
   a.altitude = 82 + 34 * band(m, 520, 697, 16) + 24 * band(m, 945, 1200, 44) + 15 * Math.sin(c.time * 0.63);
   a.creekDistance = Math.max(0, Math.abs(m - 324) - 14);
-  a.fallsDistance = 8 + Math.min(...[404, 438, 479].map((p) => Math.abs(m - p) * 2.9));
   if (!enabled) return;
   if (c.phase === 'finished') {
     frame.engine.running = false;

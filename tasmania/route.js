@@ -174,11 +174,7 @@ export const stages = [
       'Split Log Creek',
       'The current runs right. Look for standing ripples above two rocks. The gravel bends left of the first, then right of the second.',
     ],
-    [
-      374,
-      'The Spillway',
-      'Three granite steps beside the falls. Let one wheel climb first. Use boards if you hang up.',
-    ],
+    [374, 'The Spillway', 'Three granite steps ahead. Let one wheel climb first. Use boards if you hang up.'],
     [
       704,
       'Windthrow',
