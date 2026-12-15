@@ -3,7 +3,7 @@ import { ground, road } from '../crossing/drive.js';
 import { beds } from './climb.js';
 // The broken edge always follows the tilt of its parent bed. Build in
 // road coordinates so the two ends stay embedded even on a tight bend.
-export function scarp() {
+export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8]) {
   const out = [],
     rng = stream(491);
   const block = (s, slant, lo, hi, depth, rise, fall, tone, anchor = false) => {
@@ -26,7 +26,7 @@ export function scarp() {
     ];
     out.push(chunk('break-' + out.length, outline, cap, rng, { anchor, tone }));
   };
-  for (const [s, slant, side, h, len] of beds) {
+  for (const [s, slant, side, h, len] of strata) {
     const dir = Math.sign(side),
       big = h >= 0.5;
     // Bits of the same outcrop survive either side of the scoured channel.
@@ -48,7 +48,7 @@ export function scarp() {
     part(1.91, 3.65, 1.58, len * 0.73, 0.29, 0.41);
     if (big) {
       // A few resistant ends still have a square face on the high side.
-      if ([222.6, 234, 308, 328.5, 365, 381.8].includes(s)) part(0.32, 2.21, 1.52, 0.61, 0.46, 0.16);
+      if (resistant.includes(s)) part(0.32, 2.21, 1.52, 0.61, 0.46, 0.16);
       else part(0.61, 2.21, 1.62, 0.74, 0.236, 0.22);
       part(1.32, 2.33, 1.22, -0.18, 0.29, 0.21);
     } else part(1.05, 2.37, 1.13, 0.42, 0.19, 0.14);
@@ -65,10 +65,10 @@ export function scarp() {
 
 // Fallen scales in the wheel channels and in short fans on the downhill
 // side. These are small surface details. Solid, tyre-sized pieces use chunk.
-export function scree() {
+export function scree(strata = beds) {
   const rng = stream(2031),
     chips = [];
-  for (const [s, slant, high, , len] of beds) {
+  for (const [s, slant, high, , len] of strata) {
     for (let i = 0; i < 74; i++) {
       const fan = i < 42;
       const a = fan

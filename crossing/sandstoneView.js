@@ -58,7 +58,7 @@ export function sandstoneMap() {
   texture.needsUpdate = true;
   return texture;
 }
-function tint(g, tone, rock) {
+function tint(g, tone, rock, dry=false) {
   const n = g.getAttribute('normal'),
     p = g.getAttribute('position'),
     colours = [],
@@ -71,7 +71,7 @@ function tint(g, tone, rock) {
       const buried = 1 - T.MathUtils.smoothstep(h - ground(p.getX(i), -p.getZ(i)), -0.06, 0.18);
       c.multiplyScalar((1 - 0.27 * edge) * (1 - 0.34 * buried));
     }
-    if (p.getZ(i) < -208) {
+    if (dry || p.getZ(i) < -208) {
       const face = 1 - Math.max(0, n.getY(i));
       c.lerp(palette[5], 0.23 * face).multiplyScalar(1.14 - 0.18 * face);
     }
@@ -132,25 +132,27 @@ function bedShade(terrain, blocks) {
   }
 }
 
-export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []) {
-  const blocks = [...sandstoneShelf(), ...exitLedges(), ...submergedStones(), ...channelSpurs()];
+export function addSandstone(scene, obstacles, terrain, summit = [], flakes = [], dry = false) {
+  const blocks = dry ? [] : [...sandstoneShelf(), ...exitLedges(), ...submergedStones(), ...channelSpurs()];
   obstacles.push(...blocks.filter((b) => !b.bed));
-  bedShade(terrain, blocks);
+  if(!dry)bedShade(terrain, blocks);
   obstacles.push(...summit);
   blocks.push(...summit);
   const chips = new T.IcosahedronGeometry(1, 0);
   const geos = blocks.map((b) => {
     const points = [];
     for (let i = 0; i < b.vertices.length; i += 3) points.push(new T.Vector3().fromArray(b.vertices, i));
-    return tint(new ConvexGeometry(points), b.tone, b);
+    return tint(new ConvexGeometry(points), b.tone, b,dry);
   });
+  if(!dry){
   const cobbles = mergeGeometries(geos.filter((g, i) => blocks[i].bed));
   obstacles.push({ bedTriangles: cobbles.attributes.position.array });
   cobbles.dispose();
+  }
   // Fragments collect in joints and at the toe of each exposure. Sample
   // the upper envelope once so a chip cannot float over a gap or steep face.
   const rng = stream(381);
-  const debris = [...shaleFragments(), ...exitRubble(), ...flakes];
+  const debris = dry ? [...flakes] : [...shaleFragments(), ...exitRubble(), ...flakes];
   for (const b of blocks) {
     if (b.bed) continue;
     const offset = b.ring * 3;
@@ -255,7 +257,7 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       vec3 stain=mix(vec3(.77,.64,.56),vec3(1.16,1.19,1.23),wear);
       float variation=.98+.38*(grain.b-.5)+.38*(fleck.r-.5)+.27*(fleck.b-.5);
       diffuseColor.rgb *= stain*(variation-seam-.43*crack)*mix(vec3(1.),vec3(.52,.63,.68),wet);
-      if(stoneP.z < -208.) {
+      if(${dry?'true':'stoneP.z < -208.'}) {
         // Worn edges and iron oxide patches break up the exposed faces.
         float split=1.-smoothstep(.004,.035,abs(grain.g-.47+.19*(fleck.r-.5)));
         float scale=smoothstep(.45,.71,grain.r+.31*(fleck.r-.5));
@@ -268,7 +270,7 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       diffuseColor.rgb+=vec3(.14,.15,.135)*glint*(wet+polish);
       `
           : `
-      if(stoneP.z < -209. && stoneP.z > -395.){
+      if(${dry?'true':'stoneP.z < -209. && stoneP.z > -395.'}){
         vec2 st=vec2(stoneP.x+.54*stoneP.y,stoneP.z-.47*stoneP.y);
         float grit=texture2D(map,st*.94).r;
         float shade=texture2D(map,st*.39).b;

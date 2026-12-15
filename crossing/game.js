@@ -205,7 +205,7 @@ async function play() {
       c.entered = new Set(resume.entered);
     }
   }
-  if (resume) c.retryAt = glass ? stages[Math.min(7, stageAt(resume.s))][0] : home[0];
+  if (resume) c.retryAt = glass ? stages[stageAt(resume.s)][0] : home[0];
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };

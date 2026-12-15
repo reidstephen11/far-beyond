@@ -72,7 +72,7 @@ export function trail(scene) {
         const prev = last[i];
         if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
         last[i] = { x, s };
-        if (!prev || w.depth > 0.05 || (s > 51 && s < 61) || w.h - ground(x, s) > 0.09) continue;
+        if (!prev || w.depth > 0.05 || (!glass && s > 51 && s < 61) || w.h - ground(x, s) > 0.09) continue;
         const u = (x + prev.x) / 2,
           v = (s + prev.s) / 2;
         matrix.position.set(u, ground(u, v) + 0.027, -v);

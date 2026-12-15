@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
-import { line, spur, width, height, crossing } from './route.js';
+import { line, width, height } from './route.js';
 const { sin, cos, abs, exp, max } = Math;
 // Layers of forest and weathered volcanic plugs beyond the lookout.
 // Keep their apparent size stable as the player moves across the map.
@@ -34,7 +34,7 @@ export function mountains(scene) {
       if (k === 2)
         for (const [centre, h, w, sharp] of peaks) top += h * exp(-((abs(a - centre) / w) ** sharp));
       const r = radius - (1 - v) ** 2 * 65 + 3.5 * wave + 3 * sin(111 * a + v * 1.2) + random() * 1.6;
-      const y = -104 + (top + 104) * v;
+      const y = -104 + (top + 104) * v * .82;
       p.setXYZ(i, r * sin(a), y, -r * cos(a));
       const rock =
         0.09 * cos(67 * a + v * 4) +
@@ -133,17 +133,17 @@ export function details() {
       const s = lo + rnd() * 96;
       const a = (rnd() - 0.5) * 2 * (width(s) + 7),
         x = line(s) + a;
-      if (abs(a) < width(s) - 0.65 || s > 1502 || abs(a - spur(s)) < 4 || (a > 0 && crossing(s))) continue;
-      const r = 0.56 + rnd() ** 2 * 1.8;
+      if (abs(a) < width(s,Math.sign(a)) - 0.31) continue;
+      const r = 0.41 + rnd() ** 2 * 1.35;
       tuft(x, height(x, s), s, r, r, r, green.clone().lerp(dry, rnd() ** 2));
     }
     for (let i = 0; i < 1950; i++) {
       const s = lo + 96 * rnd(),
         a = (rnd() - 0.5) * (width(s) * 2 + 6),
         x = line(s) + a;
-      if (s > 1505) continue;
-      const shoulder = abs(a) > width(s) + 0.1 && (!crossing(s) || a < 0);
-      const r = 0.015 + rnd() ** 4 * (shoulder ? 0.8 : 0.085);
+      
+      const shoulder = abs(a) > width(s,Math.sign(a)) + 0.5;
+      const r = 0.015 + rnd() ** 4 * (shoulder ? 0.27 : 0.085);
       const c = new T.Color(rnd() > 0.52 ? 0xb38867 : 0x805a45).multiplyScalar(0.54 + rnd() * 0.7);
       chip(x, height(x, s) - r * 0.12, s, r, r * 0.52, r * 1.22, c);
     }

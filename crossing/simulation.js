@@ -1,6 +1,6 @@
 import { recovery } from '../glasshouse/recovery.js';
 import { glass, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
-import { progress, terrainWindow } from '../glasshouse/course.js';
+import { progress } from '../glasshouse/course.js';
 import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
 import { training, waterline, surface, clay, peat, stageAt } from '../training/route.js';
 import { run } from '../playground/sections.js';
@@ -59,9 +59,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
-  const stream = glass ? terrainWindow(physics, obstacles) : null;
-  if (stream) stream(spawn);
-  else {
+  {
     const { points, indices } = obstacles.find((o) => o.terrain);
     const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
     physics.terrainCollider = physics.world.createCollider(
@@ -115,7 +113,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     }
     if (
       glass
-        ? s < -19 || s > 1517 || x - road(s) < -26 || x - road(s) > 70
+        ? s < -19 || s > finish+14 || Math.abs(x-road(s))>22
         : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
@@ -181,7 +179,6 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     tools,
     winch: tools.winch,
     jack: tools.jack,
-    stream,
     ...(glass ? { entered: new Set(), cleared: new Set(), lookout: false } : {}),
     retryAt: spawn,
     time: 0,
@@ -308,7 +305,7 @@ export function step(c, i, dt = 1 / 60, sound) {
     })
   )
     c.tools.planks.recall(physics);
-  c.stream?.(c.s);
+
   c.phase = 'driving';
   c.time += dt;
   const kb = c.steering.update(i.steer || 0, dt),

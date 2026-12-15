@@ -290,12 +290,12 @@ function plants(scene, obstacles, populate) {
   const wood = batch(
     new T.CylinderGeometry(0.62, 1, 1, 8),
     new T.MeshLambertMaterial({ map: barkMap() }),
-    populate ? 6500 : ridge ? 36500 : training ? 27000 : 13500,
+    populate ? 18400 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
     new T.PlaneGeometry(),
     new T.MeshLambertMaterial({ map: canopy(), alphaTest: 0.46, side: T.DoubleSide }),
-    populate ? 6500 : ridge ? 19500 : training ? 14800 : 9500,
+    populate ? 18400 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(
     new T.DodecahedronGeometry(1, 0),

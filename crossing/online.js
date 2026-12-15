@@ -37,7 +37,7 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const channel = glass ? 'glasshouse:' + room : room;
+  const channel = glass ? 'cut150:' + room : room;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
@@ -367,7 +367,7 @@ export function online({ room, vehicle, scene, server }) {
       r: v.wheels.map((x) => r3(x.rotation)),
     };
     if (glass) {
-      m.done = c.lookout && c.cleared.size === 7;
+      m.done = c.lookout;
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
     }
     if (w.attached)
@@ -510,7 +510,7 @@ export function online({ room, vehicle, scene, server }) {
     convoy() {
       const active = [...peers.values()].filter((p) => !p.away);
       return [
-        active.filter((p) => p.complete).length + Number(c.lookout && c.cleared.size === 7),
+        active.filter((p) => p.complete).length + Number(c.lookout),
         active.length + 1,
       ];
     },
