@@ -528,7 +528,7 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
   },
   gq: {
     tuning: gqTuning,
-    blurb: 'GQ Patrol wagon, 4.2 L petrol six, five-speed manual, coil springs and 33-inch mud tyres.',
+    blurb: 'GQ Patrol wagon, 4.2 L petrol six, five-speed manual, coil springs and 35-inch mud tyres.',
     cabin: {
       ...patrolCabin,
       eye: { x: 0.42, y: 1.105, z: -0.011 },

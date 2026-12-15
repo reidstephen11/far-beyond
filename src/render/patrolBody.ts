@@ -1090,7 +1090,10 @@ function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry, gq: boolean): v
   if (gq) {
     gqRear(b);
     b.tag = Z.Rear;
-    mountSpare(b, wheel, { x: 0.31, y: 0.65, z: z + 0.196 }, 'back', black);
+    // Keep the spare round when the body is widened below.
+    b.push(new THREE.Matrix4().makeScale(1 / WIDEN, 1, 1));
+    mountSpare(b, wheel, { x: 0.31 * WIDEN, y: 0.65, z: z + 0.196 }, 'back', black);
+    b.pop();
     b.block(0.31, 0.65, z + 0.06, 0.3, 0.3, 0.115, bar, M.Metal, Z.Rear, 0.02);
     return;
   }

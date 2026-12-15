@@ -3,8 +3,9 @@ import type { VehicleTuning } from './vehicle';
 
 // Long-wheelbase Y60. TB42 petrol anchors from the Australian five-speed:
 // https://www.carsales.com.au/research/nissan/patrol/1991/no-badge/e1c3c5a8-24ff-4b8c-b96b-dffae124ea5f/
-// The photographs suggest 33 x 12.5s on 15 inch steel wheels. The loaded
-// weight, suspension height and intermediate torque figures are estimates.
+// The wagon runs 35-inch tyres, including the rear spare. Width, wheel size,
+// loaded weight, suspension height and intermediate torque figures are estimates.
+const tyreRadius = (35 * 0.0254) / 2;
 export const gqTuning: VehicleTuning = {
   ...patrolTuning,
   id: 'gq',
@@ -12,7 +13,7 @@ export const gqTuning: VehicleTuning = {
   mass: 2230,
   com: { x: 0, y: 0.235, z: -0.065 },
   inertia: { x: 4290, y: 4530, z: 1160 },
-  wheelRadius: 0.419,
+  wheelRadius: tyreRadius,
   wheelWidth: 0.318,
   wheels: patrolTuning.wheels.map((w) => ({ ...w, x: Math.sign(w.x) * 0.806 })),
   suspensionRestLength: 0.598,
@@ -29,7 +30,7 @@ export const gqTuning: VehicleTuning = {
     { cx: 0, cy: 0.48, cz: 1.78, hx: 0.64, hy: 0.31, hz: 0.68 },
     { cx: 0, cy: 1.04, cz: 0.87, hx: 0.836, hy: 0.27, hz: 1.58 },
     { cx: 0, cy: 0.095, cz: 2.52, hx: 0.89, hy: 0.083, hz: 0.094 },
-    { cx: 0.322, cy: 0.65, cz: 2.64, hx: 0.409, hy: 0.407, hz: 0.15 },
+    { cx: 0.321, cy: 0.65, cz: 2.64, hx: tyreRadius - 0.01, hy: tyreRadius - 0.01, hz: 0.15 },
   ],
   engine: {
     idleRpm: 725,
@@ -72,7 +73,7 @@ export const gqTuning: VehicleTuning = {
     shiftTime: 0.43,
   },
   // No raised snorkel. The stock intake sits up under the bonnet.
-  intakeHeight: 1.17,
+  intakeHeight: 0.602 + 0.15 + tyreRadius,
   intake: { x: 0.58, y: 0.602, z: -1.54 },
   winchMount: { x: 0, y: 0.126, z: -2.313 },
   towPoint: { x: 0, y: 0.013, z: 2.687 },
