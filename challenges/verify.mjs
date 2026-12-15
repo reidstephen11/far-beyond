@@ -111,7 +111,14 @@ const R = await init(),
 const id = process.env.RIG || 'shortie';
 function drive(t) {
   const c = create(R, obstacles, id, 10);
-  for (const key of ['range', 'front', 'rear', 'crawl']) operate(c, key);
+  // The game shows the run panel before the driver can touch a control, so the challenge
+  // sets up first. The test driver then asks for low range, both lockers and crawl.
+  t.hud(c);
+  const refused = [];
+  for (const key of ['range', 'front', 'rear', 'crawl']) {
+    const said = operate(c, key);
+    if (c.banned?.[key]) refused.push(said);
+  }
   const events = [];
   let best = 0,
     slow = 0;
@@ -125,7 +132,7 @@ function drive(t) {
     } else if (++slow > 240) break;
   }
   c.physics.free();
-  return { c, events };
+  return { c, events, refused };
 }
 
 const store = memory();
@@ -190,4 +197,27 @@ assert.ok(
   `On fumes: only ${left.value.toFixed(2)} L of ${rations[id]} L left`,
 );
 console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
+// Restriction runs: the banned control refuses and the test driver still reaches the hut.
+const bare = {};
+challenges.barehands.prepare(bare);
+assert.equal(operate(bare, 'winch'), 'Bare hands: no winch');
+assert.equal(
+  unavailable({ def: challenges.highrange, vehicle: 'shortie' }),
+  'High range only is for the PPM Triton or the Wildtrak',
+);
+assert.equal(unavailable({ def: challenges.highrange, vehicle: 'ranger' }), '');
+for (const [name, check] of [
+  ['barehands', (c) => !c.winch.attached],
+  ['highrange', (c) => c.vehicle.transfer.mode !== '4L'],
+]) {
+  if (unavailable({ def: challenges[name], vehicle: id })) continue;
+  const t = tracker(challenges[name], id, memory());
+  const run = drive(t);
+  const def = challenges[name];
+  assert.equal(run.c.phase, 'finished', `${def.name}: the test driver did not reach the hut`);
+  assert.ok(check(run.c), `${def.name}: the banned control was used`);
+  assert.ok(run.refused.every((m) => m.startsWith(def.name + ':')));
+  assert.equal(run.events.at(-1).kind, 'finish');
+  console.log(id, t.summary(run.c, id), run.refused.length ? '· refused: ' + run.refused[0] : '');
+}
 console.log('challenge checks passed');

@@ -260,7 +260,7 @@ async function play() {
   // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
   const wanted = requested(options);
   const blocked = wanted
-    ? unavailable({ offRidge: tas || glass, room, climb: climbStart !== undefined })
+    ? unavailable({ offRidge: tas || glass, room, climb: climbStart !== undefined, def: wanted, vehicle: id })
     : '';
   let store = null;
   try {

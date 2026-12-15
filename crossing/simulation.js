@@ -267,6 +267,8 @@ function read(c) {
 export function operate(c, key, sound) {
   const v = c.vehicle,
     w = c.winch;
+  // A restriction challenge switches a control off (challenges/challenge.js).
+  if (c.banned?.[key]) return c.banned[key];
   if ((tas || glass) && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
   if (key === 'range') {
     const why = v.rangeShiftReason();

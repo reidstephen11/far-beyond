@@ -9,6 +9,12 @@ import { stops, end } from '../ridge/route.js';
  */
 export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7 };
 
+/** A restriction run: these controls refuse with the message given. Starts in high range. */
+const restrict = (banned) => (c) => {
+  c.banned = banned;
+  if (banned.range && c.vehicle.transfer.mode === '4L') c.vehicle.toggleRange();
+};
+
 export const challenges = {
   hutrun: {
     id: 'hutrun',
@@ -33,6 +39,22 @@ export const challenges = {
       c.vehicle.condition.fuel = rations[vehicle] ?? 0.5;
     },
   },
+  barehands: {
+    id: 'barehands',
+    name: 'Bare hands',
+    rule: 'River to the hut without the winch.',
+    score: 'time',
+    prepare: restrict({ winch: 'Bare hands: no winch' }),
+  },
+  highrange: {
+    id: 'highrange',
+    name: 'High range only',
+    rule: 'River to the hut without low range. PPM Triton and Wildtrak only.',
+    score: 'time',
+    // The only two the test driver gets to the hut in high range (15 Dec 2026).
+    trucks: { triton: 'PPM Triton', ranger: 'Wildtrak' },
+    prepare: restrict({ range: 'High range only: no low range' }),
+  },
 };
 export const challengeIds = Object.keys(challenges);
 
@@ -43,10 +65,12 @@ export const splits = [...stops.slice(1), [end, 'The hut']];
 export const requested = (params) => challenges[params.get('challenge')] ?? null;
 
 /** Why a challenge can't run on this drive, or '' when it can. */
-export function unavailable({ offRidge, room, climb }) {
+export function unavailable({ offRidge, room, climb, def, vehicle }) {
   if (offRidge) return 'Challenges run on Wire Ridge';
   if (room) return 'Challenges are solo';
   if (climb) return 'Challenges start at the river';
+  if (def?.trucks && !def.trucks[vehicle])
+    return `${def.name} is for the ${Object.values(def.trucks).join(' or the ')}`;
   return '';
 }
 
