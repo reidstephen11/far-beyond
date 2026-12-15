@@ -73,14 +73,26 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   });
   scene.add(model.root);
   const wipe = tas ? windscreen(model, id) : null;
-  // In the cab the truck first enters the mirror halfway into a crossing.
-  // Prepare its reflected materials during loading, before the first splash.
+  // From the cab the reflection first sees the truck halfway into the creek.
+  // Some drivers defer compiling until the first draw. Warm that path offscreen
+  // while loading, using the same lights and target as the actual reflection.
   if (bog) {
     const target = renderer.getRenderTarget();
-    renderer.setRenderTarget(bog.getRenderTarget());
+    const hidden = scene.children.filter((o) => o.visible && o !== model.root && !o.isLight);
+    const preview = cam.clone();
+    preview.position.set(2, -1.5, -7);
+    preview.lookAt(0, 0.45, 0);
+    const shadows = renderer.shadowMap.needsUpdate;
     try {
-      renderer.compile(model.root, cam, scene);
+      for (const o of hidden) o.visible = false;
+      renderer.shadowMap.needsUpdate = false;
+      // Allocate the depth texture read by the truck materials on this first draw.
+      cast();
+      renderer.setRenderTarget(bog.getRenderTarget());
+      renderer.render(scene, preview);
     } finally {
+      for (const o of hidden) o.visible = true;
+      renderer.shadowMap.needsUpdate = shadows;
       renderer.setRenderTarget(target);
     }
   }
