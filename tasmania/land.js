@@ -188,6 +188,43 @@ function splitForest(source, lo, hi, scene, sections, grass, ferns) {
   }
 }
 
+// Keep the tyre contact mesh intact. Trim only the rows sent to each camera,
+// including the upside-down camera used for the water. A bounding box covers
+// every vertex in a strip, including both edges where it joins the next one.
+export function roadView(land) {
+  const g = land.geometry,
+    { widthSegments: columns, heightSegments: rows } = g.parameters;
+  const stride = columns + 1,
+    size = columns * 6,
+    step = 32;
+  const points = g.attributes.position.array,
+    boxes = [];
+  for (let row = 0; row < rows; row += step) {
+    const stop = min(row + step, rows);
+    boxes.push(new T.Box3().setFromArray(points.subarray(row * stride * 3, (stop + 1) * stride * 3)));
+  }
+  const view = new T.Frustum(),
+    projection = new T.Matrix4();
+  let lo = 0,
+    hi = 0;
+  land.onBeforeRender = (_, scene, camera) => {
+    if (!hi) return; // Keep the initial range for the six loading-time views.
+    view.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    let start = lo,
+      end = hi;
+    while (start < end && !view.intersectsBox(boxes[Math.floor(start / step)]))
+      start += step - (start % step);
+    while (end > start && !view.intersectsBox(boxes[Math.floor((end - 1) / step)])) end -= end % step || step;
+    g.setDrawRange(start * size, max(0, end - start) * size);
+  };
+  return (row) => {
+    lo = max(0, row - 530);
+    hi = min(rows, row + 530);
+  };
+}
+
 export function landscape(scene, sun, plants, stoneMap) {
   const g = terrain();
   const land = new T.Mesh(
@@ -212,7 +249,8 @@ export function landscape(scene, sun, plants, stoneMap) {
     splitForest(group, lo, hi, scene, sections, grass, ferns);
   }
   fernDrops(scene, ferns);
-  signs(scene, obstacles);
+  const posts = signs(scene, obstacles),
+    road = roadView(land);
   const animate = landmarks(scene, obstacles);
   scene.fog = new T.FogExp2(0xa4b4b6, 0.03);
   scene.background = new T.Color(0xb1bfc4);
@@ -239,9 +277,8 @@ export function landscape(scene, sun, plants, stoneMap) {
       // Keep the chase camera, shadows and scenery beyond 99% fog cover.
       const reach = min(91, 12 + 2.25 / scene.fog.density);
       for (const { lo, hi, group } of sections) group.visible = c.s > lo - reach && c.s < hi + reach;
-      const row = Math.round((end + 24 - c.s) * 5),
-        first = max(0, row - 530);
-      g.setDrawRange(first * 96 * 6, (row + 530 - first) * 96 * 6);
+      posts(c.s);
+      road(Math.round((end + 24 - c.s) * 5));
       if (Math.abs(c.s + sun.target.position.z) > 24) {
         sun.target.position.set(c.x, height(c.x, c.s), -c.s - 8);
         sun.position.copy(sun.target.position).add(new T.Vector3(-38, 62, -37));

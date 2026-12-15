@@ -7,6 +7,19 @@ export function signs(scene, obstacles) {
   const orange = new T.MeshBasicMaterial({ color: 0xff9215 });
   const white = new T.MeshLambertMaterial({ color: 0xf7eecf });
   const rng = stream(7537);
+  // Keep each stretch of roadside furniture together. The far plane is 440 m
+  // away, long after even the palest painted reflector disappears into the fog.
+  const stretches = new Map();
+  function place(mesh, s) {
+    const key = Math.floor(s / 40);
+    if (!stretches.has(key)) {
+      const group = new T.Group();
+      group.matrixAutoUpdate = false;
+      scene.add(group);
+      stretches.set(key, group);
+    }
+    stretches.get(key).add(mesh);
+  }
   const unit = new T.BoxGeometry(1, 1, 1);
   function beam(x, y, s, w, h, d, mat = wood) {
     const m = new T.Mesh(unit, mat);
@@ -14,7 +27,7 @@ export function signs(scene, obstacles) {
     m.scale.set(w, h, d);
     m.castShadow = true;
     m.receiveShadow = true;
-    scene.add(m);
+    place(m, s);
     return m;
   }
   const board = new T.BoxGeometry(1, 1, 1);
@@ -66,7 +79,7 @@ export function signs(scene, obstacles) {
     panel.position.set(x, y + 1.46, -s + 0.12);
     panel.rotation.y = yaw;
     panel.castShadow = true;
-    scene.add(panel);
+    place(panel, s);
     for (const k of [-1, 1]) {
       const X = x + k * 0.83 * Math.cos(yaw),
         S = s + k * 0.83 * Math.sin(yaw);
@@ -107,4 +120,16 @@ export function signs(scene, obstacles) {
   sign(at(835), -1, 'The Corkscrew', 'TWO TIGHT BENDS');
   sign(at(1167), 1, 'Breaker Head', 'PARK AT THE SHED');
   sign(end + 6, 1, 'Breaker Head', 'END OF TRACK');
+  for (const group of stretches.values()) {
+    for (const piece of group.children) {
+      piece.updateMatrix();
+      piece.matrixAutoUpdate = false;
+    }
+  }
+  // Allow for looking across the road on a wide screen and for the sun camera.
+  function around(s) {
+    for (const [key, group] of stretches) group.visible = Math.abs(key * 40 + 20 - s) <= 180;
+  }
+  around(0);
+  return around;
 }
