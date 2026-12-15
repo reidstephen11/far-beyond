@@ -1,0 +1,70 @@
+# Episode 1 challenges · Wire Ridge
+
+**Status: stage 1 live on the published game, 15 Dec 2026. Stages 2–5 proposed.**
+
+Episode 1 is route 01 in the garage: Paperbark Crossing to the hut on Wire Ridge. Station numbers are metres north (see `ridge/references.md`). Splits: Big Red 209, The Tilt 251, Split Gully 300, The Staircase 345, Wire Ridge 394, hut 420.
+
+## Rules for every challenge
+
+- Start at the river, never `?start=climb`. Any of the five trucks unless the challenge says otherwise.
+- The clock starts on first throttle and stops at the hut clearing.
+- Any restart or reset (Back to the river, righting a rolled truck) ends a scored run.
+- Damage stays on Mild, as it is now (`crossing/simulation.js:348`).
+- Breakdowns are set at the start, on the same wheel or axle, for everyone. No random failures in scored runs. Random breakdowns can come later for free driving.
+- Bests are kept on the device, per challenge and per truck. The shared leaderboard comes later.
+- Direct links work like trucks do: `?challenge=hutrun&vehicle=perentie`.
+- **Prove it before it ships.** The test driver must finish each challenge in at least the FJ40 and the Perentie (ideally all five). If it can't, soften the challenge or drop it.
+
+## Core runs
+
+| Challenge | Rule | Score | Build |
+| --- | --- | --- | --- |
+| Hut run (speed run) | River to hut | Time, with splits at each named section | Small |
+| Clean sheet (least damage) | River to hut | Fewest damage hits: cut tyres, bent corners, chassis knocks. Time breaks ties | Small. Count the events `updateDamage` already returns |
+| On fumes (least fuel) | Start on a small ration | Fuel left at the hut. **Count only fuel burnt above idle**, so taking time to pick a line isn't penalised | Small. Set the ration from the test driver's use plus a margin |
+
+## Restriction runs
+
+| Challenge | Rule | Score | Build |
+| --- | --- | --- | --- |
+| Open diffs | Lock buttons switched off | Finish, then time | Small. **Unproven:** the climb was designed with both locks on |
+| Bare hands | No winch | Finish, then time | Small |
+| High range only | No low range | Finish, then time | Small. Tests already got up Big Red this way |
+
+## Breakdown runs
+
+| Breakdown | What's broken | How it drives | Where in the code | Build |
+| --- | --- | --- | --- | --- |
+| Broken CV (front left) | Left front wheel gets no drive | The open front diff sends drive to the broken side, so the truck is **rear-wheel drive**. Lock the front and the right front drives too: **3WD** | Drive capacity of wheel 0 to zero where the axles are combined, `src/sim/vehicle/vehicle.ts:795`. Drive only: braking and steering unchanged | Small |
+| Snapped rear tailshaft | Rear axle gets no drive | Front-wheel drive only. The rear locker does nothing | Rear axle capacity to zero at the same place | Small. **Test first:** Big Red may be impossible on the front alone |
+| Dead alternator | The winch runs off a battery that doesn't recharge | A few pulls, so you choose where to use them | New battery charge, drained while the winch pulls (`src/sim/tools/winch.ts`). New gauge. The winch stops when the battery is flat | Medium |
+| Slow leak, no spare | One tyre starts with a puncture and keeps losing air | Reach the hut before it's on the rim | Start with `tyreFault` set to puncture (`src/sim/vehicle/condition.ts`). This game has no repair, so none is needed | Small |
+| Failing thermo fan | The engine heats faster | You have to stop on the climb to cool. Boiling the engine damages it and ends the run | Increase the heat gain in `updateEngineHeat` (`src/sim/vehicle/damage.ts:164`). The temperature gauge is already in the HUD | Small |
+
+Score for every breakdown run: finish, then time.
+
+## Later
+
+| Idea | Note | Build |
+| --- | --- | --- |
+| Down the ridge | Start at the hut and drive down to the river. Time and damage | Medium: a new start point and downhill testing |
+| Leave no one behind | Online room: every truck reaches the hut. Score is the time the last truck arrives | Small to medium: online play and truck-to-truck winching already work |
+| Five stamps | Reach the hut in all five trucks | Small: the logbook already has the truck stamps |
+| Shared leaderboard | Best scores kept on the Cloudflare relay | Medium. **Times come from each player's browser, so a handy player could fake one.** Fine for family and friends, not for strangers |
+| Trailer | Tow the box trailer across Paperbark Crossing to the foot of Big Red | Large: the trailer code (`src/sim/trailer.ts`, `trailerWater.ts`) is in the shared engine but not in this game. A 13-inch trailer with no brakes may not climb The Staircase at all |
+| Bad day | Two breakdowns at once, e.g. broken CV and dead alternator | Small once both exist |
+
+## Build stages
+
+Work on a branch named `challenges`, never in `ridge/` files another session is editing. Each stage ends with a commit on that branch and a line under Progress, so a fresh session can start from the last finished stage. Merge to main (which publishes) only after a stage passes its tests.
+
+1. **Picker, clock and bests.** Challenge choice in the garage logbook, the `?challenge=` link, a clock with splits, and best scores on the device. Ships the Hut run.
+2. **Counters.** Clean sheet and On fumes.
+3. **Restrictions.** Open diffs, Bare hands and High range only, each proved with the test driver.
+4. **Breakdowns.** Broken CV, snapped tailshaft, failing fan and slow leak first (small), then the dead alternator battery (medium). Each proved with the test driver.
+5. **Later list**, in the order above.
+
+## Progress
+
+- 15 Dec 2026: plan written. Nothing built.
+- 15 Dec 2026: **stage 1 done** and published to main. Hut run: choose it in the garage (C, R1/RB on a pad, or tap), or link with `?challenge=hutrun`. Clock and splits at the eight stops after the river, a split card against your best, a line on the pause and finish screens, bests per truck kept on the device. A retry from a stop, righting a rollover or getting stuck ends the run; a retry back at the river starts a new one. Hidden on Glasshouse, Tasmania, online rooms and `?start=climb`. Code in `challenges/challenge.js`; checks in `npm run test:challenges` (FJ40 4:51.2, Perentie 4:52.8). Also fixed the HUD run clock showing 0:010.0 at 9.96 s. Checked in the browser: garage on desktop and both phone shapes, split card, pause and finish screens. Not checked: the TV with a real pad, a real phone.

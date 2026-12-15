@@ -103,7 +103,8 @@ export interface HudState {
   /** Gates on a gate trail: the next one to drive (0 before the first), and the lap so far. */
   gates: GateState | null;
   /** A scored crawl run in progress. */
-  run: { name: string; seconds: number; points: number } | null;
+  /** A scored run: crawl-run penalty points, or a challenge's own short note in their place. */
+  run: { name: string; seconds: number; points: number; note?: string } | null;
   /** Camera heading (degrees, 0 = north). */
   heading: number;
   pois: CompassPoi[];
@@ -416,7 +417,7 @@ export class Hud {
       setText(this.runEl.querySelector('.crawl-run-time')!, clock(s.run.seconds));
       setText(
         this.runEl.querySelector('.crawl-run-points')!,
-        s.run.points === 0 ? 'clean' : `${s.run.points} pt${s.run.points === 1 ? '' : 's'}`,
+        s.run.note ?? (s.run.points === 0 ? 'clean' : `${s.run.points} pt${s.run.points === 1 ? '' : 's'}`),
       );
     }
     setText(this.rangeEl, s.transfer?.mode ?? (s.range === 'high' ? 'H' : 'L'));
@@ -705,8 +706,10 @@ export function gateLapDetail(missed: number, flags: number): string {
 
 /** m:ss.s for run times. */
 export function clock(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
+  // Round first, so 9.96 reads 0:10.0 and 59.96 reads 1:00.0.
+  const tenths = Math.round(seconds * 10);
+  const m = Math.floor(tenths / 600);
+  const s = (tenths - m * 600) / 10;
   return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;
 }
 

@@ -1,0 +1,47 @@
+/* Garage: the challenge choice sits above the controls legend (crossing/garage.css). */
+#garage #challenge {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: pre;
+}
+#garage #challenge b {
+  color: var(--bone);
+}
+#garage #challenge[aria-pressed='true'] b {
+  color: var(--orange-text);
+}
+#garage #challenge:hover b {
+  text-decoration: underline;
+}
+#garage #challenge[hidden] {
+  display: none;
+}
+@media (pointer: coarse) {
+  #garage:not(.tv) #challenge .key {
+    display: none;
+  }
+}
+/* Phones: only the choice itself, boxed so it reads as a button. */
+@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
+  #garage #challenge .label {
+    display: none;
+  }
+  #garage #challenge b {
+    padding: 3px 7px;
+    border: 1px dashed currentColor;
+    border-radius: 3px;
+  }
+}
+
+/* Drive: the challenge line on the pause, stuck and finish screens. */
+#dialog #challenge-note {
+  font-style: normal;
+  font-weight: 700;
+  color: #ffda91;
+}
+#dialog #challenge-note[hidden] {
+  display: none;
+}

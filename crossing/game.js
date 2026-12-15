@@ -10,6 +10,7 @@ import './phone.css';
 import './drive.css';
 import { ridge } from '../ridge/route.js';
 import { story, overlook } from '../ridge/story.js';
+import { requested, unavailable, tracker, formatTime, formatDelta } from '../challenges/challenge.js';
 import { training } from '../training/route.js';
 import { trainingGuide } from '../training/guide.js';
 import { run } from '../playground/sections.js';
@@ -244,6 +245,8 @@ async function play() {
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
+  // For checking challenges in development only: the build leaves this out.
+  if (import.meta.env.DEV) window.farBeyondRun = () => c;
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
   touch.el.inert = false;
@@ -254,6 +257,21 @@ async function play() {
     }
   });
   const tell = (text) => hud.toast(text, 1500);
+  // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
+  const wanted = requested(options);
+  const blocked = wanted
+    ? unavailable({ offRidge: tas || glass, room, climb: climbStart !== undefined })
+    : '';
+  let store = null;
+  try {
+    store = localStorage;
+  } catch {}
+  const challenge = wanted && !blocked ? tracker(wanted, id, store) : null;
+  if (blocked) hud.toast(blocked + ' · Free drive', 5000);
+  const challengeNote = document.createElement('p');
+  challengeNote.id = 'challenge-note';
+  challengeNote.hidden = true;
+  $('summary').after(challengeNote);
   function updateTouch() {
     const v = c.vehicle;
     touch.update({
@@ -317,6 +335,7 @@ async function play() {
     });
     if (tas && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
+    if (challenge) state.run = challenge.hud(c);
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
     if (recoveryTools)
@@ -342,6 +361,8 @@ async function play() {
         : 'Try the pale gravel on the upstream side.';
     $('again').textContent = end ? 'Drive again' : 'Restart';
     sectionDialog?.(c, paused);
+    challengeNote.hidden = !challenge;
+    if (challenge) challengeNote.textContent = challenge.summary(c, $('rig').textContent);
     if (paused && padMode) $('resume').focus();
     releaseInputs();
     mix(c, false, 0, false);
@@ -744,6 +765,14 @@ async function play() {
       while (bucket >= dt) {
         net?.beforeStep(c, dt);
         step(c, input, dt, sound);
+        const split = challenge?.update(c);
+        if (split?.kind === 'split')
+          hud.runResult(
+            challenge.def.name,
+            split.name + '  ' + formatTime(split.time),
+            split.delta === null ? 'First run in this truck' : formatDelta(split.delta) + ' on your best',
+            3000,
+          );
         head(c, dt);
         bucket -= dt;
         if (c.phase === 'finished' || c.phase === 'stuck') {

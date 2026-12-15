@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vite-node ridge/verify.mjs",
+    "test:challenges": "vite-node challenges/verify.mjs",
     "test:phone": "node checks/phone.mjs"
   },
   "dependencies": {

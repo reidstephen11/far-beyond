@@ -6,6 +6,8 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
 import { profile } from './profiles.js';
+import { challenges, challengeIds } from '../challenges/challenge.js';
+import '../challenges/challenge.css';
 
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
@@ -36,6 +38,7 @@ export async function chooseVehicle() {
       if (track === 'tas') link.searchParams.set('track', 'tasmania');
       else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
       else link.searchParams.delete('track');
+      if (track !== 'wire') link.searchParams.delete('challenge');
       get(track).href = link.href;
       if (track === tracks[current]) get(track).setAttribute('aria-current', 'page');
     }
@@ -49,6 +52,41 @@ export async function chooseVehicle() {
   if (tv) garage.classList.add('tv');
   else if (url.searchParams.has('room'))
     get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
+  // Episode 1 challenges: solo, on Wire Ridge, from the river (challenges/PLAN.md).
+  const pick = document.createElement('button');
+  pick.id = 'challenge';
+  legend.before(pick);
+  function showChallenge() {
+    pick.hidden = tas || glass || url.searchParams.has('room');
+    if (pick.hidden) url.searchParams.delete('challenge');
+    const def = challenges[url.searchParams.get('challenge')] ?? null;
+    if (def && url.searchParams.get('start') === 'climb') {
+      url.searchParams.delete('start');
+      get('wire-start').textContent = 'Paperbark Crossing to the hut';
+    }
+    pick.setAttribute('aria-pressed', String(!!def));
+    pick.title = def ? def.rule : 'Choose a challenge';
+    pick.innerHTML = '<span class="key"></span><span class="label">Challenge</span><b></b>';
+    pick.querySelector('.key').textContent = tv ? 'R1 / RB' : 'C';
+    pick.querySelector('b').textContent = def ? def.name : 'Free drive';
+    if (!tas && !glass) {
+      const wire = new URL(get('wire').href);
+      if (def) wire.searchParams.set('challenge', def.id);
+      else wire.searchParams.delete('challenge');
+      get('wire').href = wire.href;
+    }
+    history.replaceState(null, '', url);
+  }
+  function nextChallenge() {
+    if (pick.hidden) return;
+    const choices = [null, ...challengeIds];
+    const next =
+      choices[(Math.max(0, choices.indexOf(url.searchParams.get('challenge'))) + 1) % choices.length];
+    if (next) url.searchParams.set('challenge', next);
+    else url.searchParams.delete('challenge');
+    showChallenge();
+  }
+  pick.onclick = nextChallenge;
   let switching = false;
   async function setMode(room) {
     if (switching) return;
@@ -75,6 +113,7 @@ export async function chooseVehicle() {
       info.textContent = 'Wi-Fi unavailable · Solo drive';
     }
     switching = false;
+    showChallenge();
     wifi.setAttribute('aria-pressed', String(room === 'convoy'));
     crew.setAttribute('aria-pressed', String(Boolean(room && room === tv.crew)));
     for (const tab of [null, ...tracks]) {
@@ -139,6 +178,7 @@ export async function chooseVehicle() {
   show(index);
   if (!tas && !glass && url.searchParams.get('start') === 'climb')
     get('wire-start').textContent = 'From Big Red';
+  showChallenge();
   get('load').hidden = true;
   garage.hidden = false;
   // The menu is drawn at one fixed size per screen shape (see garage.css) and scaled to fit.
@@ -159,6 +199,10 @@ export async function chooseVehicle() {
     }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (!e.repeat && e.key.toLowerCase() === 'c') {
+        nextChallenge();
+        return;
+      }
       if (!offline && !e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
         e.preventDefault();
         moveRoute(e.key === 'ArrowDown' ? 1 : -1);
@@ -189,21 +233,24 @@ export async function chooseVehicle() {
         const action =
           pressed(12) || pressed(13)
             ? 'track'
-            : tv?.crew && pressed(2)
-              ? 'crew'
-              : tv && pressed(3)
-                ? 'host'
-                : pressed(0) || pressed(9)
-                  ? 'drive'
-                  : pressed(14) || pad.axes[0] < -0.6
-                    ? -1
-                    : pressed(15) || pad.axes[0] > 0.6
-                      ? 1
-                      : 0;
+            : pressed(5)
+              ? 'challenge'
+              : tv?.crew && pressed(2)
+                ? 'crew'
+                : tv && pressed(3)
+                  ? 'host'
+                  : pressed(0) || pressed(9)
+                    ? 'drive'
+                    : pressed(14) || pad.axes[0] < -0.6
+                      ? -1
+                      : pressed(15) || pad.axes[0] > 0.6
+                        ? 1
+                        : 0;
         if (last === 0 && action) {
           if (action === 'track') {
             if (!offline) moveRoute(pressed(13) ? 1 : -1);
-          } else if (action === 'host') toggle('convoy');
+          } else if (action === 'challenge') nextChallenge();
+          else if (action === 'host') toggle('convoy');
           else if (action === 'crew') toggle(tv.crew);
           else if (action === 'drive') start();
           else show(index + action);
