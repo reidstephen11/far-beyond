@@ -2,7 +2,7 @@
 // Run with TRACK=glasshouse (or tasmania or wire) node_modules/.bin/vite-node challenges/courses.mjs.
 import assert from 'node:assert/strict';
 globalThis.location = { pathname: '/', search: '?track=' + process.env.TRACK };
-const { challenges, tracker, splits, rations } = await import('./challenge.js');
+const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
 const { points, track } = await import('./track.js');
 const { glass, ends, line } = await import('../glasshouse/route.js');
 const { progress } = await import('../glasshouse/course.js');
@@ -26,13 +26,29 @@ const atStart = () => ({
 assert.equal(points[0][0], 10);
 assert.equal(points[0][1], tas ? 'Tea Tree Dip' : glass ? 'The cutting' : 'Paperbark Crossing');
 assert.equal(splits.length, points.length);
+assert.equal(Object.keys(challenges).length, 10);
+assert.equal(challenges.hutrun.name, tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run');
+assert.equal(rations.jeep, tas ? 2.6 : glass ? 1.2 : 0.85);
 for (const def of Object.values(challenges)) {
+  assert.equal(unavailable({ def, vehicle: 'shortie' }), '');
+  assert.equal(
+    Boolean(unavailable({ def, vehicle: 'perentie' })),
+    !tas && !glass && ['highrange', 'opendiffs'].includes(def.id),
+  );
   const run = tracker(def, 'shortie', store);
   for (const repeat of [false, true]) {
     for (const b of glass ? [0, 1, 2] : [0]) {
       const c = atStart();
       run.update(c);
       assert.ok(run.hud(c).tip);
+      // The fault must be active while the explanation is visible, before any driving input.
+      if (def.id === 'cv') assert.deepEqual(c.vehicle.brokenDrive, [true, false, false, false]);
+      if (def.id === 'leak') assert.deepEqual(c.leak, { wheel: 1, seconds: (tas ? 25 : 15) * 60 });
+      if (def.id === 'fan') assert.equal(c.vehicle.condition.heatGain, tas ? 2 : 3);
+      if (def.id === 'alternator') assert.equal(c.batterySeconds, 40);
+      if (def.id === 'barehands') assert.ok(c.banned.winch);
+      if (def.id === 'highrange') assert.ok(c.banned.range);
+      if (def.id === 'opendiffs') assert.ok(c.banned.front && c.banned.rear);
       if (def.id === 'fumes') assert.equal(c.vehicle.condition.fuel, rations.shortie);
       c.phase = 'driving';
       for (const [s] of splits.slice(0, -1)) {
