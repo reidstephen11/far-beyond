@@ -490,7 +490,14 @@
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  #garage:not(.blackwater) .tracks a {
+  /* Make room for four routes while keeping the whole Drive button visible. */
+  #garage .sheet:has(#fraser) {
+    row-gap: 5px;
+  }
+  #garage .tracks:has(#fraser) h3 {
+    display: none;
+  }
+  #garage .tracks:has(#fraser) a {
     padding: 2px 10px;
   }
 }
