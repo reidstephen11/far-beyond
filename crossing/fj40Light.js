@@ -60,7 +60,8 @@ export function cabinLight(model) {
 // four instanced tyres). The landscape keeps its existing cached shadow.
 export function vehicleLight(renderer, scene, model) {
   const n = globalThis.matchMedia?.('(pointer: coarse)').matches ? 384 : 768,
-    light = new T.OrthographicCamera(-2.94, 2.94, 2.94, -2.94, 0.1, 10);
+    // In the low morning sun the shadow can run well past the truck on a downhill slope.
+    light = new T.OrthographicCamera(-2.94, 2.94, 2.94, -2.94, 0.1, fraser ? 28 : 10);
   const sun = scene.children.find((o) => o.isDirectionalLight);
   const dir = sun.position.clone().sub(sun.target.position).normalize();
   const target = new T.WebGLRenderTarget(n, n, { depthTexture: new T.DepthTexture(n, n, T.UnsignedIntType) });
@@ -87,6 +88,7 @@ export function vehicleLight(renderer, scene, model) {
   function shade(m, ground) {
     const prev = m.onBeforeCompile,
       key = m.customProgramCacheKey();
+    const bias = (ground ? 0.0099 : 0.015345) / (light.far - light.near);
     m.customProgramCacheKey = () => key + '-fj-sun-' + ground;
     m.onBeforeCompile = function (s, r) {
       prev.call(this, s, r);
@@ -106,7 +108,7 @@ export function vehicleLight(renderer, scene, model) {
           `#include <lights_fragment_end>
         if(all(lessThan(abs(fjUV - .5),vec3(.499)))){
           vec3 coord=fjUV;
-          coord.z -= ${ground ? '0.0010' : '0.00155'};
+          coord.z -= ${bias.toFixed(7)};
           vec2 d=vec2(.00085, .00044);
           float lit=.25*(texture(fjSun,coord+vec3(d,0.))+texture(fjSun,coord-vec3(d,0.))
             +texture(fjSun,coord+vec3(d.y,-d.x,0.))+texture(fjSun,coord-vec3(d.y,-d.x,0.)));
