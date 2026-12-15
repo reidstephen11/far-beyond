@@ -56,7 +56,7 @@ export const touchTuning = {
 };
 
 /**
- * Forward uses stick travel through turns. Back uses vertical travel for braking and reverse.
+ * Forward and reverse use the same stick travel. Pulling back brakes before reversing.
  */
 export function throttleBrakeFromStick(
   y: number,
@@ -66,10 +66,10 @@ export function throttleBrakeFromStick(
   const mag = Math.abs(y);
   const { driveDeadzone: dz, driveCurve } = tuning;
   if (mag <= dz) return { throttle: 0, brake: 0 };
-  // Keep full throttle around the rim until forward travel drops below 60%.
+  // Keep full input around the rim until vertical travel drops below 60%.
   // Ease back to vertical input near sideways so steering alone stays neutral.
   let travel = mag;
-  if (y < 0 && x !== 0) {
+  if (x !== 0) {
     const radius = Math.min(1, Math.hypot(x, y));
     const blend = Math.min(1, (mag - dz) / (0.6 - dz));
     travel += (radius - mag) * blend * blend * (3 - 2 * blend);
