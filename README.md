@@ -84,6 +84,6 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 
 Stop to place boards. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 
-On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
+On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Press Square/X for online multiplayer, then Cross/A to drive. Friends open the shared Glasshouse link and press Drive. All drivers need the same track. Press the selected mode again to return to solo. The TV reads the room name from `resources/app/crew.txt` (1–32 letters, digits, dashes or underscores). Only TVs with this file show the online button. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
 Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three routes and test a straight attempt on the cutting. Set `GRID=1` for the six-driver recovery clearings. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.

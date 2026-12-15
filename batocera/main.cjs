@@ -5,6 +5,9 @@ const fs = require('node:fs'),
   path = require('node:path'),
   os = require('node:os');
 const root = path.join(__dirname, 'game');
+// Keep the regular group's room on the TV, out of the public web build.
+const roomFile = path.join(__dirname, 'crew.txt');
+const crew = fs.existsSync(roomFile) ? fs.readFileSync(roomFile, 'utf8').trim() : '';
 const port = 5197;
 const local = 'http://127.0.0.1:' + port;
 const types = {
@@ -17,7 +20,8 @@ const types = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
 };
-let shared,
+let listener,
+  shared,
   track = 'glasshouse';
 function site(req, res) {
   const url = new URL(req.url, local);
@@ -64,7 +68,12 @@ app
       frame: false,
       show: !process.env.FBD_CHECK,
       backgroundColor: '#0e1917',
-      webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.cjs') },
+      webPreferences: {
+        backgroundThrottling: false,
+        preload: path.join(__dirname, 'preload.cjs'),
+        additionalArguments:
+          /^[a-zA-Z0-9_-]{1,32}$/.test(crew) && crew !== 'convoy' ? ['--crew=' + crew] : [],
+      },
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e, url) => {
@@ -72,6 +81,11 @@ app
     });
     ipcMain.handle('convoy', async (event, choice) => {
       if (event.sender !== win.webContents) return '';
+      if (!choice) {
+        listener?.close();
+        listener = shared = null;
+        return '';
+      }
       track = choice === 'glasshouse' ? 'glasshouse' : 'ridge';
       if (shared) return shared;
       const ip = Object.values(os.networkInterfaces())
@@ -88,6 +102,7 @@ app
       return new Promise((resolve) => {
         peers.once('error', () => resolve(''));
         peers.listen(port, ip, () => {
+          listener = peers;
           shared = 'http://' + ip + ':' + port;
           resolve(shared);
         });
@@ -116,10 +131,10 @@ app
         'Garage',
         await js('document.title+" "+document.getElementById("trail-start").textContent'),
       );
-      if(process.env.FBD_CHECK_HOST){
+      if (process.env.FBD_CHECK_HOST) {
         await js('document.querySelector("#convoy").click()');
         await wait(500);
-        console.log("Hosting",await js('document.querySelector("#convoy").textContent'));
+        console.log('Hosting', await js('document.querySelector("#convoy").textContent'));
       }
       // A synthetic key press would unlock audio and hide a controller-only startup bug.
       await js(`{
@@ -131,8 +146,15 @@ app
         window.press = (i, value) => { Object.assign(pad.buttons[i], { value, pressed: !!value }); };
       }`);
       await wait(200);
+      if (process.env.FBD_CHECK_ONLINE) {
+        await js('window.press(2,1)');
+        await wait(180);
+        await js('window.press(2,0)');
+        await wait(180);
+        console.log('Online mode', await js('document.querySelector("#crew")?.getAttribute("aria-pressed")'));
+      }
       await js('window.press(0, 1)');
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 90; i++) {
         await wait(500);
         if (await js('document.getElementById("load").hidden && !!document.getElementById("game-canvas")'))
           break;
@@ -153,9 +175,12 @@ app
         'Drive',
         await js('document.querySelector("#perf").textContent+" "+document.querySelector("#load").hidden'),
       );
-      if(process.env.FBD_CHECK_HOST){
+      if (process.env.FBD_CHECK_HOST || process.env.FBD_CHECK_ONLINE) {
         await wait(12000);
-        console.log("Convoy",await js('document.querySelector("#online")?.textContent+" "+window.farBeyondOnline?.run().s'));
+        console.log(
+          'Convoy',
+          await js('document.querySelector("#online")?.textContent+" "+window.farBeyondOnline?.run().s'),
+        );
       }
       const image = await win.webContents.capturePage(undefined, { stayHidden: true });
       fs.writeFileSync(process.env.FBD_CHECK, image.resize({ width: 840 }).toPNG());

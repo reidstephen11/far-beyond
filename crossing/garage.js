@@ -27,32 +27,58 @@ export async function chooseVehicle() {
     if ((track === 'glass') === glass) get(track).setAttribute('aria-current', 'page');
   }
   const tv = window.tvConvoy;
-  async function host() {
-    const panel = get('convoy');
-    const link = await tv.host(glass ? 'glasshouse' : 'ridge');
-    if (!link) {
-      panel.textContent = 'Wi-Fi unavailable · Solo drive';
-      return;
+  let switching = false;
+  async function setMode(room) {
+    if (switching) return;
+    switching = true;
+    const wifi = get('convoy'),
+      crew = get('crew');
+    const old = url.searchParams.get('room');
+    const info = get('join-info');
+    info.textContent = '';
+    try {
+      if (room === 'convoy') {
+        const link = await tv.host(glass ? 'glasshouse' : 'ridge');
+        if (link) info.textContent = 'Join on home Wi-Fi   ' + link;
+        else {
+          room = null;
+          info.textContent = 'Wi-Fi unavailable · Solo drive';
+        }
+      } else {
+        if (old === 'convoy') await tv.host(null);
+        if (room) info.textContent = 'Online  /  ' + room + '  ·  ' + (glass ? 'Glasshouse' : 'Wire Ridge');
+      }
+    } catch {
+      room = null;
+      info.textContent = 'Wi-Fi unavailable · Solo drive';
     }
-    panel.textContent = 'Join on home Wi-Fi   ' + link;
-    url.searchParams.set('room', 'convoy');
+    switching = false;
+    wifi.setAttribute('aria-pressed', String(room === 'convoy'));
+    crew.setAttribute('aria-pressed', String(Boolean(room && room === tv.crew)));
+    for (const tab of [null, 'wire', 'glass']) {
+      const dest = tab ? new URL(get(tab).href) : url;
+      if (room) dest.searchParams.set('room', room);
+      else dest.searchParams.delete('room');
+      if (tab) get(tab).href = dest.href;
+    }
     history.replaceState(null, '', url);
-    for (const tab of ['wire', 'glass']) {
-      const dest = new URL(get(tab).href);
-      dest.searchParams.set('room', 'convoy');
-      get(tab).href = dest.href;
-    }
+  }
+  function toggle(room) {
+    return setMode(room === url.searchParams.get('room') ? null : room);
   }
   if (tv) {
-    const panel = document.createElement('button');
-    panel.id = 'convoy';
-    panel.textContent = '△ / Y   Host convoy on home Wi-Fi';
-    panel.onclick = host;
-    const legend = document.createElement('aside');
-    legend.id = 'pad-legend';
-    legend.textContent = '↑ ↓   Track      ← →   Vehicle      ✕ / A   Drive';
-    garage.append(panel, legend);
-    if (url.searchParams.has('room')) await host();
+    const modes = document.createElement('div');
+    modes.id = 'tv-modes';
+    modes.innerHTML = `<button id="crew" aria-pressed="false">□ / X   Online multiplayer</button>
+      <button id="convoy" aria-pressed="false">△ / Y   Home Wi-Fi</button>
+      <div id="join-info" role="status"></div>
+      <aside id="pad-legend">↑ ↓   Track      ← →   Vehicle      ✕ / A   Drive</aside>`;
+    garage.append(modes);
+    get('crew').hidden = !tv.crew;
+    get('crew').onclick = () => toggle(tv.crew);
+    get('convoy').onclick = () => toggle('convoy');
+    const room = url.searchParams.get('room');
+    if (room) await setMode(room === tv.crew || room === 'convoy' ? room : null);
   }
   const version = get('game-version');
   version.textContent = __GAME_VERSION__;
@@ -91,6 +117,7 @@ export async function chooseVehicle() {
   garage.hidden = false;
   await new Promise((resolve) => {
     function start() {
+      if (switching) return;
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
       resolve();
@@ -126,18 +153,21 @@ export async function chooseVehicle() {
         const action =
           pressed(12) || pressed(13)
             ? 'track'
-            : tv && pressed(3)
-              ? 'host'
-              : pressed(0) || pressed(9)
-                ? 'drive'
-                : pressed(14) || pad.axes[0] < -0.6
-                  ? -1
-                  : pressed(15) || pad.axes[0] > 0.6
-                    ? 1
-                    : 0;
+            : tv?.crew && pressed(2)
+              ? 'crew'
+              : tv && pressed(3)
+                ? 'host'
+                : pressed(0) || pressed(9)
+                  ? 'drive'
+                  : pressed(14) || pad.axes[0] < -0.6
+                    ? -1
+                    : pressed(15) || pad.axes[0] > 0.6
+                      ? 1
+                      : 0;
         if (last === 0 && action) {
           if (action === 'track') get(glass ? 'wire' : 'glass').click();
-          else if (action === 'host') host();
+          else if (action === 'host') toggle('convoy');
+          else if (action === 'crew') toggle(tv.crew);
           else if (action === 'drive') start();
           else show(index + action);
         }

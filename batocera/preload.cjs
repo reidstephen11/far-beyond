@@ -1,5 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('tvConvoy', { host: (track) => ipcRenderer.invoke('convoy', track) });
+contextBridge.exposeInMainWorld('tvConvoy', {
+  crew: process.argv.find((arg) => arg.startsWith('--crew='))?.slice(7),
+  host: (track) => ipcRenderer.invoke('convoy', track),
+});
 let since = 0;
 setInterval(() => {
   const held = Array.from(navigator.getGamepads()).some(

@@ -32,7 +32,7 @@ export function online({ room, vehicle, scene, server }) {
   // The published game uses the Cloudflare relay (cloud/relay.js); a local server has its own.
   const origin = server
     ? server.replace(/\/$/, '')
-    : location.hostname.endsWith('github.io')
+    : location.hostname.endsWith('github.io') || (room !== 'convoy' && window.tvConvoy?.crew === room)
       ? CLOUD_RELAY
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the

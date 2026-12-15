@@ -410,21 +410,38 @@
   outline: 2px solid white;
   outline-offset: -3px;
 }
-#garage #convoy,
-#garage #pad-legend {
+#tv-modes {
   position: absolute;
   right: var(--x);
-  top: 11vh;
-  padding: 0.75em 1em;
-  background: #0c1b19eb;
-  border-radius: 6px;
-  font: 700 1.25vw/1.22 system-ui;
-  color: var(--gold);
+  top: 10vh;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.45em;
+  font: 700 1.22vw/1.25 system-ui;
   white-space: pre;
 }
-#garage #pad-legend {
-  top: 18vh;
+#tv-modes button,
+#tv-modes aside,
+#join-info:not(:empty) {
+  padding: 0.72em 0.9em;
+  background: #0c1b19ec;
   color: #fff4dd;
+  border-radius: 5px;
+}
+#tv-modes button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--night);
+}
+#tv-modes aside,
+#join-info {
+  grid-column: 1/-1;
+  text-align: center;
+}
+#join-info:empty {
+  display: none;
+}
+#join-info:not(:empty) {
+  color: var(--gold);
 }
 #dialog button:focus,
 #kit button:focus {
