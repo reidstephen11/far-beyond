@@ -1,3 +1,4 @@
+import { glass, summit, line as glassLine, height as glassHeight, bog } from '../glasshouse/route.js';
 import { ridge, end as ridgeEnd, bend, highland, wet } from '../ridge/route.js';
 import { training, centre, end, height, ford, soft } from '../training/route.js';
 import { run } from '../playground/sections.js';
@@ -9,19 +10,22 @@ export const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const { sin, cos, abs, exp } = Math;
-export const finish = ridge ? ridgeEnd : training ? end : run ? 50 : 76;
+export const finish = glass ? summit : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
 export const start = 10;
 export function road(s) {
+  if (glass) return glassLine(s);
   if (training) return centre(s);
   if (run) return line(s);
   const entry = -3.85 + 2.3 * smooth(7, 17, s) + 3.48 * smooth(18, 29, s);
   const ramp = 4.35 - 5.95 * smooth(56, 71, s) + 1.85 * smooth(71, 81, s);
   return entry + (ramp - entry) * smooth(30, 56, s) + (ridge ? bend(s) : 0);
 }
-export const river = (x, s) => (training ? ford(x, s) : run ? 100 : s - 43 - 1.4 * sin(x * 0.28) - 0.09 * x);
+export const river = (x, s) =>
+  glass ? 100 : training ? ford(x, s) : run ? 100 : s - 43 - 1.4 * sin(x * 0.28) - 0.09 * x;
 // The upstream tip of the fan curls back across the channel.
 export const bar = (s) => 2.55 + 3.45 * smooth(29, 40, s) - 2.35 * smooth(40, 52, s);
 export function ground(x, s) {
+  if (glass) return glassHeight(x, s);
   if (training) return height(x, s);
   if (run) return elevation(x, s);
   const d = abs(river(x, s)),
@@ -62,6 +66,7 @@ export function ground(x, s) {
   return low;
 }
 export function softness(x, s) {
+  if (glass) return bog(x - road(s), s);
   if (ridge && s > 80) return wet(s);
   if (training) return soft(x, s);
   if (run) return patch(x, s);

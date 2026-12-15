@@ -389,3 +389,24 @@
     width: 19dvh;
   }
 }
+#garage nav {
+  display: flex;
+  border: 1px solid #ffeac088;
+  background: #082019db;
+  border-radius: 7px;
+  overflow: hidden;
+  letter-spacing: 0.1em;
+}
+#garage nav a {
+  color: white;
+  text-decoration: none;
+  padding: 1em 1.25em;
+}
+#garage nav a[aria-current] {
+  background: var(--gold);
+  color: var(--night);
+}
+#garage nav a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}

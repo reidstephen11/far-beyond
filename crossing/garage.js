@@ -1,3 +1,4 @@
+import { glass } from '../glasshouse/route.js';
 import './garage.css';
 
 const fleet = [
@@ -10,12 +11,21 @@ const fleet = [
 
 export async function chooseVehicle() {
   const url = new URL(location.href);
+  if (glass) document.title = 'Far Beyond Driven · Glasshouse';
   const requested = url.searchParams.get('vehicle');
   const direct = fleet.find(([id]) => id === requested);
   if (direct) return direct[0];
 
   const get = (id) => document.getElementById(id);
   const garage = get('garage');
+  for (const track of ['wire', 'glass']) {
+    const link = new URL(url);
+    link.searchParams.delete('start');
+    if (track === 'glass') link.searchParams.set('track', 'glasshouse');
+    else link.searchParams.delete('track');
+    get(track).href = link.href;
+    if ((track === 'glass') === glass) get(track).setAttribute('aria-current', 'page');
+  }
   const version = get('game-version');
   version.textContent = __GAME_VERSION__;
   version.title = __BUILD_LABEL__;
@@ -44,8 +54,11 @@ export async function chooseVehicle() {
   }
   buttons.forEach((b, i) => (b.onclick = () => show(i)));
   show(index);
-  get('trail-start').textContent =
-    url.searchParams.get('start') === 'climb' ? 'Big Red' : 'Paperbark Crossing';
+  get('trail-start').textContent = glass
+    ? 'Base Camp'
+    : url.searchParams.get('start') === 'climb'
+      ? 'Big Red'
+      : 'Paperbark Crossing';
   get('load').hidden = true;
   garage.hidden = false;
   await new Promise((resolve) => {
@@ -60,7 +73,12 @@ export async function chooseVehicle() {
         e.preventDefault();
         show(index + (e.key === 'ArrowRight' ? 1 : -1));
         if (buttons.includes(document.activeElement)) buttons[index].focus();
-      } else if (e.key === 'Enter' && !e.repeat && !buttons.includes(document.activeElement)) {
+      } else if (
+        e.key === 'Enter' &&
+        !e.repeat &&
+        !buttons.includes(document.activeElement) &&
+        !document.activeElement.matches('a')
+      ) {
         e.preventDefault();
         start();
       }

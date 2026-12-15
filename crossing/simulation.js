@@ -1,3 +1,5 @@
+import { glass, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
+import { progress, terrainWindow } from '../glasshouse/course.js';
 import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
 import { training, waterline, surface, clay, peat, stageAt } from '../training/route.js';
 import { run } from '../playground/sections.js';
@@ -18,7 +20,13 @@ const heightAt = (x, z) => ground(x, -z);
 const terrain = {
   heightAt,
   waterSurfaceAt: (x, z) =>
-    training ? waterline(x, -z) : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0 ? 0 : null,
+    glass
+      ? waterAt(x, -z)
+      : training
+        ? waterline(x, -z)
+        : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
+          ? 0
+          : null,
   waterFlowAt(x, z, out) {
     const strength =
       (1.94 + 1.4 * smooth(0.4, 1.08, -heightAt(x, z))) * (1 - smooth(4, 12, Math.abs(river(x, -z))));
@@ -32,6 +40,7 @@ const terrain = {
     return out;
   },
   surfaceAt(x, z) {
+    if (glass) return glassSurface(x, -z);
     if (ridge && -z > 75) return ridgeSurface(x, -z, x - road(-z));
     if (training) return surface(x, -z);
     if (run) return materialAt(x, -z);
@@ -49,13 +58,17 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
-  const { points, indices } = obstacles.find((o) => o.terrain);
-  const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
-  physics.terrainCollider = physics.world.createCollider(
-    R.ColliderDesc.trimesh(points, indices, flags)
-      .setFriction(0.8)
-      .setCollisionGroups(groups(Groups.TERRAIN, 0xffff)),
-  );
+  const stream = glass ? terrainWindow(physics, obstacles) : null;
+  if (stream) stream(spawn);
+  else {
+    const { points, indices } = obstacles.find((o) => o.terrain);
+    const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
+    physics.terrainCollider = physics.world.createCollider(
+      R.ColliderDesc.trimesh(points, indices, flags)
+        .setFriction(0.8)
+        .setCollisionGroups(groups(Groups.TERRAIN, 0xffff)),
+    );
+  }
   const anchors = [];
   for (const {
     terrain,
@@ -99,7 +112,12 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       );
       continue;
     }
-    if (s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)) continue;
+    if (
+      glass
+        ? s < -19 || s > 1517 || x - road(s) < -26 || x - road(s) > 70
+        : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+    )
+      continue;
     const y = ground(x, s);
     if (tree) {
       // Rotate both sections with the visible leaning trunk. The cable wraps
@@ -145,7 +163,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       y: ground(road(spawn) + side, spawn) + 0.74,
       z: -spawn,
       headingDeg:
-        training || (ridge && spawn > 10)
+        glass || training || (ridge && spawn > 10)
           ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
           : run
             ? 0
@@ -162,6 +180,8 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     tools,
     winch: tools.winch,
     jack: tools.jack,
+    stream,
+    ...(glass ? { entered: new Set(), cleared: new Set(), lookout: false } : {}),
     retryAt: spawn,
     time: 0,
     peak: 0,
@@ -202,11 +222,13 @@ function read(c) {
     t.x = pt.x;
     t.s = -pt.z;
     t.h = pt.y;
-    t.depth = training
-      ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
-      : Math.abs(river(t.x, t.s)) < 15
-        ? Math.max(0, -t.h)
-        : 0;
+    t.depth = glass
+      ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
+      : training
+        ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
+        : Math.abs(river(t.x, t.s)) < 15
+          ? Math.max(0, -t.h)
+          : 0;
     t.soft = softness(t.x, t.s);
     t.contact = w.contact;
     c.depth += t.depth / 4;
@@ -274,6 +296,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (c.phase === 'finished' || c.phase === 'stuck') return;
   const { physics, vehicle: v, winch, jack } = c;
   if (c.phase === 'ready' && !i.drive && !i.winchIn && !i.horn) return;
+  c.stream?.(c.s);
   c.phase = 'driving';
   c.time += dt;
   const kb = c.steering.update(i.steer || 0, dt),
@@ -292,7 +315,8 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
+  if (glass) v.env.wetness = 0.34 + 0.63 * bog(c.x - road(c.s), c.s);
+  else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
   if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
   v.step(input, dt);
   if (v.startedByPedal) sound?.engineEvent('starting');
@@ -310,9 +334,10 @@ export function step(c, i, dt = 1 / 60, sound) {
   read(c);
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
-  if (ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
+  if (!glass && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
   if (v.condition.engine <= 0) c.reason = 'Engine damaged';
+  else if (glass) progress(c);
   else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))
     c.reason = 'Outside the training ground';
   else if (ridge && (Math.abs(c.x - road(c.s)) > 21 || c.s < -10 || c.s > finish + 9))
@@ -320,5 +345,6 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';
-  else if (c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5) c.phase = 'finished';
+  else if (!glass && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
+    c.phase = 'finished';
 }

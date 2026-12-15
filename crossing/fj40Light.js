@@ -1,3 +1,4 @@
+import { glass } from '../glasshouse/route.js';
 import { training, centre, height } from '../training/route.js';
 import { run } from '../playground/sections.js';
 import { elevation, line } from '../playground/course.js';
@@ -15,6 +16,7 @@ export function creekLight(renderer, scene) {
   });
   const eye = new T.CubeCamera(0.08, 430, cube);
   eye.position.set(3.4, 1.45, -36);
+  if (glass) eye.position.set(0, 23.6, -12);
   if (run) eye.position.set(line(27), elevation(line(27), 27) + 1.52, -27);
   if (training) eye.position.set(centre(162), height(centre(162), 162) + 1.56, -162);
   eye.update(renderer, scene);

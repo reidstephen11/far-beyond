@@ -1,3 +1,6 @@
+import { glass } from '../glasshouse/route.js';
+import { landscape } from '../glasshouse/land.js';
+import { evening } from '../ridge/vista.js';
 import { ridge, side } from '../ridge/route.js';
 import { bed as ridgeBed, point, tint, crags, forest } from '../ridge/land.js';
 import { scarp, scree } from '../ridge/stone.js';
@@ -265,7 +268,7 @@ function barkMap() {
   });
   return a;
 }
-function plants(scene, obstacles) {
+function plants(scene, obstacles, populate) {
   const m = new T.Matrix4(),
     q = new T.Quaternion(),
     p = new T.Vector3(),
@@ -287,12 +290,12 @@ function plants(scene, obstacles) {
   const wood = batch(
     new T.CylinderGeometry(0.62, 1, 1, 8),
     new T.MeshLambertMaterial({ map: barkMap() }),
-    ridge ? 36500 : training ? 27000 : 13500,
+    populate ? 6500 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
     new T.PlaneGeometry(),
     new T.MeshLambertMaterial({ map: canopy(), alphaTest: 0.46, side: T.DoubleSide }),
-    ridge ? 19500 : training ? 14800 : 9500,
+    populate ? 6500 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(
     new T.DodecahedronGeometry(1, 0),
@@ -376,11 +379,12 @@ function plants(scene, obstacles) {
         );
       }
     }
-    if (abs(x) < (ridge ? 36 : 22)) {
+    if (populate || abs(x) < (ridge ? 36 : 22)) {
       const tie = foot.clone().lerp(knee, Math.min(1, 1.12 / (knee.y - foot.y)));
       obstacles.push({ x, s, tree: true, r: h * 0.023, tie, foot, knee, fork });
     }
   }
+  if (populate) return populate(gum, rnd);
   if (ridge) forest(gum, rnd);
   else if (training) {
     for (let i = 0; i < 980; i++) {
@@ -588,6 +592,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  if (glass) return landscape(scene, sun, plants, stoneMap, evening);
   if (training) {
     scene.fog.density = 0.0095;
     sun.position.set(-96, 160, -180);

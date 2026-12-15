@@ -1,3 +1,4 @@
+import { glass } from '../glasshouse/route.js';
 // Online test (?room=name): every driver in the room sees the others drive, can bump them
 // and can winch to them.
 //
@@ -35,7 +36,8 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const KEY = 'far-beyond-online:' + room;
+  const channel = glass ? 'glasshouse:' + room : room;
+  const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
     saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
@@ -56,7 +58,7 @@ export function online({ room, vehicle, scene, server }) {
     typeof saved.at === 'number'
       ? { s: saved.at, side: typeof saved.side === 'number' ? saved.side : 0 }
       : null;
-  const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(room)}&me=${key}`;
+  const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
   const peers = new Map();
   let me = null,
     seat = Number.isInteger(saved.seat) ? saved.seat : 0,

@@ -1,3 +1,5 @@
+import { glass, grid, stages, stageAt } from '../glasshouse/route.js';
+import { guide as glassGuide } from '../glasshouse/guide.js';
 import { chooseVehicle } from './garage.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
@@ -112,7 +114,7 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = ridge ? story(reset) : training ? trainingGuide(reset) : null;
+  const guide = glass ? glassGuide(reset) : ridge ? story(reset) : training ? trainingGuide(reset) : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   const options = new URLSearchParams(location.search);
   sound.setVehicle(id);
@@ -148,7 +150,7 @@ async function play() {
     try {
       return new T.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
     } catch (e) {
-      $('load').textContent = 'Enable WebGL in your browser to drive Wire Ridge.';
+      $('load').textContent = 'Enable WebGL in your browser to drive.';
       throw e;
     }
   }
@@ -181,11 +183,12 @@ async function play() {
     net?.ready,
   ]);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
-  const climbStart = options.get('start') === 'climb' ? 209 : undefined;
+  const climbStart = !glass && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot =
-    net && ridge
+  const beachSpot = glass
+    ? grid(start, seat)
+    : net && ridge
       ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
         GRID[seat % GRID.length]
       : [start + 9 * seat, 0];
@@ -194,7 +197,7 @@ async function play() {
   const resume = net?.resumeAt;
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
-  if (resume) c.retryAt = home[0];
+  if (resume) c.retryAt = glass ? stages[Math.min(7, stageAt(resume.s))][0] : home[0];
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
@@ -249,7 +252,7 @@ async function play() {
       supplies: true,
       anchorInReach: c.phase === 'driving' && (c.s > 27 || !!net?.inReach()),
       episode: {
-        title: ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
+        title: glass ? 'Glasshouse' : ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
         mission: guide
           ? guide.mission(c)
           : run
@@ -303,8 +306,17 @@ async function play() {
       R,
       obstacles,
       id,
-      ...(retry && old.retryAt > Math.max(back[0], start) ? [old.retryAt, 0] : back),
+      ...(glass && retry
+        ? grid(old.retryAt, seat)
+        : retry && old.retryAt > Math.max(back[0], start)
+          ? [old.retryAt, 0]
+          : back),
     );
+    if (glass && retry) {
+      c.retryAt = old.retryAt;
+      c.cleared = old.cleared;
+      c.entered = old.entered;
+    }
     net?.attach(c);
     if (retry) {
       c.retries = (old.retries || 0) + 1;
@@ -583,6 +595,8 @@ async function play() {
       }
       if (ridge && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
+      if (glass && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
+        draw.shadowMap.needsUpdate = true;
       if (ridge && c.phase === 'finished') overlook(cam, c);
       water(clock, c);
       tracks(c, delta);
@@ -620,5 +634,5 @@ async function play() {
 }
 play().catch((error) => {
   console.error(error);
-  $('load').textContent = 'Unable to load Wire Ridge · ' + error.message;
+  $('load').textContent = 'Unable to load the track · ' + error.message;
 });

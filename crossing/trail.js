@@ -1,3 +1,4 @@
+import { glass, bog, line } from '../glasshouse/route.js';
 import { ridge, wet } from '../ridge/route.js';
 import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
@@ -47,7 +48,13 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = ridge ? wet(c.s) > 0.21 : training ? Math.max(peat(c.s), clay(c.s)) > 0.2 : pools;
+    const mud = glass
+      ? bog(c.x - line(c.s), c.s) > 0.15
+      : ridge
+        ? wet(c.s) > 0.21
+        : training
+          ? Math.max(peat(c.s), clay(c.s)) > 0.2
+          : pools;
     const speed = Math.abs(c.v),
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);

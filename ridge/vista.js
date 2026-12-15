@@ -5,7 +5,7 @@ import { profile } from './route.js';
 import { ground, road } from '../crossing/drive.js';
 import { hut } from './hut.js';
 const { sin, cos, abs } = Math;
-function evening(scene) {
+export function evening(scene) {
   const sky = new T.Mesh(
     new T.SphereGeometry(400, 42, 24),
     new T.ShaderMaterial({
