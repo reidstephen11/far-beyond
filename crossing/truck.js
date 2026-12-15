@@ -1,3 +1,4 @@
+import { panels } from '../tasmania/panels.js';
 import { withMovingWipers } from '../src/render/wipers.ts';
 import { windscreen } from '../tasmania/windscreen.js';
 import { tas } from '../tasmania/route.js';
@@ -61,6 +62,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
+  const coat = tas ? panels(model) : null;
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
   model.root.traverse((m) => {
@@ -142,6 +144,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       model.setPlanksOnRack(c.tools.planks.carried);
     }
     model.applyCondition(v.condition);
+    coat?.(c, dt);
 
     forward.set(0, 0, -1).applyQuaternion(model.root.quaternion);
     chase.update(dt, {
