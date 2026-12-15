@@ -1,47 +1,254 @@
-/* Garage: the challenge choice sits above the controls legend (crossing/garage.css). */
-#garage #challenge {
-  display: flex;
-  align-items: baseline;
-  gap: 0.9em;
-  padding: 9px 14px;
-  border-radius: 7px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 1px #fff6e126;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  white-space: pre;
-  text-shadow: none;
-}
-#garage #challenge .key {
-  color: #fff6e180;
-}
-#garage #challenge b {
-  color: var(--cream);
-}
-#garage #challenge[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--butter);
-}
-#garage #challenge[aria-pressed='true'] b {
+/* The garage itself scales as a sheet. The dialog can use the whole viewport. */
+#garage :is(#setup, #modes, #challenges) svg {
+  width: 24px;
+  flex: none;
   color: var(--butter);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
-#garage #challenge:hover {
-  background: var(--pill-hover);
+#challenges {
+  width: min(92vw, 68em);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  border: 1px solid #fff6e135;
+  border-radius: 1em;
+  background: linear-gradient(145deg, #1d302a, #0b1613 80%);
+  box-shadow: 0 1em 4em #0008;
+  padding: 1.8em 2.1em 1.4em;
+  color: var(--cream);
+  text-shadow: none;
+  font: 600 clamp(14px, min(1.32vw, 2.28vh), 4vw)/1.2 var(--body);
+  overscroll-behavior: contain;
 }
-#garage #challenge[hidden] {
-  display: none;
+#challenges::backdrop {
+  background: #060f0cbb;
+  backdrop-filter: blur(6px);
+}
+#challenges header,
+#challenges section > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+#challenges header div {
+  margin-right: auto;
+}
+#challenges header small,
+#challenges h3 {
+  color: var(--amber);
+  font: 700 0.83em/1.25 var(--body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#challenges h2 {
+  margin: 0.1em 0 0;
+  font: normal 2.4em/1.1 var(--serif);
+  letter-spacing: -0.03em;
+}
+#challenges h3 {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 1.75em 0 0.75em;
+}
+#challenges h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #fff6e12b;
+}
+#challenges h3 span {
+  text-transform: none;
+  letter-spacing: normal;
+  font: 600 1.1em var(--body);
+  color: #eee8d8c9;
+}
+#challenges section > div {
+  align-items: stretch;
+}
+#garage #challenges button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.85em;
+  border-radius: 0.5em;
+  padding: 0.85em;
+  background: #fff6e10e;
+  box-shadow: inset 0 0 0 1px #fff6e131;
+}
+#garage #challenges section button {
+  flex: 1;
+  min-width: 0;
+  min-height: 5.7em;
+}
+#garage #challenges button svg {
+  width: 1.5em;
+}
+#challenges button b {
+  display: block;
+  font: normal 1.33em/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+#challenges button small {
+  display: block;
+  color: #eee8d8d9;
+  font-size: 0.93em;
+  line-height: 1.25;
+  margin-top: 0.3em;
+}
+#garage #challenges button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--butter);
+  color: var(--butter);
+  background: #ffda9115;
+}
+#garage #challenges button[aria-pressed='true']::after {
+  content: '';
+  flex: none;
+  width: 0.38em;
+  height: 0.76em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.12em) rotate(45deg);
+}
+#garage #challenges button:is(:enabled:hover, :focus-visible) {
+  background: #ffffff21;
+}
+#garage #challenges button:focus:not([aria-pressed='true']) {
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
+#garage #challenges button:disabled {
+  cursor: default;
+  opacity: 0.6;
+  box-shadow: none;
+}
+#challenges footer {
+  margin: 1.6em 0 0;
+  white-space: pre;
+  font-size: 0.84em;
+  letter-spacing: 0.06em;
+  color: #fff6e1ad;
+  text-align: center;
 }
 @media (pointer: coarse) {
-  #garage:not(.tv) #challenge .key {
+  #garage:not(.tv) #challenges footer {
     display: none;
   }
 }
-/* Phones: only the choice itself. */
-@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
-  #garage #challenge {
-    padding: 7px 11px;
+@media (max-height: 590px), (max-width: 940px) {
+  #challenges {
+    padding: 0.8em 1em;
+    width: 95vw;
   }
-  #garage #challenge .label {
+  #challenges header,
+  #challenges section > div {
+    gap: 0.45em;
+  }
+  #challenges h2 {
+    font-size: 1.8em;
+  }
+  #challenges h3 {
+    margin: 0.8em 0 0.4em;
+  }
+  #garage #challenges button {
+    padding: 0.6em;
+    gap: 0.55em;
+  }
+  #garage #challenges section button {
+    min-height: 4.3em;
+  }
+  #challenges button b {
+    font-size: 1.15em;
+  }
+  #challenges button small {
+    margin-top: 0.2em;
+  }
+  #challenges footer {
+    margin-top: 0.75em;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #garage #challenges section button svg {
     display: none;
+  }
+  #challenges {
+    max-height: 100dvh;
+  }
+  #challenges h3 {
+    margin: 0.6em 0 0.32em;
+  }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  #challenges {
+    padding: 0.7em;
+  }
+  #garage #challenges section button {
+    padding: 0.44em;
+  }
+  #challenges button b {
+    font-size: 1.09em;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  #challenges h2 {
+    font-size: 1.5em;
+  }
+  #challenges header {
+    flex-wrap: wrap;
+  }
+  #challenges section > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #garage #challenges section button svg {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  #challenges {
+    padding: 1em;
+    max-height: 97dvh;
+  }
+  #challenges header div {
+    width: calc(100% - 46px);
+  }
+  #garage #challenges header [data-run] {
+    order: 1;
+    width: 100%;
+  }
+  #challenges h2 {
+    font-size: 1.7em;
+  }
+  #challenges h3 {
+    margin: 1.1em 0 0.5em;
+    gap: 0.65em;
+  }
+  #challenges section > div {
+    display: flex;
+    flex-direction: column;
+  }
+  #garage #challenges section button {
+    flex: auto;
+    gap: 0.85em;
+    min-height: 3.5em;
+    padding: 0.45em 0.8em;
+  }
+  #garage #challenges section button svg {
+    display: block;
+  }
+  #challenges button span {
+    flex: 1;
+  }
+  #challenges button small {
+    font-size: 0.96em;
+    margin-top: 0.08em;
+  }
+  #challenges button b {
+    font-size: 1.2em;
   }
 }
 
@@ -53,4 +260,45 @@
 }
 #dialog #challenge-note[hidden] {
   display: none;
+}
+
+/* Stay with the clock until the driver sets off. Pause always repeats the rule. */
+.run-tip:empty {
+  display: none;
+}
+#ui .crawl-run:has(.run-tip:not(:empty)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(92vw, calc(416 * var(--u)));
+  row-gap: 0.35em;
+  padding: calc(9 * var(--u)) calc(14 * var(--u));
+  background: #0d1916ed;
+  border-bottom: 2px solid var(--amber);
+}
+#ui .run-tip {
+  flex-basis: 100%;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+  letter-spacing: 0;
+  font: 600 calc(16 * var(--u))/1.3 var(--body);
+  color: #fff6e1;
+}
+@media (orientation: portrait) {
+  body.touch-mode #ui[data-hud='dash'] .hud .crawl-run {
+    top: calc(max(8px, env(safe-area-inset-top)) + 229px);
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (orientation: landscape) {
+  body.touch-mode #ui .crawl-run:has(.run-tip:not(:empty)) {
+    width: clamp(236px, 36vw, 380px);
+    padding: 6px 9px;
+    column-gap: 8px;
+  }
+  body.touch-mode #ui .run-tip {
+    font-size: 14px;
+  }
 }

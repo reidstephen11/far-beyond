@@ -1,13 +1,28 @@
-// Episode 1 challenges on Wire Ridge (challenges/PLAN.md). No page code here, so the test
-// driver in challenges/verify.mjs runs exactly what the game runs.
-import { stops, end } from '../ridge/route.js';
-
+// Shared by the browser and the driving tests.
+import { fraser } from '../fraser/route.js';
+import { tas } from '../tasmania/route.js';
+import { glass } from '../glasshouse/route.js';
+import { course, points, splits, splitName, wire, restart } from './track.js';
+export { splits };
 /**
  * On fumes rations, litres above idle. About three and a half times what the test driver burns
  * in crawl from the river to the hut (FJ40 0.29, Perentie 0.12, Triton 0.14, Rodeo 0.11,
  * Wildtrak 0.19, GQ 0.27, Jeep 0.17), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
  */
-export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1, jeep: 0.85 };
+const riverFuel = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1, jeep: 0.85 };
+
+// Fraser Island and Tasmania each cover 1.2 km. Glasshouse runs to 505 m, much of it climbing.
+const longTrack = tas || fraser;
+export const rations = wire
+  ? riverFuel
+  : Object.fromEntries(
+      Object.entries(riverFuel).map(([id, litres]) => [
+        id,
+        Math.ceil(litres * (longTrack ? 3 : 1.3) * 10) / 10,
+      ]),
+    );
+const leakMinutes = longTrack ? 25 : 15;
+const fanHeat = longTrack ? 2 : 3;
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
@@ -34,20 +49,35 @@ const provedWithWinch = {
 export const challenges = {
   hutrun: {
     id: 'hutrun',
-    name: 'Hut run',
-    rule: 'River to the hut. A retry from a stop is not counted.',
+    name: fraser ? 'Beach run' : tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run',
+    rule: fraser
+      ? 'Race from the lake to the beach.'
+      : tas
+        ? 'Stop between the white posts.'
+        : glass
+          ? 'Beat your time to each lookout.'
+          : 'Beat your time from the river to the hut.',
+    tip: fraser
+      ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
+      : tas
+        ? 'Race to Breaker Head. Stop between the white posts to finish.'
+        : glass
+          ? 'Finish at any lookout. Each of the three finishes has its own best time.'
+          : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
   clean: {
     id: 'clean',
     name: 'Clean sheet',
-    rule: 'River to the hut with the fewest damage hits. Time breaks a tie.',
+    rule: 'Finish with the fewest hits.',
+    tip: 'Take as few hits as you can along the track. A faster time breaks a tie.',
     score: 'hits',
   },
   fumes: {
     id: 'fumes',
     name: 'On fumes',
-    rule: 'River to the hut on a ration of fuel. Idling is free. Most left wins.',
+    rule: 'Start with {fuel} L. Most left wins.',
+    tip: 'You start with {fuel} L. Idling is free. Finish with the most fuel left.',
     score: 'fuel',
     over: (c) => (c.vehicle.condition.fuel <= 0 ? 'ran out of fuel' : ''),
     /** A small tank for every new run object, burnt only above idle (crossing/simulation.js). */
@@ -59,25 +89,32 @@ export const challenges = {
   opendiffs: {
     id: 'opendiffs',
     name: 'Open diffs',
-    rule: 'River to the hut with both lockers switched off. Use the winch. Not in the Perentie.',
+    rule: glass ? 'No diff locks. Try the Patrol on West Spur.' : 'Both diff locks are off. You can winch.',
+    tip: glass
+      ? 'Both diff locks are off. Try West Spur in the Patrol and winch up the ledges.'
+      : 'Both diff locks are off for the whole run. Use the winch if you lose grip.',
     score: 'time',
-    trucks: provedWithWinch,
+    trucks: wire ? provedWithWinch : null,
     testWinch: true,
     prepare: restrict({ front: 'Open diffs: no lockers', rear: 'Open diffs: no lockers' }),
   },
   barehands: {
     id: 'barehands',
     name: 'Bare hands',
-    rule: 'River to the hut without the winch.',
+    rule: glass ? 'No winch. Try the Jeep on Split Rock.' : 'Finish without using the winch.',
+    tip: glass
+      ? 'No winch. Try the Jeep in low range. Take the right fork, then left up Split Rock.'
+      : 'The winch is out of bounds. Use low range and lock the diffs for grip.',
     score: 'time',
     prepare: restrict({ winch: 'Bare hands: no winch' }),
   },
   highrange: {
     id: 'highrange',
     name: 'High range only',
-    rule: 'River to the hut without low range. Not in the Perentie.',
+    rule: 'Low range is off. You can winch.',
+    tip: 'Low range is locked out. Use the winch if you stall on a climb.',
     score: 'time',
-    trucks: provedWithWinch,
+    trucks: wire ? provedWithWinch : null,
     testWinch: true,
     prepare: restrict({ range: 'High range only: no low range' }),
   },
@@ -85,7 +122,9 @@ export const challenges = {
   cv: {
     id: 'cv',
     name: 'Broken CV',
-    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive.',
+    rule: glass ? 'Front left loses drive. Try the Jeep on Split Rock.' : 'No drive to the front left wheel.',
+    tip: 'The front left CV is broken from the start. Lock the front diff to get three-wheel drive.',
+    note: (c) => (c.vehicle.differentials.front && c.vehicle.transfer.mode !== '2H' ? '3WD' : 'rear drive'),
     score: 'time',
     testWinch: true,
     prepare: (c) => (c.vehicle.brokenDrive = [true, false, false, false]),
@@ -93,20 +132,22 @@ export const challenges = {
   leak: {
     id: 'leak',
     name: 'Slow leak',
-    rule: 'River to the hut with a slow leak in the front right tyre and no spare: flat in fifteen minutes. On the rim ends the run.',
+    rule: `Front right tyre flat in ${leakMinutes} minutes.`,
+    tip: `The front right tyre leaks from the start. Finish before it goes flat in ${leakMinutes} minutes.`,
     score: 'time',
     // Faster leaks stop the test driver on The Staircase once the tyre is half down.
-    prepare: (c) => (c.leak = { wheel: 1, seconds: 900 }),
+    prepare: (c) => (c.leak = { wheel: 1, seconds: leakMinutes * 60 }),
     over: (c) => (c.vehicle.condition.tyres[c.leak.wheel] <= 0 ? 'on the rim' : ''),
     note: (c) => 'tyre ' + Math.round(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
   },
   fan: {
     id: 'fan',
     name: 'Failing fan',
-    rule: 'River to the hut with a failing thermo fan: the engine heats three times as fast. Boiling it ends the run.',
+    rule: 'The engine heats up faster under load.',
+    tip: 'The fan is faulty from the start. Ease off if the engine runs hot. Boiling ends the run.',
     score: 'time',
     // A steady crawl gets the hottest truck (the Perentie) to about 0.95 of boiling; wheelspin boils it.
-    prepare: (c) => (c.vehicle.condition.heatGain = 3),
+    prepare: (c) => (c.vehicle.condition.heatGain = fanHeat),
     over: (c) => (c.vehicle.condition.engineHeat > 1 ? 'boiled the engine' : ''),
     note: (c) => {
       const h = c.vehicle.condition.engineHeat;
@@ -116,7 +157,8 @@ export const challenges = {
   alternator: {
     id: 'alternator',
     name: 'Dead alternator',
-    rule: 'River to the hut on a winch battery that does not recharge: about forty seconds of hard pulling.',
+    rule: 'About 40 seconds of hard winching.',
+    tip: 'The alternator is already dead. You have about 40 seconds of hard winching and no recharge.',
     score: 'time',
     prepare(c) {
       c.battery = 1;
@@ -125,19 +167,20 @@ export const challenges = {
     note: (c) => 'battery ' + Math.round(c.battery * 100) + '%',
   },
 };
-export const challengeIds = Object.keys(challenges);
-
-/** Split points: each named stop after the river, then the hut (the game's own finish). */
-export const splits = [...stops.slice(1), [end, 'The hut']];
+/** Show the same fuel allowance in the garage and at the start. */
+export const explain = (def, vehicle, field = 'tip') =>
+  def[field].replace('{fuel}', String(rations[vehicle] ?? 0.5));
 
 /** The challenge a link asks for (?challenge=), or null. */
-export const requested = (params) => challenges[params.get('challenge')] ?? null;
+export function requested(params) {
+  const id = params.get('challenge');
+  return Object.hasOwn(challenges, id) ? challenges[id] : null;
+}
 
 /** Why a challenge can't run on this drive, or '' when it can. */
-export function unavailable({ offRidge, room, climb, def, vehicle }) {
-  if (offRidge) return 'Challenges run on Wire Ridge';
+export function unavailable({ room, climb, def, vehicle }) {
   if (room) return 'Challenges are solo';
-  if (climb) return 'Challenges start at the river';
+  if (climb) return 'Challenges start at the beginning of the track';
   if (def?.trucks && !def.trucks[vehicle]) {
     const names = Object.values(def.trucks);
     const list =
@@ -200,11 +243,14 @@ export function beats(def, a, b) {
   return a.time < b.time;
 }
 
-const key = (def, vehicle) => `far-beyond-challenge-${def.id}-${vehicle}`;
+// Retain the original Wire Ridge keys so existing scores still load.
+const key = (def, vehicle, path) =>
+  `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}`;
 
-export function loadBest(def, vehicle, store) {
+export function loadBest(def, vehicle, store, path = course()) {
+  if (!path) return null;
   try {
-    const b = JSON.parse(store?.getItem(key(def, vehicle)) ?? 'null');
+    const b = JSON.parse(store?.getItem(key(def, vehicle, path)) ?? 'null');
     if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
       return null;
     // Hut run bests from before stage 2 hold only times.
@@ -220,19 +266,30 @@ const sameHit = 0.5;
 
 /**
  * Follows one driver's attempts in one truck. The game makes a new run object on every
- * restart: one that starts at the river is a new attempt, one that starts at a later stop
+ * restart: one that starts at the beginning is a new attempt, one that starts at a later stop
  * (a retry) is not counted. Righting a rollover or getting stuck also ends the attempt.
  * Bests are kept per challenge and truck in `store` (localStorage in the game).
  */
 export function tracker(def, vehicle, store) {
   const k = scoring(def);
-  let best = loadBest(def, vehicle, store);
+  const tip = explain(def, vehicle);
+  let path = course();
+  let best = loadBest(def, vehicle, store, path);
+  function compare(c) {
+    const next = course(c);
+    if (next !== path) {
+      path = next;
+      best = loadBest(def, vehicle, store, path);
+    }
+  }
   let run = null,
     attempt = null;
   function begin(c) {
     run = c;
+    if (glass) c.stopAtLookout = true;
+    compare(c);
     def.prepare?.(c, vehicle);
-    const fromRiver = !c.retries || c.retryAt <= stops[0][0];
+    const fromStart = !c.retries || c.retryAt <= points[0][0];
     attempt = {
       times: [],
       marks: [],
@@ -240,7 +297,7 @@ export function tracker(def, vehicle, store) {
       struck: new Map(),
       engine: c.vehicle?.condition.engine ?? 1,
       last: null,
-      over: fromRiver ? '' : 'retried from a stop',
+      over: fromStart ? '' : 'retried from a stop',
       result: null,
     };
   }
@@ -278,7 +335,7 @@ export function tracker(def, vehicle, store) {
         date: new Date().toISOString(),
       };
       try {
-        store?.setItem(key(def, vehicle), JSON.stringify(best));
+        store?.setItem(key(def, vehicle, path), JSON.stringify(best));
       } catch {}
     }
     return { kind: 'finish', ...a.result };
@@ -288,6 +345,7 @@ export function tracker(def, vehicle, store) {
     def.name + ' ' + (def.score === 'time' ? formatTime(time) : k.text(value) + ' · ' + formatTime(time));
   return {
     def,
+    tip,
     get best() {
       return best;
     },
@@ -300,17 +358,21 @@ export function tracker(def, vehicle, store) {
       else if (c.phase === 'stuck') a.over = (c.reason || 'stopped').toLowerCase();
       else if (def.over) a.over = def.over(c);
       if (a.over) return null;
-      if (c.phase === 'finished') return finish(c);
+      if (c.phase === 'finished') {
+        compare(c);
+        return finish(c);
+      }
       const i = a.times.length;
-      // The hut is the game's own finish; the stops are crossed by distance up the track.
+      // Only the game can mark the finish, including stopping between the posts in Tasmania.
       if (i >= splits.length - 1 || c.s < splits[i][0]) return null;
       const value = k.value(a, c);
       a.times.push(c.time);
       a.marks.push(value);
+      compare(c);
       const before = best?.marks[i];
       a.last = {
         kind: 'split',
-        name: splits[i][1],
+        name: splitName(i, c),
         time: c.time,
         value,
         delta: before == null ? null : value - before,
@@ -323,7 +385,11 @@ export function tracker(def, vehicle, store) {
       return [
         def.name,
         split.name + '  ' + figure,
-        split.delta === null ? 'First run in this truck' : k.delta(split.delta) + ' on your best',
+        path === null
+          ? 'Each lookout has its own best'
+          : split.delta === null
+            ? 'First run in this truck'
+            : k.delta(split.delta) + ' on your best',
       ];
     },
     /** The HUD's run panel: name, clock and a short note. */
@@ -336,8 +402,14 @@ export function tracker(def, vehicle, store) {
       else if (def.score !== 'time') note = k.text(k.value(a, c));
       else if (def.note) note = def.note(c);
       else if (a.last) note = a.last.name + (a.last.delta == null ? '' : '  ' + formatDelta(a.last.delta));
-      else note = best ? 'best ' + formatTime(best.time) : 'no best yet';
-      return { name: def.name, seconds: r ? r.time : c.time, points: 0, note };
+      else note = !path ? 'any lookout' : best ? 'best ' + formatTime(best.time) : 'no best yet';
+      return {
+        name: def.name,
+        seconds: r ? r.time : c.time,
+        points: 0,
+        note,
+        tip: c.phase === 'ready' && !a.over ? tip : '',
+      };
     },
     /** One line for the pause, stuck and finish screens. */
     summary(c, truck) {
@@ -357,11 +429,11 @@ export function tracker(def, vehicle, store) {
       if (a.over)
         return c.phase === 'finished'
           ? `${def.name} not counted: ${a.over}. Drive again for a counted run.`
-          : `${def.name} not counted: ${a.over}. Back to the river starts a new run.`;
+          : `${def.name} not counted: ${a.over}. ${restart} starts a new run.`;
       const head = headline(k.value(a, c), c.time);
-      return c.retryAt <= stops[0][0]
+      return c.retryAt <= points[0][0]
         ? `${head} so far. A retry starts a new run.`
-        : `${head} so far. A retry from a stop isn't counted. Back to the river starts a new run.`;
+        : `${head} so far. A retry from a stop isn't counted. ${restart} starts a new run.`;
     },
   };
 }

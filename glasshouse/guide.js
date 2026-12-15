@@ -52,6 +52,16 @@ export function guide(reset) {
     },
     dialog(c, paused) {
       const b = branch(c.x, c.s);
+      const done = c.phase === 'finished';
+      back.hidden = done;
+      if (done) {
+        get('dialog').querySelector('small').textContent = 'Glasshouse   /   ' + names[b];
+        get('title').textContent = destinations[b];
+        get('summary').textContent =
+          'You reached ' + destinations[b] + ' after ' + metres(ends[b], b) + ' m.';
+        get('again').textContent = 'Drive again';
+        return;
+      }
       const goal = c.s < 164 ? 'Three finishes' : b !== 0 && c.s < 306 ? 'Two finishes' : destinations[b];
       get('dialog').querySelector('small').textContent =
         'Glasshouse   /   ' + metres(c.s, b) + ' m   /   ' + goal;

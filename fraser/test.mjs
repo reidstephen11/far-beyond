@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 globalThis.location = { pathname: '/', search: '?track=fraser' };
+const { testDrive } = await import('../challenges/testDrive.mjs');
 const { init, create, operate, step } = await import('../crossing/simulation.js');
 const { world } = await import('../crossing/world.js');
 const { line, at, metres, waterAt, stages, offset, creeks, end, length, height } = await import('./route.js');
@@ -20,6 +21,7 @@ for (const c of creeks) {
 const clamp = (v, a = -1, b = 1) => Math.min(b, Math.max(a, v));
 for (const id of (process.env.RIG || 'shortie').split(',')) {
   const c = create(R, obstacles, id);
+  const score = testDrive(c, id);
   for (const key of ['range', 'tyres', 'tyres']) operate(c, key);
   let deepest = [0, 0],
     last = 0,
@@ -35,6 +37,7 @@ for (const id of (process.env.RIG || 'shortie').split(',')) {
       axis: clamp(2.77 * Math.atan2(Math.sin(angle), Math.cos(angle))),
       drive: clamp((target - c.v) * 1.36, -0.72),
     });
+    score?.step();
     if (near >= 0) deepest[near] = Math.max(deepest[near], c.depth);
     if (m > high + 0.24) {
       high = m;
@@ -52,6 +55,7 @@ for (const id of (process.env.RIG || 'shortie').split(',')) {
     deepest.map((d) => Math.round(100 * d) + ' cm'),
     offset(c.x, c.s).toFixed(2) + ' m off centre',
   );
+  score?.check();
   c.physics.free();
   assert.equal(c.phase, 'finished');
   assert.equal(stagesPassed.size, stages.length);

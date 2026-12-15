@@ -7,11 +7,14 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
 import { profile } from './profiles.js';
-import { challenges, challengeIds } from '../challenges/challenge.js';
+import { requested, unavailable, explain } from '../challenges/challenge.js';
+import { track } from '../challenges/track.js';
+import { challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
 const photos = import.meta.glob('../fraser/garage/*.jpg', { eager: true, query: '?url', import: 'default' });
 export const offline = blackwater || import.meta.env.MODE === 'fraser';
+const trackIds = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser' };
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
   ['perentie', 'Perentie', 'Land Rover Perentie', '3.9 L diesel', 'Manual'],
@@ -22,270 +25,416 @@ const fleet = [
   ['jeep', 'Jeep', 'Jeep Wrangler TJ', '4.0 L petrol six', '5-speed manual'],
 ];
 
+const get = (id) => document.getElementById(id);
+
+function row(panel, id, symbol, label, title, detail) {
+  const button = document.createElement('button');
+  button.id = id;
+  button.innerHTML = icon(symbol) + '<span><b></b><strong></strong><small></small></span>';
+  button.querySelector('b').textContent = label;
+  describe(button, title, detail);
+  get(panel).append(button);
+  return button;
+}
+function describe(button, title, detail) {
+  button.querySelector('strong').textContent = title;
+  button.querySelector('small').textContent = detail;
+}
+const roomCode = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(16).padStart(2, '0')).join('');
+
 export async function chooseVehicle() {
   const url = new URL(location.href);
+  const params = url.searchParams;
+  const tv = window.tvConvoy;
   if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
-  const requested = url.searchParams.get('vehicle');
-  const direct = fleet.find(([id]) => id === requested);
-  if (direct) return direct[0];
+  const direct = fleet.find(([id]) => id === params.get('vehicle'));
+  if (direct) return { id: direct[0], options: params };
+  params.delete('vehicle');
+  if (offline || !params.get('room')) params.delete('room');
+  if (params.has('room') || !requested(params)) params.delete('challenge');
+  if (params.has('challenge') || params.has('room')) params.delete('start');
 
-  const get = (id) => document.getElementById(id);
   const garage = get('garage');
-  const tracks = ['wire', 'glass', 'tas', 'fraser'];
-  const current = fraser ? 3 : tas ? 2 : glass ? 1 : 0;
-  const moveRoute = (direction) => get(tracks[(current + direction + tracks.length) % tracks.length]).click();
-  if (blackwater) logbook();
-  else if (offline) {
-    const routes = garage.querySelector('.tracks');
-    routes.setAttribute('aria-label', 'Fraser Island');
-    routes.innerHTML = `<h3>K’gari &nbsp; / &nbsp; 1.2 km</h3>
-      <h2>Fraser Island</h2>
-      <p>Lake McKenzie to Seventy Five Mile Beach</p>
-      <p>Two creeks through the rainforest. Follow the poles over the dunes to the surf.</p>`;
-    garage.classList.add('island');
-  } else
-    for (const track of tracks) {
-      const link = new URL(url);
-      link.searchParams.delete('start');
-      if (track === 'fraser') link.searchParams.set('track', 'fraser');
-      else if (track === 'tas') link.searchParams.set('track', 'tasmania');
-      else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
-      else link.searchParams.delete('track');
-      if (track !== 'wire') link.searchParams.delete('challenge');
-      get(track).href = link.href;
-      if (track === tracks[current]) get(track).setAttribute('aria-current', 'page');
-    }
-  const tv = window.tvConvoy;
+  const sheet = garage.querySelector('.sheet');
+  const tracks = garage.querySelector('.tracks');
+  const route = fraser ? 'fraser' : tas ? 'tas' : glass ? 'glass' : 'wire';
   const legend = get('pad-legend');
-  legend.textContent = offline
-    ? '← →   Vehicle      Enter   Drive\nWASD   Steer and drive      L   Low range'
-    : tv
-      ? '← →   Vehicle      ↑ ↓   Route      ✕ / A   Drive'
-      : '← →   Vehicle      ↑ ↓   Route      Enter   Drive';
-  if (tv) garage.classList.add('tv');
-  else if (url.searchParams.has('room'))
-    get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
-  // Episode 1 challenges: solo, on Wire Ridge, from the river (challenges/PLAN.md).
-  const pick = document.createElement('button');
-  pick.id = 'challenge';
-  legend.before(pick);
-  function showChallenge() {
-    pick.hidden = fraser || tas || glass || url.searchParams.has('room');
-    if (pick.hidden) url.searchParams.delete('challenge');
-    const def = challenges[url.searchParams.get('challenge')] ?? null;
-    if (def && url.searchParams.get('start') === 'climb') {
-      url.searchParams.delete('start');
-      get('wire-start').textContent = 'Paperbark Crossing to the hut';
-    }
-    pick.setAttribute('aria-pressed', String(!!def));
-    pick.title = def ? def.rule : 'Choose a challenge';
-    pick.innerHTML = '<span class="key"></span><span class="label">Challenge</span><b></b>';
-    pick.querySelector('.key').textContent = tv ? 'R1 / RB' : 'C';
-    pick.querySelector('b').textContent = def ? def.name : 'Free drive';
-    if (!fraser && !tas && !glass) {
-      const wire = new URL(get('wire').href);
-      if (def) wire.searchParams.set('challenge', def.id);
-      else wire.searchParams.delete('challenge');
-      get('wire').href = wire.href;
-    }
-    history.replaceState(null, '', url);
-  }
-  function nextChallenge() {
-    if (pick.hidden) return;
-    const choices = [null, ...challengeIds];
-    const next =
-      choices[(Math.max(0, choices.indexOf(url.searchParams.get('challenge'))) + 1) % choices.length];
-    if (next) url.searchParams.set('challenge', next);
-    else url.searchParams.delete('challenge');
-    showChallenge();
-  }
-  pick.onclick = nextChallenge;
-  let switching = false;
-  async function setMode(room) {
-    if (switching) return;
-    switching = true;
-    const wifi = get('convoy'),
-      crew = get('crew');
-    const old = url.searchParams.get('room');
-    const info = get('join-info');
-    info.textContent = 'Solo';
+  const drive = get('start-drive');
+  const back = get('back');
+  const info = get('join-info');
+  const titles = { modes: 'Drive mode', fleet: 'Vehicle', tracks: 'Track', rooms: 'Multiplayer' };
+  const panels = {
+    setup: get('setup'),
+    modes: get('modes'),
+    tracks,
+    fleet: get('fleet'),
+    rooms: get('rooms'),
+  };
+  let index = 0,
+    page = 'setup',
+    switching = false,
+    invite = '';
+  try {
+    const saved = localStorage.getItem('far-beyond-rig');
+    index = Math.max(
+      0,
+      fleet.findIndex(([id]) => id === saved),
+    );
+  } catch {}
+  const saveTruck = () => {
     try {
-      if (room === 'convoy') {
-        const link = await tv.host(fraser ? 'fraser' : tas ? 'tasmania' : glass ? 'glasshouse' : 'ridge');
-        if (link) info.textContent = 'Join on home Wi-Fi   ' + link;
-        else {
-          room = null;
-          info.textContent = 'Wi-Fi unavailable · Solo drive';
-        }
-      } else {
-        if (old === 'convoy') await tv.host(null);
-        if (room) info.textContent = 'Room   /   ' + room;
-      }
-    } catch {
-      room = null;
-      info.textContent = 'Wi-Fi unavailable · Solo drive';
-    }
-    switching = false;
-    showChallenge();
-    wifi.setAttribute('aria-pressed', String(room === 'convoy'));
-    crew.setAttribute('aria-pressed', String(Boolean(room && room === tv.crew)));
-    for (const tab of [null, ...tracks]) {
-      const dest = tab ? new URL(get(tab).href) : url;
-      if (room) dest.searchParams.set('room', room);
-      else dest.searchParams.delete('room');
-      if (tab) get(tab).href = dest.href;
-    }
-    history.replaceState(null, '', url);
-  }
-  function toggle(room) {
-    return setMode(room === url.searchParams.get('room') ? null : room);
-  }
-  if (tv) {
-    const modes = document.createElement('div');
-    modes.id = 'tv-modes';
-    modes.innerHTML = `<button id="crew" aria-pressed="false">□ / X   Online multiplayer</button>
-      <button id="convoy" aria-pressed="false">△ / Y   Home Wi-Fi</button>
-`;
-    get('controls').prepend(modes);
-    get('join-info').textContent = 'Solo';
-    get('crew').hidden = !tv.crew;
-    get('crew').onclick = () => toggle(tv.crew);
-    get('convoy').onclick = () => toggle('convoy');
-    const room = url.searchParams.get('room');
-    if (room) await setMode(room === tv.crew || room === 'convoy' ? room : null);
-  }
+      localStorage.setItem('far-beyond-rig', fleet[index][0]);
+    } catch {}
+  };
   const version = get('game-version');
   version.textContent = __GAME_VERSION__;
   version.title = __BUILD_LABEL__;
-  const buttons = fleet.map(([id, label, name]) => {
-    const button = document.createElement('button');
-    button.setAttribute('aria-label', name);
-    button.innerHTML = profile(id) + '<span>' + label + '</span>';
-    get('fleet').append(button);
-    return button;
+  if (tv) garage.classList.add('tv');
+
+  const mode = row('setup', 'drive-mode', 'flag', 'Drive mode', '', '');
+  const vehicle = row('setup', 'vehicle', 'truck', 'Vehicle', '', '');
+  const course = row('setup', 'track', 'track', 'Track', track, '');
+  const free = row('modes', 'free-play', 'free', '', 'Free play', 'Explore at your own pace');
+  const challenge = row(
+    'modes',
+    'challenge',
+    'flag',
+    '',
+    'Challenges',
+    'Race the clock or start with a fault',
+  );
+  const multiplayer = row(
+    'modes',
+    'multiplayer',
+    'group',
+    '',
+    'Multiplayer',
+    'Drive with friends in the same room',
+  );
+  multiplayer.hidden = offline;
+  const picker = challengePicker({
+    garage,
+    url,
+    tv,
+    vehicle: () => fleet[index],
+    choose: (id) => setMode(id, null),
   });
-  let index = 0;
-  try {
-    index = Math.max(
-      0,
-      fleet.findIndex(([id]) => id === localStorage.getItem('far-beyond-rig')),
-    );
-  } catch {}
-  function show(next) {
-    index = (next + fleet.length) % fleet.length;
-    const [id, , name, engine, gearbox] = fleet[index];
-    get('preview').src = fraser
+  mode.onclick = () => panel('modes');
+  vehicle.onclick = () => panel('fleet');
+  course.onclick = () => panel('tracks');
+  free.onclick = () => setMode(null, null);
+  challenge.onclick = picker.open;
+  multiplayer.onclick = () => panel('rooms');
+  back.onclick = goBack;
+
+  const buttons = fleet.map(([id, label, name], i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', name);
+    b.innerHTML = profile(id) + '<span></span>';
+    b.querySelector('span').textContent = name;
+    b.onfocus = () => photo(i);
+    b.onclick = () => {
+      selectTruck(i);
+      panel('setup', drive);
+    };
+    get('fleet').append(b);
+    return b;
+  });
+  function photo(i) {
+    const [id] = fleet[i];
+    const img = get('preview');
+    const src = fraser
       ? photos['../fraser/garage/' + id + '.jpg']
       : tas
         ? imageFor(id)
         : './garage/' + id + '.webp';
-    get('rig-name').textContent = name;
-
-    get('preview').animate?.(
-      [
-        { opacity: 0.66, transform: 'scale(1.013)' },
-        { opacity: 1, transform: 'scale(1)' },
-      ],
-      { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340, easing: 'ease-out' },
-    );
-    get('rig-details').textContent = engine + '  ·  ' + gearbox;
-    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
+    if (img.getAttribute('src') === src) return;
+    img.src = src;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      img.animate?.(
+        [
+          { opacity: 0.66, transform: 'scale(1.013)' },
+          { opacity: 1, transform: 'scale(1)' },
+        ],
+        { duration: 280, easing: 'ease-out' },
+      );
   }
-  buttons.forEach((b, i) => (b.onclick = () => show(i)));
-  show(index);
-  if (!fraser && !tas && !glass && url.searchParams.get('start') === 'climb')
-    get('wire-start').textContent = 'From Big Red';
-  showChallenge();
+  function selectTruck(i) {
+    index = (i + fleet.length) % fleet.length;
+    const [, , name, engine, gearbox] = fleet[index];
+    describe(vehicle, name, engine + ' · ' + gearbox);
+    buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === index)));
+    photo(index);
+    refresh();
+  }
+
+  // A track determines the landscape at page load. Keep the truck, mode and room across that load.
+  if (blackwater) logbook();
+  else if (offline) {
+    tracks.setAttribute('aria-label', 'Fraser Island');
+    tracks.innerHTML = `<h3>K’gari · 1.2 km</h3>
+      <h2>Fraser Island</h2>
+      <p>Lake McKenzie to Seventy Five Mile Beach</p>
+      <p>Cross two creeks in the rainforest. Follow the poles over the dunes to the surf.</p>`;
+    garage.classList.add('island');
+  } else
+    for (const link of tracks.querySelectorAll('a')) {
+      if (link.id === route) link.setAttribute('aria-current', 'page');
+      link.onclick = () => {
+        saveTruck();
+      };
+    }
+  function refresh() {
+    const room = params.get('room');
+    const def = requested(params);
+    const conflict = unavailable({ def, vehicle: fleet[index][0] });
+    const active = room ? multiplayer : def ? challenge : free;
+    for (const b of [free, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
+    drive.querySelector('span').textContent = conflict ? 'Change challenge' : 'Drive';
+    describe(
+      mode,
+      room ? 'Multiplayer' : (def?.name ?? 'Free play'),
+      room
+        ? invite || 'Room · ' + room
+        : conflict
+          ? 'Unavailable in the ' + fleet[index][1]
+          : def
+            ? explain(def, fleet[index][0], 'rule')
+            : 'Explore at your own pace',
+    );
+    const start = params.get('start');
+    const description =
+      offline && fraser
+        ? 'Lake McKenzie to the beach · 1.2 km'
+        : offline
+          ? 'Blackwater Track · 1.2 km'
+          : get(route).querySelector('small').textContent;
+    describe(
+      course,
+      track,
+      start && (tas || fraser)
+        ? 'From ' + start.replaceAll('-', ' ')
+        : start === 'climb' && route === 'wire'
+          ? 'From Big Red'
+          : description,
+    );
+    if (tv) {
+      get('convoy').setAttribute('aria-pressed', String(room === 'convoy'));
+      get('crew').setAttribute('aria-pressed', String(!!room && room === tv.crew));
+    }
+    if (offline) return;
+    for (const link of tracks.querySelectorAll('a')) {
+      const target = new URL(url);
+      target.searchParams.delete('start');
+      if (link.id === 'wire') target.searchParams.delete('track');
+      else target.searchParams.set('track', trackIds[link.id]);
+      link.href = target.href;
+    }
+    history.replaceState(null, '', url);
+  }
+
+  async function setMode(id, room) {
+    if (switching) return;
+    switching = true;
+    info.textContent = '';
+    invite = '';
+    try {
+      if (tv && room === 'convoy') {
+        const link = await tv.host(trackIds[route] ?? 'ridge');
+        if (!link) throw Error();
+        invite = 'Join on Wi-Fi · ' + link;
+      } else if (tv && params.get('room') === 'convoy') await tv.host(null);
+    } catch {
+      room = null;
+      info.textContent = 'Wi-Fi unavailable · Free play';
+    }
+    if (room) params.set('room', room);
+    else params.delete('room');
+    if (id) params.set('challenge', id);
+    else params.delete('challenge');
+    if (id || room) params.delete('start');
+    switching = false;
+    refresh();
+    panel('setup', drive);
+  }
+  const toggleRoom = (room) => setMode(null, room === params.get('room') ? null : room);
+  if (tv) {
+    get('rooms').innerHTML =
+      '<button id="crew">□ / X　Online multiplayer</button><button id="convoy">△ / Y　Home Wi-Fi</button>';
+    get('crew').hidden = !tv.crew;
+    get('crew').onclick = () => toggleRoom(tv.crew);
+    get('convoy').onclick = () => toggleRoom('convoy');
+    const room = params.get('room');
+    if (room) await setMode(null, room === tv.crew || room === 'convoy' ? room : null);
+  } else if (!offline) {
+    get('rooms').innerHTML = `<form id="room-form">
+      <label for="room-name">Room code</label>
+      <input id="room-name" maxlength="32" pattern="[A-Za-z0-9_\\-]{1,32}" required autocomplete="off" autocapitalize="none" spellcheck="false" title="Use letters, numbers, dashes or underscores">
+      <p>Share this code or enter a friend's. Everyone needs the same track.</p>
+      <div><button type="button" id="new-code">New code</button><button type="button" id="copy-room">Copy invite link</button></div>
+      <button id="use-room">Use room</button></form>`;
+    const input = get('room-name');
+    input.value = params.get('room') || roomCode();
+    const copy = get('copy-room');
+    input.oninput = () => (copy.textContent = 'Copy invite link');
+    get('new-code').onclick = () => {
+      input.value = roomCode();
+      input.oninput();
+    };
+    copy.onclick = async () => {
+      if (!input.reportValidity()) return;
+      const link = new URL(url);
+      for (const k of ['start', 'vehicle', 'challenge']) link.searchParams.delete(k);
+      link.searchParams.set('room', input.value);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        copy.textContent = 'Link copied';
+      } catch {
+        input.select();
+        copy.textContent = 'Copy code instead';
+      }
+    };
+    get('room-form').onsubmit = (e) => {
+      e.preventDefault();
+      setMode(null, input.value);
+    };
+  }
+
+  function panel(next, focus) {
+    page = next;
+    sheet.dataset.page = page;
+    for (const [key, el] of Object.entries(panels)) el.hidden = key !== page;
+    const home = page === 'setup';
+    drive.hidden = !home;
+    back.hidden = home;
+    get('menu-title').hidden = home;
+    get('menu-title').textContent = titles[page] ?? '';
+    legend.textContent = tv
+      ? home
+        ? '↑ ↓   Choose     ✕ / A   Select     R1 / RB   Challenges'
+        : '↑ ↓   Choose     ✕ / A   Select     ○ / B   Back'
+      : home
+        ? '↑ ↓   Choose     Enter   Select     C   Challenges'
+        : '↑ ↓   Choose     Enter   Select     Esc   Back';
+    if (home) photo(index);
+    if (page === 'rooms' && !tv) {
+      get('copy-room').textContent = 'Copy invite link';
+      if (params.has('room')) get('room-name').value = params.get('room');
+    }
+    if (!home && !focus)
+      focus = panels[page].querySelector('[aria-pressed="true"],[aria-current],#use-room') ?? items()[0];
+    focus?.focus({ preventScroll: true });
+  }
+  function goBack() {
+    if (page === 'rooms') panel('modes', multiplayer);
+    else if (page !== 'setup') panel('setup', { modes: mode, tracks: course, fleet: vehicle }[page]);
+  }
+  function items() {
+    return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);
+  }
+  function navigate(dir) {
+    const list = items(),
+      i = list.indexOf(document.activeElement);
+    list[i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length]?.focus();
+  }
+  garage.addEventListener('pointerdown', () => garage.classList.remove('pad'));
+  selectTruck(index);
+  panel('setup');
   get('load').hidden = true;
   garage.hidden = false;
-  // The menu is drawn at one fixed size per screen shape (see garage.css) and scaled to fit.
-  const sheet = garage.querySelector('.sheet');
   function fit() {
-    const z = Math.min(innerWidth / sheet.offsetWidth, innerHeight / sheet.offsetHeight);
-    garage.style.setProperty('--z', String(Math.round(z * 1000) / 1000));
+    garage.style.setProperty(
+      '--z',
+      String(Math.min(innerWidth / sheet.offsetWidth, innerHeight / sheet.offsetHeight)),
+    );
   }
   fit();
   window.addEventListener('resize', fit);
   await new Promise((resolve) => {
     function start() {
-      if (switching) return;
+      if (switching || picker.dialog.open || page !== 'setup') return;
+      if (unavailable({ def: requested(params), vehicle: fleet[index][0] })) return picker.open();
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
       window.removeEventListener('resize', fit);
       resolve();
     }
+    drive.onclick = start;
+    function action(key) {
+      if (switching) return;
+      if (picker.dialog.open) return picker.pad(key);
+      const main = page === 'setup';
+      if (key === 'back') goBack();
+      else if (key === 'challenge') picker.open();
+      else if (key === 'crew') toggleRoom(tv.crew);
+      else if (key === 'host') toggleRoom('convoy');
+      else if (key === 'drive') {
+        if (items().includes(document.activeElement)) document.activeElement.click();
+        else if (main) start();
+      } else if (main && (key === 'ArrowLeft' || key === 'ArrowRight'))
+        selectTruck(index + (key === 'ArrowRight' ? 1 : -1));
+      else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
+    }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
-      if (!e.repeat && e.key.toLowerCase() === 'c') {
-        nextChallenge();
+      if (e.repeat && e.key === 'Enter') {
+        e.preventDefault();
         return;
       }
-      if (!offline && !e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
-        e.preventDefault();
-        moveRoute(e.key === 'ArrowDown' ? 1 : -1);
+      if (picker.keys(e)) return;
+      if (e.key === 'Escape') {
+        goBack();
         return;
       }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (e.target.matches('input')) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          action(e.key);
+        }
+        return;
+      }
+      if (e.key.startsWith('Arrow')) {
         e.preventDefault();
-        show(index + (e.key === 'ArrowRight' ? 1 : -1));
-        if (buttons.includes(document.activeElement)) buttons[index].focus();
-      } else if (
-        e.key === 'Enter' &&
-        !e.repeat &&
-        !buttons.includes(document.activeElement) &&
-        !document.activeElement.matches('a,#tv-modes button')
-      ) {
+        action(e.key);
+      } else if (!e.repeat && e.key.toLowerCase() === 'c') action('challenge');
+      else if (e.key === 'Enter' && !items().includes(e.target)) {
         e.preventDefault();
-        start();
+        action('drive');
       }
     }
     window.addEventListener('keydown', keys);
-    get('start-drive').onclick = start;
-    // Keep gamepad play available from the title. Require a fresh press.
     let last = null;
     function poll() {
       const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
-      if (pad) {
-        const pressed = (i) => pad.buttons[i]?.pressed;
-        const action =
-          pressed(12) || pressed(13)
-            ? 'track'
-            : pressed(5)
-              ? 'challenge'
-              : tv?.crew && pressed(2)
-                ? 'crew'
-                : tv && pressed(3)
-                  ? 'host'
-                  : pressed(0) || pressed(9)
-                    ? 'drive'
-                    : pressed(14) || pad.axes[0] < -0.6
-                      ? -1
-                      : pressed(15) || pad.axes[0] > 0.6
-                        ? 1
-                        : 0;
-        if (last === 0 && action) {
-          if (action === 'track') {
-            if (!offline) moveRoute(pressed(13) ? 1 : -1);
-          } else if (action === 'challenge') nextChallenge();
-          else if (action === 'host') toggle('convoy');
-          else if (action === 'crew') toggle(tv.crew);
-          else if (action === 'drive') start();
-          else show(index + action);
-        }
-        last = action;
+      if (!pad) return;
+      const pressed = (i) => pad.buttons[i]?.pressed;
+      let key = 0;
+      if (pressed(12) || pad.axes[1] < -0.6) key = 'ArrowUp';
+      else if (pressed(13) || pad.axes[1] > 0.6) key = 'ArrowDown';
+      else if (pressed(5)) key = 'challenge';
+      else if (pressed(1)) key = 'back';
+      else if (tv?.crew && pressed(2)) key = 'crew';
+      else if (tv && pressed(3)) key = 'host';
+      else if (pressed(0) || pressed(9)) key = 'drive';
+      else if (pressed(14) || pad.axes[0] < -0.6) key = 'ArrowLeft';
+      else if (pressed(15) || pad.axes[0] > 0.6) key = 'ArrowRight';
+      if (last === 0 && key) {
+        garage.classList.add('pad');
+        action(key);
       }
+      last = key;
     }
     const timer = setInterval(poll, 65);
   });
   get('load').hidden = false;
+  saveTruck();
   const id = fleet[index][0];
-  try {
-    localStorage.setItem('far-beyond-rig', id);
-  } catch {}
-  if (offline) return id;
-  url.searchParams.set('vehicle', id);
-  history.replaceState(null, '', url);
-  return id;
+  if (!offline) {
+    params.set('vehicle', id);
+    history.replaceState(null, '', url);
+  }
+  return { id, options: params };
 }

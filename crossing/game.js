@@ -53,8 +53,9 @@ if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const id = await chooseVehicle();
+  const { id, options } = await chooseVehicle();
   $('garage')?.remove();
+  $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
   $('change-vehicle').onclick = () => {
     const url = new URL(location.href);
@@ -149,7 +150,6 @@ async function play() {
             ? trainingGuide(reset)
             : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
-  const options = new URLSearchParams(location.search);
   sound.setVehicle(id);
   $('rig').textContent = {
     shortie: 'FJ40',
@@ -277,23 +277,19 @@ async function play() {
     }
   });
   const tell = (text) => hud.toast(text, 1500);
-  // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
+  // All challenges are solo runs from the beginning of the selected track.
   const wanted = requested(options);
   const blocked = wanted
-    ? unavailable({
-        offRidge: recoveryTools,
-        room,
-        climb: climbStart !== undefined,
-        def: wanted,
-        vehicle: id,
-      })
+    ? unavailable({ room, climb: climbStart !== undefined || !!section, def: wanted, vehicle: id })
     : '';
   let store = null;
   try {
     store = localStorage;
   } catch {}
   const challenge = wanted && !blocked ? tracker(wanted, id, store) : null;
-  if (blocked) hud.toast(blocked + ' · Free drive', 5000);
+  // Apply the fault or restriction before even the first input, including on a restart.
+  challenge?.update(c);
+  if (blocked) hud.toast(blocked + ' · Free play', 5000);
   const challengeNote = document.createElement('p');
   challengeNote.id = 'challenge-note';
   challengeNote.hidden = true;
@@ -390,8 +386,14 @@ async function play() {
     $('again').textContent = end ? 'Drive again' : 'Restart';
     sectionDialog?.(c, paused);
     challengeNote.hidden = !challenge;
-    if (challenge) challengeNote.textContent = challenge.summary(c, $('rig').textContent);
-    if (paused && padMode) $('resume').focus();
+    if (challenge) {
+      if (paused) {
+        $('summary').textContent = challenge.tip;
+        if (recoveryTools) $('title').textContent = 'Paused';
+      }
+      challengeNote.textContent = challenge.summary(c, $('rig').textContent);
+    }
+    if (padMode) $(paused ? 'resume' : 'again').focus();
     releaseInputs();
     mix(c, false, 0, false);
   }
@@ -432,6 +434,7 @@ async function play() {
       if (crawl) operate(c, 'crawl');
       for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
     }
+    challenge?.update(c);
     chase.reset();
     if (fraser) chase.orbit(0, -0.098);
     if (tas) chase.orbit(0, 0.085);
@@ -527,6 +530,8 @@ async function play() {
   }
   function act(key) {
     if (!active() || paused) return;
+    // The anchor chooser can attach directly, so it must respect the same ban as E.
+    if (key === 'target' && c.banned?.winch) key = 'winch';
     if (recoveryTools && key === 'target' && !c.winch.attached) {
       if (!menu) tools();
       choosing = winchView(
@@ -703,16 +708,20 @@ async function play() {
     };
     if (pad && !document.activeElement.matches('textarea')) {
       if (pad.buttons.some((b) => b.value > 0.1) || axis(0)) padMode = true;
-      if (!active()) {
-        if (edge(0) || edge(9)) reset();
-      } else if (edge(9)) pause();
-      else if (paused) {
+      if (edge(9)) {
+        if (active()) pause();
+        else reset();
+      } else if (paused || !active()) {
         const items = [...$('dialog').querySelectorAll('button')].filter((b) => b.offsetWidth);
         const moveBy = edge(14) || edge(12) ? -1 : edge(15) || edge(13) ? 1 : 0;
         if (moveBy && items.length)
           items[(items.indexOf(document.activeElement) + items.length + moveBy) % items.length].focus();
-        if (edge(0)) items.includes(document.activeElement) ? document.activeElement.click() : pause();
-        if (edge(1)) pause();
+        if (edge(0)) {
+          if (items.includes(document.activeElement)) document.activeElement.click();
+          else if (paused) pause();
+          else reset();
+        }
+        if (edge(1) && paused) pause();
       } else if (menu) {
         if (btn(4) && edge(11)) act('view');
         else if (edge(4) || edge(1)) tools();
@@ -777,7 +786,7 @@ async function play() {
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
     net?.frame(c, now);
-    if (ridge && c.phase === 'finished' && now - lastVista > 33) {
+    if (ridge && !glass && c.phase === 'finished' && now - lastVista > 33) {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
       lastVista = now;
@@ -811,12 +820,12 @@ async function play() {
           break;
         }
       }
-      if (ridge && c.phase === 'finished') chase.selectPreset('follow');
+      if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       water(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
-      if (ridge && c.phase === 'finished') {
+      if (ridge && !glass && c.phase === 'finished') {
         if (fraser) beachView(cam, c);
         else if (tas) headland(cam, c);
         else overlook(cam, c);

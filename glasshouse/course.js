@@ -11,4 +11,6 @@ export function progress(c) {
     c.retryBranch = b;
   }
   c.lookout = c.s >= ends[b];
+  // Free play and multiplayer can turn back. A scored run ends at the first lookout.
+  if (c.lookout && c.stopAtLookout) c.phase = 'finished';
 }

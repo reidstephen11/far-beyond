@@ -1,0 +1,111 @@
+// Use Vite's local game and local relay. The two drivers use separate browser profiles.
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+
+const base = process.env.URL || 'http://127.0.0.1:5173/far-beyond/';
+const errors = [];
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--mute-audio', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
+});
+const page = async () => {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  p.setDefaultTimeout(90000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  return p;
+};
+const params = (p) => new URL(p.url()).searchParams;
+async function pickTrack(p, id, name) {
+  await p.click('#track');
+  await p.click('#' + id);
+  await p.locator('#track strong').filter({ hasText: name }).waitFor();
+  assert.match(await p.textContent('#vehicle'), /Wrangler/);
+  assert.equal(params(p).get('challenge'), 'hutrun');
+}
+try {
+  const a = await page();
+  // Intercept only this test tab's copy button, leaving the computer clipboard alone.
+  await a.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (link) => {
+          window.invite = link;
+        },
+      },
+    }),
+  );
+  await a.goto(base);
+  await a.waitForSelector('#setup');
+  assert.deepEqual(await a.locator('#setup b').allTextContents(), ['Drive mode', 'Vehicle', 'Track']);
+  await a.click('#vehicle');
+  await a.click('#fleet button[aria-label="Jeep Wrangler TJ"]');
+  await a.click('#drive-mode');
+  await a.click('#challenge');
+  await a.click('[data-run=hutrun]');
+  for (const [id, track, name] of [
+    ['tas', 'Tasmania', 'Lighthouse run'],
+    ['glass', 'Glasshouse', 'Lookout run'],
+  ]) {
+    await pickTrack(a, id, track);
+    assert.match(await a.textContent('#drive-mode'), new RegExp(name));
+    await a.click('#start-drive');
+    await a.waitForSelector('.run-tip');
+    assert.equal(await a.textContent('.crawl-run strong'), name);
+    assert.equal(params(a).get('vehicle'), 'jeep');
+    assert.ok(!/river|hut/i.test(await a.textContent('.run-tip')));
+    const goal = await a.evaluate(async (id) => {
+      const { ground } = await import('./crossing/drive.js');
+      const route = await import('./' + (id === 'tas' ? 'tasmania' : 'glasshouse') + '/route.js');
+      const s = id === 'tas' ? route.end : route.ends[2] + 0.05;
+      const x = route.line(s, 2);
+      const c = window.farBeyondRun();
+      c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: 0 });
+      return { s, x };
+    }, id);
+    await a.keyboard.down('w');
+    await a.waitForFunction(() => window.farBeyondRun().phase === 'finished', null, { timeout: 15000 });
+    await a.keyboard.up('w');
+    assert.match(await a.textContent('#title'), id === 'tas' ? /Breaker Head/ : /Fern Hollow/);
+    assert.match(await a.textContent('#challenge-note'), /First best/);
+    console.log(track, name, 'finish screen and score', goal);
+    await a.click('#again');
+    await a.waitForFunction(() => window.farBeyondRun().phase === 'ready');
+    assert.equal(await a.evaluate(() => window.farBeyondRun().retryAt), 10);
+    await a.keyboard.press('Escape');
+    await a.click('#change-vehicle');
+    await a.waitForSelector('#setup');
+  }
+  await a.click('#drive-mode');
+  await a.click('#multiplayer');
+  const code = await a.inputValue('#room-name');
+  await a.click('#new-code');
+  assert.notEqual(await a.inputValue('#room-name'), code);
+  await a.fill('#room-name', 'test-room_7');
+  await a.click('#copy-room');
+  const link = await a.evaluate(() => window.invite);
+  assert.equal(new URL(link).searchParams.get('room'), 'test-room_7');
+  assert.equal(new URL(link).searchParams.get('track'), 'glasshouse');
+  assert.ok(!link.includes('vehicle') && !link.includes('challenge'));
+  await a.click('#use-room');
+  assert.equal(params(a).get('room'), 'test-room_7');
+  assert.equal(params(a).get('challenge'), null);
+  const b = await page();
+  await b.goto(link);
+  await b.waitForSelector('#setup');
+  assert.match(await b.textContent('#drive-mode'), /Multiplayer/);
+  await Promise.all([a.click('#start-drive'), b.click('#start-drive')]);
+  for (const p of [a, b]) {
+    await p.waitForFunction(() => document.querySelector('#online')?.textContent.includes('2 driving'));
+    assert.equal(await p.locator('.crawl-run').isVisible(), false);
+  }
+  console.log('Both drivers joined via the local invite and see each other.');
+  await a.keyboard.press('Escape');
+  await a.click('#change-vehicle');
+  await a.click('#drive-mode');
+  await a.click('#free-play');
+  assert.equal(params(a).get('room'), null);
+  assert.match(await a.textContent('#drive-mode'), /Free play/);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

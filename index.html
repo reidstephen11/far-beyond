@@ -200,8 +200,12 @@
           </svg>
         </h1>
       </div>
-      <nav class="tracks" aria-label="Choose route">
-        <h3>Route <span aria-hidden="true">↑ ↓</span></h3>
+      <h2 id="menu-title" hidden></h2>
+      <div id="setup" role="group" aria-label="Set up your drive"></div>
+      <div id="modes" role="group" aria-label="Choose a drive mode" hidden></div>
+      <div id="fleet" role="group" aria-label="Choose a vehicle" hidden></div>
+      <div id="rooms" hidden></div>
+      <nav class="tracks" aria-label="Choose a track">
         <a id="wire" href="?"
           ><span class="no">01</span><b>Wire Ridge</b><small id="wire-start">Paperbark Crossing to the hut</small
           ><svg viewBox="0 0 105 32" preserveAspectRatio="none" aria-hidden="true">
@@ -225,16 +229,14 @@
             <path d="M1 26 8 21 16 24 24 20 32 23 41 26 50 22 60 9 66 17 79 2 87 22 94 28 104 28"/></svg
         ></a>
       </nav>
-      <section class="current-rig" aria-live="polite">
-        <h2 id="rig-name"></h2>
-        <p id="rig-details"></p>
-      </section>
-      <div id="fleet" role="group" aria-label="Choose your vehicle"></div>
+      <button id="back" hidden>
+        <svg viewBox="0 0 46 24" aria-hidden="true"><path d="M46 12H3M14 1L3 12 14 23" /></svg> Back
+      </button>
       <button id="start-drive">
         <span>Drive</span>
         <svg viewBox="0 0 46 24" aria-hidden="true"><path d="M0 12H43M32 1L43 12 32 23" /></svg>
       </button>
-      <footer id="controls"><span id="pad-legend"></span><span id="join-info" role="status"></span></footer>
+      <footer id="controls"><span id="join-info" role="status"></span><span id="pad-legend"></span></footer>
       </div>
     </main>
     <div id="hud" hidden>
