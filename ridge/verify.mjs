@@ -5,7 +5,7 @@ const { init, create, operate, step } = await import('../crossing/simulation.js'
 const { world } = await import('../crossing/world.js');
 const { steering } = await import('./line.mjs');
 const { stops, end } = await import('./route.js');
-const { finish } = await import('../crossing/drive.js');
+const { finish, ground } = await import('../crossing/drive.js');
 assert.equal(finish, end);
 globalThis.document = {
   createElement: () => ({
@@ -16,6 +16,24 @@ globalThis.document = {
 const R = await init(),
   scene = new T.Scene(),
   { obstacles } = world(scene);
+// Check the timber that players see, including the step outside the collision box.
+const hut = obstacles.find((o) => o.wood && o.s > end && o.w > 3);
+const timber = scene.getObjectByName('Wire Ridge hut');
+assert.ok(hut && timber);
+const up = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 1, 0), 0, 1);
+function checkFooting(dx, dz) {
+  const x = hut.x + dx,
+    s = hut.s - dz;
+  const soil = ground(x, s);
+  up.ray.origin.set(x, soil - 1, -s);
+  assert.ok(up.intersectObject(timber).length, `Gap under hut at x=${x}, s=${s}`);
+}
+for (const side of [-1, 1]) {
+  for (const dz of [-2.1, 0.74, 2.36]) checkFooting(side * 1.8, dz);
+  checkFooting(side * 1.75, 0);
+  checkFooting(0, side * 2.3);
+  checkFooting(side * 0.8, 2.8);
+}
 export function drive(mode, id, spawn = 10) {
   const c = create(R, obstacles, id, spawn);
   if (!['high', 'rush'].includes(mode))
