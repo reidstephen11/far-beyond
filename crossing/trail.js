@@ -53,13 +53,15 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = fraser ? false : glass
-      ? bog(c.x - line(c.s), c.s) > 0.15
-      : ridge
-        ? wet(c.s) > 0.21
-        : training
-          ? Math.max(peat(c.s), clay(c.s)) > 0.2
-          : pools;
+    const mud = fraser
+      ? false
+      : glass
+        ? bog(c.x - line(c.s), c.s) > 0.15
+        : ridge
+          ? wet(c.s) > 0.21
+          : training
+            ? Math.max(peat(c.s), clay(c.s)) > 0.2
+            : pools;
     const speed = Math.abs(c.v),
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);
@@ -77,7 +79,12 @@ export function trail(scene) {
         const prev = last[i];
         if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
         last[i] = { x, s };
-        if (!prev || w.depth > 0.05 || (!fraser && !tas && !glass && s > 51 && s < 61) || w.h - ground(x, s) > 0.09)
+        if (
+          !prev ||
+          w.depth > 0.05 ||
+          (!fraser && !tas && !glass && s > 51 && s < 61) ||
+          w.h - ground(x, s) > 0.09
+        )
           continue;
         const u = (x + prev.x) / 2,
           v = (s + prev.s) / 2;
@@ -91,7 +98,10 @@ export function trail(scene) {
         matrix.scale.set(0.22, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
         matrix.updateMatrix();
         marks.setMatrixAt(index, matrix.matrix);
-        marks.setColorAt(index, colour.set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427));
+        marks.setColorAt(
+          index,
+          colour.set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427),
+        );
         marks.count = Math.min(marks.count + 1, max);
         index = (index + 1) % max;
         marks.instanceMatrix.needsUpdate = true;
@@ -109,7 +119,7 @@ export function trail(scene) {
         w = c.tyres[i],
         wet = w.depth > 0.015;
       if (!wet && !w.contact) continue;
-      const level = fraser ? island.waterAt(w.x,w.s) ?? w.h : training ? waterline(w.x,w.s) : 0;
+      const level = fraser ? (island.waterAt(w.x, w.s) ?? w.h) : training ? waterline(w.x, w.s) : 0;
       const clod = mud && w.soft > 0.35;
       if (!wet && speed < (prints ? 1.05 : 2.3) && !c.spin) continue;
       const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
@@ -122,13 +132,15 @@ export function trail(scene) {
         vs: -sn * sideways - cs * back,
         clod,
         floor: wet ? level : w.h - 0.05,
-        tint: fraser ? 0xffe3b9 : clod
-          ? Math.random() < 0.55
-            ? 0x462315
-            : 0x74432c
-          : prints && w.soft > 0.35
-            ? 0xe2bc83
-            : 0xc99562,
+        tint: fraser
+          ? 0xffe3b9
+          : clod
+            ? Math.random() < 0.55
+              ? 0x462315
+              : 0x74432c
+            : prints && w.soft > 0.35
+              ? 0xe2bc83
+              : 0xc99562,
         vy: clod
           ? 0.73 + Math.random() * (1.48 + 2 * c.spin)
           : wet

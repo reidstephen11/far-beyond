@@ -1,5 +1,5 @@
 import { fraser } from '../fraser/route.js';
-import { tas, offline } from '../tasmania/route.js';
+import { tas, offline as blackwater } from '../tasmania/route.js';
 import { logbook, imageFor } from '../tasmania/menu.js';
 import { glass } from '../glasshouse/route.js';
 import '@fontsource/barlow-condensed/latin-700.css';
@@ -10,6 +10,8 @@ import { profile } from './profiles.js';
 import { challenges, challengeIds } from '../challenges/challenge.js';
 import '../challenges/challenge.css';
 
+const photos = import.meta.glob('../fraser/garage/*.jpg', { eager: true, query: '?url', import: 'default' });
+export const offline = blackwater || import.meta.env.MODE === 'fraser';
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
   ['perentie', 'Perentie', 'Land Rover Perentie', '3.9 L diesel', 'Manual'],
@@ -34,12 +36,20 @@ export async function chooseVehicle() {
   const tracks = ['wire', 'glass', 'tas', 'fraser'];
   const current = fraser ? 3 : tas ? 2 : glass ? 1 : 0;
   const moveRoute = (direction) => get(tracks[(current + direction + tracks.length) % tracks.length]).click();
-  if (offline) logbook();
-  else
+  if (blackwater) logbook();
+  else if (offline) {
+    const routes = garage.querySelector('.tracks');
+    routes.setAttribute('aria-label', 'Fraser Island');
+    routes.innerHTML = `<h3>K’gari &nbsp; / &nbsp; 1.2 km</h3>
+      <h2>Fraser Island</h2>
+      <p>Lake McKenzie to Seventy Five Mile Beach</p>
+      <p>Two creeks through the rainforest. Follow the poles over the dunes to the surf.</p>`;
+    garage.classList.add('island');
+  } else
     for (const track of tracks) {
       const link = new URL(url);
       link.searchParams.delete('start');
-      if (track === 'fraser') link.searchParams.set('track','fraser');
+      if (track === 'fraser') link.searchParams.set('track', 'fraser');
       else if (track === 'tas') link.searchParams.set('track', 'tasmania');
       else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
       else link.searchParams.delete('track');
@@ -166,7 +176,11 @@ export async function chooseVehicle() {
   function show(next) {
     index = (next + fleet.length) % fleet.length;
     const [id, , name, engine, gearbox] = fleet[index];
-    get('preview').src = tas ? imageFor(id) : './garage/' + id + '.webp';
+    get('preview').src = fraser
+      ? photos['../fraser/garage/' + id + '.jpg']
+      : tas
+        ? imageFor(id)
+        : './garage/' + id + '.webp';
     get('rig-name').textContent = name;
 
     get('preview').animate?.(

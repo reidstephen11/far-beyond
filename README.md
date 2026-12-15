@@ -58,7 +58,7 @@ Pushing to main publishes the game through GitHub Pages. Use a separate branch f
 
 ## Glasshouse playtest
 
-Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. All three tracks have separate rooms. Use the same track and room name to drive together.
+Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. Each track has separate rooms. Use the same track and room name to drive together.
 
 The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. You can turn back to help another driver. Your convoy can finish at different places.
 
@@ -108,4 +108,17 @@ Run these commands after `npm ci` to drive both branches and build a single-file
 RIG=shortie,perentie,triton,rodeo,ranger node_modules/.bin/vite-node tasmania/test.mjs
 FROM=704 UNTIL=831 SHORT=1 RIG=shortie,perentie,triton,rodeo,ranger node_modules/.bin/vite-node tasmania/test.mjs
 node tasmania/build.mjs dist/Blackwater.html
+```
+
+## Fraser Island · K’gari
+
+Choose **Fraser Island** in the garage or open `/far-beyond/?track=fraser`. The 1.2 km game route starts at Lake McKenzie and ends between orange flags on Seventy Five Mile Beach. It compresses the [Central Lakes scenery](https://parks.qld.gov.au/parks/kgari-fraser/journeys/central-lakes-scenic-drive) into a fictional drive. The creek crossings and the line over the dunes are invented for the game.
+
+Follow the wheel tracks through the trees. Aim a little left between the striped posts at Fern Creek and a little right at Palm Creek. Use low range and 18 psi for the soft climbs. The orange-tipped posts double as winch points. Pause for a hint, use Backspace to retry from the last section or choose **Back to the lake** to start over.
+
+For solo practice, add `&start=rainforest`, `&start=fern-creek`, `&start=palm-creek`, `&start=sandblow`, `&start=the-saddle` or `&start=ocean-drop`. The web game puts Fraser Island drivers in their own rooms. The single-file edition is solo.
+
+```sh
+RIG=shortie,perentie,triton,rodeo,ranger,gq,jeep node_modules/.bin/vite-node fraser/test.mjs
+node tasmania/build.mjs --fraser dist/Fraser-Island.html
 ```

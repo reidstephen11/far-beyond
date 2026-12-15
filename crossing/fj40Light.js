@@ -18,7 +18,7 @@ export function creekLight(renderer, scene) {
   });
   const eye = new T.CubeCamera(0.08, 430, cube);
   eye.position.set(3.4, 1.45, -36);
-  if (fraser) eye.position.set(0,2.6,-21);
+  if (fraser) eye.position.set(0, 2.6, -21);
   if (tas) eye.position.set(0, 1.6, -21);
   if (glass) eye.position.set(0, 3.65, -12);
   if (run) eye.position.set(line(27), elevation(line(27), 27) + 1.52, -27);

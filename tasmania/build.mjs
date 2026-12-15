@@ -3,17 +3,19 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 // Produce a single local page. No web server, game updater, account or Internet connection required.
+const island = process.argv.includes('--fraser');
+const label = island ? 'Fraser Island' : 'Blackwater Track';
 const data = async (path, type) => 'data:' + type + ';base64,' + (await readFile(path)).toString('base64');
 const truck = await data('public/models/fj40.glb', 'model/gltf-binary');
 const icon = await data('public/pwa-192x192.png', 'image/png');
 const result = await build({
   configFile: false,
   base: './',
-  mode: 'tasmania',
+  mode: island ? 'fraser' : 'tasmania',
   publicDir: false,
   define: {
-    __BUILD_LABEL__: JSON.stringify('Tasmania · Blackwater Track'),
-    __GAME_VERSION__: JSON.stringify('Blackwater'),
+    __BUILD_LABEL__: JSON.stringify(island ? label : 'Tasmania · Blackwater Track'),
+    __GAME_VERSION__: JSON.stringify(island ? 'K’gari' : 'Blackwater'),
   },
   build: {
     target: 'es2022',
@@ -26,15 +28,15 @@ const result = await build({
   },
   plugins: [
     {
-      name: 'blackwater-offline',
+      name: 'track-offline',
       enforce: 'pre',
       transformIndexHtml: {
         order: 'pre',
         handler(html) {
           return html
             .replace(/<link rel="(apple-touch-icon|icon)"[^>]*>/g, '')
-            .replaceAll('Wire Ridge', 'Tasmania')
-            .replace('<div id="load">Far Beyond Driven', '<div id="load">Blackwater Track')
+            .replaceAll('Wire Ridge', island ? label : 'Tasmania')
+            .replace('<div id="load">Far Beyond Driven', '<div id="load">' + label)
             .replace(/<nav class="tracks"[\s\S]*?<\/nav>/, '<nav class="tracks"></nav>');
         },
       },
@@ -64,6 +66,8 @@ const html = out
   );
 if (!js.includes('data:model/gltf-binary') || !js.includes('data:image/jpeg') || !css.includes('data:font/'))
   throw Error('Missing embedded asset');
-const target = resolve(process.argv[2] || 'Blackwater.html');
+const target = resolve(
+  process.argv.slice(2).find((a) => a !== '--fraser') || (island ? 'Fraser-Island.html' : 'Blackwater.html'),
+);
 await writeFile(target, html);
 console.log(target, Math.round(Buffer.byteLength(html) / 1024) + ' KiB');

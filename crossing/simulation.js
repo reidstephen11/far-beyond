@@ -25,17 +25,19 @@ const heightAt = (x, z) => ground(x, -z);
 const terrain = {
   heightAt,
   waterSurfaceAt: (x, z) =>
-    fraser ? island.waterAt(x,-z) : tas
-      ? bogland.waterAt(x, -z)
-      : glass
-        ? waterAt(x, -z)
-        : training
-          ? waterline(x, -z)
-          : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
-            ? 0
-            : null,
+    fraser
+      ? island.waterAt(x, -z)
+      : tas
+        ? bogland.waterAt(x, -z)
+        : glass
+          ? waterAt(x, -z)
+          : training
+            ? waterline(x, -z)
+            : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
+              ? 0
+              : null,
   waterFlowAt(x, z, out) {
-    if (fraser) return island.flow(x,-z,out);
+    if (fraser) return island.flow(x, -z, out);
     if (tas) return bogland.flow(x, -z, out);
     const strength =
       (1.94 + 1.4 * smooth(0.4, 1.08, -heightAt(x, z))) * (1 - smooth(4, 12, Math.abs(river(x, -z))));
@@ -49,7 +51,7 @@ const terrain = {
     return out;
   },
   surfaceAt(x, z) {
-    if (fraser) return island.surface(x,-z);
+    if (fraser) return island.surface(x, -z);
     if (tas) return bogland.surface(x, -z);
     if (glass) return glassSurface(x, -z);
     if (ridge && -z > 75) return ridgeSurface(x, -z, x - road(-z));
@@ -123,11 +125,13 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       continue;
     }
     if (
-      fraser ? s < -35 || s>finish+20 || Math.abs(island.offset(x,s))>24 : tas
-        ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
-        : glass
-          ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
-          : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+      fraser
+        ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
+        : tas
+          ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
+          : glass
+            ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
+            : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
     const y = ground(x, s);
@@ -251,15 +255,17 @@ function read(c) {
     t.x = pt.x;
     t.s = -pt.z;
     t.h = pt.y;
-    t.depth = fraser ? Math.max(0,(island.waterAt(t.x,t.s)??t.h)-t.h) : tas
-      ? Math.max(0, (bogland.waterAt(t.x, t.s) ?? t.h) - t.h)
-      : glass
-        ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
-        : training
-          ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
-          : Math.abs(river(t.x, t.s)) < 15
-            ? Math.max(0, -t.h)
-            : 0;
+    t.depth = fraser
+      ? Math.max(0, (island.waterAt(t.x, t.s) ?? t.h) - t.h)
+      : tas
+        ? Math.max(0, (bogland.waterAt(t.x, t.s) ?? t.h) - t.h)
+        : glass
+          ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
+          : training
+            ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
+            : Math.abs(river(t.x, t.s)) < 15
+              ? Math.max(0, -t.h)
+              : 0;
     t.soft = softness(t.x, t.s);
     t.contact = w.contact;
     c.depth += t.depth / 4;
@@ -366,7 +372,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (fraser) v.env.wetness = c.depth>0 ? .76 : .14;
+  if (fraser) v.env.wetness = c.depth > 0 ? 0.76 : 0.14;
   else if (tas) v.env.wetness = 0.46 + 0.51 * softness(c.x, c.s);
   else if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
   else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);

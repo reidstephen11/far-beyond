@@ -1,13 +1,13 @@
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { guide as islandGuide, beachView } from '../fraser/guide.js';
-import { tas, offline, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
+import { tas, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
 import { phoneFrames } from '../tasmania/pacing.js';
 import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
-import { chooseVehicle } from './garage.js';
+import { chooseVehicle, offline } from './garage.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
@@ -137,15 +137,17 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = fraser ? islandGuide(reset) : tas
-    ? tasGuide(reset)
-    : glass
-      ? glassGuide(reset)
-      : ridge
-        ? story(reset)
-        : training
-          ? trainingGuide(reset)
-          : null;
+  const guide = fraser
+    ? islandGuide(reset)
+    : tas
+      ? tasGuide(reset)
+      : glass
+        ? glassGuide(reset)
+        : ridge
+          ? story(reset)
+          : training
+            ? trainingGuide(reset)
+            : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   const options = new URLSearchParams(location.search);
   sound.setVehicle(id);
@@ -226,16 +228,21 @@ async function play() {
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot = fraser || tas
-    ? [start - 6.4 * seat, 0]
-    : glass
-      ? grid(start, seat)
-      : net && ridge
-        ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
-          GRID[seat % GRID.length]
-        : [start + 9 * seat, 0];
-  const section = fraser && !net ? island.stages.find(h=>h.id===options.get('start')) :
-    tas && !net && tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
+  const beachSpot =
+    fraser || tas
+      ? [start - 6.4 * seat, 0]
+      : glass
+        ? grid(start, seat)
+        : net && ridge
+          ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
+            GRID[seat % GRID.length]
+          : [start + 9 * seat, 0];
+  const section =
+    fraser && !net
+      ? island.stages.find((h) => h.id === options.get('start'))
+      : tas &&
+        !net &&
+        tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
   const home = section
     ? [section.stop, 0]
     : climbStart === undefined
@@ -246,7 +253,14 @@ async function play() {
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass) c.retryAt = start;
-  if (resume) c.retryAt = fraser ? island.stageAt(resume.s).stop : tas ? tasStop(resume.s).stop : glass ? stages[stageAt(resume.s)][0] : home[0];
+  if (resume)
+    c.retryAt = fraser
+      ? island.stageAt(resume.s).stop
+      : tas
+        ? tasStop(resume.s).stop
+        : glass
+          ? stages[stageAt(resume.s)][0]
+          : home[0];
   if (glass) c.retryBranch = branch(c.x, c.s);
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
@@ -266,7 +280,13 @@ async function play() {
   // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
   const wanted = requested(options);
   const blocked = wanted
-    ? unavailable({ offRidge: recoveryTools, room, climb: climbStart !== undefined, def: wanted, vehicle: id })
+    ? unavailable({
+        offRidge: recoveryTools,
+        room,
+        climb: climbStart !== undefined,
+        def: wanted,
+        vehicle: id,
+      })
     : '';
   let store = null;
   try {
@@ -320,13 +340,15 @@ async function play() {
       anchorInReach:
         c.phase === 'driving' && ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
-        title: fraser ? 'Fraser Island' : tas
-          ? 'Tasmania  /  Blackwater Track'
-          : glass
-            ? 'Glasshouse'
-            : ridge
-              ? 'Wire Ridge'
-              : (run?.name ?? 'River crossing'),
+        title: fraser
+          ? 'Fraser Island'
+          : tas
+            ? 'Tasmania  /  Blackwater Track'
+            : glass
+              ? 'Glasshouse'
+              : ridge
+                ? 'Wire Ridge'
+                : (run?.name ?? 'River crossing'),
         mission: guide
           ? guide.mission(c, net)
           : run
@@ -411,6 +433,7 @@ async function play() {
       for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
     }
     chase.reset();
+    if (fraser) chase.orbit(0, -0.098);
     if (tas) chase.orbit(0, 0.085);
     if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
     paused = false;
@@ -759,11 +782,17 @@ async function play() {
       clock += gap;
       lastVista = now;
       water(clock, c);
-      if (fraser) beachView(cam,c);
+      if (fraser) beachView(cam, c);
       else if (tas) headland(cam, c);
       else overlook(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
-      mix(c, audio && focused && (fraser || tas || $('dialog').classList.contains('quiet')), gap, false, true);
+      mix(
+        c,
+        audio && focused && (fraser || tas || $('dialog').classList.contains('quiet')),
+        gap,
+        false,
+        true,
+      );
       updateScenery?.(cam);
       draw.render(scene, cam);
     }
@@ -788,8 +817,8 @@ async function play() {
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (ridge && c.phase === 'finished') {
-        if (fraser) beachView(cam,c);
-      else if (tas) headland(cam, c);
+        if (fraser) beachView(cam, c);
+        else if (tas) headland(cam, c);
         else overlook(cam, c);
       }
       tracks(c, delta);

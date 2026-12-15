@@ -5,29 +5,38 @@ import { sunward } from './dawn.js';
 
 // Still fresh water, flowing creeks and breakers share their shoreline with
 // the wheel surface. Only the last few metres of foam wash up over dry sand.
-export function water(scene,sun){
-  const uniforms={
-    clock:{value:0},grainMap:{value:grain()},source:{value:sunward},
-    truck:{value:new T.Vector3()},viewFog:{value:scene.fog.color},
-    sunDepth:{value:null},sunSpace:{value:sun.shadow.matrix},
-    density:{value:0},
+export function water(scene, sun) {
+  const uniforms = {
+    clock: { value: 0 },
+    grainMap: { value: grain() },
+    source: { value: sunward },
+    truck: { value: new T.Vector3() },
+    viewFog: { value: scene.fog.color },
+    sunDepth: { value: null },
+    sunSpace: { value: sun.shadow.matrix },
+    density: { value: 0 },
   };
-  const sheets=[];
-  function sheet(kind,x,s,w,l,y,n,rows,flow=0){
-    const g=new T.PlaneGeometry(w,l,n,rows);
-    const pos=g.attributes.position,depth=new Float32Array(pos.count),shore=new Float32Array(pos.count);
-    for(let i=0;i<pos.count;i++){
-      const u=x+pos.getX(i),v=s+pos.getY(i);
-      pos.setXYZ(i,u,y,-v);
-      depth[i]=y-height(u,v);
-      shore[i]=u-coast(v);
+  const sheets = [];
+  function sheet(kind, x, s, w, l, y, n, rows, flow = 0) {
+    const g = new T.PlaneGeometry(w, l, n, rows);
+    const pos = g.attributes.position,
+      depth = new Float32Array(pos.count),
+      shore = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const u = x + pos.getX(i),
+        v = s + pos.getY(i);
+      pos.setXYZ(i, u, y, -v);
+      depth[i] = y - height(u, v);
+      shore[i] = u - coast(v);
     }
-    g.setAttribute('depth',new T.BufferAttribute(depth,1));
-    g.setAttribute('shore',new T.BufferAttribute(shore,1));
-    const mat=new T.ShaderMaterial({
-      defines:{[kind]:1},
-      uniforms:{...uniforms,flow:{value:flow}},transparent:true,depthWrite:false,
-      vertexShader:`
+    g.setAttribute('depth', new T.BufferAttribute(depth, 1));
+    g.setAttribute('shore', new T.BufferAttribute(shore, 1));
+    const mat = new T.ShaderMaterial({
+      defines: { [kind]: 1 },
+      uniforms: { ...uniforms, flow: { value: flow } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
         attribute float depth,shore;
         uniform float clock;
         varying vec3 w;
@@ -42,7 +51,7 @@ export function water(scene,sun){
           #endif
           gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
         }`,
-      fragmentShader:`
+      fragmentShader: `
         varying vec3 w;
         varying float d,edge,phase;
         uniform vec3 source,truck,viewFog;
@@ -107,21 +116,25 @@ export function water(scene,sun){
           #include <colorspace_fragment>
         }`,
     });
-    const mesh=new T.Mesh(g,mat);
-    mesh.name='Fraser '+kind;
-    mesh.renderOrder=2;
-    if(kind==='CREEK')mesh.onBeforeRender=()=>{uniforms.sunDepth.value=sun.shadow.map.depthTexture;};
-    mesh.visible=kind==='LAKE';
+    const mesh = new T.Mesh(g, mat);
+    mesh.name = 'Fraser ' + kind;
+    mesh.renderOrder = 2;
+    if (kind === 'CREEK')
+      mesh.onBeforeRender = () => {
+        uniforms.sunDepth.value = sun.shadow.map.depthTexture;
+      };
+    mesh.visible = kind === 'LAKE';
     scene.add(mesh);
-    sheets.push({mesh,s,l});
+    sheets.push({ mesh, s, l });
   }
-  sheet('LAKE',68,20,142,150,0,96,96);
-  for(const c of creeks) sheet('CREEK',line(c.s),c.s,94,54,c.level,122,96,c===creeks[0]?-.67:1.1);
-  sheet('SEA',coast(end)+143,end-6,308,440,0,320,220);
-  return (t,c)=>{
-    uniforms.clock.value=t;
-    uniforms.density.value=scene.fog.density;
-    uniforms.truck.value.set(c.x,-c.s,Math.min(1,Math.abs(c.v)*.4,c.depth*6));
-    for(const {mesh,s,l} of sheets)mesh.visible=Math.abs(c.s-s)<l*.5+134;
+  sheet('LAKE', 68, 20, 142, 150, 0, 96, 96);
+  for (const c of creeks)
+    sheet('CREEK', line(c.s), c.s, 94, 54, c.level, 122, 96, c === creeks[0] ? -0.67 : 1.1);
+  sheet('SEA', coast(end) + 143, end - 6, 308, 440, 0, 320, 220);
+  return (t, c) => {
+    uniforms.clock.value = t;
+    uniforms.density.value = scene.fog.density;
+    uniforms.truck.value.set(c.x, -c.s, Math.min(1, Math.abs(c.v) * 0.4, c.depth * 6));
+    for (const { mesh, s, l } of sheets) mesh.visible = Math.abs(c.s - s) < l * 0.5 + 134;
   };
 }

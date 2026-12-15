@@ -21,10 +21,9 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit);
   if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {
-    const m=metres(c.s);
-    frame.ambience.altitude=30+47*(1-forest(m));
-    if(m>990) frame.ambience.creekDistance=Math.max(0,coast(c.s)-c.x+2*Math.sin(1.37*c.time));
-  }
-  else if (ridge) frame.ambience.altitude = air(c.s);
+    const m = metres(c.s);
+    frame.ambience.altitude = 30 + 47 * (1 - forest(m));
+    if (m > 990) frame.ambience.creekDistance = Math.max(0, coast(c.s) - c.x + 2 * Math.sin(1.37 * c.time));
+  } else if (ridge) frame.ambience.altitude = air(c.s);
   sound.update(frame);
 }
