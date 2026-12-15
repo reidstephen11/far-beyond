@@ -398,6 +398,13 @@
     display: none;
   }
 }
+@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
+  #garage .sheet .tracks a {
+    grid-template-columns: 1fr 66px;
+    padding: 4px 12px;
+    gap: 0 10px;
+  }
+}
 @media (orientation: landscape) and (max-height: 550px) {
   #garage .sheet {
     width: 844px;
@@ -459,11 +466,6 @@
     top: 16px;
     right: 40px;
     font-size: 10px;
-  }
-  #garage .sheet .tracks a {
-    grid-template-columns: 1fr 66px;
-    padding: 4px 12px;
-    gap: 0 10px;
   }
   #fleet {
     gap: 4px;
