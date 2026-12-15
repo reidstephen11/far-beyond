@@ -13,7 +13,7 @@ globalThis.document = {
 const { init, create, operate, step } = await import('../crossing/simulation.js');
 const { world } = await import('../crossing/world.js');
 const { steering } = await import('../ridge/line.mjs');
-const { challenges, splits, tracker, unavailable, requested, formatTime, formatDelta } =
+const { challenges, splits, tracker, unavailable, requested, formatTime, formatDelta, beats, rations } =
   await import('./challenge.js');
 
 // Rules that need no driving.
@@ -28,6 +28,14 @@ assert.ok(unavailable({ offRidge: true }));
 assert.ok(unavailable({ room: 'crew' }));
 assert.ok(unavailable({ climb: true }));
 assert.equal(unavailable({}), '');
+assert.equal(requested(new URLSearchParams('challenge=clean')), challenges.clean);
+assert.equal(requested(new URLSearchParams('challenge=fumes')), challenges.fumes);
+// Fewer hits win, more fuel left wins; equal at the shown precision, time decides.
+assert.ok(beats(challenges.clean, { value: 1, time: 400 }, { value: 2, time: 300 }));
+assert.ok(beats(challenges.clean, { value: 2, time: 299 }, { value: 2, time: 300 }));
+assert.ok(beats(challenges.fumes, { value: 0.5, time: 400 }, { value: 0.4, time: 300 }));
+assert.ok(beats(challenges.fumes, { value: 0.401, time: 299 }, { value: 0.399, time: 300 }));
+assert.ok(!beats(challenges.hutrun, { value: 300, time: 300 }, { value: 299, time: 299 }));
 
 const memory = () => {
   const m = new Map();
@@ -47,6 +55,55 @@ const memory = () => {
   t.update(river);
   assert.equal(t.hud(river).note, 'not counted');
   assert.match(t.summary(river, 'FJ40'), /righted a rollover/);
+}
+{
+  // Clean sheet: each knock counts once, a scrape on the same part within half a second is one
+  // hit, and the overheat warning alone is not a hit.
+  const t = tracker(challenges.clean, 'shortie', memory());
+  const c = {
+    retries: 0,
+    retryAt: 10,
+    s: 10,
+    time: 0,
+    phase: 'driving',
+    jack: {},
+    vehicle: { condition: { engine: 1, fuel: 70 } },
+    hits: [],
+  };
+  const at = (time, hits) => {
+    Object.assign(c, { time, hits });
+    t.update(c);
+  };
+  at(1, [{ part: 'engine', wheel: -1, health: 0.9, cause: 'knock' }]);
+  c.vehicle.condition.engine = 0.9;
+  at(1.2, [{ part: 'engine', wheel: -1, health: 0.85, cause: 'knock' }]);
+  at(1.3, [{ part: 'tyre', wheel: 2, health: 1, cause: 'rock', fault: 'puncture' }]);
+  at(3, [{ part: 'engine', wheel: -1, health: 0.9, cause: 'overheat' }]);
+  at(4, [{ part: 'engine', wheel: -1, health: 0.8, cause: 'knock' }]);
+  assert.equal(t.hud(c).note, '3 hits');
+  assert.match(t.summary(c, 'FJ40'), /^Clean sheet 3 hits · 0:04.0 so far/);
+}
+{
+  // On fumes: a new run starts on the ration and ends when it runs dry.
+  const t = tracker(challenges.fumes, 'rodeo', memory());
+  const c = {
+    retries: 0,
+    retryAt: 10,
+    s: 10,
+    time: 0,
+    phase: 'ready',
+    jack: {},
+    vehicle: { condition: { engine: 1, fuel: 70 } },
+  };
+  t.update(c);
+  assert.equal(c.vehicle.condition.fuel, rations.rodeo);
+  assert.ok(c.idleFree);
+  assert.equal(t.hud(c).note, rations.rodeo.toFixed(2) + ' L left');
+  c.vehicle.condition.fuel = 0;
+  c.phase = 'driving';
+  t.update(c);
+  assert.equal(t.hud(c).note, 'not counted');
+  assert.match(t.summary(c, 'Rodeo'), /ran out of fuel/);
 }
 
 const R = await init(),
@@ -104,4 +161,33 @@ assert.equal(again.kind, 'finish');
 assert.ok(two.events.filter((e) => e.kind === 'split').every((e) => typeof e.delta === 'number'));
 assert.equal(again.newBest, two.c.time < one.c.time);
 console.log(id, 'second run', formatTime(two.c.time), second.summary(two.c, 'FJ40'));
+
+// Clean sheet and On fumes, each proved with the test driver.
+const clean = tracker(challenges.clean, id, memory());
+const three = drive(clean);
+assert.equal(three.c.phase, 'finished', 'Clean sheet: the test driver did not reach the hut');
+const kept = three.events.at(-1);
+assert.equal(kept.kind, 'finish');
+assert.ok(Number.isInteger(kept.value) && kept.value >= 0 && kept.newBest);
+assert.equal(clean.best.marks.length, splits.length);
+console.log(
+  id,
+  clean.summary(three.c, id),
+  three.events
+    .filter((e) => e.kind === 'split')
+    .map((e) => e.value)
+    .join(','),
+);
+
+const fumes = tracker(challenges.fumes, id, memory());
+const four = drive(fumes);
+assert.equal(four.c.phase, 'finished', 'On fumes: the test driver did not reach the hut');
+const left = four.events.at(-1);
+assert.equal(left.kind, 'finish');
+// The ration must leave the test driver plenty: a person drives less tidily.
+assert.ok(
+  left.value >= 0.6 * rations[id],
+  `On fumes: only ${left.value.toFixed(2)} L of ${rations[id]} L left`,
+);
+console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
 console.log('challenge checks passed');

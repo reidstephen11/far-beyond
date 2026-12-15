@@ -375,8 +375,12 @@ export function step(c, i, dt = 1 / 60, sound) {
   for (const impact of v.wheelImpacts) if (impact > 0) sound?.wheelImpact(impact);
   if (v.bodyContact.knock > 0) sound?.bodyKnock(v.bodyContact.knock);
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
-  for (const event of updateDamage(v, 'mild', dt)) sound?.damage(event.part, event.health <= 0);
-  v.condition.fuel = Math.max(0, v.condition.fuel - v.drivetrain.fuelRate * dt);
+  // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
+  c.hits = updateDamage(v, 'mild', dt);
+  for (const event of c.hits) sound?.damage(event.part, event.health <= 0);
+  // On fumes takes only fuel burnt above idle from its ration, so a careful pace costs nothing.
+  const idle = c.idleFree && v.drivetrain.engineRunning ? v.tuning.engine.fuel.idleLitresPerHour / 3600 : 0;
+  v.condition.fuel = Math.max(0, v.condition.fuel - Math.max(0, v.drivetrain.fuelRate - idle) * dt);
   read(c);
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);

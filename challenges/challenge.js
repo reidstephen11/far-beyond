@@ -2,8 +2,37 @@
 // driver in challenges/verify.mjs runs exactly what the game runs.
 import { stops, end } from '../ridge/route.js';
 
+/**
+ * On fumes rations, litres above idle. About three and a half times what the test driver burns
+ * in crawl from the river to the hut (FJ40 0.29, Perentie 0.12, Triton 0.14, Rodeo 0.11,
+ * Wildtrak 0.19), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
+ */
+export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7 };
+
 export const challenges = {
-  hutrun: { id: 'hutrun', name: 'Hut run', rule: 'River to the hut. A retry from a stop is not counted.' },
+  hutrun: {
+    id: 'hutrun',
+    name: 'Hut run',
+    rule: 'River to the hut. A retry from a stop is not counted.',
+    score: 'time',
+  },
+  clean: {
+    id: 'clean',
+    name: 'Clean sheet',
+    rule: 'River to the hut with the fewest damage hits. Time breaks a tie.',
+    score: 'hits',
+  },
+  fumes: {
+    id: 'fumes',
+    name: 'On fumes',
+    rule: 'River to the hut on a ration of fuel. Idling is free. Most left wins.',
+    score: 'fuel',
+    /** A small tank for every new run object, burnt only above idle (crossing/simulation.js). */
+    prepare(c, vehicle) {
+      c.idleFree = true;
+      c.vehicle.condition.fuel = rations[vehicle] ?? 0.5;
+    },
+  },
 };
 export const challengeIds = Object.keys(challenges);
 
@@ -33,18 +62,64 @@ export function formatTime(seconds) {
 /** Against the best: "−1.2" ahead, "+1.2" behind. */
 export const formatDelta = (d) => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1);
 
+const sign = (d) => (d < 0 ? '−' : '+');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
+ * How each kind of challenge is scored. `value` is read during the attempt, `lower` says which
+ * way is better, `round` is the precision shown (equal after rounding means time decides).
+ */
+const scores = {
+  time: {
+    value: (a, c) => c.time,
+    lower: true,
+    round: (v) => Math.round(v * 10) / 10,
+    text: formatTime,
+    delta: formatDelta,
+  },
+  hits: {
+    value: (a) => a.hits,
+    lower: true,
+    round: (v) => v,
+    text: (n) => plural(n, 'hit'),
+    delta: (d) => (d === 0 ? 'level' : sign(d) + plural(Math.abs(d), 'hit')),
+  },
+  fuel: {
+    value: (a, c) => c.vehicle.condition.fuel,
+    lower: false,
+    round: (v) => Math.round(v * 100) / 100,
+    text: (l) => l.toFixed(2) + ' L left',
+    delta: (d) => (Math.abs(d) < 0.005 ? 'level' : sign(d) + Math.abs(d).toFixed(2) + ' L'),
+  },
+};
+export const scoring = (def) => scores[def.score];
+
+/** True when result `a` ({ value, time }) beats `b`. */
+export function beats(def, a, b) {
+  const k = scoring(def);
+  const x = k.round(a.value),
+    y = k.round(b.value);
+  if (x !== y) return k.lower ? x < y : x > y;
+  return a.time < b.time;
+}
+
 const key = (def, vehicle) => `far-beyond-challenge-${def.id}-${vehicle}`;
 
 export function loadBest(def, vehicle, store) {
   try {
     const b = JSON.parse(store?.getItem(key(def, vehicle)) ?? 'null');
-    return b && Number.isFinite(b.time) && Array.isArray(b.splits) && b.splits.length === splits.length
-      ? b
-      : null;
+    if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
+      return null;
+    // Hut run bests from before stage 2 hold only times.
+    if (def.score === 'time') return { ...b, value: b.time, marks: b.splits };
+    return Number.isFinite(b.value) && Array.isArray(b.marks) && b.marks.length === splits.length ? b : null;
   } catch {
     return null;
   }
 }
+
+/** Two of the same part hit inside this many seconds count once (a scrape, not two knocks). */
+const sameHit = 0.5;
 
 /**
  * Follows one driver's attempts in one truck. The game makes a new run object on every
@@ -53,32 +128,67 @@ export function loadBest(def, vehicle, store) {
  * Bests are kept per challenge and truck in `store` (localStorage in the game).
  */
 export function tracker(def, vehicle, store) {
+  const k = scoring(def);
   let best = loadBest(def, vehicle, store);
   let run = null,
     attempt = null;
   function begin(c) {
     run = c;
+    def.prepare?.(c, vehicle);
     const fromRiver = !c.retries || c.retryAt <= stops[0][0];
-    attempt = { times: [], last: null, over: fromRiver ? '' : 'retried from a stop', result: null };
+    attempt = {
+      times: [],
+      marks: [],
+      hits: 0,
+      struck: new Map(),
+      engine: c.vehicle?.condition.engine ?? 1,
+      last: null,
+      over: fromRiver ? '' : 'retried from a stop',
+      result: null,
+    };
   }
   const follow = (c) => {
     if (c !== run) begin(c);
     return attempt;
   };
+  // Damage hits this step: cut tyres, bent corners, chassis knocks and crashes. The overheat
+  // warning alone is not a hit; boiling the engine (health lost) is.
+  function count(a, c) {
+    for (const e of c.hits ?? []) {
+      if (e.cause === 'overheat' && e.health >= a.engine) continue;
+      const part = e.part + e.wheel;
+      if (c.time - (a.struck.get(part) ?? -Infinity) >= sameHit) a.hits++;
+      a.struck.set(part, c.time);
+    }
+    if (c.vehicle) a.engine = c.vehicle.condition.engine;
+  }
   function finish(c) {
     const a = attempt;
-    while (a.times.length < splits.length) a.times.push(c.time);
+    const value = k.value(a, c);
+    while (a.times.length < splits.length) {
+      a.times.push(c.time);
+      a.marks.push(value);
+    }
     const previous = best;
-    const newBest = !previous || c.time < previous.time;
-    a.result = { time: c.time, previous, newBest };
+    const newBest = !previous || beats(def, { value, time: c.time }, previous);
+    a.result = { time: c.time, value, previous, newBest };
     if (newBest) {
-      best = { time: c.time, splits: a.times.slice(), date: new Date().toISOString() };
+      best = {
+        time: c.time,
+        value,
+        splits: a.times.slice(),
+        marks: a.marks.slice(),
+        date: new Date().toISOString(),
+      };
       try {
         store?.setItem(key(def, vehicle), JSON.stringify(best));
       } catch {}
     }
     return { kind: 'finish', ...a.result };
   }
+  /** "Hut run 4:51.2", "Clean sheet 2 hits · 5:02.1". */
+  const headline = (value, time) =>
+    def.name + ' ' + (def.score === 'time' ? formatTime(time) : k.text(value) + ' · ' + formatTime(time));
   return {
     def,
     get best() {
@@ -88,22 +198,36 @@ export function tracker(def, vehicle, store) {
     update(c) {
       const a = follow(c);
       if (a.result || a.over) return null;
+      count(a, c);
       if (c.jack?.state === 'righting') a.over = 'righted a rollover';
       else if (c.phase === 'stuck') a.over = (c.reason || 'stopped').toLowerCase();
+      else if (def.score === 'fuel' && c.vehicle.condition.fuel <= 0) a.over = 'ran out of fuel';
       if (a.over) return null;
       if (c.phase === 'finished') return finish(c);
       const i = a.times.length;
       // The hut is the game's own finish; the stops are crossed by distance up the track.
       if (i >= splits.length - 1 || c.s < splits[i][0]) return null;
+      const value = k.value(a, c);
       a.times.push(c.time);
-      const before = best?.splits[i];
+      a.marks.push(value);
+      const before = best?.marks[i];
       a.last = {
         kind: 'split',
         name: splits[i][1],
         time: c.time,
-        delta: before == null ? null : c.time - before,
+        value,
+        delta: before == null ? null : value - before,
       };
       return a.last;
+    },
+    /** The split card: title, the stop with this run's figure, and how it compares. */
+    card(split) {
+      const figure = def.score === 'time' ? formatTime(split.time) : k.text(split.value);
+      return [
+        def.name,
+        split.name + '  ' + figure,
+        split.delta === null ? 'First run in this truck' : k.delta(split.delta) + ' on your best',
+      ];
     },
     /** The HUD's run panel: name, clock and a short note. */
     hud(c) {
@@ -111,7 +235,8 @@ export function tracker(def, vehicle, store) {
       const r = a.result;
       let note;
       if (a.over) note = 'not counted';
-      else if (r) note = r.newBest ? 'new best' : formatDelta(r.time - r.previous.time);
+      else if (r) note = r.newBest ? 'new best' : k.delta(r.value - r.previous.value);
+      else if (def.score !== 'time') note = k.text(k.value(a, c));
       else if (a.last) note = a.last.name + (a.last.delta == null ? '' : '  ' + formatDelta(a.last.delta));
       else note = best ? 'best ' + formatTime(best.time) : 'no best yet';
       return { name: def.name, seconds: r ? r.time : c.time, points: 0, note };
@@ -120,17 +245,22 @@ export function tracker(def, vehicle, store) {
     summary(c, truck) {
       const a = follow(c);
       const r = a.result;
-      const head = def.name + ' ' + formatTime(r ? r.time : c.time);
-      if (r && r.newBest)
-        return r.previous
-          ? `${head} · New best for the ${truck}, ${formatDelta(r.time - r.previous.time)} on ${formatTime(r.previous.time)}.`
-          : `${head} · First best for the ${truck}.`;
-      if (r)
-        return `${head} · Best ${formatTime(r.previous.time)} (${formatDelta(r.time - r.previous.time)}).`;
+      if (r) {
+        const head = headline(r.value, r.time);
+        const p = r.previous;
+        if (!p) return `${head} · First best for the ${truck}.`;
+        if (def.score === 'time')
+          return r.newBest
+            ? `${head} · New best for the ${truck}, ${formatDelta(r.time - p.time)} on ${formatTime(p.time)}.`
+            : `${head} · Best ${formatTime(p.time)} (${formatDelta(r.time - p.time)}).`;
+        const was = k.text(p.value) + ' · ' + formatTime(p.time);
+        return r.newBest ? `${head} · New best for the ${truck}, was ${was}.` : `${head} · Best ${was}.`;
+      }
       if (a.over)
         return c.phase === 'finished'
           ? `${def.name} not counted: ${a.over}. Drive again for a counted run.`
           : `${def.name} not counted: ${a.over}. Back to the river starts a new run.`;
+      const head = headline(k.value(a, c), c.time);
       return c.retryAt <= stops[0][0]
         ? `${head} so far. A retry starts a new run.`
         : `${head} so far. A retry from a stop isn't counted. Back to the river starts a new run.`;

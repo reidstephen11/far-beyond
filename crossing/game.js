@@ -10,7 +10,7 @@ import './phone.css';
 import './drive.css';
 import { ridge } from '../ridge/route.js';
 import { story, overlook } from '../ridge/story.js';
-import { requested, unavailable, tracker, formatTime, formatDelta } from '../challenges/challenge.js';
+import { requested, unavailable, tracker } from '../challenges/challenge.js';
 import { training } from '../training/route.js';
 import { trainingGuide } from '../training/guide.js';
 import { run } from '../playground/sections.js';
@@ -766,13 +766,7 @@ async function play() {
         net?.beforeStep(c, dt);
         step(c, input, dt, sound);
         const split = challenge?.update(c);
-        if (split?.kind === 'split')
-          hud.runResult(
-            challenge.def.name,
-            split.name + '  ' + formatTime(split.time),
-            split.delta === null ? 'First run in this truck' : formatDelta(split.delta) + ' on your best',
-            3000,
-          );
+        if (split?.kind === 'split') hud.runResult(...challenge.card(split), 3000);
         head(c, dt);
         bucket -= dt;
         if (c.phase === 'finished' || c.phase === 'stuck') {

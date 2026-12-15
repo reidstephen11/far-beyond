@@ -273,7 +273,8 @@ export class Instruments {
       const share = s.fuel / Math.max(1, s.tank);
       turn(this.fuel, sweep(share));
       slide(this.fuelSlide, share);
-      const litres = `${Math.round(s.fuel)} L`;
+      // Tenths under 10 L, so a small ration (the On fumes challenge) reads true.
+      const litres = `${s.fuel < 9.95 ? s.fuel.toFixed(1) : Math.round(s.fuel)} L`;
       if (this.fuelValue && litres !== this.lastFuelText) {
         this.lastFuelText = litres;
         this.fuelValue.textContent = litres;
