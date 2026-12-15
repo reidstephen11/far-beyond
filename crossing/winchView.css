@@ -1,0 +1,184 @@
+body:has(#winch-view) :is(#ui, #hud, #online) {
+  visibility: hidden;
+}
+#winch-view {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  isolation: isolate;
+  --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --night: #0a1412ed;
+  color: #fff6e2;
+  font: 600 clamp(15px, 1.35vw, 28px)/1 var(--body);
+  background: linear-gradient(#09130fb3, transparent 22%, transparent 70%, #07140dd4);
+  touch-action: none;
+}
+#winch-view button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: var(--night);
+  padding: 0;
+  border: none;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+#winch-view button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+#winch-view header {
+  position: absolute;
+  top: max(4vh, env(safe-area-inset-top));
+  left: var(--edge);
+  text-transform: uppercase;
+  font: italic 800 clamp(25px, 2.55vw, 58px)/1 var(--display);
+  padding-left: 0.4em;
+  border-left: 0.15em solid var(--amber);
+  text-shadow: 0 2px 6px #0009;
+}
+#winch-view .cancel {
+  position: absolute;
+  top: max(3vh, env(safe-area-inset-top));
+  right: var(--edge);
+  font-size: 1.8em;
+  z-index: 2;
+  width: 1.6em;
+  height: 1.6em;
+}
+#winch-view .cable {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#winch-view line {
+  stroke: #100d08cf;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+#winch-view line + line {
+  stroke: var(--amber);
+  stroke-width: 3;
+  stroke-dasharray: 7 7;
+}
+#winch-view circle {
+  fill: var(--amber);
+  stroke: #17130e;
+  stroke-width: 2;
+}
+#winch-view .pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 2.65em;
+  height: 2.65em;
+  border: 2px solid #fff7e1;
+  border-radius: 50%;
+  box-shadow: 0 2px 9px #0009;
+}
+#winch-view .pin svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2;
+  width: 59%;
+  height: 59%;
+}
+#winch-view .pin[aria-pressed='true'],
+#winch-view .hook {
+  background: var(--amber);
+  color: #101713;
+  border-color: var(--amber);
+}
+#winch-view .pin[aria-pressed='true'] {
+  outline: 2px solid var(--amber);
+  outline-offset: 5px;
+  box-shadow: 0 0 0 7px #14181299;
+}
+#winch-view footer {
+  display: flex;
+  align-items: stretch;
+  position: absolute;
+  bottom: max(3.5vh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--night);
+  gap: 1px;
+  box-shadow: 0 5px 20px #0004;
+}
+#winch-view footer > button:not(.hook) {
+  font: 600 2em var(--body);
+  background: #fff1;
+  min-width: 1.8em;
+}
+#winch-view .readout {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 10em;
+  gap: 0.3em;
+  padding: 0.55em 0.85em;
+}
+#winch-view .readout b {
+  font: 700 1.36em/1 var(--display);
+  text-transform: uppercase;
+}
+#winch-view .readout span {
+  font-size: 0.92em;
+  color: #ffcf8d;
+}
+#winch-view .hook {
+  font: italic 800 1.28em var(--display);
+  text-transform: uppercase;
+  padding: 0 1.3em;
+}
+@media (hover: hover) {
+  #winch-view button:hover {
+    background: #fff5dd;
+    color: var(--metal);
+  }
+}
+@media (max-width: 600px) {
+  #winch-view footer {
+    width: 94%;
+    justify-content: center;
+  }
+  #winch-view .readout {
+    flex: 1;
+    min-width: 0;
+    padding: 0.6em 0;
+    font-size: 0.93em;
+  }
+  #winch-view footer > button:not(.hook) {
+    min-width: 44px;
+  }
+  #winch-view .hook {
+    padding: 0 0.64em;
+  }
+}
+@media (max-height: 480px) {
+  #winch-view footer {
+    bottom: max(2vh, env(safe-area-inset-bottom));
+  }
+  #winch-view .readout {
+    padding: 0.3em 0.75em;
+    gap: 0.18em;
+  }
+  #winch-view .readout b {
+    font-size: 1.15em;
+  }
+}
+
+#winch-view .hook {
+  display: flex;
+  gap: 0.7em;
+}
+#winch-view .hook kbd {
+  font: 700 0.75em var(--display);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0.12em 0.35em;
+}

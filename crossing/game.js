@@ -1,4 +1,4 @@
-import { targets } from '../glasshouse/recovery.js';
+import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
 import { chooseVehicle } from './garage.js';
@@ -65,6 +65,7 @@ async function play() {
       if (a === 'pause') pause();
       else if (a === 'toolMenu') tools();
       else if (a === 'sound') mute();
+      else if (glass && a === 'winch' && !c.winch.attached) act('target');
       else act(touchActions[a] ?? a);
     },
     touchHold(a, on) {
@@ -349,6 +350,8 @@ async function play() {
     chase.reset();
     if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
     paused = false;
+    choosing?.dispose();
+    choosing = null;
     menu = false;
     $('kit').hidden = true;
     releaseInputs();
@@ -366,7 +369,7 @@ async function play() {
   }
   const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
   if (glass) actions.push('boards', 'behind', 'collect', 'target');
-  let choosing = false;
+  let choosing = null;
   function drawTools() {
     const v = c.vehicle;
     $('kit-name').textContent = 'Field tools';
@@ -381,7 +384,6 @@ async function play() {
       'C · View  ' + cameraPresets[chase.preset].label,
     ];
     if (glass) {
-      choosing = false;
       labels.push(
         'B · Boards ahead',
         'Shift+B · Boards behind',
@@ -417,6 +419,8 @@ async function play() {
   }
   function tools() {
     if (paused || !active()) return;
+    choosing?.dispose();
+    choosing = null;
     menu = !menu;
     $('kit').hidden = !menu;
     releaseInputs();
@@ -438,28 +442,28 @@ async function play() {
     if (!active() || paused) return;
     if (glass && key === 'target' && !c.winch.attached) {
       if (!menu) tools();
-      choosing = true;
-      $('kit-name').textContent = 'Winch points';
-      const candidates = targets(c);
-      $('kit').querySelector('p').textContent = candidates.length
-        ? 'Pick a winch point in front of you.'
-        : 'Face a tree or truck within 30 m.';
-      $('options').replaceChildren(
-        ...candidates.map(({ anchor, label }) => {
-          const b = document.createElement('button');
-          b.textContent = label;
-          b.onclick = () => {
-            tools();
+      choosing = winchView(
+        c,
+        (camera) => {
+          updateScenery?.(camera);
+          draw.render(scene, camera);
+        },
+        (anchor) => {
+          tools();
+          if (anchor)
             tell(
               c.anchors.includes(anchor) && c.winch.attach(c.vehicle, anchor)
                 ? anchor.label + ' attached'
                 : 'Out of reach',
             );
-          };
-          return b;
-        }),
+        },
+        padMode || !!window.tvConvoy,
+        touch.visible || document.body.classList.contains('touch-mode'),
       );
-      $('options').firstElementChild?.focus();
+      if (!choosing) {
+        tools();
+        tell('Face a tree, rock or truck within 30 m');
+      }
       return;
     }
     if (key === 'target') key = 'winch';
@@ -524,9 +528,7 @@ async function play() {
   };
   function move(n) {
     if (choosing) {
-      const list = [...$('options').children];
-      if (list.length)
-        list[(list.indexOf(document.activeElement) + n + list.length * 2) % list.length].focus();
+      choosing.move(Math.sign(n));
       return;
     }
     selection = (selection + n + actions.length) % actions.length;
@@ -534,6 +536,16 @@ async function play() {
     $('options').children[selection]?.scrollIntoView({ block: 'nearest' });
   }
   window.addEventListener('keydown', (e) => {
+    if (choosing) {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (['ArrowRight', 'ArrowDown'].includes(e.code)) move(1);
+      if (['ArrowLeft', 'ArrowUp'].includes(e.code)) move(-1);
+      if (['KeyE', 'Enter', 'Space'].includes(e.code)) choosing.attach();
+      if (['Escape', 'KeyQ', 'KeyY', 'Backspace'].includes(e.code)) tools();
+      return;
+    }
     if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('#dialog button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('textarea,input')) {
@@ -619,8 +631,7 @@ async function play() {
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) {
           if (!choosing) act(actions[selection]);
-          else if ($('options').contains(document.activeElement)) document.activeElement.click();
-          else tools();
+          else choosing.attach();
         } else
           for (const [k, inc] of [
             [12, -2],

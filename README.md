@@ -18,7 +18,7 @@ The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
 
-Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** attaches or releases the cable. **View** changes camera.
+Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points on Glasshouse or attaches directly on Wire Ridge. Tap it again to release. **View** changes camera.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 
@@ -82,7 +82,9 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 | Collect boards | G | Tools → Pick up |
 | Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
 
-Stop to place boards. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
+On Glasshouse, **Choose anchor** shows up to six markers at once. Use left or right to preview the pull, then Cross/A or Enter to attach. On a phone tap a marker, then Attach. Press Circle/B or Escape to cancel. E and R1/RB still give a quick automatic attachment.
+
+Stop to place boards. They grip the track until collected. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Press Square/X for online multiplayer, then Cross/A to drive. Friends open the shared Glasshouse link and press Drive. All drivers need the same track. Press the selected mode again to return to solo. The TV reads the room name from `resources/app/crew.txt` (1–32 letters, digits, dashes or underscores). Only TVs with this file show the online button. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
