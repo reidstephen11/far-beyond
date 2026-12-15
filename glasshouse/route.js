@@ -121,7 +121,8 @@ export function height(x, s) {
         1.2 * cos(0.82 * a - 0.18 * s) +
         0.6 * sin(1.9 * x + s * 0.48)) +
     ramp(15, 53, max(-a, a - spur(s))) * (9 + 6 * sin(0.074 * s + x * 0.07) + 5 * cos(x * 0.19));
-  let h = base(s) + noise * (0.7 + verge * 3) + wild;
+  const drop = ramp(1498, 1540, s);
+  let h = base(s) + noise * (0.7 + verge * 3) + wild * (1 - drop) - 49 * drop;
   if (d > w + 3) return h;
   const wheel = abs(a + 0.22 * sin(s * 0.4)) - 0.79;
   let cut = -0.095 * bell(wheel * 3.3);
@@ -174,7 +175,7 @@ export function surface(x, s) {
   const a = x - line(s),
     d = abs(a);
   if (abs(a - spur(s)) < 3.4 || (crossing(s) && a > width(s) && a < spur(s))) return S.Gravel;
-  if (d > width(s)) return S.Grass;
+  if (s > 1503 || d > width(s)) return S.Grass;
   if (bog(a, s) > 0.65) return S.BlackSoil;
   if (bog(a, s) > 0.18 || band(s, 725, 752) * bell(a * 0.19) > 0.35) return S.Mud;
   if (shelf(a, s) > 0.05 || (s > 1095 && s < 1200) || (s > 753 && s < 793)) return S.Rock;

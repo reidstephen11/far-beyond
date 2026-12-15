@@ -1,3 +1,4 @@
+import { mountains, details } from './scenery.js';
 import * as T from 'three';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { line, spur, width, crossing, height, surface, stages, joins } from './route.js';
@@ -149,7 +150,17 @@ export function landscape(scene, sun, plants, stoneMap, evening) {
   sun.intensity = 2.65;
   sun.color.setHex(0xffdfa7);
   evening(scene);
-  const mat = new T.MeshLambertMaterial({ vertexColors: true, map: stoneMap() });
+  const horizon = mountains(scene),
+    scatter = details(),
+    map = stoneMap();
+  const mat = new T.MeshPhongMaterial({
+    vertexColors: true,
+    map,
+    bumpMap: map,
+    bumpScale: 0.034,
+    shininess: 8,
+    specular: 0x170e09,
+  });
   for (let lo = -32; lo < 1520; lo += 96) {
     const hi = lo + 96,
       geo = soil(lo, hi),
@@ -166,6 +177,7 @@ export function landscape(scene, sun, plants, stoneMap, evening) {
     });
     const group = new T.Group();
     plants(group, obstacles, (gum, rnd) => forest(lo, hi, gum, rnd));
+    scatter(group, lo);
     scene.add(group);
     tiles.push({ lo, hi, group, land });
   }
@@ -196,11 +208,18 @@ export function landscape(scene, sun, plants, stoneMap, evening) {
   );
   const p = pool.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + line(337 - p.getZ(i)));
+  pool.name = 'Glasshouse swamp';
+  const ripple = map.clone();
+  ripple.repeat.set(8, 29);
+  pool.material.bumpMap = ripple;
+  pool.material.bumpScale = 0.045;
   pool.position.set(0, 6.89, -337);
   pool.receiveShadow = true;
   scene.add(pool);
   let last = -Infinity;
   function water(t, c) {
+    ripple.offset.set(t * 0.006, t * 0.009);
+    horizon(c);
     if (abs(c.s - last) < 14) return;
     last = c.s;
     for (const { lo, hi, group, land } of tiles)

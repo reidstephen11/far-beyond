@@ -1,0 +1,150 @@
+// The TV runs locally. A second listener opens on the LAN only when the player hosts a convoy.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const { createServer } = require('node:http');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
+const root = path.join(__dirname, 'game');
+const port = 5197;
+const local = 'http://127.0.0.1:' + port;
+const types = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.glb': 'model/gltf-binary',
+  '.wasm': 'application/wasm',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
+};
+let shared,
+  track = 'glasshouse';
+function site(req, res) {
+  const url = new URL(req.url, local);
+  if (url.pathname === '/') {
+    res.writeHead(302, { location: '/far-beyond/?room=convoy&track=' + track });
+    res.end();
+    return;
+  }
+  const name = url.pathname.replace(/^\/far-beyond\//, '') || 'index.html';
+  const type = types[path.extname(name)];
+  if (!type || !/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+$/.test(name) || !fs.existsSync(path.join(root, name))) {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  res.setHeader('Content-Type', type);
+  res.setHeader('Cache-Control', 'no-store');
+  if (name === 'index.html') {
+    res.end(
+      fs
+        .readFileSync(path.join(root, name), 'utf8')
+        .replace(/<script id="vite-plugin-pwa:register-sw".*?<\/script>/, '')
+        .replace(
+          '<head>',
+          req.socket.localAddress === '127.0.0.1'
+            ? '<head><script>Object.defineProperty(window,"devicePixelRatio",{value:2/3})</script>'
+            : '<head>',
+        ),
+    );
+  } else fs.createReadStream(path.join(root, name)).pipe(res);
+}
+app.setPath('userData', process.env.FBD_SAVE_DIR || '/userdata/saves/ports/FarBeyondDriven');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app
+  .whenReady()
+  .then(async () => {
+    const { attachRelay } = await import('./relay.mjs');
+    const server = createServer(site);
+    attachRelay(server);
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    const win = new BrowserWindow({
+      fullscreen: true,
+      frame: false,
+      show: !process.env.FBD_CHECK,
+      backgroundColor: '#0e1917',
+      webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.cjs') },
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e, url) => {
+      if (!url.startsWith(local + '/far-beyond/')) e.preventDefault();
+    });
+    ipcMain.handle('convoy', async (event, choice) => {
+      if (event.sender !== win.webContents) return '';
+      track = choice === 'glasshouse' ? 'glasshouse' : 'ridge';
+      if (shared) return shared;
+      const ip = Object.values(os.networkInterfaces())
+        .flat()
+        .find(
+          (i) =>
+            !i.internal &&
+            i.family === 'IPv4' &&
+            /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address),
+        )?.address;
+      if (!ip) return '';
+      const peers = createServer(site);
+      peers.on('upgrade', (...args) => server.emit('upgrade', ...args));
+      return new Promise((resolve) => {
+        peers.once('error', () => resolve(''));
+        peers.listen(port, ip, () => {
+          shared = 'http://' + ip + ':' + port;
+          resolve(shared);
+        });
+      });
+    });
+    ipcMain.on('quit', () => app.quit());
+    let pending = false;
+    win.webContents.on('before-input-event', (e, key) => {
+      if (key.key !== 'F4') return;
+      if (key.type === 'keyDown' && key.alt) pending = true;
+      if (pending) {
+        e.preventDefault();
+        if (key.type === 'keyUp') app.quit();
+      }
+    });
+    win.webContents.on('did-finish-load', () => win.webContents.insertCSS('*{cursor:none!important}'));
+    win.webContents.on('console-message', (_e, d) => {
+      if (d.level === 'error') console.error(d.message);
+    });
+    await win.loadURL(local + '/far-beyond/?track=glasshouse');
+    if (process.env.FBD_CHECK) {
+      const js = (code) => win.webContents.executeJavaScript(code);
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      await wait(1300);
+      console.log(
+        'Garage',
+        await js('document.title+" "+document.getElementById("trail-start").textContent'),
+      );
+      if(process.env.FBD_CHECK_HOST){
+        await js('document.querySelector("#convoy").click()');
+        await wait(500);
+        console.log("Hosting",await js('document.querySelector("#convoy").textContent'));
+      }
+      await js('document.getElementById("start-drive").click()');
+      for (let i = 0; i < 40; i++) {
+        await wait(500);
+        if (await js('document.getElementById("load").hidden && !!document.getElementById("game-canvas")'))
+          break;
+      }
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'W' });
+      await wait(4500);
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'W' });
+      console.log(
+        'Drive',
+        await js('document.querySelector("#perf").textContent+" "+document.querySelector("#load").hidden'),
+      );
+      if(process.env.FBD_CHECK_HOST){
+        await wait(12000);
+        console.log("Convoy",await js('document.querySelector("#online")?.textContent+" "+window.farBeyondOnline?.run().s'));
+      }
+      const image = await win.webContents.capturePage(undefined, { stayHidden: true });
+      fs.writeFileSync(process.env.FBD_CHECK, image.resize({ width: 840 }).toPNG());
+      app.quit();
+    }
+  })
+  .catch((e) => {
+    console.error(e);
+    app.exit(1);
+  });
+app.on('window-all-closed', () => app.quit());

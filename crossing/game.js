@@ -298,6 +298,7 @@ async function play() {
         : 'Try the pale gravel on the upstream side.';
     $('again').textContent = end ? 'Drive again' : 'Restart';
     sectionDialog?.(c, paused);
+    if (paused && padMode) $('resume').focus();
     releaseInputs();
     mix(c, false, 0, false);
   }
@@ -571,7 +572,14 @@ async function play() {
       if (!active()) {
         if (edge(0) || edge(9)) reset();
       } else if (edge(9)) pause();
-      else if (menu) {
+      else if (paused) {
+        const items = [...$('dialog').querySelectorAll('button')].filter((b) => b.offsetWidth);
+        const moveBy = edge(14) || edge(12) ? -1 : edge(15) || edge(13) ? 1 : 0;
+        if (moveBy && items.length)
+          items[(items.indexOf(document.activeElement) + items.length + moveBy) % items.length].focus();
+        if (edge(0)) items.includes(document.activeElement) ? document.activeElement.click() : pause();
+        if (edge(1)) pause();
+      } else if (menu) {
         if (btn(4) && edge(11)) act('view');
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) choosing ? document.activeElement.click() : act(actions[selection]);

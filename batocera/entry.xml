@@ -1,0 +1,10 @@
+	<game>
+		<path>./Far Beyond Driven.sh</path>
+		<name>Far Beyond Driven</name>
+		<desc>Take on seven Glasshouse obstacles or drive Wire Ridge. Use up and down to choose the track. Press Triangle or Y in the garage to host up to six drivers on home Wi-Fi. Open the address on the TV on each extra device. L1 opens recovery tools. Hold Select and Start to quit.</desc>
+		<image>./images/FarBeyondDriven.png</image>
+		<thumbnail>./images/FarBeyondDriven.png</thumbnail>
+		<genre>Racing, Driving</genre>
+		<developer>Steve Reid</developer>
+		<players>1-6</players>
+	</game>

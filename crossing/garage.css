@@ -410,3 +410,24 @@
   outline: 2px solid white;
   outline-offset: -3px;
 }
+#garage #convoy,
+#garage #pad-legend {
+  position: absolute;
+  right: var(--x);
+  top: 11vh;
+  padding: 0.75em 1em;
+  background: #0c1b19eb;
+  border-radius: 6px;
+  font: 700 1.25vw/1.22 system-ui;
+  color: var(--gold);
+  white-space: pre;
+}
+#garage #pad-legend {
+  top: 18vh;
+  color: #fff4dd;
+}
+#dialog button:focus,
+#kit button:focus {
+  outline: 3px solid #ffbd55;
+  outline-offset: 2px;
+}

@@ -26,6 +26,34 @@ export async function chooseVehicle() {
     get(track).href = link.href;
     if ((track === 'glass') === glass) get(track).setAttribute('aria-current', 'page');
   }
+  const tv = window.tvConvoy;
+  async function host() {
+    const panel = get('convoy');
+    const link = await tv.host(glass ? 'glasshouse' : 'ridge');
+    if (!link) {
+      panel.textContent = 'Wi-Fi unavailable · Solo drive';
+      return;
+    }
+    panel.textContent = 'Join on home Wi-Fi   ' + link;
+    url.searchParams.set('room', 'convoy');
+    history.replaceState(null, '', url);
+    for (const tab of ['wire', 'glass']) {
+      const dest = new URL(get(tab).href);
+      dest.searchParams.set('room', 'convoy');
+      get(tab).href = dest.href;
+    }
+  }
+  if (tv) {
+    const panel = document.createElement('button');
+    panel.id = 'convoy';
+    panel.textContent = '△ / Y   Host convoy on home Wi-Fi';
+    panel.onclick = host;
+    const legend = document.createElement('aside');
+    legend.id = 'pad-legend';
+    legend.textContent = '↑ ↓   Track      ← →   Vehicle      ✕ / A   Drive';
+    garage.append(panel, legend);
+    if (url.searchParams.has('room')) await host();
+  }
   const version = get('game-version');
   version.textContent = __GAME_VERSION__;
   version.title = __BUILD_LABEL__;
@@ -69,6 +97,10 @@ export async function chooseVehicle() {
     }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (!e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+        get(glass ? 'wire' : 'glass').click();
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         show(index + (e.key === 'ArrowRight' ? 1 : -1));
@@ -92,15 +124,21 @@ export async function chooseVehicle() {
       if (pad) {
         const pressed = (i) => pad.buttons[i]?.pressed;
         const action =
-          pressed(0) || pressed(9)
-            ? 'drive'
-            : pressed(14) || pad.axes[0] < -0.6
-              ? -1
-              : pressed(15) || pad.axes[0] > 0.6
-                ? 1
-                : 0;
+          pressed(12) || pressed(13)
+            ? 'track'
+            : tv && pressed(3)
+              ? 'host'
+              : pressed(0) || pressed(9)
+                ? 'drive'
+                : pressed(14) || pad.axes[0] < -0.6
+                  ? -1
+                  : pressed(15) || pad.axes[0] > 0.6
+                    ? 1
+                    : 0;
         if (last === 0 && action) {
-          if (action === 'drive') start();
+          if (action === 'track') get(glass ? 'wire' : 'glass').click();
+          else if (action === 'host') host();
+          else if (action === 'drive') start();
           else show(index + action);
         }
         last = action;

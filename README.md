@@ -55,3 +55,27 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
 Pushing to main publishes the game through GitHub Pages. Use a separate branch for work in progress.
+
+## Glasshouse playtest
+
+Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. The two tracks have separate rooms. Use the same track and room name to drive together.
+
+Follow the numbered signs north. The eastern forestry road connects at seven junctions. Send a driver ahead on that road to pull from above. Return to the numbered start and drive the obstacle to earn credit. Pause for a hint or retry at the last clearing. At the lookout you can turn back for a mate.
+
+| Job | Keyboard | Controller |
+| --- | --- | --- |
+| Change track or truck | Up/down or left/right | D-pad up/down or left/right |
+| Drive or reverse | W or S | Right or left trigger |
+| Choose equipment | Q | L1/LB, D-pad and Cross/A |
+| Attach or release | E | R1/RB |
+| Pull or pay out | R or F | D-pad up or down |
+| Pick a truck or tree | Y | Tools → Choose anchor |
+| Lay boards ahead or behind | B or Shift+B | Tools → Boards ahead or Behind |
+| Collect boards | G | Tools → Pick up |
+| Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
+
+Stop to place boards. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
+
+On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
+
+Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive the stages separately. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.

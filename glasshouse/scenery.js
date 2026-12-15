@@ -1,0 +1,151 @@
+import * as T from 'three';
+import { stream } from '../crossing/fracture.js';
+import { line, spur, width, height, crossing } from './route.js';
+const { sin, cos, abs, exp, max } = Math;
+// Layers of forest and weathered volcanic plugs beyond the lookout.
+// Keep their apparent size stable as the player moves across the map.
+export function mountains(scene) {
+  const range = new T.Group(),
+    random = stream(4857);
+  const peaks = [
+    [-0.83, 34, 0.09, 2],
+    [-0.46, 49, 0.108, 4],
+    [-0.32, 26, 0.062, 3],
+    [0.12, 80, 0.119, 3.6],
+    [0.22, 34, 0.11, 2.4],
+    [0.62, 58, 0.084, 2.4],
+    [0.98, 45, 0.16, 3],
+  ];
+  for (let k = 0; k < 4; k++) {
+    const n = 960,
+      m = 26,
+      geo = new T.PlaneGeometry(1, 1, n, m),
+      p = geo.attributes.position,
+      col = [];
+    const low = new T.Color([0x344b3e, 0x4f635a, 0x566376, 0x9b9694][k]);
+    const high = new T.Color([0x768550, 0x9b9f79, 0xeeae83, 0xffcca6][k]);
+    const radius = 220 + 49 * k;
+    for (let i = 0; i < p.count; i++) {
+      const a = ((i % (n + 1)) / n - 0.5) * Math.PI * 2,
+        v = 1 - Math.floor(i / (n + 1)) / m;
+      const wave =
+        sin(16 * a + k) + 0.43 * cos(43 * a + 6 * k) + 0.26 * sin(87 * a + k) + 0.11 * cos(233 * a + 5 * k);
+      let top = -28 + 12 * k + wave * (4 + k) + 7 * sin(5 * a + k) + random() * 2;
+      if (k === 2)
+        for (const [centre, h, w, sharp] of peaks) top += h * exp(-((abs(a - centre) / w) ** sharp));
+      const r = radius - (1 - v) ** 2 * 65 + 3.5 * wave + 3 * sin(111 * a + v * 1.2) + random() * 1.6;
+      const y = -104 + (top + 104) * v;
+      p.setXYZ(i, r * sin(a), y, -r * cos(a));
+      const rock =
+        0.09 * cos(67 * a + v * 4) +
+        0.065 * sin(204 * a + v * 5) +
+        0.09 * cos(134 * a + v * 18) +
+        0.12 * random();
+      const c = low.clone().lerp(high, max(0, 0.19 + rock + random() * 0.11 + 0.15 * sin(19 * a + 3 * k)));
+      c.lerp(new T.Color(0xe5bf9d), max(0, 0.35 - v * 0.3 + 0.04 * k));
+      col.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    const mesh = new T.Mesh(
+      geo,
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
+    );
+    mesh.material.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'varying vec3 peak;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npeak=position;');
+      shader.fragmentShader =
+        'varying vec3 peak;\n' +
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+      float x=peak.x+.35*peak.z;
+      float y=peak.y;
+      float weather=sin(x*.68+sin(y*.15))*cos(y*.26+sin(x*.8))+.55*sin(3.*x+y*.36)+.3*sin(9.*x+2.*y);
+      float grain=fract(sin(dot(floor(vec2(x,y)*4.),vec2(51.4,73.1)))*1513.3);
+      diffuseColor.rgb*=.92+.094*weather+.17*grain;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.57,.43),.38*(1.-smoothstep(-40.,40.,y)));`,
+        );
+    };
+    range.add(mesh);
+  }
+  scene.add(range);
+  return (c) => range.position.set(c.x, c.y, -c.s);
+}
+
+function blades() {
+  const geo = new T.BufferGeometry(),
+    points = [],
+    col = [],
+    rnd = stream(846);
+  for (let i = 0; i < 29; i++) {
+    const a = rnd() * 6.28,
+      w = 0.012 + rnd() * 0.025,
+      h = 0.17 + rnd() * 0.44,
+      r = 0.17 * rnd();
+    const x = r * cos(a),
+      z = r * sin(a);
+    points.push(
+      x - w * sin(a),
+      -0.06,
+      z + w * cos(a),
+      x + w * sin(a),
+      -0.06,
+      z - w * cos(a),
+      x + 0.32 * cos(a),
+      h,
+      z + 0.32 * sin(a),
+    );
+    col.push(0.21, 0.24, 0.15, 0.24, 0.26, 0.19, 1, 0.94, 0.67);
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+export function details() {
+  const grass = blades(),
+    rock = new T.DodecahedronGeometry(1, 0),
+    grassMat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
+  const rockMat = new T.MeshLambertMaterial({ flatShading: true });
+  return (group, lo) => {
+    const rnd = stream(1632 + lo),
+      o = new T.Object3D();
+    function batch(geo, mat, count) {
+      const mesh = new T.InstancedMesh(geo, mat, count);
+      mesh.receiveShadow = true;
+      mesh.count = 0;
+      group.add(mesh);
+      return (x, y, s, w, h, l, col) => {
+        o.position.set(x, y, -s);
+        o.scale.set(w, h, l);
+        o.rotation.set(0.2 * rnd(), rnd() * 6.28, 0.2 * rnd());
+        o.updateMatrix();
+        mesh.setMatrixAt(mesh.count, o.matrix);
+        mesh.setColorAt(mesh.count++, col);
+      };
+    }
+    const tuft = batch(grass, grassMat, 1600),
+      chip = batch(rock, rockMat, 1950);
+    const green = new T.Color(0x81944a),
+      dry = new T.Color(0xe4bf77);
+    for (let j = 0; j < 1600; j++) {
+      const s = lo + rnd() * 96;
+      const a = (rnd() - 0.5) * 2 * (width(s) + 7),
+        x = line(s) + a;
+      if (abs(a) < width(s) - 0.65 || s > 1502 || abs(a - spur(s)) < 4 || (a > 0 && crossing(s))) continue;
+      const r = 0.56 + rnd() ** 2 * 1.8;
+      tuft(x, height(x, s), s, r, r, r, green.clone().lerp(dry, rnd() ** 2));
+    }
+    for (let i = 0; i < 1950; i++) {
+      const s = lo + 96 * rnd(),
+        a = (rnd() - 0.5) * (width(s) * 2 + 6),
+        x = line(s) + a;
+      if (s > 1505) continue;
+      const shoulder = abs(a) > width(s) + 0.1 && (!crossing(s) || a < 0);
+      const r = 0.015 + rnd() ** 4 * (shoulder ? 0.8 : 0.085);
+      const c = new T.Color(rnd() > 0.52 ? 0xb38867 : 0x805a45).multiplyScalar(0.54 + rnd() * 0.7);
+      chip(x, height(x, s) - r * 0.12, s, r, r * 0.52, r * 1.22, c);
+    }
+  };
+}

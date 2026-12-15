@@ -18,7 +18,13 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   const model = new VehicleModel(vehicles[id].tuning);
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
   if (creek) creek.visible = false;
+  const swamp = scene.getObjectByName('Glasshouse swamp');
+  if (swamp) swamp.visible = false;
   const reflection = creekLight(renderer, scene);
+  if (swamp) {
+    swamp.visible = true;
+    Object.assign(swamp.material, { envMap: reflection, combine: T.MixOperation, reflectivity: 0.29 });
+  }
   if (creek?.name === 'mud pools') {
     Object.assign(scene.getObjectByName('ford terrain').material, {
       envMap: reflection,
