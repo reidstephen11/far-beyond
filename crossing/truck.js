@@ -27,7 +27,14 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   const bog = scene.getObjectByName('Blackwater');
   if (bog) bog.visible = false;
   const reflection = creekLight(renderer, scene);
-  if (bog) bog.visible = true;
+  if (bog) {
+    bog.visible = true;
+    // Reuse the truck's forest reflection, captured once while loading.
+    Object.assign(scene.getObjectByName('ford terrain').material, {
+      envMap: reflection,
+      envMapIntensity: 0.24,
+    });
+  }
   if (swamp) {
     swamp.visible = true;
     Object.assign(swamp.material, { envMap: reflection, combine: T.MixOperation, reflectivity: 0.29 });

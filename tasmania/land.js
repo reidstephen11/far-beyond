@@ -34,6 +34,7 @@ export function terrain() {
   const g = new T.PlaneGeometry(1, 1, n, rows),
     { position: p, uv } = g.attributes;
   const col = new Float32Array(p.count * 3),
+    film = new Uint8Array(p.count),
     color = new T.Color(),
     rnd = stream(249);
   const [earth, clay, silt, moss, bare, peat, stone, straw] = [
@@ -74,6 +75,9 @@ export function terrain() {
         0.25 * sin(s * 0.24 + x * 1.76) +
         0.38 * (rnd() - 0.5);
       const dry = hills(m) || gravel ? 1 : ramp(0, 0.31, y - level(m));
+      // Pool the sky reflection in the pressed wheel marks, not in the moss.
+      const grooves = 1 - ramp(0.09, 0.46, rut(a, s));
+      film[i] = 255 * (1 - ramp(-0.45, 0.6, edge)) * (gravel ? 0.48 : 0.34 + 0.65 * grooves);
       color
         .copy(earth)
         .lerp(clay, 0.46 + 0.4 * fleck)
@@ -97,6 +101,7 @@ export function terrain() {
     }
   }
   g.setAttribute('color', new T.BufferAttribute(col, 3));
+  g.setAttribute('film', new T.BufferAttribute(film, 1, true));
   g.computeVertexNormals();
   return g;
 }

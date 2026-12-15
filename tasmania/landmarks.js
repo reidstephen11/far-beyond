@@ -1,3 +1,4 @@
+import { wetGranite } from './shade.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stream } from '../crossing/fracture.js';
@@ -9,6 +10,7 @@ export function landmarks(scene, obstacles) {
   const sections = [],
     rnd = stream(813),
     staticMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73, flatShading: true });
+  wetGranite(staticMat);
   const parts = [],
     cube = new T.BoxGeometry(),
     rock = new T.DodecahedronGeometry(1);
@@ -23,6 +25,9 @@ export function landmarks(scene, obstacles) {
       rgb = new Float32Array(3 * g.attributes.position.count);
     for (let i = 0; i < rgb.length; i += 3) color.toArray(rgb, i);
     g.setAttribute('color', new T.BufferAttribute(rgb, 3));
+    const stone = new Uint8Array(g.attributes.position.count);
+    if (shape === rock && col !== 0x382a21) stone.fill(1);
+    g.setAttribute('stone', new T.BufferAttribute(stone, 1));
     g.scale(w, h, d).rotateZ(rz).rotateX(rx).rotateY(ry).translate(x, y, -s);
     parts.push(g);
   }

@@ -1,3 +1,4 @@
+import { spray } from '../tasmania/spray.js';
 import { tas } from '../tasmania/route.js';
 import { glass, bog, line } from '../glasshouse/route.js';
 import { ridge, wet } from '../ridge/route.js';
@@ -22,11 +23,12 @@ export function trail(scene) {
       }),
       max,
     );
-  const n = tas ? 590 : 320,
+  const splash = tas ? spray(scene) : null;
+  const n = 320,
     particles = [];
   const clouds = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 0),
-    new T.MeshBasicMaterial({ transparent: true, opacity: tas ? 0.75 : 0.48, depthWrite: false }),
+    new T.MeshBasicMaterial({ transparent: true, opacity: 0.48, depthWrite: false }),
     n,
   );
   const matrix = new T.Object3D(),
@@ -49,20 +51,18 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = tas
-      ? true
-      : glass
-        ? bog(c.x - line(c.s), c.s) > 0.15
-        : ridge
-          ? wet(c.s) > 0.21
-          : training
-            ? Math.max(peat(c.s), clay(c.s)) > 0.2
-            : pools;
+    const mud = glass
+      ? bog(c.x - line(c.s), c.s) > 0.15
+      : ridge
+        ? wet(c.s) > 0.21
+        : training
+          ? Math.max(peat(c.s), clay(c.s)) > 0.2
+          : pools;
     const speed = Math.abs(c.v),
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);
     prints?.(c);
-    emit += dt * (speed + c.spin * 5) * (c.depth > 0.025 ? (tas ? 104 : 53) : mud ? 27 : prints ? 10 : 5);
+
     if (!prints)
       for (let i = 0; i < 4; i++) {
         const w = c.tyres[i],
@@ -95,6 +95,8 @@ export function trail(scene) {
         marks.instanceMatrix.needsUpdate = true;
         marks.instanceColor.needsUpdate = true;
       }
+    if (splash) return splash(c, dt, speed, sn, cs);
+    emit += dt * (speed + c.spin * 5) * (c.depth > 0.025 ? 53 : mud ? 27 : prints ? 10 : 5);
     while (emit >= 1) {
       emit--;
       if (particles.length >= n) {
@@ -105,21 +107,18 @@ export function trail(scene) {
         w = c.tyres[i],
         wet = w.depth > 0.015;
       if (!wet && !w.contact) continue;
-      const clod = mud && (tas ? !wet || Math.random() < 0.44 : w.soft > 0.35);
+      const clod = mud && w.soft > 0.35;
       if (!wet && speed < (prints ? 1.05 : 2.3) && !c.spin) continue;
-      const bow = tas && wet && c.v > 0 === i < 2 && Math.random() < 0.74;
-      const force = clamp(speed * 0.2, 0.1, 1);
-      const lead = bow ? Math.sign(c.v) * (0.27 + 0.22 * Math.random()) : 0;
-      const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * (bow ? 2.1 : 1.4)),
+      const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
         back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * c.spin : 1);
       particles.push({
-        x: w.x + lead * sn,
-        y: wet ? (tas ? w.h + w.depth : training ? waterline(w.x, w.s) : 0) + 0.03 : w.h + 0.14,
-        s: w.s + lead * cs,
-        vx: cs * sideways - sn * back + (bow ? sn * c.v * 0.72 : 0),
-        vs: -sn * sideways - cs * back + (bow ? cs * c.v * 0.72 : 0),
+        x: w.x,
+        y: wet ? (training ? waterline(w.x, w.s) : 0) + 0.03 : w.h + 0.14,
+        s: w.s,
+        vx: cs * sideways - sn * back,
+        vs: -sn * sideways - cs * back,
         clod,
-        floor: wet && tas ? w.h + w.depth : wet && training ? waterline(w.x, w.s) : w.h - 0.05,
+        floor: wet && training ? waterline(w.x, w.s) : w.h - 0.05,
         tint: clod
           ? Math.random() < 0.55
             ? 0x462315
@@ -127,22 +126,18 @@ export function trail(scene) {
           : prints && w.soft > 0.35
             ? 0xe2bc83
             : 0xc99562,
-        vy: bow
-          ? (0.85 + Math.random() * 2.36) * (0.5 + 0.68 * force)
-          : clod
-            ? 0.73 + Math.random() * (1.48 + 2 * c.spin)
-            : wet
-              ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
-              : 0.45 + Math.random() * 0.76,
+        vy: clod
+          ? 0.73 + Math.random() * (1.48 + 2 * c.spin)
+          : wet
+            ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
+            : 0.45 + Math.random() * 0.76,
         wet,
         t: 0,
-        r: bow
-          ? 0.009 + Math.random() ** 2 * 0.035
-          : clod
-            ? 0.012 + 0.039 * Math.random()
-            : wet
-              ? 0.006 + Math.random() ** 2 * 0.025
-              : 0.026 + Math.random() * 0.047,
+        r: clod
+          ? 0.012 + 0.039 * Math.random()
+          : wet
+            ? 0.006 + Math.random() ** 2 * 0.025
+            : 0.026 + Math.random() * 0.047,
       });
     }
     let j = 0;
@@ -154,16 +149,16 @@ export function trail(scene) {
       a.s += dt * a.vs;
       a.y += a.vy * dt;
       if (a.wet || a.clod) a.vy -= dt * 9.81;
-      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < (training || tas ? a.floor : 0))) {
+      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < (training ? a.floor : 0))) {
         particles.splice(i, 1);
         continue;
       }
       const r = a.clod ? a.r : a.wet ? a.r * (1 - 0.65 * a.t) : (a.r + a.t * 0.27) * (1 - a.t / 0.73);
       matrix.position.set(a.x, a.y, -a.s);
-      matrix.scale.set(r, a.wet ? (tas ? 1.4 : 1.6) * r : r, r);
+      matrix.scale.set(r, a.wet ? 1.6 * r : r, r);
       matrix.updateMatrix();
       clouds.setMatrixAt(j, matrix.matrix);
-      clouds.setColorAt(j++, colour.set(tas ? (a.clod ? 0x653b20 : 0xe1b785) : a.wet ? 0xdaf4ea : a.tint));
+      clouds.setColorAt(j++, colour.set(a.wet ? 0xdaf4ea : a.tint));
     }
     clouds.count = j;
     if (j) {
