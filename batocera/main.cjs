@@ -144,6 +144,7 @@ app
         };
         navigator.getGamepads = () => [pad];
         window.press = (i, value) => { Object.assign(pad.buttons[i], { value, pressed: !!value }); };
+        void 0;
       }`);
       await wait(200);
       if (process.env.FBD_CHECK_ONLINE) {
