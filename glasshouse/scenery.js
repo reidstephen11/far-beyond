@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
-import { line, width, height } from './route.js';
+import { line, width, height, branch, ends } from './route.js';
 import profiles from './horizon.json';
 const { sin, cos, abs, max } = Math;
 // Layers of forest and weathered volcanic plugs beyond the lookout.
@@ -108,7 +108,7 @@ export function details() {
     rock = new T.DodecahedronGeometry(1, 0),
     grassMat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
   const rockMat = new T.MeshLambertMaterial({ flatShading: true });
-  return (group, lo) => {
+  return (group, lo,b=0) => {
     const rnd = stream(1632 + lo),
       o = new T.Object3D();
     function batch(geo, mat, count) {
@@ -131,18 +131,19 @@ export function details() {
       dry = new T.Color(0xe4bf77);
     for (let j = 0; j < 1600; j++) {
       const s = lo + rnd() * 96;
-      const a = (rnd() - 0.5) * 2 * (width(s) + 7),
-        x = line(s) + a;
-      if (abs(a) < width(s, Math.sign(a)) - 0.31) continue;
+      const a = (rnd() - 0.5) * 2 * (width(s,1,b) + 7),
+        x = line(s,b) + a;
+      if (branch(x,s)!==b||s>ends[b]+3||abs(a) < width(s, Math.sign(a),b) - 0.31) continue;
       const r = 0.41 + rnd() ** 2 * 1.35;
       tuft(x, height(x, s), s, r, r, r, green.clone().lerp(dry, rnd() ** 2));
     }
     for (let i = 0; i < 1950; i++) {
       const s = lo + 96 * rnd(),
-        a = (rnd() - 0.5) * (width(s) * 2 + 6),
-        x = line(s) + a;
+        a = (rnd() - 0.5) * (width(s,1,b) * 2 + 6),
+        x = line(s,b) + a;
 
-      const shoulder = abs(a) > width(s, Math.sign(a)) + 0.5;
+      if(branch(x,s)!==b||s>ends[b]+3)continue;
+      const shoulder = abs(a) > width(s, Math.sign(a),b) + 0.5;
       const r = 0.015 + rnd() ** 4 * (shoulder ? 0.27 : 0.085);
       const c = new T.Color(rnd() > 0.52 ? 0xb38867 : 0x805a45).multiplyScalar(0.54 + rnd() * 0.7);
       chip(x, height(x, s) - r * 0.12, s, r, r * 0.52, r * 1.22, c);
@@ -152,7 +153,7 @@ export function details() {
 
 // Windrows of fallen gum leaves and drooping grass trees.
 // Use the actual bank tangent to lay the leaf tips into the ground.
-export function understorey(scene) {
+export function understorey(scene,lo=-6,hi=157,b=0) {
   const random = stream(8276),
     points = [],
     col = [];
@@ -164,13 +165,13 @@ export function understorey(scene) {
   const tones = [0x755337, 0xb78751, 0x5b3828, 0x9b652e, 0xce9b61, 0xbf925a, 0xb2a069].map(
     (t) => new T.Color(t),
   );
-  for (let i = 0; i < 560; i++) {
-    const s0 = -6 + random() * 164,
+  for (let i = 0; i < (lo<0?560:360); i++) {
+    const s0 = lo + random() * (hi-lo),
       dir = random() > 0.5 ? 1 : -1;
-    const a0 = dir * (width(s0, dir) - 0.65 + random() ** 2 * 3.6);
+    const a0 = dir * (width(s0, dir,b) - 0.65 + random() ** 2 * 3.6);
     for (let k = 0; k < 37; k++) {
       const s = s0 + (random() - 0.5) * 2.3,
-        x = line(s) + a0 + random() - 0.5;
+        x = line(s,b) + a0 + random() - 0.5;
       const angle = random() * 6.28,
         l = 0.04 + 0.107 * random(),
         w = 0.009 + 0.018 * random();
@@ -184,10 +185,10 @@ export function understorey(scene) {
       triangle(right, left, pt(X, Y, 0.021), col);
     }
   }
-  for (let i = 0; i < 295; i++) {
-    const s = 158 * random(),
+  for (let i = 0; i < (lo<0?295:185); i++) {
+    const s = lo+(hi-lo)*random(),
       dir = random() < 0.5 ? -1 : 1;
-    const x = line(s) + dir * (width(s, dir) + 0.65 + random() * 6.3),
+    const x = line(s,b) + dir * (width(s, dir,b) + 0.65 + random() * 6.3),
       y = height(x, s);
     const size = 0.36 + 0.91 * random();
     const green = new T.Color(0x4e672e).lerp(new T.Color(0x8da448), random());

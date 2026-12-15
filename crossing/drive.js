@@ -1,4 +1,4 @@
-import { glass, summit, line as glassLine, height as glassHeight, bog } from '../glasshouse/route.js';
+import { glass, last, branch, offset, line as glassLine, height as glassHeight, bog } from '../glasshouse/route.js';
 import { ridge, end as ridgeEnd, bend, highland, wet } from '../ridge/route.js';
 import { training, centre, end, height, ford, soft } from '../training/route.js';
 import { run } from '../playground/sections.js';
@@ -10,7 +10,7 @@ export const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const { sin, cos, abs, exp } = Math;
-export const finish = glass ? summit : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
+export const finish = glass ? last : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
 export const start = 10;
 export function road(s) {
   if (glass) return glassLine(s);
@@ -66,7 +66,7 @@ export function ground(x, s) {
   return low;
 }
 export function softness(x, s) {
-  if (glass) return bog(x - road(s), s);
+  if (glass) return bog(offset(x,s),s,branch(x,s));
   if (ridge && s > 80) return wet(s);
   if (training) return soft(x, s);
   if (run) return patch(x, s);

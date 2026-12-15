@@ -1,3 +1,5 @@
+import {axis, branch, ends, span, clearing, level, tilt, ledges, hollows} from './forks.js';
+export {branch, ends} from './forks.js';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { ramp } from '../playground/course.js';
 const { abs, cos, sin, exp, max, min } = Math;
@@ -5,7 +7,8 @@ export const glass = new URLSearchParams(globalThis.location?.search).get('track
 export const band = (s, l, r, f = 5) => ramp(l - f, l, s) * (1 - ramp(r, r + f, s));
 const bell = (x) => exp(-x * x);
 const mound = (x, c, w) => bell((x - c) / w);
-export function line(s) {
+export function line(s,b=0) {
+  if(s>151)return axis(s,b);
   return (
     4.7 * ramp(19, 40, s) -
     7.35 * ramp(41, 65, s) +
@@ -35,13 +38,22 @@ export const stages = [
     'The big slab rises on the right. Let one front tyre climb at a time and swing back across the worn seam.',
   ],
   [100, 'The pinch', 'Stay high beside the hole. A driver on the shelf can winch the next truck up.'],
+  [150, 'The fork', 'Left takes West Spur to the bluff. Right drops into the clay wash. Both climbs need recovery gear.'],
+  [222, 'The bench', 'Use the clearing to line up a second truck. Keep one truck above the wash to pull the next.'],
+  [292, 'The divide', 'The left climb crosses Split Rock to the saddle. Right follows Red Gully down into Fern Hollow.'],
+  [362, 'Last clearing', 'Park a winch truck on firm ground. Set boards across the lip before the rear axle drops in.'],
 ];
 export const stageAt = (s) =>
   max(
     0,
     stages.findLastIndex(([j]) => s >= j),
   );
-export const grid = (s, i) => [s + (s === 10 ? 0 : 2) - (i >= 3 ? 7.1 : 0), [0, -4.15, 4.15][i % 3]];
+export function grid(s,i,b=0) {
+ const j = s+(s===10?0:2)-(i>=3?7.1:0);
+ return [j,line(j,b)-line(j)+[0,-4.15,4.15][i%3]];
+}
+export const offset=(x,s)=> x-line(s,branch(x,s));
+export const last= Math.max(...ends);
 // The deep side of the wash migrates across the climb. These are individual
 // scour pockets, specified at their mouths rather than a repeating waveform.
 const pockets = [
@@ -76,10 +88,10 @@ export const beds = [
   [131.8, -0.18, 1, 0.36, 3.2],
   [136.4, 0.32, -1, 0.46, 3.3],
 ];
-export function seam(a, s, colour = false) {
+export function seam(a, s, colour = false,b=0) {
   if (abs(a) > 6) return 0;
   let value = 0;
-  for (const [j, d, side, h, len] of beds) {
+  for (const [j, d, side, h, len] of (s>150?ledges[b]:beds)) {
     if (abs(j - s) > 10) continue;
     const t = s - j - a * d + 0.12 * sin(2.81 * a + j) + 0.055 * cos(5.31 * a - j);
     if (t < -1.6 || t > len + 0.65) continue;
@@ -93,20 +105,22 @@ export function seam(a, s, colour = false) {
   }
   return value * (1 - ramp(3, 6, abs(a)));
 }
-export function wash(a, s) {
-  const active = band(s, 27, 57, 8) + band(s, 70, 93) + band(s, 108, 137);
+export function wash(a, s,b=0) {
+ if(abs(a)>6)return 0;
+  const active = s>150 ? (1-clearing(s,b))*ramp(157,174,s)*(b===0?1.15:b===1?1.52:1.88) : band(s, 27, 57, 8) + band(s, 70, 93) + band(s, 108, 137);
   const u = a + 0.19 * cos(0.36 * s) + 0.096 * sin(1.02 * s + 0.52 * a);
   let cut =
     active * (0.108 * mound(u, -0.8, 0.36) + 0.12 * mound(u, 0.79, 0.38) - 0.07 * mound(u, 0.02, 0.55));
-  for (const [j, x, len, w, d, lean] of pockets) {
+  for (const [j, x, len, w, d, lean] of (s>150?hollows[b]:pockets)) {
     if (abs(s - j) < len * 3.4)
       cut += d * mound(s, j, len) * mound(a, x + lean * (s - j) + 0.07 * cos(1.76 * s), w);
   }
-  return cut;
+  return s>151?cut*.78:cut;
 }
-export const bog = (a, s) => 0.45 * band(s, 32, 54, 7) * ramp(0.17, 0.68, wash(a, s));
+export const bog = (a, s,b=0) => s>151 ? (b===2?.84:b===1 && s<292?.73:.38)*ramp(.09,.54,wash(a,s,b)) : 0.45 * band(s, 32, 54, 7) * ramp(0.17, 0.68, wash(a, s));
 export const waterAt = () => null;
-export function width(s, sign = 1) {
+export function width(s, sign = 1,b=0) {
+  if(s>151)return span(s,b,sign);
   const apron = max(band(s, -7, 14, 12), band(s, 54, 67, 5), band(s, 91, 103, 6), ramp(134, 143, s));
   return (
     2.39 +
@@ -116,7 +130,34 @@ export function width(s, sign = 1) {
     (sign > 0 ? 1.63 * band(s, 36, 43, 6) + 1.18 * band(s, 114, 119, 5) : 1.38 * band(s, 74, 82, 7))
   );
 }
-export function height(x, s) {
+// Blend the two cuts only in the undriven ridge between them.
+const top = base(151);
+function extension(x,s,b) {
+ const a=x-axis(s,b), d=abs(a), edge=d-span(s,b,Math.sign(a)), bay=clearing(s,b);
+ const rough=.029*sin(x*1.71+s*.86)+.029*cos(x*3.14-s*1.98)+.019*sin(s*3.9+.47*x)+.014*cos(6.1*x+2.3*s);
+ const roll=tilt(s,b)+.048*cos(.245*s);
+ const rise=ramp(-.45,1.25,edge)*(.61+.23*sin(.38*s+.7*x)+.1*cos(2.64*x+s))+ramp(.2,4.1,edge)*(1.1+.58*cos(.17*s+.23*x))+ramp(1,17,edge)*(4.6+2.7*sin(.092*s+.115*x)+1.53*cos(.38*x-.14*s));
+ const outside= b===0&&a<0?max(band(s,176,201,12),band(s,245,270,10),band(s,321,346,9)): b===2&&a>0?band(s,360,402,14)*.55:0;
+ const drop=max(outside,ramp(ends[b]-11,ends[b]+2,s));
+ const bank=rise*(1-drop)-drop*ramp(0,20,edge)*13;
+ return top+level(s,b)+rough*(1+2.3*ramp(0,4,edge))+.068*sin(.5*s+.24*x)+(1-.9*bay)*roll*min(2.9,max(-2.9,a))+bank+seam(a,s,false,b)-wash(a,s,b)-ramp(ends[b]+7,ends[b]+45,s)*22;
+}
+export function height(x,s) {
+ if(s<=151)return approach(x,s);
+ const b=branch(x,s);
+ let y=extension(x,s,b);
+ if(s<166)y=approach(x,s)+(y-approach(x,s))*ramp(151,166,s);
+ if(s>165 && abs(x-axis(s,b))>5) {
+   const other=x>axis(s,b)?b+1:b-1;
+   if(other>=0 && other<=(s>293?2:1)){
+     const gap=abs(axis(s,other)-axis(s,b));
+     const dist=abs(x-axis(s,b));
+     if(gap>10)y+=.5*ramp(max(5,gap*.18),gap*.5,dist)*(extension(x,s,other)-y);
+   }
+ }
+ return y;
+}
+function approach(x, s) {
   const a = x - line(s),
     d = abs(a),
     w = width(s, Math.sign(a)),
@@ -156,17 +197,21 @@ export function height(x, s) {
   );
 }
 export function surface(x, s) {
-  const a = x - line(s);
-  if (abs(a) > width(s, Math.sign(a)) + 0.34) return S.Grass;
-  if (seam(a, s, true) > 0.22 || (band(s, 78, 81, 2) > 0.1 && a > 0.44)) return S.Rock;
-  if (bog(a, s) > 0.29) return S.Mud;
-  return wash(a, s) > 0.094 || band(s, 28, 51) > 0.48 ? S.Clay : S.Dirt;
+  const b=branch(x,s),a=x-line(s,b);
+  if (abs(a) > width(s, Math.sign(a),b) + 0.34) return S.Grass;
+  if (seam(a, s, true,b) > 0.22 || (band(s, 78, 81, 2) > 0.1 && a > 0.44)) return S.Rock;
+  if (bog(a, s,b) > 0.29) return S.Mud;
+  return wash(a, s,b) > 0.094 || band(s, 28, 51) > 0.48 ? S.Clay : S.Dirt;
 }
-const length = [0];
-for (let i = 1; i <= 1560; i++) {
-  const p = 10 + (i - 1) / 10,
-    s = p + 0.1;
-  length.push(length[i - 1] + Math.hypot(0.1, line(s) - line(p), height(line(s), s) - height(line(p), p)));
-}
-export const summit = 10 + length.findIndex((n) => n >= 150) / 10;
-export const metres = (s) => min(150, Math.floor(length[max(0, min(1560, Math.round((s - 10) * 10)))]));
+const lengths=ends.map((end,b)=>{
+ const length=[0];
+ let x=line(10,b),y=height(x,10);
+ for(let i=1;i<=(end-10)*10;i++){
+  const s=10+i/10, nx=line(s,b), ny=height(nx,s);
+  length.push(length[i-1]+Math.hypot(.1,nx-x,ny-y));
+  x=nx;y=ny;
+ }
+ return length;
+});
+export const summit=10+lengths[0].findIndex(n=>n>=150)/10;
+export const metres=(s,b=0)=>Math.floor(lengths[b][max(0,min(lengths[b].length-1,Math.round((s-10)*10)))]);

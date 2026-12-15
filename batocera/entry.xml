@@ -1,7 +1,7 @@
 	<game>
 		<path>./Far Beyond Driven.sh</path>
 		<name>Far Beyond Driven</name>
-		<desc>Climb the 150 m Glasshouse cutting or drive Wire Ridge. Use up and down to choose the track. Press Triangle or Y in the garage to host up to six drivers on home Wi-Fi. Open the address on the TV on each extra device. L1 opens recovery tools. Hold Select and Start to quit.</desc>
+		<desc>Choose one of three Glasshouse finishes or drive Wire Ridge. Use up and down to choose the track. Press Triangle or Y in the garage to host up to six drivers on home Wi-Fi. Open the address on the TV on each extra device. L1 opens recovery tools. Hold Select and Start to quit.</desc>
 		<image>./images/FarBeyondDriven.png</image>
 		<thumbnail>./images/FarBeyondDriven.png</thumbnail>
 		<genre>Racing, Driving</genre>

@@ -83,7 +83,7 @@ export async function chooseVehicle() {
   buttons.forEach((b, i) => (b.onclick = () => show(i)));
   show(index);
   get('trail-start').textContent = glass
-    ? 'The cutting · 150 m'
+    ? 'Two forks · Three finishes'
     : url.searchParams.get('start') === 'climb'
       ? 'Big Red'
       : 'Paperbark Crossing';

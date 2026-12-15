@@ -3,17 +3,17 @@ import { ground, road } from '../crossing/drive.js';
 import { beds } from './climb.js';
 // The broken edge always follows the tilt of its parent bed. Build in
 // road coordinates so the two ends stay embedded even on a tight bend.
-export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8]) {
+export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8], centreLine=road) {
   const out = [],
     rng = stream(491);
   const block = (s, slant, lo, hi, depth, rise, fall, tone, anchor = false) => {
     const mid = (lo + hi) / 2;
     const centre = s + slant * mid;
     const inner = Math.sign(mid) * Math.min(Math.abs(mid), 1.78);
-    const top = ground(road(centre) + inner, centre) + rise;
+    const top = ground(centreLine(centre) + inner, centre) + rise;
     const dip = 0.06 + rng() * 0.21;
-    const cap = (x, t) => top + dip * (t - centre) + fall * (x - road(t) - mid);
-    const lip = (a, d) => [road(s + slant * a + d) + a, s + slant * a + d];
+    const cap = (x, t) => top + dip * (t - centre) + fall * (x - centreLine(t) - mid);
+    const lip = (a, d) => [centreLine(s + slant * a + d) + a, s + slant * a + d];
     const b = (hi - lo) * 0.19;
     const outline = [
       lip(lo, -depth * 0.25),
@@ -65,7 +65,7 @@ export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 3
 
 // Fallen scales in the wheel channels and in short fans on the downhill
 // side. These are small surface details. Solid, tyre-sized pieces use chunk.
-export function scree(strata = beds) {
+export function scree(strata = beds,centreLine=road) {
   const rng = stream(2031),
     chips = [];
   for (const [s, slant, high, , len] of strata) {
@@ -76,7 +76,7 @@ export function scree(strata = beds) {
         : (rng() < 0.5 ? -1 : 1) * (0.52 + 1.8 * rng());
       const t = s + slant * a + (fan ? -0.15 - rng() ** 2 * 1.72 : len * rng());
       chips.push({
-        x: road(t) + a,
+        x: centreLine(t) + a,
         z: -t,
         r: 0.017 + 0.099 * rng() ** 3,
         angle: slant + 1.74 * (rng() - 0.5),

@@ -2,11 +2,11 @@ import * as T from 'three';
 
 // A shallow pocket sees less sky than the lip directly above it. Estimate
 // that once from the actual road triangles, at wheel and vehicle scales.
-function occlude(geometry) {
+function occlude(geometry,wide) {
   const { position: p, color: c } = geometry.attributes;
   const stride = geometry.parameters.widthSegments + 1;
   for (let i = 6 * stride; i < p.count - 6 * stride; i++) {
-    if (-p.getZ(i) > 429 || Math.abs(p.getX(i)) > 32 || i % stride < 6 || i % stride >= stride - 6) continue;
+    if ((!wide && (-p.getZ(i) > 429 || Math.abs(p.getX(i)) > 32)) || i % stride < 6 || i % stride >= stride - 6) continue;
     let cover = 0;
     for (const axis of [1, stride]) {
       for (const distance of [2, 6]) {
@@ -95,7 +95,7 @@ export function lightRidge(scene, sun) {
   const terrain = scene.getObjectByName('ford terrain');
   terrain.castShadow = true;
   terrain.material.shadowSide = T.DoubleSide;
-  occlude(terrain.geometry);
+  occlude(terrain.geometry,terrain.userData.wide);
   for (const o of scene.children) {
     if (!o.receiveShadow || !o.material?.isMeshLambertMaterial) continue;
     forestLight(o.material, o.isInstancedMesh && o.material.side === T.DoubleSide, mobile);

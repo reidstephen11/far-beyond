@@ -1,5 +1,5 @@
 import { recovery } from '../glasshouse/recovery.js';
-import { glass, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
+import { glass, branch, line, offset, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
 import { progress } from '../glasshouse/course.js';
 import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
 import { training, waterline, surface, clay, peat, stageAt } from '../training/route.js';
@@ -113,7 +113,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     }
     if (
       glass
-        ? s < -19 || s > finish + 14 || Math.abs(x - road(s)) > 22
+        ? s < -19 || s > finish + 14 || Math.abs(offset(x,s)) > 22
         : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
@@ -162,7 +162,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       y: ground(road(spawn) + side, spawn) + 0.74,
       z: -spawn,
       headingDeg:
-        glass || training || (ridge && spawn > 10)
+        glass ? (Math.atan2(line(spawn+3,branch(road(spawn)+side,spawn))-line(spawn,branch(road(spawn)+side,spawn)),3)*180)/Math.PI : training || (ridge && spawn > 10)
           ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
           : run
             ? 0
@@ -324,7 +324,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (glass) v.env.wetness = 0.34 + 0.63 * bog(c.x - road(c.s), c.s);
+  if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x,c.s),c.s,branch(c.x,c.s));
   else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
   if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
   v.step(input, dt);

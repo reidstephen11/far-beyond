@@ -1,5 +1,5 @@
 import { boards, pack } from '../glasshouse/recovery.js';
-import { glass } from '../glasshouse/route.js';
+import { glass, offset } from '../glasshouse/route.js';
 // Online test (?room=name): every driver in the room sees the others drive, can bump them
 // and can winch to them.
 //
@@ -37,7 +37,7 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const channel = glass ? 'cut150:' + room : room;
+  const channel = glass ? 'forks:' + room : room;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
@@ -457,7 +457,7 @@ export function online({ room, vehicle, scene, server }) {
         c?.phase === 'driving' &&
         c.vehicle.up().y > 0.96 &&
         c.depth < 0.02 &&
-        Math.abs(c.x - road(c.s)) < 3
+        Math.abs(glass?offset(c.x,c.s):c.x - road(c.s)) < 3
       )
         safeAt = { s: c.s, side: c.x - road(c.s) };
       if (now - lastSaved > 2000 && c) {
