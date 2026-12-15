@@ -130,10 +130,13 @@ export const floodTuning = {
 };
 
 export const wearTuning = {
-  /** Velocity change in one step that dents the body (m/s). */
-  dentThreshold: 3.5,
-  dentPerMs: 0.018,
-  dentMaxDepth: 0.11,
+  /** A glancing slide scuffs paint. A harder blow pushes in metal (speeds in m/s). */
+  scrapeSpeed: 0.45,
+  dentThreshold: 1.65,
+  dentPerMs: 0.023,
+  dentMaxDepth: 0.245,
+  /** A crease this deep can break an exterior light. Keep it for the drive. */
+  lensDepth: 0.055,
   maxDents: 28,
   /** Water washes dirt off at this rate per metre of depth (per second), down to `washFloor`. */
   washRate: 0.08,

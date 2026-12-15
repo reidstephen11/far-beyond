@@ -849,7 +849,7 @@ export function lampsFor(s: HudState): Lamp[] {
         id: 'damage',
         text: hurt.length === 1 ? `DAMAGE ${corner(hurt[0].front, hurt[0].left)}` : 'DAMAGE',
         tone: hurt.some((c) => c.health < 0.45) ? 'red' : 'amber',
-        title: 'Suspension damaged: a field repair from Tools, or a camp',
+        title: 'Repair the damaged suspension at camp',
       });
   }
   const t = s.trailer;

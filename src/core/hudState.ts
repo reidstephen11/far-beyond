@@ -131,7 +131,6 @@ export function trailerHud(towing: HudInputs['trailer'], left: HudInputs['traile
 
 /** What each roadside job says while it's under way, and as a prompt beforehand. */
 const jobText: Record<RepairKind, [string, string]> = {
-  field: ['Field repair', 'Field repair (tool menu)'],
   spare: ['Fitting a spare', 'Fit a spare (tool menu)'],
   plug: ['Plugging the tyre', 'Plug the tyre (tool menu)'],
   refuel: ['Pouring in a jerry can', 'Pour in a jerry can (tool menu)'],

@@ -18,6 +18,18 @@ export class HeadlightBeams {
   private readonly roof: THREE.SpotLight;
   private readonly hasRoofLamps: boolean;
   private mode: HeadlightMode | null = null;
+  private headShare = 1;
+  private roofShare = 1;
+
+  /** Each beam represents a bank of lamps. Only intact bulbs contribute. */
+  working(head: number, roof: number) {
+    if (head === this.headShare && roof === this.roofShare) return;
+    this.headShare = head;
+    this.roofShare = roof;
+    const mode = this.mode;
+    this.mode = null;
+    this.set(mode ?? 'off');
+  }
 
   constructor(lamps: { head: readonly Vec3[]; roof?: readonly Vec3[] }, frontZ: number) {
     const mid = (ps: readonly Vec3[]) => ({
@@ -47,6 +59,8 @@ export class HeadlightBeams {
     this.mode = mode;
     aim(this.head, mode === 'off' ? null : H[mode]);
     aim(this.roof, mode === 'high' && this.hasRoofLamps ? H.roof : null);
+    this.head.intensity *= this.headShare;
+    this.roof.intensity *= this.roofShare;
   }
 
   /** Beam strengths now (tests and the debug overlay). */

@@ -1,4 +1,3 @@
-import type { DamageMode } from '../data/damage';
 import { sweptTuning } from '../data/surfaces';
 import type { EpisodeDef, EpisodeLoadout, FailReason } from '../data/episodes';
 import { fitPack } from '../data/packing';
@@ -54,12 +53,7 @@ export interface Checkpoint {
 
 export type EpisodeStatus = 'driving' | 'complete' | 'failed';
 
-/**
- * One run of an episode: the clock, the mission and the ways it can end (SPEC §3). The
- * damage setting decides which apply: running dry and the clock always; being swept
- * away with mild or realistic damage; a flat tyre with nothing left to fix it and a
- * wrecked engine with realistic damage only.
- */
+/** The episode clock, mission and reasons a drive can end. */
 export class EpisodeRun {
   status: EpisodeStatus = 'driving';
   reason: FailReason | null = null;
@@ -127,14 +121,14 @@ export class EpisodeRun {
   }
 
   /** Check the goal and the ways the episode can end. Returns the new status when it changes. */
-  check(v: Vehicle, mode: DamageMode, goal: PoiDef): EpisodeStatus | null {
+  check(v: Vehicle, goal: PoiDef): EpisodeStatus | null {
     if (this.status !== 'driving') return null;
     const p = v.body.translation();
     if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.radius) {
       this.status = 'complete';
       return this.status;
     }
-    const reason = failure(v, mode, this.hoursToFail());
+    const reason = failure(v, this.hoursToFail());
     if (!reason) return null;
     this.status = 'failed';
     this.reason = reason;
@@ -152,15 +146,13 @@ export class EpisodeRun {
 }
 
 /** Why the episode ends now, if it does. */
-export function failure(v: Vehicle, mode: DamageMode, hoursLeft: number): FailReason | null {
+export function failure(v: Vehicle, hoursLeft: number): FailReason | null {
   const c = v.condition;
   if (hoursLeft <= 0) return 'time';
   // Rolled to a stop with an empty tank and no cans to pour in.
   if (c.fuel <= 0 && c.jerryCans === 0 && Math.abs(v.speed) < 0.5) return 'fuel';
-  if (mode === 'off') return null;
   // Lifted off its tyres and carried downstream for a few seconds.
   if (v.swept >= sweptTuning.seconds) return 'swept';
-  if (mode !== 'realistic') return null;
   if (c.engine <= 0) return 'engine';
   for (let i = 0; i < 4; i++) {
     if (c.tyres[i] > 0.001) continue;

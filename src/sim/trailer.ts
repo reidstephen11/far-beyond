@@ -1,7 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { SurfaceId, surfaceGrip, surfaces } from '../data/surfaces';
 import { DRUM, drumLoad, drumSpots, hitchPoint, trailerTuning, type TrailerTuning } from '../data/trailers';
-import type { DamageMode } from '../data/damage';
 import { waterForce } from './trailerWater';
 import { Groups, groups, type Physics } from './physics';
 import { type Quat, type Vec3, rotate, v3 } from './vehicle/math';
@@ -408,7 +407,7 @@ export class Trailer {
   }
 
   /** Read back the wheels and see what happened. Call after the physics world steps. */
-  postStep(dt: number, damage: DamageMode = 'off'): TrailerEvent[] {
+  postStep(dt: number): TrailerEvent[] {
     const c = this.controller;
     this.bump = 0;
     this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
@@ -433,7 +432,7 @@ export class Trailer {
     const events: TrailerEvent[] = [];
     const velocity = this.body.linvel();
     const speed = Math.hypot(velocity.x, velocity.z);
-    if (damage === 'realistic' && speed > 6) {
+    if (speed > 6) {
       for (let i = 0; i < this.wheels.length; i++) {
         const w = this.wheels[i];
         const hole = this.physics.ground.holeAt?.(w.contactPoint.x, w.contactPoint.z) ?? 0;

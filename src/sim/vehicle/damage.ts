@@ -1,5 +1,6 @@
-import { damageTuning as D, type DamageMode } from '../../data/damage';
+import { damageTuning as D } from '../../data/damage';
 import { SurfaceId } from '../../data/surfaces';
+import { totalRatio } from './drivetrain';
 import { pressureSoftness } from './tyrePressure';
 import type { TyreFault, VehicleCondition } from './condition';
 import { unrotate } from './math';
@@ -36,19 +37,16 @@ export interface DamageEvent {
 /**
  * Mechanical damage (SPEC §11): hard knocks cut tyres, bend suspension corners and hurt
  * the engine. The physics reads the results through the condition multipliers. Returns
- * what was damaged this step (with damage off, only the overheating warning).
+ * what was damaged this step.
  */
-export function updateDamage(v: Vehicle, mode: DamageMode, dt: number): DamageEvent[] {
+export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
   const events: DamageEvent[] = [];
-  // The engine heats with any damage setting, so the gauge always reads true; only the
-  // harm from boiling it is left out with damage off.
   const heated = updateEngineHeat(v, dt);
   if (heated) events.push(heated);
-  if (mode === 'off') return events;
   const c = v.condition;
 
   const cut = (i: number, fault: TyreFault, cause: DamageEvent['cause']) => {
-    c.tyreTarget[i] = D.tyre.floor[mode];
+    c.tyreTarget[i] = D.tyre.floor;
     c.tyreFault[i] = fault;
     events.push({ part: 'tyre', wheel: i, health: c.tyres[i], cause, fault });
   };
@@ -87,19 +85,24 @@ export function updateDamage(v: Vehicle, mode: DamageMode, dt: number): DamageEv
         Math.min(1, Math.abs(v.speed) / 2) *
         Math.min(1, Math.abs(v.wheels[0].steer) / 0.4) *
         0.2;
-      c.abrasion[i] += ((w.spin > D.tyre.abrasionSpin ? w.spin : 0) + scrub) * dt;
+      // Spin is lost drive, not tread speed. An unloaded wheel hanging over
+      // a ledge does not grind through its rubber. Weight the slip by the
+      // load on the contact patch and the tread speed in the current gear.
+      const drive = v.drivetrain;
+      const load = Math.min(1, (4 * w.load) / (v.mass * 9.81));
+      const tread =
+        (drive.rpm * Math.PI * v.tuning.wheelRadius) / (30 * totalRatio(v.tuning, drive.gear, drive.range));
+      const slip = w.spin > T.abrasionSpin ? w.spin * Math.max(0, tread - ground) : 0;
+      c.abrasion[i] += load * (Math.min(1, slip / T.abrasionSpeed) + scrub) * dt;
       if (c.abrasion[i] > D.tyre.abrasionSeconds) cut(i, 'puncture', 'spin');
     }
     const fault = c.tyreFault[i];
-    const seconds =
-      mode === 'mild'
-        ? D.tyre.deflateSeconds.mild
-        : D.tyre.deflateSeconds[fault === 'sidewall' || fault === 'rim' ? fault : 'puncture'];
+    const seconds = D.tyre.deflateSeconds[fault === 'sidewall' || fault === 'rim' ? fault : 'puncture'];
     if (c.tyres[i] > c.tyreTarget[i]) c.tyres[i] = Math.max(c.tyreTarget[i], c.tyres[i] - dt / seconds);
     // A heavy landing bends that corner, and so does a hole hit hard enough.
     const bend = (loss: number, cause: DamageEvent['cause']) => {
       const before = c.suspension[i];
-      c.suspension[i] = Math.max(D.suspension.floor[mode], before - loss);
+      c.suspension[i] = Math.max(D.suspension.floor, before - loss);
       if (c.suspension[i] < before)
         events.push({ part: 'suspension', wheel: i, health: c.suspension[i], cause });
     };
@@ -111,7 +114,7 @@ export function updateDamage(v: Vehicle, mode: DamageMode, dt: number): DamageEv
   const E = D.engine;
   const hurt = (loss: number, cause: DamageEvent['cause'], quiet = false) => {
     const before = c.engine;
-    c.engine = Math.max(E.floor[mode], before - loss);
+    c.engine = Math.max(E.floor, before - loss);
     if (c.engine < before && !quiet) events.push({ part: 'engine', wheel: -1, health: c.engine, cause });
   };
   // Running into something on the nose: the body's sudden change of speed points back.
@@ -139,8 +142,8 @@ export function updateDamage(v: Vehicle, mode: DamageMode, dt: number): DamageEv
     if (Math.floor(before * 10) !== Math.floor(c.engine * 10))
       events.push({ part: 'engine', wheel: -1, health: c.engine, cause: 'overheat' });
   }
-  // In realistic mode, water drawn in through the intake bends a connecting rod.
-  if (mode === 'realistic' && v.floodEvent === 'stalled') hurt(E.floodStall, 'water');
+  // Water drawn in through the intake bends a connecting rod.
+  if (v.floodEvent === 'stalled') hurt(E.floodStall, 'water');
   return events;
 }
 
@@ -209,28 +212,6 @@ export function mendTyre(c: VehicleCondition, i: number): void {
   c.tyreTarget[i] = 1;
   c.tyreFault[i] = 'none';
   c.abrasion[i] = 0;
-}
-
-/** Every part as new (a field repair, or damage turned off). Spares, plugs and fuel are untouched. */
-export function repairAll(c: VehicleCondition): void {
-  c.engine = 1;
-  for (let i = 0; i < 4; i++) mendTyre(c, i);
-  c.suspension.fill(1);
-  c.engineHeat = 0.5;
-}
-
-/** Keep damage within what a mode allows (after changing the setting). */
-export function limitDamage(c: VehicleCondition, mode: DamageMode): void {
-  if (mode === 'off') {
-    repairAll(c);
-    return;
-  }
-  c.engine = Math.max(c.engine, D.engine.floor[mode]);
-  for (let i = 0; i < 4; i++) {
-    c.tyres[i] = Math.max(c.tyres[i], D.tyre.floor[mode]);
-    c.tyreTarget[i] = Math.max(c.tyreTarget[i], D.tyre.floor[mode]);
-    c.suspension[i] = Math.max(c.suspension[i], D.suspension.floor[mode]);
-  }
 }
 
 /** The worst tyre, if any is cut or down (-1 if none). */

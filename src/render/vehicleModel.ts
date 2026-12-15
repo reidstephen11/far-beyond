@@ -1,3 +1,5 @@
+import { BodyDamage } from './bodyDamage';
+import { splitPanels } from './damagePanels';
 import { finishFj40 } from './fj40Finish';
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
@@ -50,13 +52,11 @@ export class VehicleModel {
   private readonly frontZ: number;
   private readonly glass: THREE.MeshPhysicalMaterial;
   private readonly wheelGeo: THREE.BufferGeometry;
-  private readonly basePos: Float32Array;
+  private readonly damage: BodyDamage;
   private readonly baseCol: Float32Array;
-  private readonly baseNormals: Float32Array;
   private readonly wheelBaseCol: Float32Array;
   private readonly dirtWeight: Float32Array;
   private lastDirtKey = '';
-  private lastDentKey = '';
   private readonly spinExtra = [0, 0, 0, 0];
   /** Each wheel's own copy of the wheel, squashed at the bottom while its tyre is down (made when first needed). */
   private readonly flatWheels: (THREE.BufferGeometry | null)[] = [null, null, null, null];
@@ -133,6 +133,7 @@ export class VehicleModel {
     const spare = wheelBack(look.wheel(tuning));
     const geometry = look.body(tuning, spare);
     this.wheelGeo = withBrake(spare);
+    const faceRadius = splitPanels(geometry);
     groupVehicleMaterials(geometry);
     this.body = new THREE.Mesh(geometry, materials);
     this.body.name = 'body-cabin-and-equipment';
@@ -143,14 +144,14 @@ export class VehicleModel {
     geometry.computeBoundingBox();
     this.lamps = look.lamps;
     this.frontZ = geometry.boundingBox!.min.z;
+    this.damage = new BodyDamage(geometry, materials, this.lamps, faceRadius);
     if (beams) this.setBeams(true);
-    this.basePos = Float32Array.from(geometry.getAttribute('position').array);
+    const basePos = geometry.getAttribute('position').array;
     this.baseCol = Float32Array.from(geometry.getAttribute('color').array);
-    this.baseNormals = Float32Array.from(geometry.getAttribute('normal').array);
-    this.dirtWeight = new Float32Array(this.basePos.length / 3);
+    this.dirtWeight = new Float32Array(basePos.length / 3);
     for (let i = 0; i < this.dirtWeight.length; i++) {
-      const y = this.basePos[i * 3 + 1];
-      const patch = hash2(Math.floor(this.basePos[i * 3] * 4), Math.floor(this.basePos[i * 3 + 2] * 4), 5);
+      const y = basePos[i * 3 + 1];
+      const patch = hash2(Math.floor(basePos[i * 3] * 4), Math.floor(basePos[i * 3 + 2] * 4), 5);
       this.dirtWeight[i] = Math.min(1, Math.max(0.1, 1.15 - (y + 0.1) / 1.4) * (0.65 + 0.5 * patch));
     }
     for (let i = 0; i < 2; i++) {
@@ -246,7 +247,14 @@ export class VehicleModel {
       levels[BodyZone.Glass] = avg * 0.45;
       levels[6] = Math.min(0.8, d.wheels * 0.8);
     } else this.applyDirt(c);
-    this.applyDents(c);
+    this.applyBodyDamage(c.dents);
+  }
+
+  /** Other drivers share their damage separately from the wheel pose. */
+  applyBodyDamage(dents: VehicleCondition['dents']): void {
+    this.damage.apply(dents);
+    this.beams?.working(this.damage.head, this.damage.roof);
+    this.glass.visible = !this.damage.cockpit.value || this.damage.cracked;
   }
 
   private applyDirt(c: VehicleCondition): void {
@@ -288,44 +296,6 @@ export class VehicleModel {
         warr[i + 2] = this.wheelBaseCol[i + 2] + (dirtCol.b - this.wheelBaseCol[i + 2]) * kw;
       }
       wcol.needsUpdate = true;
-    }
-  }
-
-  private applyDents(c: VehicleCondition): void {
-    const dentKey = c.dents.map((x) => `${x.x.toFixed(2)}${x.z.toFixed(2)}${x.depth.toFixed(3)}`).join('|');
-    if (dentKey !== this.lastDentKey) {
-      this.lastDentKey = dentKey;
-      const pos = this.body.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const arr = pos.array as Float32Array;
-      arr.set(this.basePos);
-      for (const dent of c.dents) {
-        const r2 = dent.radius * dent.radius;
-        for (let i = 0; i < arr.length; i += 3) {
-          const dx = this.basePos[i] - dent.x;
-          const dy = this.basePos[i + 1] - dent.y;
-          const dz = this.basePos[i + 2] - dent.z;
-          const q = (dx * dx + dy * dy + dz * dz) / r2;
-          if (q >= 1) continue;
-          const f = dent.depth * (1 - q) * (1 - q);
-          arr[i] += dent.nx * f;
-          arr[i + 1] += dent.ny * f;
-          arr[i + 2] += dent.nz * f;
-        }
-      }
-      pos.needsUpdate = true;
-      this.body.geometry.computeVertexNormals();
-      const normals = this.body.geometry.getAttribute('normal') as THREE.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) {
-        const j = i * 3;
-        if (
-          arr[j] === this.basePos[j] &&
-          arr[j + 1] === this.basePos[j + 1] &&
-          arr[j + 2] === this.basePos[j + 2]
-        ) {
-          normals.setXYZ(i, this.baseNormals[j], this.baseNormals[j + 1], this.baseNormals[j + 2]);
-        }
-      }
-      normals.needsUpdate = true;
     }
   }
 
@@ -380,6 +350,7 @@ export class VehicleModel {
   /** Free the GPU buffers and materials (when swapping to another vehicle). */
   dispose(): void {
     this.finish?.dispose();
+    this.damage.dispose();
     for (const geo of this.flatWheels) geo?.dispose();
     const materials = new Set<THREE.Material>();
     this.root.traverse((o) => {
@@ -407,13 +378,15 @@ export class VehicleModel {
       return null;
     }
     this.beamLights ??= new HeadlightBeams(this.lamps, this.frontZ);
+    this.beamLights.working(this.damage.head, this.damage.roof);
     this.bodyGroup.add(this.beamLights.group);
     return this.beamLights;
   }
 
   /** From the driver's seat the tinted glass would fill the view; leave the windows clear. */
   setCockpitView(on: boolean): void {
-    this.glass.visible = !on;
+    this.damage.cockpit.value = on;
+    this.glass.visible = !on || this.damage.cracked;
   }
 
   /**

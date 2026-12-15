@@ -385,7 +385,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (v.bodyContact.knock > 0) sound?.bodyKnock(v.bodyContact.knock);
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
   // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
-  c.hits = updateDamage(v, 'mild', dt);
+  c.hits = updateDamage(v, dt);
   for (const event of c.hits) sound?.damage(event.part, event.health <= 0);
   // A slow leak (a breakdown challenge): that tyre goes down to its rim over `seconds`.
   if (c.leak) {

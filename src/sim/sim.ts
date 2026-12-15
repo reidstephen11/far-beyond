@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { EnvironmentConfig } from '../data/environment';
 import type { HeadlightMode } from '../data/headlights';
-import { damageTuning, type DamageMode } from '../data/damage';
+import { damageTuning } from '../data/damage';
 import { SurfaceId } from '../data/surfaces';
 import { pressurePsi, setPressure, tyrePressures } from './vehicle/tyrePressure';
 import { vehicleTuning, type VehicleTuning } from '../data/vehicle';
@@ -23,14 +23,7 @@ import { VehicleTools, type RepairKind, type ToolEvent } from './tools/tools';
 import { anchorPoint, type Anchor } from './tools/anchors';
 import type { GroundProbe } from './tools/planks';
 import { updateWear } from './vehicle/wear';
-import {
-  limitDamage,
-  mendTyre,
-  repairAll,
-  updateDamage,
-  worstTyre,
-  type DamageEvent,
-} from './vehicle/damage';
+import { mendTyre, updateDamage, worstTyre, type DamageEvent } from './vehicle/damage';
 import { emptyInput } from './input/vehicleInput';
 import { headingOf, rotate, v3 } from './vehicle/math';
 import { addTrunkColliders, Surprises, type DynamicObject, type SurpriseEvent } from './surprises';
@@ -84,7 +77,7 @@ export interface SimEvents extends Record<string, unknown> {
   dent: { id: string; impact: number };
   /** Mechanical damage: a tyre cut, a suspension corner bent or the engine hurt. */
   damage: { id: string } & DamageEvent;
-  /** Repaired: at the roadside (a field repair, a spare fitted, a plug, fuel poured in) or at camp. */
+  /** Repaired: at the roadside (a spare fitted, a plug, fuel poured in) or at camp. */
   repaired: { id: string; kind: RepairKind | 'camp' };
   /** A wheel hit something hard (suspension compressing fast). */
   wheelImpact: { id: string; wheel: number; speed: number };
@@ -176,8 +169,6 @@ export class Simulation {
   readonly looseDrums = new Map<string, CargoDrum>();
   private drumSerial = 0;
   time = 0;
-  /** How harsh mechanical damage is (the settings choice; off unless the game sets it). */
-  damage: DamageMode = 'off';
   /** The gearbox setting every vehicle drives with (see Vehicle.setGearboxMode). */
   gearboxMode: GearboxMode = 'automatic';
   /**
@@ -901,7 +892,7 @@ export class Simulation {
     for (const id of this.pendingBoards) if (this.vehicles.has(id)) this.layBoards(id);
     this.pendingBoards.clear();
     for (const t of this.trailers.values()) {
-      for (const event of t.postStep(dt, this.damage)) {
+      for (const event of t.postStep(dt)) {
         if (event.type === 'drumLoose') this.spillDrum(t);
         this.events.emit('trailer', { id: t.id, vehicle: t.hitchedTo?.id ?? null, event });
       }
@@ -915,7 +906,7 @@ export class Simulation {
           this.events.emit('wheelImpact', { id, wheel: i, speed: v.wheelImpacts[i] });
       if (v.bodyContact.knock > 0) this.events.emit('bodyKnock', { id, impulse: v.bodyContact.knock });
       if (updateWear(v, dt)) this.events.emit('dent', { id, impact: v.lastImpact });
-      for (const e of updateDamage(v, this.damage, dt)) this.events.emit('damage', { id, ...e });
+      for (const e of updateDamage(v, dt)) this.events.emit('damage', { id, ...e });
       const c = v.condition;
       if (this.fuelScale > 0 && c.fuel > 0) {
         c.fuel = Math.max(0, c.fuel - v.drivetrain.fuelRate * dt * this.fuelScale);
@@ -1236,37 +1227,19 @@ export class Simulation {
     for (const v of this.vehicles.values()) v.setGearboxMode(mode);
   }
 
-  /** Change how harsh damage is; damage beyond what the new setting allows is put right. */
-  setDamage(mode: DamageMode): void {
-    this.damage = mode;
-    for (const v of this.vehicles.values()) limitDamage(v.condition, mode);
-    if (mode !== 'realistic') for (const t of this.trailers.values()) t.tyres.fill(1);
-  }
-
-  /**
-   * What a roadside repair could do now. Mild damage: a field repair puts everything right.
-   * Realistic: a puncture takes a plug from the kit, a torn sidewall or a tyre off its rim
-   * (or a puncture with no plugs left) a spare wheel; nothing else can be mended at the roadside.
-   */
+  /** Use a plug for a puncture if possible. Other tyre failures need a spare. */
   repairOption(id: string): { kind: RepairKind; possible: boolean; reason?: string } | null {
     const v = this.vehicleOf(id);
     const c = v.condition;
-    if (this.damage === 'off') return null;
-    let kind: RepairKind;
-    if (this.damage === 'mild') {
-      if (!(c.engine < 1 || c.tyreTarget.some((h) => h < 1) || c.suspension.some((h) => h < 1))) return null;
-      kind = 'field';
-    } else {
-      const i = worstTyre(c);
-      if (i < 0) return null;
-      kind = c.tyreFault[i] === 'puncture' && c.plugs > 0 ? 'plug' : 'spare';
-      if (kind === 'spare' && c.spares === 0)
-        return {
-          kind,
-          possible: false,
-          reason: c.tyreFault[i] === 'puncture' ? 'No plugs or spares left' : 'No spares left',
-        };
-    }
+    const i = worstTyre(c);
+    if (i < 0) return null;
+    const kind = c.tyreFault[i] === 'puncture' && c.plugs > 0 ? 'plug' : 'spare';
+    if (kind === 'spare' && c.spares === 0)
+      return {
+        kind,
+        possible: false,
+        reason: c.tyreFault[i] === 'puncture' ? 'No plugs or spares left' : 'No spares left',
+      };
     return this.canWork(v, kind);
   }
 
@@ -1354,7 +1327,6 @@ export class Simulation {
     if (!option?.possible || tools.repair) return false;
     const R = damageTuning.repair;
     const total = {
-      field: R.fieldSeconds,
       spare: R.spareSeconds,
       plug: R.plugSeconds,
       refuel: R.refuelSeconds,
@@ -1373,8 +1345,7 @@ export class Simulation {
     if (!job) return;
     const v = this.vehicleOf(id);
     const c = v.condition;
-    if (job.kind === 'field') repairAll(c);
-    else if (job.kind === 'pump') setPressure(c, job.targetPsi ?? 36);
+    if (job.kind === 'pump') setPressure(c, job.targetPsi ?? 36);
     else if (job.kind === 'dig') {
       const p = v.body.translation();
       v.dugGround = { x: p.x, z: p.z, relief: 1 };

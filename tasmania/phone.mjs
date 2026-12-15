@@ -66,7 +66,8 @@ function model() {
     baseCol: body.geometry.attributes.color.array.slice(),
     wheelBaseCol: mesh.geometry.attributes.color.array.slice(),
     dirtWeight: new Float32Array([1, 0.7, 0.9, 0.14, 0.42, 0.28]),
-    lastDentKey: '',
+    glass: {},
+    damage: { apply() {}, cockpit: { value: false } },
   });
 }
 const cpu = model(),

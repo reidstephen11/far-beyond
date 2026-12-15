@@ -15,6 +15,7 @@ import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb } from '../src/render/fj40Glb.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
+import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road } from './drive.js';
@@ -73,6 +74,9 @@ export function online({ room, vehicle, scene, server }) {
       : null;
   const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
   const peers = new Map();
+  // Each change replaces a mark in the list. Send a full, small snapshot on
+  // changes and joins, including an empty list on a retry.
+  let sentDents = null;
   let me = null,
     seat = Number.isInteger(saved.seat) ? saved.seat : 0,
     c = null,
@@ -149,6 +153,7 @@ export function online({ room, vehicle, scene, server }) {
     connect();
   }
   function handle(m) {
+    if (m.k === 'welcome' || m.k === 'join') sentDents = null;
     if (m.k === 'welcome') {
       me = m.id;
       seat = m.seat;
@@ -238,6 +243,21 @@ export function online({ room, vehicle, scene, server }) {
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
+    if (Array.isArray(m.dents)) {
+      p.dents = m.dents
+        .slice(0, wearTuning.maxDents)
+        .filter((row) => Array.isArray(row) && row.length === 8 && row.every(Number.isFinite))
+        .map(([x, y, z, nx, ny, nz, depth, radius]) => ({ x, y, z, nx, ny, nz, depth, radius }))
+        .filter(
+          (d) =>
+            d.depth >= 0 &&
+            d.depth <= wearTuning.dentMaxDepth &&
+            d.radius > 0 &&
+            d.radius < 1.1 &&
+            Math.abs(Math.hypot(d.nx, d.ny, d.nz) - 1) < 0.01,
+        );
+      p.model?.applyBodyDamage(p.dents);
+    }
     if (glass || tas) {
       p.complete = !!m.done;
       p.gear = Array.isArray(m.boards) ? m.boards.slice(0, 4) : [];
@@ -257,6 +277,7 @@ export function online({ room, vehicle, scene, server }) {
     model.root.visible = false;
     scene.add(model.root);
     p.model = model;
+    if (p.dents) model.applyBodyDamage(p.dents);
     if (glass || tas) p.boards = boards(scene, id);
     p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
@@ -276,6 +297,7 @@ export function online({ room, vehicle, scene, server }) {
     removeProxy(p);
     if (p.boards && c) p.boards.remove(c.physics);
     for (const o of [p.model?.root, p.tag, p.cable]) if (o) scene.remove(o);
+    p.model?.dispose();
     peers.delete(id);
     show();
   }
@@ -368,6 +390,11 @@ export function online({ room, vehicle, scene, server }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
+    const dents = v.condition.dents;
+    if (!sentDents || sentDents.length !== dents.length || sentDents.some((d, i) => d !== dents[i])) {
+      sentDents = dents.slice();
+      m.dents = dents.map((d) => [d.x, d.y, d.z, d.nx, d.ny, d.nz, d.depth, d.radius].map(r3));
+    }
     if (glass || tas) {
       m.done = tas ? c.phase === 'finished' : c.lookout;
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
@@ -522,6 +549,7 @@ export function online({ room, vehicle, scene, server }) {
         winch: p.winch,
         away: !!p.away,
         boards: p.gear?.length ?? 0,
+        dents: p.dents?.length ?? 0,
       }));
     },
     /** Another truck close enough to show the winch prompt. */
