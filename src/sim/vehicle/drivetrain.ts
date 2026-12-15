@@ -222,7 +222,14 @@ export function updateDrivetrain(
   if (s.shiftTimer > 0) s.shiftTimer -= dt;
   else if (s.gear >= 0) {
     const rpmNow = coupledRpm(t, req.speed, s.gear, s.range);
-    const up = g.upshiftRpm.light + (g.upshiftRpm.full - g.upshiftRpm.light) * throttle;
+    const requestedUp = g.upshiftRpm.light + (g.upshiftRpm.full - g.upshiftRpm.light) * throttle;
+    // The FJ40's full-throttle 1–2 shift would be at 25.9 km/h, beyond its
+    // 25 km/h low-range governor. Leave room to shift before power tapers.
+    // Use the same limit for the kickdown check so it won't hunt on a grade.
+    const up =
+      s.range === 'low'
+        ? Math.min(requestedUp, coupledRpm(t, (range.topSpeedKmh * 0.8) / 3.6, 0, s.range))
+        : requestedUp;
     const down = g.downshiftRpm.light + (g.downshiftRpm.full - g.downshiftRpm.light) * throttle;
     // Coasting downhill it holds the gear, keeping the engine braking.
     if (rpmNow > up && s.gear < g.ratios.length - 1 && throttle > 0.05) {
