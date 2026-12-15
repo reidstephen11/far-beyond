@@ -29,6 +29,7 @@ import { applyHudStyle } from '../src/data/hudStyles.ts';
 import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
+import { tvScenery } from './tvScenery.js';
 const $ = (id) => document.getElementById(id);
 /** Online starting spots on Wire Ridge, by seat: [distance up the track, metres right of centre]. */
 // Each checked with every truck: it starts level and dry and drives out to the creek.
@@ -195,6 +196,7 @@ async function play() {
     truck(scene, cam, obstacles, shadeRock, draw, id),
     net?.ready,
   ]);
+  const updateScenery = window.tvConvoy ? tvScenery(scene) : null;
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !glass && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
@@ -684,6 +686,7 @@ async function play() {
       overlook(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
       mix(c, audio && focused && $('dialog').classList.contains('quiet'), gap, false, true);
+      updateScenery?.(cam);
       draw.render(scene, cam);
     }
     if (!paused && !menu && c.phase !== 'finished' && c.phase !== 'stuck') {
@@ -708,6 +711,7 @@ async function play() {
       tracks(c, delta);
       info();
       mix(c, audio && $('dialog').hidden, delta, chase.preset === 'cockpit');
+      updateScenery?.(cam);
       draw.render(scene, cam);
       if (raw < 0.25) {
         frames++;

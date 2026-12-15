@@ -32,7 +32,7 @@ function occlude(geometry, wide) {
 function forestLight(m, foliage, mobile) {
   const previous = m.onBeforeCompile,
     key = m.customProgramCacheKey();
-  const taps = mobile ? 4 : 9;
+  const taps = mobile || globalThis.tvConvoy ? 4 : 9;
   m.customProgramCacheKey = () => key + '-forest-' + foliage + '-' + taps;
   m.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);

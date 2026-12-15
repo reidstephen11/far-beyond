@@ -219,6 +219,7 @@ export function understorey(scene, lo = -6, hi = 157, b = 0) {
   geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const cover = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  cover.name = 'forest floor';
   cover.receiveShadow = true;
   scene.add(cover);
 }
