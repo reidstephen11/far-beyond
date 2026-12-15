@@ -1,14 +1,5 @@
 import { at } from './route.js';
 import './story.css';
-const notes = [
-  [
-    10,
-    'Dad’s track book   /   May 1986',
-    'Last pole went in today. From the hut you can see the whole river turn gold.',
-  ],
-  [121, 'Pig Hollow   /   June 1986', 'Lost a boot here. Mick put a little cross on the map.'],
-  [393, 'Wire Ridge   /   August 1986', 'Left the billy hanging on the verandah.'],
-];
 let pan = 0,
   tilt = 0;
 export function story(reset) {
@@ -17,10 +8,6 @@ export function story(reset) {
   document.title = 'Far Beyond Driven · Wire Ridge';
   get('load').textContent = 'FAR BEYOND DRIVEN  /  WIRE RIDGE';
   dialog.classList.add('ridge');
-  const note = document.createElement('aside');
-  note.id = 'logbook';
-  note.innerHTML = '<small></small><p></p>';
-  get('hud').append(note);
   const full = document.createElement('button'),
     view = document.createElement('button');
   full.textContent = 'Back to the river';
@@ -28,7 +15,7 @@ export function story(reset) {
   view.textContent = 'Take in the view';
   view.onclick = () => {
     const off = dialog.classList.toggle('quiet');
-    view.textContent = off ? 'Show logbook' : 'Take in the view';
+    view.textContent = off ? 'Show results' : 'Take in the view';
     if (!off) pan = tilt = 0;
   };
   let grip;
@@ -48,25 +35,8 @@ export function story(reset) {
   get('again').after(full);
   get('retry').title = 'Retry from last stop (Backspace)';
   get('retry').setAttribute('aria-label', 'Retry from last stop');
-  const seen = new Set();
-  let until = 0,
-    previous;
   return {
     mission(c) {
-      if (c !== previous) {
-        if (!c.retries) seen.clear();
-        previous = c;
-        until = 0;
-      }
-      for (const [s, title, line] of notes) {
-        if (c.s < s - 0.25 || seen.has(s)) continue;
-        seen.add(s);
-        if (c.s > s + 5) continue;
-        note.firstChild.textContent = title;
-        note.lastChild.textContent = line;
-        until = c.time + 7;
-      }
-      note.hidden = c.time >= until || !get('kit').hidden;
       return c.s < 27 ? 'Reach the line hut' : at(c.retryAt)[1];
     },
     dialog(c, paused) {
@@ -78,11 +48,11 @@ export function story(reset) {
       view.textContent = 'Take in the view';
       full.hidden = won || c.retryAt === 10;
       dialog.querySelector('small').textContent = won
-        ? 'Wire Ridge   /   Your entry'
+        ? 'Wire Ridge   /   Finished'
         : 'Wire Ridge   /   ' + at(c.retryAt)[1];
       get('title').textContent = won ? 'The line hut' : paused ? 'Paused' : c.reason;
       get('summary').textContent = won
-        ? 'The wire’s down. The billy’s still here. You were right about the river, Dad.'
+        ? 'You drove the old line from Paperbark Crossing to the hut.'
         : 'Follow the old line to the hut on Wire Ridge. ' +
           (c.retryAt === 10 ? 'The pale bar bends upstream.' : '') +
           (document.body.classList.contains('touch-mode') ? ' Retry from ' : ' Backspace retries from ') +
@@ -92,7 +62,7 @@ export function story(reset) {
     },
   };
 }
-// Leave the road and river unobstructed when the book closes.
+// Leave the road and river unobstructed when the results are hidden.
 export function overlook(cam, c) {
   cam.position.set(c.x - 2.45, c.y + 5.21, -c.s + 8.25);
   cam.lookAt(
