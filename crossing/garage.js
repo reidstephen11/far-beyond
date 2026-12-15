@@ -33,8 +33,8 @@ export async function chooseVehicle() {
   const tv = window.tvConvoy;
   const legend = get('pad-legend');
   legend.textContent = tv
-    ? '← →   Vehicle      ↑ ↓   Track      ✕ / A   Drive'
-    : '← →   Vehicle      ↑ ↓   Track      Enter   Drive';
+    ? '← →   Vehicle      ↑ ↓   Route      ✕ / A   Drive'
+    : '← →   Vehicle      ↑ ↓   Route      Enter   Drive';
   if (tv) garage.classList.add('tv');
   else if (url.searchParams.has('room'))
     get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
@@ -121,23 +121,28 @@ export async function chooseVehicle() {
       ],
       { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340, easing: 'ease-out' },
     );
-    get('rig-details').textContent = engine + '   /   ' + gearbox;
+    get('rig-details').textContent = engine + '  ·  ' + gearbox;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
   }
   buttons.forEach((b, i) => (b.onclick = () => show(i)));
   show(index);
-  get('trail-start').textContent = glass
-    ? 'Two forks · Three finishes'
-    : url.searchParams.get('start') === 'climb'
-      ? 'Big Red'
-      : 'Paperbark Crossing';
+  if (!glass && url.searchParams.get('start') === 'climb') get('wire-start').textContent = 'From Big Red';
   get('load').hidden = true;
   garage.hidden = false;
+  // The menu is drawn at one fixed size per screen shape (see garage.css) and scaled to fit.
+  const sheet = garage.querySelector('.sheet');
+  function fit() {
+    const z = Math.min(innerWidth / sheet.offsetWidth, innerHeight / sheet.offsetHeight);
+    garage.style.setProperty('--z', String(Math.round(z * 1000) / 1000));
+  }
+  fit();
+  window.addEventListener('resize', fit);
   await new Promise((resolve) => {
     function start() {
       if (switching) return;
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
+      window.removeEventListener('resize', fit);
       resolve();
     }
     function keys(e) {

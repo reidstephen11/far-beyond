@@ -7,54 +7,38 @@
 #garage[hidden] {
   display: none;
 }
+/*
+ * Title menu: the "logbook" layout in olive drab.
+ * .sheet is laid out at one fixed design size per screen shape (TV and desktop 1280×720,
+ * phone held sideways 844×390, phone upright 390×844) and garage.js scales it to fit (--z).
+ */
 #garage {
-  --gold: var(--amber);
-  --inset: max(4.6vw, env(safe-area-inset-left), env(safe-area-inset-right));
-  --bottom: max(3vh, env(safe-area-inset-bottom));
-  --strip: clamp(86px, 14.3dvh, 180px);
-  --foot: clamp(36px, 7dvh, 92px);
+  --olive: #4d5436;
+  --olive-deep: #3d432a;
+  --bone: #f3eedc;
+  --bone-soft: #d6d0b9;
+  --orange: #f29a38;
+  --orange-text: #ffb562;
+  --dark: #20240f;
+  --gold: var(--orange);
   position: fixed;
   inset: 0;
   isolation: isolate;
   overflow: hidden;
-  background: var(--metal);
-  color: #fff6e2;
-  font: 600 clamp(14px, 1.35vw, 32px)/1.2 var(--body);
-}
-#preview,
-#garage::before,
-#garage::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-#preview {
-  z-index: -3;
-  object-fit: cover;
-  object-position: 68% 12%;
-  filter: saturate(0.94) contrast(1.08) brightness(1.08);
-}
-#garage::before {
-  content: '';
-  z-index: -2;
+  display: grid;
+  place-items: center;
+  color: var(--bone);
+  font: 600 14px/1.2 var(--body);
   background:
-    linear-gradient(90deg, #09120ff7, #0a1410c4 21%, transparent 54%),
-    linear-gradient(0deg, #0a1411 0%, #0a1411fa 16%, #0a1411c9 24%, transparent 47%);
-}
-#garage::after {
-  content: '';
-  z-index: -1;
-  opacity: 0.085;
-  background: repeating-radial-gradient(
-    ellipse 42% 28% at 0% 56%,
-    transparent 0 12px,
-    #e4c78a 13px,
-    transparent 14px 21px
-  );
-  transform: rotate(-14deg) scale(1.45);
-  mask-image: linear-gradient(90deg, black, transparent 42%);
+    repeating-radial-gradient(
+      ellipse 46% 34% at 88% 16%,
+      #4d543600 0 26px,
+      #1e221238 27px 28px,
+      #4d543600 29px 38px
+    ),
+    linear-gradient(90deg, #f3eedc0f 1px, #4d543600 1px) 0 0 / 160px 160px,
+    linear-gradient(0deg, #f3eedc0f 1px, #4d543600 1px) 0 0 / 160px 160px,
+    var(--olive);
 }
 #garage button,
 #garage a {
@@ -73,400 +57,452 @@
   outline: 3px solid #fff6e2;
   outline-offset: 2px;
 }
+#garage .sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 1280px;
+  height: 720px;
+  padding: 44px 56px;
+  display: grid;
+  grid-template-columns: 400px 16px 462px 230px;
+  grid-template-rows: 134px 314px 72px 64px;
+  gap: 16px 20px;
+  grid-template-areas:
+    'logo   . print print'
+    'tracks . print print'
+    'foot   . rig   rig'
+    'foot   . fleet drive';
+  transform: scale(var(--z, 1));
+}
 #game-version {
   position: absolute;
-  right: var(--inset);
-  top: max(3vh, env(safe-area-inset-top));
-  font: 700 clamp(12px, 1.2vw, 24px) var(--display);
-  letter-spacing: 0.09em;
+  top: 18px;
+  right: 56px;
+  font: 700 14px/1 var(--display);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #fff6e2;
-  text-shadow:
-    0 1px 5px #000,
-    0 1px 15px #000;
+  color: var(--bone-soft);
 }
+
+/* Logo */
 .trail-title {
-  position: absolute;
-  left: var(--inset);
-  top: max(6vh, env(safe-area-inset-top));
+  grid-area: logo;
 }
 .trail-title h1 {
-  width: min(30vw, 43dvh);
   margin: 0;
-  filter: drop-shadow(0 6px 16px #090f0999);
 }
 .trail-title svg {
   display: block;
-  width: 100%;
-  height: auto;
+  width: 190px;
+  height: 134px;
 }
 .trail-title svg path[fill] {
   fill: var(--gold);
 }
+
+/* Route cards */
 .tracks {
-  position: absolute;
-  left: var(--inset);
-  top: 42dvh;
-  width: clamp(235px, 27vw, 650px);
+  grid-area: tracks;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .tracks h3 {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  color: #e7dcca;
-  margin: 0 0 1.1vh;
-  text-transform: uppercase;
-  font: 600 0.8em var(--body);
+  margin: 0;
+  font: 700 14px/18px var(--display);
   letter-spacing: 0.22em;
-}
-.tracks h3 span {
-  font-size: 1.27em;
-  letter-spacing: 0.03em;
-}
-.tracks a {
-  display: flex;
-  align-items: center;
-  gap: 0.58em;
-  padding: 0 0.45em !important;
-  border-top: 1px solid #fff5de50 !important;
-  height: clamp(44px, 7.1vh, 125px);
-  font: 700 clamp(21px, 2vw, 56px)/1 var(--display) !important;
-  letter-spacing: 0.02em;
   text-transform: uppercase;
+  color: var(--bone-soft);
+}
+#garage .tracks a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'no  name'
+    'map map'
+    'sub sub';
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 12px 16px;
+  border: 2px dashed #f3eedc59;
+  border-radius: 4px;
   transition: background 0.15s;
 }
-.tracks a span {
-  font: 600 0.58em var(--body);
-  letter-spacing: 0.05em;
-  opacity: 0.8;
+.tracks .no {
+  grid-area: no;
+  font: 700 15px/1 var(--display);
+  color: var(--orange-text);
+}
+.tracks b {
+  grid-area: name;
+  font: italic 800 30px/1 var(--display);
+  text-transform: uppercase;
+}
+.tracks small {
+  grid-area: sub;
+  font: 600 14px/1.2 var(--body);
+  color: var(--bone-soft);
 }
 .tracks a svg {
-  width: 26%;
-  margin-left: auto;
+  grid-area: map;
+  width: 100%;
+  height: 36px;
   fill: none;
-  stroke: currentColor;
+  stroke: var(--bone);
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2.5;
+}
+.tracks a svg path {
+  vector-effect: non-scaling-stroke;
 }
 #garage .tracks a[aria-current] {
-  background: #ffb044;
-  color: #151c15;
-  border-color: transparent !important;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.32em) 100%, 0 100%);
+  border: 2px solid var(--orange);
+  background: var(--olive-deep);
 }
 #garage .tracks a:hover:not([aria-current]) {
-  background: #fff2;
+  background: #f3eedc14;
 }
-#trail-start {
-  font: 600 0.94em/1.2 var(--body);
-  margin: 1.4vh 0 0;
-  letter-spacing: 0.01em;
-  color: #eee5d0;
-}
-.current-rig {
-  position: absolute;
-  bottom: calc(var(--strip) + var(--foot) + var(--bottom) + 2.3vh);
-  right: var(--inset);
-  text-align: right;
-  text-shadow: 0 2px 10px #000b;
-}
-.current-rig h2 {
-  font: italic 800 clamp(30px, 3.5vw, 90px)/1 var(--display);
-  text-transform: uppercase;
-  margin: 0;
-}
-.current-rig p {
-  margin: 0.42em 0 0;
-  letter-spacing: 0.055em;
-  color: #ffe7bd;
-  font-size: 0.96em;
-}
-.picker {
-  position: absolute;
-  left: var(--inset);
-  right: var(--inset);
-  bottom: calc(var(--bottom) + var(--foot));
-  height: var(--strip);
-  display: grid;
-  grid-template-columns: 1fr 19%;
-  gap: 3vw;
-}
-#fleet {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  min-width: 0;
-  border-block: 1px solid #fff4d952;
-}
-#garage #fleet button {
+
+/* The photo print */
+.print {
+  grid-area: print;
+  align-self: end;
+  justify-self: start;
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 0.65vh;
-  font: 700 clamp(15px, 1.5vw, 38px)/1.1 var(--display);
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
-  color: #b7bcb2;
+  margin: 0;
+  padding: 10px;
+  background: var(--bone);
+  box-shadow: 0 14px 28px #0000004d;
+  transform: rotate(-1.2deg);
 }
-#fleet svg {
-  height: 45%;
-  width: 84%;
-}
-#garage #fleet button[aria-pressed='true'] {
-  color: var(--gold);
-  background: linear-gradient(#ffac391f, transparent);
-}
-#fleet button[aria-pressed='true']::before {
+.print::before,
+.print::after {
   content: '';
   position: absolute;
-  top: -1px;
-  height: max(3px, 0.42vh);
-  inset-inline: 0;
-  background: var(--gold);
+  top: -12px;
+  width: 96px;
+  height: 26px;
+  background: #d8cfa9cc;
+}
+.print::before {
+  left: 36px;
+  transform: rotate(-5deg);
+}
+.print::after {
+  right: 40px;
+  transform: rotate(4deg);
+}
+.photo {
+  position: relative;
+  width: 692px;
+  height: 389px;
+  overflow: hidden;
+  background: var(--dark);
+}
+#preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Vehicle name and details */
+.current-rig {
+  grid-area: rig;
+  align-self: center;
+}
+.current-rig h2 {
+  margin: 0;
+  font: italic 800 42px/1 var(--display);
+  text-transform: uppercase;
+}
+.current-rig p {
+  margin: 4px 0 0;
+  font: 600 17px/1.3 var(--body);
+  color: var(--bone-soft);
+  white-space: pre;
+}
+
+/* Vehicle stamps */
+#fleet {
+  grid-area: fleet;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+#garage #fleet button {
+  --metal: var(--olive);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 2px solid var(--bone);
+  border-radius: 4px;
+  font: 700 13px/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#fleet svg {
+  width: 52px;
+  height: 21px;
+}
+#garage #fleet button[aria-pressed='true'] {
+  --metal: var(--orange);
+  background: var(--orange);
+  color: var(--dark);
 }
 #garage #fleet button:hover:not([aria-pressed='true']) {
-  background: #fff1;
-  color: #fff;
+  background: #f3eedc1f;
 }
+
+/* Drive */
 #garage #start-drive {
+  grid-area: drive;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 11% 0 16%;
-  background: var(--gold);
-  color: #101714;
-  clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%);
-  font: italic 800 clamp(26px, 3vw, 80px)/1 var(--display);
+  padding: 0 22px;
+  border-radius: 4px;
+  background: var(--orange);
+  color: var(--dark);
+  font: italic 800 36px/1 var(--display);
   text-transform: uppercase;
 }
 #garage #start-drive:hover,
 #garage #start-drive:focus-visible {
-  background: #ffe4ac;
+  background: var(--orange-text);
 }
 #start-drive svg {
-  width: 25%;
+  width: 40px;
+  height: 21px;
   stroke: currentColor;
   stroke-width: 3;
   fill: none;
 }
+
+/* Controls legend, online modes (TV) and room */
 #controls {
+  grid-area: foot;
+  align-self: end;
   display: flex;
-  align-items: center;
-  gap: 2vw;
-  position: absolute;
-  bottom: var(--bottom);
-  left: var(--inset);
-  right: var(--inset);
-  height: var(--foot);
-  white-space: pre;
-  font-size: 0.9em;
-}
-#pad-legend {
-  color: #c8cfc3;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font: 700 14px/1.3 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone-soft);
+  white-space: pre-wrap;
 }
 #join-info {
-  margin-left: auto;
-  color: var(--gold);
+  max-width: 100%;
+  color: var(--orange-text);
+  overflow-wrap: anywhere;
+}
+#join-info:empty {
+  display: none;
 }
 #tv-modes {
   display: flex;
-  align-items: center;
-  gap: 1.6vw;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+#garage #tv-modes button {
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
 #tv-modes button[aria-pressed='true'] {
-  color: var(--gold);
+  color: var(--orange-text);
 }
 #tv-modes button:hover {
   text-decoration: underline;
-}
-#garage.tv #controls {
-  font-size: 1.24vw;
-}
-#garage.tv #join-info {
-  white-space: normal;
-  text-align: right;
 }
 @media (pointer: coarse) {
   #garage:not(.tv) :is(#pad-legend, .tracks h3 span) {
     display: none;
   }
 }
-@media (orientation: landscape) and (max-height: 550px) {
-  #garage {
-    --strip: clamp(55px, 16vh, 87px);
-    --bottom: max(2.8vh, env(safe-area-inset-bottom));
-    --foot: 0px;
-    font-size: clamp(12px, 1.75vw, 16px);
-  }
-  #garage:has(#join-info:not(:empty)),
-  #garage.tv {
-    --foot: 6vh;
-  }
-  #pad-legend {
-    display: none;
-  }
-  .trail-title {
-    top: 4.2vh;
-  }
-  .trail-title h1 {
-    width: min(26vw, 39vh);
-  }
+
+/* Phones, either way up: compact route cards and the name as a label on the photo */
+@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
   .tracks {
-    top: 37dvh;
-    width: max(186px, 29vw);
-  }
-  .tracks a {
-    height: clamp(36px, 10.4vh, 50px);
-    font-size: clamp(17px, 2.4vw, 23px) !important;
+    gap: 6px;
   }
   .tracks h3 {
-    margin-bottom: 0.35vh;
+    font-size: 12px;
+    line-height: 14px;
+    letter-spacing: 0.2em;
+  }
+  #garage .tracks a {
+    grid-template-columns: minmax(0, 1fr) 62px;
+    grid-template-areas:
+      'name map'
+      'sub  map';
+    align-items: center;
+    align-content: center;
+    gap: 4px 8px;
+    height: 54px;
+    box-sizing: border-box;
+    padding: 0 12px;
+  }
+  .tracks .no {
+    display: none;
+  }
+  .tracks b {
+    font-size: 20px;
+  }
+  .tracks small {
+    font-size: 11px;
+  }
+  .tracks a svg {
+    height: 19px;
+  }
+  .print {
+    align-self: center;
+    padding: 6px;
+    box-shadow: 0 10px 20px #0000004d;
+    transform: rotate(-0.8deg);
+  }
+  .print::before,
+  .print::after {
+    top: -9px;
+    width: 70px;
+    height: 20px;
+  }
+  .current-rig {
+    grid-area: print;
+    align-self: end;
+    justify-self: start;
+    z-index: 1;
+    padding: 7px 12px 8px;
+    background: #e9e0c2;
+    color: var(--dark);
+    box-shadow: 0 3px 8px #00000040;
+    transform: rotate(-1.4deg);
   }
   .current-rig h2 {
-    font-size: clamp(22px, 3.7vw, 32px);
+    font-size: 21px;
   }
   .current-rig p {
-    font-size: 0.89em;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--dark);
+  }
+  #fleet {
+    gap: 6px;
   }
   #garage #fleet button {
-    font-size: clamp(12px, 1.86vw, 17px);
-  }
-  #preview {
-    object-position: 70% 13%;
-  }
-  #controls {
+    gap: 4px;
     font-size: 12px;
   }
-}
-@media (max-aspect-ratio: 9/8) {
-  #garage {
-    --strip: clamp(136px, 19vh, 212px);
-    --foot: 0px;
-    --bottom: max(3dvh, env(safe-area-inset-bottom));
+  #fleet svg {
+    width: 44px;
+    height: 18px;
   }
-  #preview {
-    height: 56%;
-    object-position: 78% 50%;
-    top: 7%;
-    mask-image: linear-gradient(transparent, black 11%, black 63%, transparent);
+  #garage #start-drive {
+    padding: 0 18px;
+    font-size: 32px;
   }
-  #garage::before {
-    background: linear-gradient(
-      180deg,
-      #0a1411 0%,
-      #0a141165 14%,
-      transparent 31%,
-      #0a1411c9 55%,
-      #0a1411 64%
-    );
+  #start-drive svg {
+    width: 38px;
+    height: 20px;
   }
-  .trail-title {
-    top: max(3dvh, env(safe-area-inset-top));
+  #game-version {
+    font-size: 12px;
   }
-  .trail-title h1 {
-    width: min(40vw, 23vh);
+  /* Only the room name shows here, under the version number. */
+  #controls {
+    position: absolute;
+    grid-area: auto;
+    align-items: flex-end;
+    font-size: 11px;
+    white-space: nowrap;
   }
-  .tracks {
-    width: calc(100% - var(--inset) * 2);
-    top: auto;
-    bottom: calc(var(--strip) + var(--bottom) + 3.5vh);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1vw;
-  }
-  .tracks h3,
-  .tracks a svg,
   #pad-legend {
     display: none;
   }
-  .tracks a {
-    font-size: clamp(18px, 4.7vw, 34px) !important;
-    justify-content: center;
-    height: clamp(42px, 5.6vh, 65px);
-    border-bottom: 1px solid #fff4d950 !important;
-  }
-  #trail-start {
-    grid-column: 1/-1;
-    margin: 0.6vh 0 0;
-    text-align: center;
-  }
-  .current-rig {
-    bottom: calc(var(--strip) + var(--bottom) + 15.5vh);
-    left: var(--inset);
-    text-align: left;
-  }
-  .current-rig h2 {
-    font-size: min(8vw, 5vh);
-  }
-  .picker {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1.4fr 1fr;
-    gap: 2.4vh;
-  }
-  #garage #fleet button {
-    font-size: clamp(11px, 3.1vw, 23px);
-    letter-spacing: 0;
-    gap: 0.3vh;
-  }
-  #garage #start-drive {
-    clip-path: none;
-    justify-content: center;
-    gap: 5vw;
-    font-size: clamp(25px, 3.7vh, 45px);
-  }
-  #garage #start-drive svg {
-    width: 9%;
-  }
-  #controls {
-    top: 9vh;
-    bottom: auto;
-  }
   #join-info {
-    max-width: 48vw;
-    white-space: normal;
-    text-align: right;
-    overflow-wrap: anywhere;
-    text-shadow: 0 2px 5px #000;
-  }
-}
-
-@media (min-aspect-ratio: 2/1) {
-  #preview {
-    width: min(100vw, 201dvh);
-    left: auto;
-    right: 0;
-    mask-image: linear-gradient(90deg, transparent, black 27%);
-  }
-  .current-rig h2 {
-    font-size: min(3.7vw, 7.3dvh);
-  }
-}
-@media (pointer: coarse) and (orientation: landscape) {
-  #garage:not(.tv):has(#join-info:not(:empty)) #join-info {
-    position: fixed;
-    top: 3vh;
-    left: var(--inset);
-    color: #ffe3ba;
-    font-size: 11px;
-    text-shadow: 0 1px 2px black;
-    max-width: 47vw;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  #garage:not(.tv):has(#join-info:not(:empty)) {
-    --foot: 0px;
+}
+
+/* Phone held sideways */
+@media (orientation: landscape) and (max-height: 550px) {
+  #garage .sheet {
+    width: 844px;
+    height: 390px;
+    padding: 14px 48px 18px;
+    grid-template-columns: 472px 256px;
+    grid-template-rows: 90px 192px 56px;
+    gap: 10px 20px;
+    grid-template-areas:
+      'print logo'
+      'print tracks'
+      'fleet drive';
   }
-  #garage:has(#join-info:not(:empty)) .trail-title {
-    top: 8vh;
+  .trail-title svg {
+    width: 128px;
+    height: 90px;
   }
-  #garage:has(#join-info:not(:empty)) .trail-title h1 {
-    width: min(25vw, 36vh);
+  .photo {
+    width: 460px;
+    height: 259px;
+  }
+  .current-rig {
+    margin: 0 0 30px -8px;
+  }
+  #game-version {
+    top: 16px;
+    right: 48px;
+  }
+  #controls {
+    top: 34px;
+    right: 48px;
+    max-width: 118px;
   }
 }
-#join-info {
-  max-width: 43vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+/* Phone upright */
+@media (max-aspect-ratio: 9/8) {
+  #garage .sheet {
+    width: 390px;
+    height: 844px;
+    padding: 56px 20px 34px;
+    grid-template-columns: 350px;
+    grid-template-rows: 100px 210px 134px 60px 60px;
+    gap: 18px;
+    align-content: center;
+    grid-template-areas: 'logo' 'print' 'tracks' 'fleet' 'drive';
+  }
+  .trail-title svg {
+    width: 142px;
+    height: 100px;
+  }
+  .photo {
+    width: 338px;
+    height: 190px;
+  }
+  .current-rig {
+    margin: 0 0 20px -6px;
+  }
+  #garage #fleet button {
+    letter-spacing: 0.01em;
+  }
+  #game-version {
+    top: 64px;
+    right: 20px;
+  }
+  #controls {
+    top: 84px;
+    right: 20px;
+    max-width: 180px;
+  }
 }
