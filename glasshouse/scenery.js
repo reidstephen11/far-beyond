@@ -1,48 +1,48 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { line, width, height } from './route.js';
-const { sin, cos, abs, exp, max } = Math;
+import profiles from './horizon.json';
+const { sin, cos, abs, max } = Math;
 // Layers of forest and weathered volcanic plugs beyond the lookout.
 // Keep their apparent size stable as the player moves across the map.
 export function mountains(scene) {
   const range = new T.Group(),
     random = stream(4857);
-  const peaks = [
-    [-0.83, 34, 0.09, 2],
-    [-0.46, 49, 0.108, 4],
-    [-0.32, 26, 0.062, 3],
-    [0.12, 80, 0.119, 3.6],
-    [0.22, 34, 0.11, 2.4],
-    [0.62, 58, 0.084, 2.4],
-    [0.98, 45, 0.16, 3],
-  ];
   for (let k = 0; k < 4; k++) {
-    const n = 960,
-      m = 26,
+    const n = profiles[k].length,
+      m = 10,
       geo = new T.PlaneGeometry(1, 1, n, m),
       p = geo.attributes.position,
       col = [];
-    const low = new T.Color([0x344b3e, 0x4f635a, 0x566376, 0x9b9694][k]);
-    const high = new T.Color([0x768550, 0x9b9f79, 0xeeae83, 0xffcca6][k]);
+    const low = new T.Color([0x344b3e, 0x4f635a, 0x455d71, 0x7a8796][k]);
+    const high = new T.Color([0x768550, 0x9b9f79, 0xcaa181, 0xb7aba4][k]);
     const radius = 220 + 49 * k;
     for (let i = 0; i < p.count; i++) {
       const a = ((i % (n + 1)) / n - 0.5) * Math.PI * 2,
         v = 1 - Math.floor(i / (n + 1)) / m;
-      const wave =
-        sin(16 * a + k) + 0.43 * cos(43 * a + 6 * k) + 0.26 * sin(87 * a + k) + 0.11 * cos(233 * a + 5 * k);
-      let top = -28 + 12 * k + wave * (4 + k) + 7 * sin(5 * a + k) + random() * 2;
-      if (k === 2)
-        for (const [centre, h, w, sharp] of peaks) top += h * exp(-((abs(a - centre) / w) ** sharp));
-      const r = radius - (1 - v) ** 2 * 65 + 3.5 * wave + 3 * sin(111 * a + v * 1.2) + random() * 1.6;
-      const y = -104 + (top + 104) * v * 0.82;
+      // Elevation profiles in 0.2 degree steps. Measured slopes use 34 m grid cells.
+      const j = (i % (n + 1)) % n;
+      const [slope, distance] = profiles[k][j];
+      const top = (radius * slope) / 3400 + (k < 2 ? random() * 0.67 : 0);
+      const wave = sin(48 * a) + 0.64 * sin(99 * a + v);
+      const r = radius - (1 - v) ** 2 * 37 + 2 * wave;
+      const y = top - (1 - v) ** 1.65 * 84;
       p.setXYZ(i, r * sin(a), y, -r * cos(a));
       const rock =
         0.09 * cos(67 * a + v * 4) +
         0.065 * sin(204 * a + v * 5) +
         0.09 * cos(134 * a + v * 18) +
         0.12 * random();
-      const c = low.clone().lerp(high, max(0, 0.19 + rock + random() * 0.11 + 0.15 * sin(19 * a + 3 * k)));
-      c.lerp(new T.Color(0xe5bf9d), max(0, 0.35 - v * 0.3 + 0.04 * k));
+      const c = low
+        .clone()
+        .lerp(
+          high,
+          max(
+            0,
+            0.14 + rock + 0.18 * sin(41 * a) + (0.2 * max(0, profiles[k][(j + n - 4) % n][0] - slope)) / 56,
+          ),
+        );
+      c.lerp(new T.Color(0xe5bf9d), max(0, 0.3 - v * 0.29 + 0.00078 * distance));
       col.push(c.r, c.g, c.b);
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -70,7 +70,7 @@ export function mountains(scene) {
     range.add(mesh);
   }
   scene.add(range);
-  return (c) => range.position.set(c.x, c.y, -c.s);
+  return (c) => range.position.set(c.x, c.y + (70 - c.y) * 0.05, -c.s);
 }
 
 function blades() {
