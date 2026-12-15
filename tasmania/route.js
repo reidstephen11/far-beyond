@@ -4,6 +4,8 @@ import { ramp } from '../playground/course.js';
 
 export const offline = import.meta.env.MODE === 'tasmania';
 export const tas = offline || new URLSearchParams(globalThis.location?.search).get('track') === 'tasmania';
+// Only the slick lanes on Soapstone Drop and the Corkscrew are clay. The gravel still bites.
+export const skidGrip = { [S.Clay]: { slideGrip: 0.64, sideGrip: 0.034 } };
 const { abs, min, max, sin, cos, exp, sqrt, hypot } = Math;
 const bell = (x) => exp(-x * x);
 export const band = (v, a, b, f = 4) => ramp(a - f, a, v) * (1 - ramp(b, b + f, v));
@@ -167,7 +169,7 @@ export const stages = [
     [
       158,
       'Soapstone Drop',
-      'The smooth centre gets slick below the crest. Slow before the left bend. The pale gravel offers more grip.',
+      'Brake early. If the wheels lock, ease off to steer. The pale gravel on the left grips better.',
     ],
     [
       286,
@@ -183,7 +185,7 @@ export const stages = [
     [
       830,
       'The Corkscrew',
-      'Brake early on the two tight bends. Straighten on the shelf before the roots on the lower turn.',
+      'Use low range before the tight bends. Ease off the brakes to steer. Watch for roots on the lower turn.',
     ],
     [
       1160,

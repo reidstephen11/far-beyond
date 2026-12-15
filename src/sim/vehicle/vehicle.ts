@@ -117,6 +117,8 @@ export interface SpawnPose {
 export interface VehicleEnv {
   wetness: number;
   waterLevelOffset: number;
+  /** Show wheel lock and tune full-braking grip on especially slippery surfaces. */
+  skidGrip?: Partial<Record<SurfaceId, { slideGrip: number; sideGrip: number }>>;
   /** Churned-up clay and mud, worse where wheels have spun (absent: none). */
   churn?: ChurnMap;
   /** The washouts' edges, worn by wheels rolling over them and dug by wheels spinning at them. */
@@ -858,6 +860,8 @@ export class Vehicle {
     } else if (throttle === 0 || Math.abs(this.speed) >= 0.3) this.hillHold = 0;
     else this.hillHold = t.hillStartHold;
     const holding = hold > 0 && throttle > 0;
+    // Only a firm pedal press should break extra grip. Keep engine braking and crawl control intact.
+    const hardBrake = Math.min(1, Math.max(0, (Math.min(b, brake) - 0.45) / 0.45));
     for (let i = 0; i < 4; i++) {
       const front = t.wheels[i].front;
       let bf = (brake * t.brakeForce * (front ? t.brakeFrontBias : 1 - t.brakeFrontBias)) / 2;
@@ -872,9 +876,15 @@ export class Vehicle {
       // locks and skids, gripping less and no longer steering.
       const cap = this.caps[i] * tyreLock.peak;
       const lockedUp = grounded && moving && bf > cap;
-      if (grounded) bf = Math.min(bf, lockedUp ? cap * tyreLock.slideGrip : cap);
       w.skid = lockedUp ? Math.abs(this.speed) : 0;
-      if (lockedUp) c.setWheelSideFrictionStiffness(i, tyreLock.sideGrip * this.sideCreep[i]);
+      if (lockedUp) {
+        const slick = this.env.skidGrip?.[w.surface];
+        const pressure = handbrake && !front ? 1 : hardBrake;
+        const slide = tyreLock.slideGrip + (slick ? pressure * (slick.slideGrip - tyreLock.slideGrip) : 0);
+        const side = tyreLock.sideGrip + (slick ? pressure * (slick.sideGrip - tyreLock.sideGrip) : 0);
+        bf = cap * slide;
+        c.setWheelSideFrictionStiffness(i, side * this.sideCreep[i]);
+      } else if (grounded) bf = Math.min(bf, cap);
       if (bf > 0 && (holding || !(throttle > 0 && !handbrake))) {
         c.setWheelEngineForce(i, 0);
         c.setWheelBrake(i, bf * dt);
@@ -1318,7 +1328,9 @@ export class Vehicle {
         (vel.z + ang.x * ky - ang.y * kx) * up.z
       );
       const rotation = c.wheelRotation(i) ?? this.rawWheelRotation[i];
-      this.wheelRotationDelta[i] = rotation - this.rawWheelRotation[i];
+      // The controller reports rolling distance even in a skid. Keep tracking its angle
+      // while the tyre is locked so it starts rolling again without a jump.
+      this.wheelRotationDelta[i] = w.skid > 0 && this.env.skidGrip ? 0 : rotation - this.rawWheelRotation[i];
       this.rawWheelRotation[i] = rotation;
       w.rotation += this.wheelRotationDelta[i];
       w.load = w.contact ? Math.min(this.tuning.maxSuspensionForce, c.wheelSuspensionForce(i) ?? 0) : 0;

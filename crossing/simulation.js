@@ -190,7 +190,12 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
             ? 0
             : 14,
     },
-    { wetness: run?.wetness ?? 0.25, waterLevelOffset: 0, churn: new ChurnMap() },
+    {
+      wetness: run?.wetness ?? 0.25,
+      waterLevelOffset: 0,
+      churn: new ChurnMap(),
+      skidGrip: tas ? bogland.skidGrip : undefined,
+    },
   );
   const rates = v.tuning.steering;
   const tools = new VehicleTools();

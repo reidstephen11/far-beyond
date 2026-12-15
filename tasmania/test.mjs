@@ -62,6 +62,53 @@ const from = +process.env.FROM || 0,
   until = +process.env.UNTIL || 1200,
   shortcut = !!process.env.SHORT;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// BRAKES=1 compares identical approaches with and without the downhill clay's extra loss of grip.
+function brakeRun(mark, pedal, stock) {
+  const c = create(R, obstacles, 'shortie', at(mark - 12));
+  const v = c.vehicle;
+  if (stock) v.env.skidGrip = undefined;
+  const drive = (power) => {
+    const ahead = at(station(c.s) + 3.45);
+    const angle = Math.atan2(line(ahead) - c.x, ahead - c.s) - c.yaw;
+    step(c, { axis: clamp(2.9 * angle, -1, 1), drive: power });
+  };
+  while (station(c.s) < mark && c.time < 10 && !c.reason) drive(clamp((5.56 - c.v) * 1.55, -0.4, 1));
+  assert.ok(station(c.s) >= mark && c.v > 5, 'must reach the braking point at speed');
+  const entry = c.v;
+  let locked = 0;
+  for (let frame = 0; frame < 90; frame++) {
+    const angle = v.wheels[0].rotation;
+    drive(-pedal);
+    if (v.wheels.every((w) => w.skid > 0)) {
+      locked++;
+      if (!stock) assert.equal(v.wheels[0].rotation, angle, 'a locked tyre must slide without rolling');
+    }
+  }
+  const speed = c.v;
+  for (let frame = 0; frame < 6; frame++) drive(0);
+  assert.ok(
+    v.wheels.every((w) => !w.skid),
+    'lifting the brake should release the wheels',
+  );
+  assert.ok(v.up().y > 0.85 && !c.reason);
+  c.physics.free();
+  return { entry, speed, locked };
+}
+if (process.env.BRAKES) {
+  for (const mark of [182, 848]) {
+    for (const pedal of [0.4, 1]) {
+      const before = brakeRun(mark, pedal, true);
+      const now = brakeRun(mark, pedal, false);
+      console.log({ mark, pedal, before, now });
+      assert.equal(now.entry, before.entry);
+      if (pedal === 1) {
+        assert.ok(now.locked > 30, 'hard braking must lock all four tyres on the clay');
+        assert.ok(now.speed > before.speed + 0.25, 'the truck should carry more speed in a skid');
+      } else assert.equal(now.speed, before.speed, 'gentle braking should keep its grip');
+    }
+  }
+  process.exit(0);
+}
 const aim = (m) => {
   const s = at(m),
     h = holeAt(s);
