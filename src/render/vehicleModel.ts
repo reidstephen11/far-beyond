@@ -184,8 +184,72 @@ export class VehicleModel {
     this.root.add(this.suspension.group);
   }
 
+  private dirtShader?: { levels: Float32Array; colour: THREE.Color };
+
+  /** Bind each vertex to a dirt zone once, before the first render. On phones this
+   * avoids walking and re-uploading the entire truck on a splash or a rinse. */
+  useDirtShader(): void {
+    if (this.dirtShader) return;
+    const levels = new Float32Array(7),
+      colour = new THREE.Color();
+    this.dirtShader = { levels, colour };
+    const body = this.body.geometry;
+    const tags = body.getAttribute('tag');
+    const pickup = new THREE.BufferAttribute(new Float32Array(tags.count * 2), 2);
+    for (let i = 0; i < tags.count; i++) pickup.setXY(i, tags.getX(i), this.dirtWeight[i]);
+    body.setAttribute('soilPickup', pickup);
+    const tyres = new THREE.BufferAttribute(
+      new Float32Array(this.wheelGeo.getAttribute('position').count * 2),
+      2,
+    );
+    for (let i = 0; i < tyres.count; i++) tyres.setXY(i, 6, 1);
+    this.wheelGeo.setAttribute('soilPickup', tyres);
+    // The instruments, planks and springs share these materials. Their missing
+    // vec2 attribute defaults to (0,0), so their original colours stay intact.
+    const materials = new Set([this.body.material, ...this.wheels.map((w) => w.mesh.material)].flat());
+    for (const mat of materials) {
+      const before = mat.onBeforeCompile,
+        key = mat.customProgramCacheKey();
+      mat.customProgramCacheKey = () => key + '|zone-dirt';
+      mat.onBeforeCompile = function (shader, renderer) {
+        before.call(this, shader, renderer);
+        shader.uniforms.soilLevels = { value: levels };
+        shader.uniforms.soilColour = { value: colour };
+        shader.vertexShader =
+          'attribute vec2 soilPickup; uniform float soilLevels[7]; uniform vec3 soilColour;\n' +
+          shader.vertexShader.replace(
+            '#include <color_vertex>',
+            `
+            #include <color_vertex>
+            #ifdef USE_COLOR
+              float soilMix = min(.85, soilLevels[int(soilPickup.x)] * soilPickup.y);
+              vColor.rgb = mix(vColor.rgb, soilColour, soilMix);
+            #endif
+          `,
+          );
+      };
+    }
+  }
+
   /** Blend in dirt and push in dents from the vehicle's condition (cheap when unchanged). */
   applyCondition(c: VehicleCondition): void {
+    const d = c.dirt;
+    if (this.dirtShader) {
+      const { colour, levels } = this.dirtShader;
+      colour.copy(pal('dirtTrack')).lerp(pal('mud'), c.mudShare);
+      const avg = (d.front + d.sides + d.rear) / 3;
+      levels[BodyZone.Front] = d.front;
+      levels[BodyZone.Sides] = d.sides;
+      levels[BodyZone.Rear] = d.rear;
+      levels[BodyZone.Roof] = d.sides * 0.25;
+      levels[BodyZone.Trim] = avg * 0.8;
+      levels[BodyZone.Glass] = avg * 0.45;
+      levels[6] = Math.min(0.8, d.wheels * 0.8);
+    } else this.applyDirt(c);
+    this.applyDents(c);
+  }
+
+  private applyDirt(c: VehicleCondition): void {
     const d = c.dirt;
     const dirtKey = [d.front, d.sides, d.rear, d.wheels, c.mudShare].map((x) => Math.round(x * 50)).join(',');
     if (dirtKey !== this.lastDirtKey) {
@@ -225,6 +289,9 @@ export class VehicleModel {
       }
       wcol.needsUpdate = true;
     }
+  }
+
+  private applyDents(c: VehicleCondition): void {
     const dentKey = c.dents.map((x) => `${x.x.toFixed(2)}${x.z.toFixed(2)}${x.depth.toFixed(3)}`).join('|');
     if (dentKey !== this.lastDentKey) {
       this.lastDentKey = dentKey;

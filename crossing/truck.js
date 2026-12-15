@@ -62,6 +62,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
+  if (tas && globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
   const coat = tas ? panels(model) : null;
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
