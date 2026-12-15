@@ -295,14 +295,17 @@ function plants(scene, obstacles, populate, maps = {}) {
     q = new T.Quaternion(),
     p = new T.Vector3(),
     scale = new T.Vector3();
+  let rootY;
   function batch(geo, mat, count, cast = true) {
     const mesh = new T.InstancedMesh(geo, mat, count);
     mesh.count = 0;
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    if (tas) mesh.userData.roots = new Float32Array(count);
     scene.add(mesh);
     return (x, y, z, sx, sy, sz, colour, quat) => {
+      if (tas) mesh.userData.roots[mesh.count] = rootY;
       if (mesh.count >= count) throw Error('Plant batch exceeded');
       m.compose(p.set(x, y, z), quat, scale.set(sx, sy, sz));
       mesh.setMatrixAt(mesh.count, m);
@@ -346,6 +349,7 @@ function plants(scene, obstacles, populate, maps = {}) {
   const rot = (a, b, c) => q.setFromEuler(new T.Euler(a, b, c, 'YXZ'));
   function gum(x, s, h) {
     const foot = new T.Vector3(x, ground(x, s) - 0.4, -s);
+    rootY = foot.y;
     const fork = foot
       .clone()
       .add(new T.Vector3((rnd() - 0.5) * h * 0.13, h * (0.42 + 0.1 * sin(x * 32)), (rnd() - 0.5) * h * 0.16));

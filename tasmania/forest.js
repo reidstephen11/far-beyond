@@ -1,3 +1,4 @@
+import { gust, fernWind } from './vegetation.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { line, bank, offset, height, station, channel, waterAt } from './route.js';
@@ -73,12 +74,16 @@ function frond() {
   }
   geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
   geo.computeVertexNormals();
-  return [
-    geo,
-    new T.MeshLambertMaterial({ map: texture, alphaTest: 0.35, side: T.DoubleSide, vertexColors: true }),
-  ];
+  const material = new T.MeshLambertMaterial({
+    map: texture,
+    alphaTest: 0.35,
+    side: T.DoubleSide,
+    vertexColors: true,
+  });
+  fernWind(material);
+  material.name = 'fern';
+  return [geo, material];
 }
-export const gust = { value: new T.Vector2() };
 function sedge() {
   const geo = new T.BufferGeometry(),
     p = [],
@@ -99,16 +104,19 @@ function sedge() {
   geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  material.name = 'sedge';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.gust = gust;
     shader.vertexShader =
-      'uniform vec2 gust;\n' +
+      'attribute vec3 pressed; uniform vec2 gust;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
       #include <project_vertex>
       float sway=.86+.34*sin(gust.x*3.+.78*instanceMatrix[3].z+1.22*instanceMatrix[3].x);
-      mvPosition.xyz+=mat3(viewMatrix)*vec3(1.,-.24,.12)*gust.y*sway*max(0.,position.y);
+      float weight=smoothstep(0.,7.,pressed.x-gust.x);
+      vec3 bend=mix(vec3(1.,-.24,.12)*gust.y*sway,vec3(.87*pressed.y,-.94,.87*pressed.z),weight);
+      mvPosition.xyz+=mat3(viewMatrix)*bend*max(0.,position.y)*length(instanceMatrix[1].xyz);
       gl_Position=projectionMatrix*mvPosition;
     `,
       );

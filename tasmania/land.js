@@ -1,3 +1,4 @@
+import { treeWind, wheelMarks, fernDrops } from './vegetation.js';
 import { atmosphere } from './air.js';
 import { landmarks } from './landmarks.js';
 import { signs } from './markers.js';
@@ -135,7 +136,7 @@ function trees(gum, rnd, lo, hi) {
 }
 // Keep the original plant positions, but let each camera skip short stretches
 // independently. Otherwise a single visible fern draws 143 m of forest.
-function splitForest(source, lo, hi, scene, sections) {
+function splitForest(source, lo, hi, scene, sections, grass, ferns) {
   const count = 5,
     step = (hi - lo) / count;
   const patches = Array.from({ length: count }, (_, i) => {
@@ -149,6 +150,8 @@ function splitForest(source, lo, hi, scene, sections) {
   const colour = new T.Color();
   for (const mesh of source.children) {
     if (!mesh.count) continue;
+    const roots = mesh.userData.roots;
+    if (roots) treeWind(mesh.material, mesh.geometry.type === 'CylinderGeometry');
     const bins = patches.map(() => []);
     for (let i = 0; i < mesh.count; i++) {
       const s = -mesh.instanceMatrix.array[i * 16 + 14];
@@ -165,6 +168,18 @@ function splitForest(source, lo, hi, scene, sections) {
         mesh.getColorAt(index, colour);
         batch.setColorAt(j, colour);
       });
+      if (roots) {
+        batch.geometry = mesh.geometry.clone();
+        batch.geometry.setAttribute(
+          'groundY',
+          new T.InstancedBufferAttribute(
+            Float32Array.from(indices, (index) => roots[index]),
+            1,
+          ),
+        );
+      }
+      if (mesh.material.name === 'sedge') grass.add(batch);
+      if (mesh.material.name === 'fern') ferns.push(batch);
       batch.computeBoundingSphere();
       // Wind can bend the top of a grass blade outside its resting bounds.
       batch.boundingSphere.radius += 0.75;
@@ -184,6 +199,8 @@ export function landscape(scene, sun, plants, stoneMap) {
   land.receiveShadow = true;
   scene.add(land);
   const obstacles = [{ terrain: true, points: g.attributes.position.array, indices: g.index.array }];
+  const grass = wheelMarks(),
+    ferns = [];
   const sections = [],
     maps = {},
     texture = stoneMap();
@@ -192,8 +209,9 @@ export function landscape(scene, sun, plants, stoneMap) {
       group = new T.Group();
     plants(group, obstacles, (gum, rnd) => trees(gum, rnd, lo, hi), maps);
     forest(group, texture, lo, hi, maps);
-    splitForest(group, lo, hi, scene, sections);
+    splitForest(group, lo, hi, scene, sections, grass, ferns);
   }
+  fernDrops(scene, ferns);
   signs(scene, obstacles);
   const animate = landmarks(scene, obstacles);
   scene.fog = new T.FogExp2(0xa4b4b6, 0.03);
@@ -215,6 +233,7 @@ export function landscape(scene, sun, plants, stoneMap) {
     obstacles,
     shadeRock: wetEarth(land.material),
     water(t, c) {
+      grass.press(t, c);
       skyWeather(t, c);
       water(t, c);
       // Keep the chase camera, shadows and scenery beyond 99% fog cover.

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { gust } from './forest.js';
+import { gust } from './vegetation.js';
 import { height, line, station, at, level, rocks, band } from './route.js';
 import { stream } from '../crossing/fracture.js';
 
