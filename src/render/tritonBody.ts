@@ -10,6 +10,7 @@ import {
 } from './vehicleGeometry';
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
+import { projector } from './projector';
 import { printedPanel } from './tritonSigns';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -295,11 +296,11 @@ function frontHalf() {
   b.chain(bumper[3], 0.003, steel, M.Paint, Z.Front);
   const lower = bumper.at(-1)!;
   const upper = curve([
-    v(0.379, 0.567, -2.389),
-    v(0.536, 0.57, -2.36),
-    v(0.706, 0.578, -2.302),
-    v(0.81, 0.596, -2.199),
-    v(0.858, 0.622, -1.825),
+    v(0.379, 0.641, -2.389),
+    v(0.536, 0.643, -2.36),
+    v(0.706, 0.646, -2.302),
+    v(0.81, 0.651, -2.199),
+    v(0.858, 0.647, -1.825),
   ]);
   const at = (u: number, t: number, offset = 0) => {
     const i = Math.min(15, Math.floor(u * 16)),
@@ -331,104 +332,106 @@ function frontHalf() {
       mat,
     );
   };
-  strip(0.047, 0.949, 0.09, 0.9, 0.004, dark, M.Metal);
-  strip(0.053, 0.944, 0.12, 0.19, 0.009, silver, M.Headlamp);
-  strip(0.06, 0.936, 0.79, 0.86, 0.007, steel, M.Metal);
-  strip(0.72, 0.927, 0.27, 0.69, 0.008, glass, M.Metal);
-  for (const u of [0.746, 0.775, 0.804, 0.833, 0.862, 0.891])
-    strip(u, u + 0.01, 0.31, 0.67, 0.01, steel, M.Metal);
-  // Chrome facets follow the wraparound lens, including the dog-leg
-  // at the outer end where the two strips meet.
-  for (const u of [0.18, 0.377, 0.574]) {
-    const reflector = [
-      at(u - 0.071, 0.74, 0.013),
-      at(u - 0.037, 0.3, 0.013),
-      at(u + 0.049, 0.3, 0.013),
-      at(u + 0.084, 0.74, 0.013),
-    ];
-    panel(b, reflector, v(1, 0, -1), steel, M.Metal);
-    b.chain(
-      [at(u - 0.078, 0.7, 0.015), at(u - 0.037, 0.25, 0.015), at(u + 0.055, 0.25, 0.015)],
-      0.004,
-      silver,
-      M.Lamp,
-    );
-  }
+  // The inner high beam and larger dipped lens sit under one swept brow.
+  strip(0.045, 0.95, 0.09, 0.9, 0.005, trim, M.Metal);
+  strip(0.06, 0.923, 0.77, 0.88, 0.009, steel, M.Metal);
+  strip(0.07, 0.655, 0.12, 0.195, 0.01, silver, M.Headlamp);
+  strip(0.7, 0.93, 0.22, 0.74, 0.011, glass, M.Metal);
+  for (const u of [0.748, 0.78, 0.812, 0.844, 0.876, 0.908])
+    strip(u, u + 0.012, 0.28, 0.68, 0.014, steel, M.Metal);
   b.chain(
-    [at(0.44, 0.808, 0.014), at(0.663, 0.78, 0.014), at(0.773, 0.21, 0.014), at(0.934, 0.21, 0.014)],
+    [
+      at(0.642, 0.155, 0.014),
+      at(0.698, 0.21, 0.014),
+      at(0.773, 0.762, 0.015),
+      at(0.849, 0.812, 0.016),
+      at(0.925, 0.81, 0.016),
+    ],
     0.006,
     silver,
     M.Headlamp,
+    Z.Front,
   );
-  for (const u of [0.18, 0.377, 0.574]) {
-    const p = at(u, 0.49, 0.015),
-      n = at(u, 0.49, 0.02).sub(p).normalize();
-    const radius = u > 0.5 ? 0.026 : 0.032;
-    b.rod(p, p.clone().addScaledVector(n, 0.007), radius, steel, M.Metal);
-    b.rod(
-      p.clone().addScaledVector(n, 0.007),
-      p.clone().addScaledVector(n, 0.011),
-      radius * 0.76,
-      glass,
-      M.Lamp,
-    );
-    b.rod(
-      p.clone().addScaledVector(n, 0.011),
-      p.clone().addScaledVector(n, 0.014),
-      radius * 0.51,
-      silver,
-      M.Headlamp,
-    );
+  // Fluted reflector on the inboard side, round dipped lens outboard.
+  const cup = [
+    at(0.096, 0.767, 0.014),
+    at(0.34, 0.767, 0.014),
+    at(0.329, 0.248, 0.014),
+    at(0.137, 0.248, 0.014),
+  ];
+  const bulb = [at(0.19, 0.58, 0.02), at(0.278, 0.58, 0.02), at(0.278, 0.376, 0.02), at(0.201, 0.376, 0.02)];
+  const front = v(0, 0, -1);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    panel(b, [cup[i], cup[j], bulb[j], bulb[i]], front, [dark, steel, silver, steel][i], M.Metal);
   }
-  b.chain([at(0.075, 0.8, 0.012), at(0.1, 0.29, 0.012), at(0.163, 0.145, 0.012)], 0.006, white, M.Headlamp);
+  panel(b, bulb, front, steel, M.Headlamp);
+  for (const u of [0.175, 0.208, 0.241, 0.274, 0.307])
+    strip(u, u + 0.008, 0.627, 0.752, 0.02, steel, M.Metal);
+  b.chain(
+    [
+      at(0.36, 0.755, 0.018),
+      at(0.36, 0.245, 0.018),
+      at(0.58, 0.245, 0.018),
+      at(0.65, 0.43, 0.018),
+      at(0.65, 0.742, 0.018),
+    ],
+    0.0035,
+    steel,
+    M.Metal,
+    Z.Front,
+  );
+  projector(b, at(0.496, 0.5, 0.023), v(0.48, 0, -0.89), 0.052, 0.047);
+  strip(0.673, 0.71, 0.32, 0.7, 0.014, steel, M.Metal);
+  strip(0.68, 0.706, 0.36, 0.654, 0.018, amber, M.Amber);
   // The centre of the bonnet hangs over the grille. The two pressed
   // ridges run back into the scuttle, dropping to a fine seam at the sides.
   const bonnet = [
-    [v(0, 0.565, -2.415), v(0.2, 0.566, -2.408), upper[0], upper[4], upper[8], upper[12], upper[16]],
+    [v(0, 0.639, -2.415), v(0.2, 0.64, -2.408), upper[0], upper[4], upper[8], upper[12], upper[16]],
     [
-      v(0, 0.589, -2.413),
-      v(0.207, 0.59, -2.405),
-      v(0.4, 0.594, -2.386),
-      v(0.551, 0.601, -2.356),
-      v(0.695, 0.608, -2.289),
-      v(0.791, 0.616, -2.18),
-      v(0.856, 0.635, -1.817),
+      v(0, 0.663, -2.413),
+      v(0.207, 0.664, -2.405),
+      v(0.4, 0.668, -2.386),
+      v(0.551, 0.674, -2.356),
+      v(0.695, 0.675, -2.289),
+      v(0.791, 0.671, -2.18),
+      v(0.856, 0.66, -1.817),
     ],
     [
-      v(0, 0.626, -2.35),
-      v(0.22, 0.627, -2.347),
-      v(0.443, 0.636, -2.32),
-      v(0.57, 0.648, -2.288),
-      v(0.677, 0.64, -2.216),
-      v(0.778, 0.641, -2.07),
-      v(0.855, 0.646, -1.777),
+      v(0, 0.689, -2.35),
+      v(0.22, 0.69, -2.347),
+      v(0.443, 0.699, -2.32),
+      v(0.57, 0.71, -2.288),
+      v(0.677, 0.697, -2.216),
+      v(0.778, 0.688, -2.07),
+      v(0.855, 0.667, -1.777),
     ],
     [
-      v(0, 0.672, -2.181),
-      v(0.238, 0.67, -2.17),
-      v(0.48, 0.682, -2.139),
-      v(0.598, 0.699, -2.084),
-      v(0.68, 0.679, -2.024),
-      v(0.792, 0.661, -1.956),
-      v(0.86, 0.661, -1.721),
+      v(0, 0.716, -2.181),
+      v(0.238, 0.714, -2.17),
+      v(0.48, 0.726, -2.139),
+      v(0.598, 0.742, -2.084),
+      v(0.68, 0.719, -2.024),
+      v(0.792, 0.694, -1.956),
+      v(0.86, 0.676, -1.721),
     ],
     [
-      v(0, 0.716, -1.831),
-      v(0.25, 0.709, -1.814),
-      v(0.506, 0.725, -1.808),
-      v(0.621, 0.743, -1.776),
-      v(0.687, 0.72, -1.742),
-      v(0.805, 0.701, -1.698),
-      v(0.866, 0.675, -1.574),
+      v(0, 0.738, -1.831),
+      v(0.25, 0.731, -1.814),
+      v(0.506, 0.747, -1.808),
+      v(0.621, 0.765, -1.776),
+      v(0.687, 0.74, -1.742),
+      v(0.805, 0.717, -1.698),
+      v(0.866, 0.682, -1.574),
     ],
     [
-      v(0, 0.749, -1.379),
-      v(0.25, 0.744, -1.38),
-      v(0.54, 0.751, -1.38),
-      v(0.654, 0.764, -1.38),
-      v(0.719, 0.747, -1.377),
-      v(0.82, 0.726, -1.363),
-      v(0.87, 0.703, -1.298),
+      v(0, 0.758, -1.379),
+      v(0.25, 0.753, -1.38),
+      v(0.54, 0.76, -1.38),
+      v(0.654, 0.773, -1.38),
+      v(0.719, 0.755, -1.377),
+      v(0.82, 0.733, -1.363),
+      v(0.87, 0.706, -1.298),
     ],
     [
       v(0, 0.751, -1.008),
@@ -461,79 +464,104 @@ function frontHalf() {
   skin(b, grille.slice(0, 2), trim, M.Rubber);
   skin(b, grille.slice(1, 4), white);
   skin(b, grille.slice(3), black, M.Rubber);
-  function bar(
-    row: number,
-    f: number,
-    g: number,
-    depth: number,
-    colour: T.Color,
-    material: VehicleMaterialId,
-  ) {
-    skin(
-      b,
-      [f, g].map((t) =>
-        grille[row].map((p, i) =>
-          p
-            .clone()
-            .lerp(grille[row + 1][i], t)
-            .add(v(0, 0, -depth)),
-        ),
-      ),
-      colour,
-      material,
-    );
+  // Each slat has a shadow underneath and a separate rolled leading edge.
+  function blade(row: number, start: number, end: number, reach: number, colour: T.Color, edge: T.Color) {
+    const section = (f: number, depth: number) =>
+      grille[row].map((p, i) =>
+        p
+          .clone()
+          .lerp(grille[row + 1][i], T.MathUtils.lerp(start, end, f))
+          .add(v(0, 0, -depth)),
+      );
+    const base = section(0, 0.002),
+      lip = section(0.2, reach),
+      top = section(0.83, reach + 0.002);
+    skin(b, [base, lip], black, M.Rubber);
+    skin(b, [lip, top], colour, M.Metal);
+    skin(b, [top, section(1, 0.004)], edge, M.Metal);
   }
-  for (const [row, f] of [
-    [4, 0.29],
-    [4, 0.69],
-    [5, 0.12],
-    [5, 0.36],
-    [5, 0.6],
-    [5, 0.84],
-  ])
-    bar(row, f, f + 0.071, 0.008, trim, M.Rubber);
-  bar(6, 0, 1, 0.009, trim, M.Rubber);
-  bar(7, 0, 1, 0.01, trim, M.Rubber);
-  bar(8, 0.09, 0.45, 0.012, dark, M.Metal);
-  bar(8, 0.61, 0.93, 0.01, dark, M.Metal);
-  bar(8, 0.9, 0.969, 0.013, steel, M.Metal);
-  // Inset driving lamp and indicator under the outer end of each headlamp.
-  b.push().translate(0.697, 0.32, -2.307).rotate(0, -0.44, 0);
-  const front = v(0, 0, -1);
-  const pocket = [
-    v(-0.074, 0.104, 0),
-    v(-0.058, 0.119, 0),
-    v(0.061, 0.119, 0),
-    v(0.076, 0.097, 0),
-    v(0.069, -0.12, 0),
-    v(-0.042, -0.063, 0),
-    v(-0.072, -0.025, 0),
+  for (const t of [0.2, 0.69]) blade(4, t, t + 0.17, 0.012, trim, dark);
+  for (const t of [0.055, 0.3, 0.545, 0.79]) blade(5, t, t + 0.101, 0.012, trim, dark);
+  blade(6, 0, 1, 0.018, dark, steel);
+  blade(7, 0.08, 0.96, 0.018, trim, dark);
+  blade(8, 0.045, 0.385, 0.024, steel, silver);
+  blade(8, 0.555, 0.901, 0.023, steel, silver);
+  // Each chrome cheek runs from the grille into the return below the
+  // headlight, pinches at the bumper and flares down around the fog lamp.
+  const cheek = [
+    [0.356, 0.39, 0.638, -2.396, -2.39],
+    [0.41, 0.455, 0.54, -2.39, -2.38],
+    [0.442, 0.5, 0.47, -2.383, -2.365],
+    [0.457, 0.548, 0.438, -2.388, -2.357],
+    [0.467, 0.57, 0.398, -2.393, -2.352],
+    [0.46, 0.562, 0.366, -2.397, -2.36],
+    [0.428, 0.532, 0.274, -2.396, -2.367],
+    [0.432, 0.538, 0.251, -2.402, -2.374],
+    [0.458, 0.571, 0.211, -2.4, -2.36],
+    [0.512, 0.679, 0.17, -2.4, -2.344],
+    [0.613, 0.752, 0.135, -2.371, -2.32],
+    [0.753, 0.769, 0.114, -2.302, -2.287],
   ];
-  panel(b, pocket, front, black, M.Rubber);
-  for (let i = 0; i < pocket.length; i++) {
-    const a = pocket[i],
-      c = pocket[(i + 1) % pocket.length];
-    const inside = (p: T.Vector3) => v(p.x * 1.12, p.y * 1.06, 0.047);
-    panel(b, [a, c, inside(c), inside(a)], v(a.x, a.y, -0.01), white);
-  }
-  b.block(0, 0.066, -0.004, 0.108, 0.073, 0.016, steel, M.Lamp, Z.Front);
-  b.chain(
-    [
-      v(-0.083, 0.122, 0.008),
-      v(-0.095, 0.097, 0.008),
-      v(-0.097, -0.03, 0.008),
-      v(-0.057, -0.09, 0.008),
-      v(0.071, -0.132, 0.009),
-    ],
-    0.009,
-    white,
-    M.Paint,
-    Z.Front,
+  const fold = (t: number, depth: number) =>
+    cheek.map(([a, c, y, za, zc]) => v(T.MathUtils.lerp(a, c, t), y, T.MathUtils.lerp(za, zc, t) - depth));
+  const flutes = [
+    fold(-0.06, -0.042),
+    fold(0, 0.002),
+    fold(0.137, 0.018),
+    fold(0.32, 0.025),
+    fold(0.7, 0.019),
+    fold(0.9, 0.014),
+    fold(1, 0.002),
+    fold(1.06, -0.067),
+  ];
+  [black, trim, steel, silver, steel, dark, trim].forEach((col, i) =>
+    press(b, [flutes[i], flutes[i + 1]], front, col, i === 3 ? M.Paint : M.Metal),
   );
-  for (const dx of [-0.034, -0.017, 0, 0.017, 0.034])
-    b.block(dx, 0.066, -0.014, 0.006, 0.057, 0.005, amber, M.Amber);
-  b.rod(v(0.002, -0.024, 0), v(0.002, -0.024, -0.014), 0.039, steel, M.Lamp);
-  b.ring(0.002, -0.024, -0.016, 0.04, 0.005, dark);
+  // The apron tucks under the lower intake, with a separate folded pan.
+  const pan = [
+    v(0.347, 0.053, -2.334),
+    v(0.398, 0.077, -2.39),
+    v(0.432, 0.13, -2.41),
+    v(0.449, 0.15, -2.402),
+  ].map(centre);
+  skin(b, pan.slice(0, 2), dark, M.Rubber);
+  skin(b, pan.slice(1, 3), steel, M.Metal);
+  skin(b, pan.slice(2), silver, M.Metal);
+  for (const x of [0.137, 0.333]) {
+    const z = -2.455 + 0.042 * (x / 0.428) ** 2;
+    b.rod(v(x, 0.115, z + 0.024), v(x, 0.115, z + 0.001), 0.011, dark, M.Metal, Z.Front);
+  }
+
+  // Deep two-stage surround for the indicator and the driving lamp.
+  b.push().translate(0.695, 0.322, -2.308).rotate(0, -0.445, 0);
+  const pocket = [
+    v(-0.093, 0.091, 0),
+    v(-0.073, 0.115, 0),
+    v(0.059, 0.115, 0),
+    v(0.085, 0.096, 0),
+    v(0.083, -0.122, 0),
+    v(0.064, -0.129, 0),
+    v(-0.061, -0.08, 0),
+    v(-0.093, -0.044, 0),
+  ];
+  const lipAt = (r: number, z: number) => pocket.map((p) => v(p.x * r, p.y * r, z));
+  const outlines = [
+    lipAt(1.16, 0.068),
+    lipAt(1.1, -0.004),
+    lipAt(1.025, -0.014),
+    lipAt(0.985, -0.014),
+    lipAt(0.89, 0),
+  ];
+  for (const line of outlines) line.push(line[0]);
+  [white, trim, dark, black].forEach((colour, i) =>
+    press(b, [outlines[i], outlines[i + 1]], front, colour, i === 0 ? M.Paint : M.Metal),
+  );
+  panel(b, pocket, front, black, M.Rubber);
+  b.block(-0.004, 0.064, -0.004, 0.134, 0.065, 0.018, steel, M.Metal, Z.Front, 0.008);
+  b.block(-0.004, 0.064, -0.015, 0.119, 0.041, 0.006, amber, M.Amber, Z.Front);
+  for (let j = -4; j <= 4; j++)
+    b.block(j * 0.013 - 0.004, 0.064, -0.019, 0.003, 0.041, 0.004, steel, M.Metal, Z.Front);
+  projector(b, v(-0.004, -0.024, -0.012), front, 0.054, 0.05, false, true);
   b.pop();
   // The leading edge of the wing meets every section of the bumper.
   // Run a raised lip around the opening and return it into the liner.
@@ -598,16 +626,36 @@ function nose(b: Builder) {
   b.geometry(right, white).geometry(left, white);
   for (let i = 0; i < 2 * count; i++) b.tags[start + i] = tags.getX(i % count);
 
+  // Recess the three diamonds against a dark, tapered boss.
   for (const a of [0, (2 * Math.PI) / 3, (-2 * Math.PI) / 3]) {
-    b.push().translate(0, 0.479, -2.446).rotate(0, 0, a);
-    const poly = [v(0, 0, 0), v(-0.031, 0.05, 0), v(0, 0.1, 0), v(0.031, 0.05, 0)];
-    panel(b, [poly[0], poly[1], poly[2]], v(0, 0, -1), silver);
-    panel(b, [poly[0], poly[2], poly[3]], v(0, 0, -1), steel);
+    b.push().translate(0, 0.519, -2.448).rotate(0, 0, a);
+    const front = v(0, 0, -1);
+    panel(
+      b,
+      [
+        v(0, -0.024, 0.003),
+        v(-0.048, 0.048, 0.003),
+        v(-0.014, 0.106, 0.003),
+        v(0.014, 0.106, 0.003),
+        v(0.048, 0.048, 0.003),
+      ],
+      front,
+      black,
+      M.Rubber,
+    );
+    const rim = [v(0, 0, 0), v(-0.028, 0.048, 0), v(0, 0.096, 0), v(0.028, 0.048, 0)];
+    const bevel = rim.map((p) => v(p.x * 0.84, 0.048 + (p.y - 0.048) * 0.86, -0.006));
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4;
+      panel(b, [rim[i], bevel[i], bevel[k], rim[k]], front, i < 2 ? dark : steel, M.Metal);
+    }
+    panel(b, [bevel[0], bevel[1], bevel[2]], front, silver);
+    panel(b, [bevel[0], bevel[2], bevel[3]], front, steel);
     b.pop();
   }
-  plate(b, 0, 0.333, -2.422, Math.PI);
-  b.block(0, 0.193, -2.417, 0.254, 0.048, 0.032, steel, M.Metal, Z.Front, 0.01);
-  b.block(0, 0.193, -2.435, 0.213, 0.022, 0.007, black, M.Rubber);
+  plate(b, 0, 0.333, -2.427, Math.PI);
+  b.block(0, 0.2, -2.428, 0.254, 0.048, 0.038, steel, M.Metal, Z.Front, 0.01);
+  b.block(0, 0.2, -2.448, 0.213, 0.022, 0.007, black, M.Rubber);
 }
 
 function cabin(b: Builder, t: VehicleTuning) {
