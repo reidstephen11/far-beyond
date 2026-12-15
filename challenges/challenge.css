@@ -3,18 +3,29 @@
   display: flex;
   align-items: baseline;
   gap: 0.9em;
+  padding: 9px 14px;
+  border-radius: 7px;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 1px #fff6e126;
   letter-spacing: inherit;
   text-transform: inherit;
   white-space: pre;
+  text-shadow: none;
+}
+#garage #challenge .key {
+  color: #fff6e180;
 }
 #garage #challenge b {
-  color: var(--bone);
+  color: var(--cream);
+}
+#garage #challenge[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--butter);
 }
 #garage #challenge[aria-pressed='true'] b {
-  color: var(--orange-text);
+  color: var(--butter);
 }
-#garage #challenge:hover b {
-  text-decoration: underline;
+#garage #challenge:hover {
+  background: var(--pill-hover);
 }
 #garage #challenge[hidden] {
   display: none;
@@ -24,15 +35,13 @@
     display: none;
   }
 }
-/* Phones: only the choice itself, boxed so it reads as a button. */
+/* Phones: only the choice itself. */
 @media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
+  #garage #challenge {
+    padding: 7px 11px;
+  }
   #garage #challenge .label {
     display: none;
-  }
-  #garage #challenge b {
-    padding: 3px 7px;
-    border: 1px dashed currentColor;
-    border-radius: 3px;
   }
 }
 

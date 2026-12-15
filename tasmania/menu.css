@@ -105,12 +105,6 @@
   }
 }
 @media (max-aspect-ratio: 9/8) {
-  #garage.blackwater .sheet {
-    grid-template-rows: 100px 210px 188px 60px 60px;
-  }
-  #garage.blackwater #game-version {
-    top: 72px;
-  }
   .blackwater .tracks h2 {
     font-size: 34px;
   }
