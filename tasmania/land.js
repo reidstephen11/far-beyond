@@ -217,7 +217,8 @@ export function roadView(land) {
     while (start < end && !view.intersectsBox(boxes[Math.floor(start / step)]))
       start += step - (start % step);
     while (end > start && !view.intersectsBox(boxes[Math.floor((end - 1) / step)])) end -= end % step || step;
-    g.setDrawRange(start * size, max(0, end - start) * size);
+    if (start >= end) g.setDrawRange(0, 0);
+    else g.setDrawRange(start * size, (end - start) * size);
   };
   return (row) => {
     lo = max(0, row - 530);

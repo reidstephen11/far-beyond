@@ -1,4 +1,5 @@
 import { tas, offline, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
+import { phoneFrames } from '../tasmania/pacing.js';
 import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
@@ -736,10 +737,11 @@ async function play() {
     };
   }
   const dt = 1 / 60;
+  const due = tas && phone ? phoneFrames() : null;
   let lastVista = 0;
   function frame(now) {
     const raw = (now - previous) / 1000;
-    if (raw < 0.012) {
+    if (due ? !due(now) : raw < 0.012) {
       requestAnimationFrame(frame);
       return;
     }
