@@ -1,3 +1,6 @@
+import * as island from '../fraser/route.js';
+const { fraser } = island;
+import { guide as islandGuide, beachView } from '../fraser/guide.js';
 import { tas, offline, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
 import { phoneFrames } from '../tasmania/pacing.js';
 import { guide as tasGuide, headland } from '../tasmania/guide.js';
@@ -45,7 +48,7 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
-const recoveryTools = glass || tas;
+const recoveryTools = glass || tas || fraser;
 if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
@@ -134,7 +137,7 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = tas
+  const guide = fraser ? islandGuide(reset) : tas
     ? tasGuide(reset)
     : glass
       ? glassGuide(reset)
@@ -220,10 +223,10 @@ async function play() {
   ]);
   const updateScenery = window.tvConvoy ? tvScenery(scene) : null;
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
-  const climbStart = !tas && !glass && options.get('start') === 'climb' ? 209 : undefined;
+  const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot = tas
+  const beachSpot = fraser || tas
     ? [start - 6.4 * seat, 0]
     : glass
       ? grid(start, seat)
@@ -231,7 +234,7 @@ async function play() {
         ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
           GRID[seat % GRID.length]
         : [start + 9 * seat, 0];
-  const section =
+  const section = fraser && !net ? island.stages.find(h=>h.id===options.get('start')) :
     tas && !net && tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
   const home = section
     ? [section.stop, 0]
@@ -243,7 +246,7 @@ async function play() {
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass) c.retryAt = start;
-  if (resume) c.retryAt = tas ? tasStop(resume.s).stop : glass ? stages[stageAt(resume.s)][0] : home[0];
+  if (resume) c.retryAt = fraser ? island.stageAt(resume.s).stop : tas ? tasStop(resume.s).stop : glass ? stages[stageAt(resume.s)][0] : home[0];
   if (glass) c.retryBranch = branch(c.x, c.s);
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
@@ -263,7 +266,7 @@ async function play() {
   // Episode 1 challenges (challenges/PLAN.md): solo on Wire Ridge, starting at the river.
   const wanted = requested(options);
   const blocked = wanted
-    ? unavailable({ offRidge: tas || glass, room, climb: climbStart !== undefined, def: wanted, vehicle: id })
+    ? unavailable({ offRidge: recoveryTools, room, climb: climbStart !== undefined, def: wanted, vehicle: id })
     : '';
   let store = null;
   try {
@@ -317,7 +320,7 @@ async function play() {
       anchorInReach:
         c.phase === 'driving' && ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
-        title: tas
+        title: fraser ? 'Fraser Island' : tas
           ? 'Tasmania  /  Blackwater Track'
           : glass
             ? 'Glasshouse'
@@ -336,7 +339,7 @@ async function play() {
         urgent: false,
       },
     });
-    if (tas && c.phase === 'ready' && device === 'keyboard')
+    if ((fraser || tas) && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
     if (challenge) state.run = challenge.hud(c);
     if (c.phase === 'ready' && device !== 'touch')
@@ -371,7 +374,7 @@ async function play() {
     mix(c, false, 0, false);
   }
   function reset(beach = false) {
-    if (tas) beach = beach === true || c.phase === 'finished';
+    if (tas || fraser) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
     const old = c,
       v = old.vehicle;
@@ -382,7 +385,7 @@ async function play() {
       crawl = v.precisionCrawl;
     old.physics.free();
     // Retry goes back to the last stop passed; before the first one, to this driver's own spot.
-    const back = beach || tas ? beachSpot : home;
+    const back = beach || tas || fraser ? beachSpot : home;
     c = create(
       R,
       obstacles,
@@ -756,10 +759,11 @@ async function play() {
       clock += gap;
       lastVista = now;
       water(clock, c);
-      if (tas) headland(cam, c);
+      if (fraser) beachView(cam,c);
+      else if (tas) headland(cam, c);
       else overlook(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
-      mix(c, audio && focused && (tas || $('dialog').classList.contains('quiet')), gap, false, true);
+      mix(c, audio && focused && (fraser || tas || $('dialog').classList.contains('quiet')), gap, false, true);
       updateScenery?.(cam);
       draw.render(scene, cam);
     }
@@ -784,7 +788,8 @@ async function play() {
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (ridge && c.phase === 'finished') {
-        if (tas) headland(cam, c);
+        if (fraser) beachView(cam,c);
+      else if (tas) headland(cam, c);
         else overlook(cam, c);
       }
       tracks(c, delta);

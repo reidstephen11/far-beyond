@@ -1,3 +1,4 @@
+import { fraser } from '../fraser/route.js';
 import { panels } from '../tasmania/panels.js';
 import { withMovingWipers } from '../src/render/wipers.ts';
 import { windscreen } from '../tasmania/windscreen.js';
@@ -18,7 +19,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
   }
-  const kit = glass || tas ? boards(scene, id) : null;
+  const kit = glass || tas || fraser ? boards(scene, id) : null;
   const buildModel = () => new VehicleModel(vehicles[id].tuning);
   const model = tas ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
@@ -119,7 +120,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     (x, z) => ground(x, -z),
   );
   chase.seat = vehicles[id].cabin;
-  chase.zoom(tas ? 0.35 : 1.5);
+  chase.zoom(fraser ? .55 : tas ? 0.35 : 1.5);
   if (tas) chase.orbit(0, 0.085);
   const forward = new T.Vector3(),
     q = new T.Quaternion();

@@ -1,3 +1,4 @@
+import { fraser } from '../fraser/route.js';
 import { tas, offline } from '../tasmania/route.js';
 import { logbook, imageFor } from '../tasmania/menu.js';
 import { glass } from '../glasshouse/route.js';
@@ -21,6 +22,7 @@ const fleet = [
 
 export async function chooseVehicle() {
   const url = new URL(location.href);
+  if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
   const requested = url.searchParams.get('vehicle');
@@ -29,15 +31,16 @@ export async function chooseVehicle() {
 
   const get = (id) => document.getElementById(id);
   const garage = get('garage');
-  const tracks = ['wire', 'glass', 'tas'];
-  const current = tas ? 2 : glass ? 1 : 0;
+  const tracks = ['wire', 'glass', 'tas', 'fraser'];
+  const current = fraser ? 3 : tas ? 2 : glass ? 1 : 0;
   const moveRoute = (direction) => get(tracks[(current + direction + tracks.length) % tracks.length]).click();
   if (offline) logbook();
   else
     for (const track of tracks) {
       const link = new URL(url);
       link.searchParams.delete('start');
-      if (track === 'tas') link.searchParams.set('track', 'tasmania');
+      if (track === 'fraser') link.searchParams.set('track','fraser');
+      else if (track === 'tas') link.searchParams.set('track', 'tasmania');
       else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
       else link.searchParams.delete('track');
       if (track !== 'wire') link.searchParams.delete('challenge');
@@ -59,7 +62,7 @@ export async function chooseVehicle() {
   pick.id = 'challenge';
   legend.before(pick);
   function showChallenge() {
-    pick.hidden = tas || glass || url.searchParams.has('room');
+    pick.hidden = fraser || tas || glass || url.searchParams.has('room');
     if (pick.hidden) url.searchParams.delete('challenge');
     const def = challenges[url.searchParams.get('challenge')] ?? null;
     if (def && url.searchParams.get('start') === 'climb') {
@@ -71,7 +74,7 @@ export async function chooseVehicle() {
     pick.innerHTML = '<span class="key"></span><span class="label">Challenge</span><b></b>';
     pick.querySelector('.key').textContent = tv ? 'R1 / RB' : 'C';
     pick.querySelector('b').textContent = def ? def.name : 'Free drive';
-    if (!tas && !glass) {
+    if (!fraser && !tas && !glass) {
       const wire = new URL(get('wire').href);
       if (def) wire.searchParams.set('challenge', def.id);
       else wire.searchParams.delete('challenge');
@@ -100,7 +103,7 @@ export async function chooseVehicle() {
     info.textContent = 'Solo';
     try {
       if (room === 'convoy') {
-        const link = await tv.host(tas ? 'tasmania' : glass ? 'glasshouse' : 'ridge');
+        const link = await tv.host(fraser ? 'fraser' : tas ? 'tasmania' : glass ? 'glasshouse' : 'ridge');
         if (link) info.textContent = 'Join on home Wi-Fi   ' + link;
         else {
           room = null;
@@ -178,7 +181,7 @@ export async function chooseVehicle() {
   }
   buttons.forEach((b, i) => (b.onclick = () => show(i)));
   show(index);
-  if (!tas && !glass && url.searchParams.get('start') === 'climb')
+  if (!fraser && !tas && !glass && url.searchParams.get('start') === 'climb')
     get('wire-start').textContent = 'From Big Red';
   showChallenge();
   get('load').hidden = true;

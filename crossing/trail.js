@@ -1,3 +1,5 @@
+import * as island from '../fraser/route.js';
+const { fraser } = island;
 import { spray } from '../tasmania/spray.js';
 import { tas } from '../tasmania/route.js';
 import { glass, bog, line } from '../glasshouse/route.js';
@@ -51,7 +53,7 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = glass
+    const mud = fraser ? false : glass
       ? bog(c.x - line(c.s), c.s) > 0.15
       : ridge
         ? wet(c.s) > 0.21
@@ -75,7 +77,7 @@ export function trail(scene) {
         const prev = last[i];
         if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
         last[i] = { x, s };
-        if (!prev || w.depth > 0.05 || (!tas && !glass && s > 51 && s < 61) || w.h - ground(x, s) > 0.09)
+        if (!prev || w.depth > 0.05 || (!fraser && !tas && !glass && s > 51 && s < 61) || w.h - ground(x, s) > 0.09)
           continue;
         const u = (x + prev.x) / 2,
           v = (s + prev.s) / 2;
@@ -89,7 +91,7 @@ export function trail(scene) {
         matrix.scale.set(0.22, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
         matrix.updateMatrix();
         marks.setMatrixAt(index, matrix.matrix);
-        marks.setColorAt(index, colour.set(tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427));
+        marks.setColorAt(index, colour.set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427));
         marks.count = Math.min(marks.count + 1, max);
         index = (index + 1) % max;
         marks.instanceMatrix.needsUpdate = true;
@@ -107,19 +109,20 @@ export function trail(scene) {
         w = c.tyres[i],
         wet = w.depth > 0.015;
       if (!wet && !w.contact) continue;
+      const level = fraser ? island.waterAt(w.x,w.s) ?? w.h : training ? waterline(w.x,w.s) : 0;
       const clod = mud && w.soft > 0.35;
       if (!wet && speed < (prints ? 1.05 : 2.3) && !c.spin) continue;
       const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
         back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * c.spin : 1);
       particles.push({
         x: w.x,
-        y: wet ? (training ? waterline(w.x, w.s) : 0) + 0.03 : w.h + 0.14,
+        y: wet ? level + 0.03 : w.h + 0.14,
         s: w.s,
         vx: cs * sideways - sn * back,
         vs: -sn * sideways - cs * back,
         clod,
-        floor: wet && training ? waterline(w.x, w.s) : w.h - 0.05,
-        tint: clod
+        floor: wet ? level : w.h - 0.05,
+        tint: fraser ? 0xffe3b9 : clod
           ? Math.random() < 0.55
             ? 0x462315
             : 0x74432c
@@ -149,7 +152,7 @@ export function trail(scene) {
       a.s += dt * a.vs;
       a.y += a.vy * dt;
       if (a.wet || a.clod) a.vy -= dt * 9.81;
-      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < (training ? a.floor : 0))) {
+      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < a.floor)) {
         particles.splice(i, 1);
         continue;
       }

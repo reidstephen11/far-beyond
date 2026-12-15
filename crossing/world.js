@@ -1,3 +1,5 @@
+import { fraser } from '../fraser/route.js';
+import { landscape as islandLandscape } from '../fraser/land.js';
 import * as bogland from '../tasmania/route.js';
 const { tas } = bogland;
 import { landscape as tassie } from '../tasmania/land.js';
@@ -632,6 +634,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  if (fraser) return islandLandscape(scene,sun);
   if (tas) return tassie(scene, sun, plants, stoneMap);
   if (glass) return landscape(scene, sun, plants, stoneMap, evening);
   if (training) {

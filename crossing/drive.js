@@ -1,3 +1,5 @@
+import * as island from '../fraser/route.js';
+const { fraser } = island;
 import * as bogland from '../tasmania/route.js';
 const { tas } = bogland;
 import {
@@ -20,9 +22,10 @@ export const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const { sin, cos, abs, exp } = Math;
-export const finish = tas ? bogland.end : glass ? last : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
+export const finish = fraser ? island.end : tas ? bogland.end : glass ? last : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
 export const start = 10;
 export function road(s) {
+  if (fraser) return island.line(s);
   if (tas) return bogland.line(s);
   if (glass) return glassLine(s);
   if (training) return centre(s);
@@ -32,10 +35,11 @@ export function road(s) {
   return entry + (ramp - entry) * smooth(30, 56, s) + (ridge ? bend(s) : 0);
 }
 export const river = (x, s) =>
-  glass || tas ? 100 : training ? ford(x, s) : run ? 100 : s - 43 - 1.4 * sin(x * 0.28) - 0.09 * x;
+  fraser ? island.channel(x,s,island.nearest(s)) : glass || tas ? 100 : training ? ford(x, s) : run ? 100 : s - 43 - 1.4 * sin(x * 0.28) - 0.09 * x;
 // The upstream tip of the fan curls back across the channel.
 export const bar = (s) => 2.55 + 3.45 * smooth(29, 40, s) - 2.35 * smooth(40, 52, s);
 export function ground(x, s) {
+  if (fraser) return island.height(x,s);
   if (tas) return bogland.height(x, s);
   if (glass) return glassHeight(x, s);
   if (training) return height(x, s);
@@ -78,6 +82,7 @@ export function ground(x, s) {
   return low;
 }
 export function softness(x, s) {
+  if (fraser) return island.softness(x,s);
   if (tas) return bogland.softness(x, s);
   if (glass) return bog(offset(x, s), s, branch(x, s));
   if (ridge && s > 80) return wet(s);

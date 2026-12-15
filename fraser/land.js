@@ -1,0 +1,80 @@
+import * as T from 'three';
+import { ramp } from '../playground/course.js';
+import { grain } from '../tasmania/grain.js';
+import { end, forest, groove, height, line, metres, span, width, lakeEdge, coast, channel, nearest } from './route.js';
+
+const {abs, sin, cos, max, min}=Math;
+const spacing=.26, columns=88, far=end+160;
+export function terrain(){
+  const rows=Math.ceil((far+140)/spacing);
+  const g=new T.PlaneGeometry(1,1,columns,rows);
+  const {position:p,uv}=g.attributes;
+  const colours=new Float32Array(3*p.count);
+  const [sand,white,ruts,mulch,moss,damp]=[0xf8ce92,0xfff4db,0x99704c,0x563d27,0x4b5b26,0xb28c63].map(c=>new T.Color(c));
+  const col=new T.Color();
+  for(let j=0;j<=rows;j++){
+    const s=far-j*spacing,m=metres(s),scale=span(s),centre=line(s),f=forest(m);
+    const c=nearest(s),edge=width(m);
+    for(let k=0;k<=columns;k++){
+      const b=k-columns/2,a=abs(b),i=j*(columns+1)+k;
+      // Concentrate the small triangles under the wheels. Beyond the verges,
+      // larger triangles carry the unbroken dune faces to the horizon.
+      const dx=b*.16*scale+Math.sign(b)*(max(0,a-18)*.29+max(0,a-27)**2*.42);
+      const x=centre+dx,u=dx/scale,y=height(x,s);
+      const variation=sin(.8*s+x*.92)*.18+.22*cos(1.8*x-s*.36)+.14*sin(3*x+2*s);
+      const verge=abs(u)-edge+variation;
+      const shore=m<100?lakeEdge(x,s):m>1010?coast(s)-x:100;
+      const bank=abs(channel(x,s,c))-c.width;
+      const track=1-ramp(.04,.41,groove(u,m));
+      col.copy(sand).lerp(white,.25+.65*(1-ramp(18,110,m))+.07*sin(u*.35+s*.23))
+        .lerp(damp, .86*(1-ramp(0,4,Math.min(shore,bank))))
+        .lerp(ruts, track*(.37+.13*f+.09*sin(s*1.25+x)))
+        .lerp(mulch,ramp(-.5,.53,verge)*f*ramp(0,3,bank))
+        .lerp(moss,ramp(.19,2,verge)*f*(.59+.53*variation)*ramp(-.2,2,bank))
+        .multiplyScalar((1+variation*(.07+f*.29))*(1-f*.24*ramp(-1.1,.6,verge)));
+      col.toArray(colours,i*3);
+      p.setXYZ(i,x,y,-s);
+      uv.setXY(i,x,s);
+    }
+  }
+  g.setAttribute('color',new T.BufferAttribute(colours,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function sandMaterial(){
+  const mat=new T.MeshLambertMaterial({vertexColors:true});
+  mat.customProgramCacheKey=()=> 'fraser-sand';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.sandTile={value:grain()};
+    shader.vertexShader='varying vec2 sandPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      sandPoint = uv;`);
+    shader.fragmentShader='uniform sampler2D sandTile; varying vec2 sandPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 p=sandPoint;
+      vec3 fleck=texture2D(sandTile,p*.48).rgb-.5;
+      vec3 sand=texture2D(sandTile,p*.047).rgb-.5;
+      float waves=p.y*32.+p.x*8.+sand.x*15.+sand.y*2.+2.*sin(.48*p.x+.72*p.y);
+      float ripple=(sin(waves)+.32*sin(2.*waves))*(1.-smoothstep(.6,3.,fwidth(waves)));
+      float exposed=smoothstep(525.,570.,p.y)*(1.-smoothstep(970.,1015.,p.y));
+      diffuseColor.rgb*=1.+dot(fleck,vec3(.083,.13,.38))+dot(sand,vec3(.15,.08,.16))+
+        (.02+.083*exposed)*ripple*smoothstep(-.27,.2,sand.x);
+    `);
+  };
+  return mat;
+}
+export function landscape(scene,sun){
+  const g=terrain(),land=new T.Mesh(g,sandMaterial());
+  land.name='ford terrain';
+  land.receiveShadow=true;
+  scene.add(land);
+  const obstacles=[{terrain:true,points:g.attributes.position.array,indices:g.index.array}];
+  function trim(s){
+    const reach=metres(s)>515?235:140;
+    const row=Math.max(0,Math.floor((far-s-reach)/spacing));
+    g.setDrawRange(row*columns*6,Math.ceil(2*reach/spacing+2)*columns*6);
+  }
+  trim(10);
+  return {obstacles,shadeRock(){},water(t,c){trim(c.s);}};
+}

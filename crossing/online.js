@@ -1,3 +1,4 @@
+import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { boards, pack } from '../glasshouse/recovery.js';
 import { glass, offset } from '../glasshouse/route.js';
@@ -46,7 +47,7 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const channel = tas ? 'tas:' + room : glass ? 'forks:' + room : room;
+  const channel = fraser ? 'fraser:' + room : tas ? 'tas:' + room : glass ? 'forks:' + room : room;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
@@ -238,7 +239,7 @@ export function online({ room, vehicle, scene, server }) {
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
-    if (glass || tas) {
+    if (glass || tas || fraser) {
       p.complete = !!m.done;
       p.gear = Array.isArray(m.boards) ? m.boards.slice(0, 4) : [];
       if (c && p.boards) p.boards.receive(c.physics, p.gear);
@@ -257,7 +258,7 @@ export function online({ room, vehicle, scene, server }) {
     model.root.visible = false;
     scene.add(model.root);
     p.model = model;
-    if (glass || tas) p.boards = boards(scene, id);
+    if (glass || tas || fraser) p.boards = boards(scene, id);
     p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
     p.cable = new T.Mesh(
@@ -368,8 +369,8 @@ export function online({ room, vehicle, scene, server }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
-    if (glass || tas) {
-      m.done = tas ? c.phase === 'finished' : c.lookout;
+    if (glass || tas || fraser) {
+      m.done = tas || fraser ? c.phase === 'finished' : c.lookout;
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
     }
     if (w.attached)
@@ -490,7 +491,7 @@ export function online({ room, vehicle, scene, server }) {
           s.st,
         );
         s.r.forEach((r, i) => (p.model.wheels[i].spin.rotation.x = -r));
-        if (glass || tas) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
+        if (glass || tas || fraser) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
         p.tag.position.copy(root.position).y += 2.7;
         const w = p.winch;
         p.cable.visible = !!w;
