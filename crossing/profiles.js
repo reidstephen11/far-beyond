@@ -1,5 +1,12 @@
 // Body outlines drawn in one scale. Each truck keeps its own wheelbase and load.
 const bodies = {
+  jeep: [
+    39,
+    93,
+    'M19 34V31H24V20L49 17L55 5H102L106 19V34Z',
+    'M52 18L57 8H75V18Z M78 8H100L102 18H78Z',
+    'M49 19V30H75V7 M107 16H113V31H107Z M24 23H30 M101 25H108 M28 27H50',
+  ],
   gq: [
     30,
     98,

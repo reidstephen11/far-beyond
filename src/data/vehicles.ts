@@ -6,6 +6,7 @@ import { hiluxTuning } from './hilux';
 import { hj60Cabin, hj60Tuning } from './hj60';
 import { LC79_CAB_LIFT, lc79Tuning } from './lc79';
 import { mqCabin, mqTuning } from './mq';
+import { jeepCabin, jeepTuning } from './jeep';
 import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
 import { rangieCabin, rangieTuning } from './rangie';
@@ -526,6 +527,12 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     blurb: 'GQ Patrol wagon, 4.2 L TD42 diesel, five-speed, coil springs, bull bar, snorkel and roof rack.',
     cabin: patrolCabin,
   },
+  jeep: {
+    tuning: jeepTuning,
+    cabin: jeepCabin,
+    blurb:
+      'Jeep Wrangler TJ Sport, 4.0 L petrol straight-six, five-speed manual, two doors and 33-inch mud tyres.',
+  },
   gq: {
     tuning: gqTuning,
     blurb: 'GQ Patrol wagon, 4.2 L petrol six, five-speed manual, coil springs and 35-inch mud tyres.',
@@ -573,6 +580,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'hj60',
   'mq',
   'gq',
+  'jeep',
   'patrol',
   'lc79',
   'sooty80',

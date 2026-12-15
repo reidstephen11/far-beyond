@@ -21,6 +21,7 @@ try {
     rodeo: 'Holden Rodeo',
     ranger: 'Ranger Wildtrak',
     gq: 'GQ Patrol',
+    jeep: 'Wrangler TJ',
   };
   const menu = p.locator('#garage');
   const waitMenu = () => menu.waitFor({ state: 'visible', timeout: 30000 });

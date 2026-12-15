@@ -7,6 +7,7 @@ const vehicle = new URL(url).searchParams.get('vehicle');
 const rig =
   {
     gq: 'GQ Patrol',
+    jeep: 'Wrangler TJ',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     perentie: 'Perentie',
@@ -55,7 +56,7 @@ try {
   await p.goto(url);
   if (!vehicle) {
     await p.waitForSelector('#garage');
-    assert.equal(await p.locator('#fleet button').count(), 6);
+    assert.equal(await p.locator('#fleet button').count(), 7);
     await tap('#start-drive');
   }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });

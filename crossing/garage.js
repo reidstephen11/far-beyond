@@ -16,6 +16,7 @@ const fleet = [
   ['rodeo', 'Rodeo', 'Holden Rodeo LX', '3.0 L turbo diesel', 'Manual'],
   ['ranger', 'Wildtrak', 'Ford Ranger Wildtrak', '3.0 L V6 turbo diesel', 'Automatic'],
   ['gq', 'Patrol', 'Nissan Patrol GQ', '4.2 L petrol six', 'Manual'],
+  ['jeep', 'Jeep', 'Jeep Wrangler TJ', '4.0 L petrol six', '5-speed manual'],
 ];
 
 export async function chooseVehicle() {

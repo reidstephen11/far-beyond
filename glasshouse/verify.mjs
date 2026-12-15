@@ -128,8 +128,8 @@ function drive(mode, route, from) {
         const k = band(t, j - 1.2, j + len * 0.63, 3.8);
         target += (-dir * (h > 0.5 ? 0.91 : 0.63) - target) * k;
       }
-      // Take the left shoulder of the 418 m ledge on Red Gully with the GQ's 35s.
-      if (rig === 'gq' && b === 2) target -= 0.4 * band(t, 416, 422, 3);
+      // Take the left shoulder of the 418 m ledge on Red Gully with the GQ and TJ.
+      if ((rig === 'gq' || rig === 'jeep') && b === 2) target -= 0.4 * band(t, 416, 422, 3);
       x += target;
     }
     const a = Math.atan2(x - c.x, ahead) - c.yaw;

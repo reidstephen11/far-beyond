@@ -5,9 +5,9 @@ import { stops, end } from '../ridge/route.js';
 /**
  * On fumes rations, litres above idle. About three and a half times what the test driver burns
  * in crawl from the river to the hut (FJ40 0.29, Perentie 0.12, Triton 0.14, Rodeo 0.11,
- * Wildtrak 0.19, GQ 0.27), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
+ * Wildtrak 0.19, GQ 0.27, Jeep 0.17), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
  */
-export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1 };
+export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1, jeep: 0.85 };
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
@@ -28,6 +28,7 @@ const provedWithWinch = {
   rodeo: 'Rodeo',
   ranger: 'Wildtrak',
   gq: 'GQ Patrol',
+  jeep: 'Wrangler TJ',
 };
 
 export const challenges = {

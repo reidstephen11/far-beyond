@@ -153,6 +153,7 @@ async function play() {
     rodeo: 'Holden Rodeo',
     triton: 'PPM Triton',
     gq: 'GQ Patrol',
+    jeep: 'Wrangler TJ',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

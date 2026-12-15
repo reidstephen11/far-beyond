@@ -1,3 +1,5 @@
+import { jeepBody, jeepBoards, jeepFinish } from './jeepBody';
+import { jeepWheel } from './jeepWheel';
 import { gqFinish, gqBoards } from './gqDetails';
 import { gqWheel } from './gqWheel';
 import type * as THREE from 'three';
@@ -301,6 +303,19 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
         { x: -0.6, y: TROOPY_GRILLE_Y, z: TROOPY_NOSE_Z - 0.024 },
         { x: 0.6, y: TROOPY_GRILLE_Y, z: TROOPY_NOSE_Z - 0.024 },
       ],
+    },
+  },
+  jeep: {
+    name: 'jeep-wrangler-tj',
+    body: jeepBody,
+    wheel: jeepWheel,
+    plank: jeepBoards,
+    finish: jeepFinish,
+    paint: { roughness: 0.315, metalness: 0.16, clearcoat: 0.77, clearcoatRoughness: 0.22 },
+    springs: 'coil',
+    lamps: {
+      head: [-0.411, 0.411].map((x) => ({ x, y: 0.498, z: -1.737 })),
+      roof: [-0.458, 0.458].map((x) => ({ x, y: 0.289, z: -1.87 })),
     },
   },
   gq: {

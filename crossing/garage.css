@@ -235,7 +235,7 @@
 #fleet {
   grid-area: fleet;
   display: grid;
-  grid-template-columns: 0.8fr 1.06fr 1.26fr 0.9fr 1.08fr 0.9fr;
+  grid-template-columns: 0.77fr 1.1fr 1.34fr 0.93fr 1.06fr 0.9fr 0.79fr;
   gap: 8px;
 }
 #garage #fleet button {
@@ -457,8 +457,11 @@
     width: auto;
     margin-top: 6px;
   }
+  #garage #fleet {
+    gap: 4px;
+  }
   #garage #fleet button {
-    font: 600 14px/1 var(--display);
+    font: 600 13px/1 var(--display);
   }
   #controls {
     justify-self: stretch;

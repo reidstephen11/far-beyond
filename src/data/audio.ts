@@ -989,6 +989,21 @@ export const engineSynthTunings = {
   troopy: troopyDieselSynthTuning,
   hj60: twoHSynthTuning,
   mq: sd33SynthTuning,
+  // Short exhaust on the TJ's 4.0 straight-six.
+  jeep: {
+    ...engineSynthTuning,
+    ...howl(5300, 'petrol'),
+    idleRpm: 730,
+    starter: { ...engineSynthTuning.starter, seconds: 0.82, rpm: 205 },
+    jitter: { idle: 0.087, load: 0.025, timingDeg: 2.42, lopeRpm: 11 },
+    exhaust: {
+      ...engineSynthTuning.exhaust,
+      headPipe: { ...engineSynthTuning.exhaust.headPipe, length: 1.52 },
+      tailPipe: { ...engineSynthTuning.exhaust.tailPipe, length: 1.17 },
+      muffler: { ...engineSynthTuning.exhaust.muffler, cutoffHz: 1280, boomHz: 122, leak: 0.215 },
+    },
+    intake: { ...engineSynthTuning.intake, noiseHz: 615, honkHz: 132, honkGain: 0.29 },
+  },
   // Smooth TB42 petrol six, longer wagon tailpipe and a quieter idle.
   gq: {
     ...engineSynthTuning,

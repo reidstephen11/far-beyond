@@ -55,13 +55,13 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     cabinLight(model);
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
-  if (canopyUte || id === 'gq') {
+  if (canopyUte || id === 'gq' || id === 'jeep') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
-  if (id === 'gq') {
+  if (id === 'gq' || id === 'jeep') {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.76 });
     Object.assign(model.body.material[M.Glass], { opacity: 0.8, envMapIntensity: 1.45, metalness: 0.38 });
   }
