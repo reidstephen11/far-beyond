@@ -198,7 +198,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     finish: tritonFinish,
     springs: 'leaf',
     suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.43, rear: 0.33, axleX: 0.52 } },
-    lamps: { head: [-0.715, 0.715].map((x) => ({ x, y: 0.562, z: -2.327 })) },
+    lamps: { head: [-0.744, 0.744].map((x) => ({ x, y: 0.576, z: -2.23 })) },
   },
   perentie: {
     name: 'land-rover-110-perentie',
