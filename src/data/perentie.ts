@@ -47,11 +47,20 @@ export const perentieTuning: VehicleTuning = {
     { cx: 0, cy: 0.42, cz: -0.32, hx: 0.86, hy: 0.32, hz: 0.5 },
     { cx: 0, cy: 0.45, cz: -1.42, hx: 0.6, hy: 0.24, hz: 0.6 },
     { cx: 0, cy: 0.45, cz: 1.38, hx: 0.6, hy: 0.28, hz: 0.98 },
-    // Bull bar over the bumper, the rear crossmember with its pintle hook, the spare wheel
-    // slung under the rear floor, and the canvas tilt. The spare's box is the drawn tyre since
-    // v2.27 (0.17 m left of centre, its underside 0.37 m off the ground); before, the drawn
-    // tyre hung 0.21 m below its box.
-    { cx: 0, cy: 0.3, cz: -2.16, hx: 0.86, hy: 0.36, hz: 0.1 },
+    // The Army brushguard as drawn (perentieBody.ts): the beam that serves as the bumper, its
+    // swept-back ends, and the tube loop over the grille and lamps. Until 16 Dec 2026 one box
+    // stood for all of it, reaching 12-20 cm ahead of the drawn bar; 10 m past The Elbow on
+    // Wire Ridge it caught a rock the drawn bar clears and rolled the truck.
+    { cx: 0, cy: 0.06, cz: -2.04, hx: 0.79, hy: 0.085, hz: 0.072 },
+    // Each end sweeps back to a point 0.97 m out. Its boxes stop 0.9 m out, so the last few
+    // centimetres of the drawn tip can pass into a rock: boxes out to the tip hooked rock ledges
+    // beside the front wheels (Split Gully, and 110 m into Glasshouse) and stalled the truck.
+    { cx: -0.845, cy: 0.06, cz: -2.01, hx: 0.055, hy: 0.085, hz: 0.05 },
+    { cx: 0.845, cy: 0.06, cz: -2.01, hx: 0.055, hy: 0.085, hz: 0.05 },
+    { cx: 0, cy: 0.39, cz: -2.018, hx: 0.85, hy: 0.26, hz: 0.052 },
+    // The rear crossmember with its pintle hook, the spare wheel slung under the rear floor, and
+    // the canvas tilt. The spare's box is the drawn tyre since v2.27 (0.17 m left of centre, its
+    // underside 0.37 m off the ground); before, the drawn tyre hung 0.21 m below its box.
     { cx: 0, cy: 0.02, cz: 2.35, hx: 0.76, hy: 0.07, hz: 0.1 },
     { cx: -0.17, cy: -0.045, cz: 1.89, hx: 0.4, hy: 0.115, hz: 0.4 },
     { cx: 0, cy: 1.06, cz: 0.75, hx: 0.84, hy: 0.42, hz: 1.55 },

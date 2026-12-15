@@ -19,7 +19,8 @@ const restrict = (banned) => (c) => {
 
 /**
  * Trucks the winching test driver (challenges/verify.mjs) gets to the hut on the harder runs.
- * The Perentie stops 10 m past The Elbow or on The Staircase on all three (15 Dec 2026).
+ * The Perentie stops on The Staircase on Open diffs, and rolls 10 m past The Elbow in High range
+ * only, where the ends of its bull bar catch a rock (16 Dec 2026).
  */
 const provedWithWinch = { shortie: 'FJ40', triton: 'PPM Triton', rodeo: 'Rodeo', ranger: 'Wildtrak' };
 
@@ -77,9 +78,8 @@ export const challenges = {
   cv: {
     id: 'cv',
     name: 'Broken CV',
-    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive. Not in the Perentie.',
+    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive.',
     score: 'time',
-    trucks: provedWithWinch,
     testWinch: true,
     prepare: (c) => (c.vehicle.brokenDrive = [true, false, false, false]),
   },
