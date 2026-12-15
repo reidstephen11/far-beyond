@@ -1,0 +1,441 @@
+/* A common instrument strip across desktop, TV and handheld controls. */
+#load,
+#dialog,
+#hud {
+  --gold: var(--amber);
+  font-family: var(--body);
+}
+body #load {
+  font: italic 800 clamp(24px, 4vw, 100px)/1 var(--display);
+  background: radial-gradient(ellipse at 35% 110%, #243326, #0d1412 72%);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  z-index: 101;
+}
+#load::after {
+  content: '';
+  margin-top: 1em;
+  height: 4px;
+  display: block;
+  background: linear-gradient(90deg, var(--amber) 30%, #ffb75333 30%);
+  background-size: 175% 100%;
+  animation: load-track 1.8s ease-in-out infinite alternate;
+}
+@keyframes load-track {
+  to {
+    background-position: 120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #load::after {
+    animation: none;
+  }
+}
+#online {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+  z-index: 4;
+  pointer-events: none;
+  right: calc(17 * var(--u));
+  top: calc(68 * var(--u));
+  background: #0d1614d9;
+  color: #fff6e2;
+  padding: 0.42em 0.8em;
+  white-space: nowrap;
+  font: 600 clamp(13px, 1.14vw, 28px)/1.25 var(--body);
+}
+#online:before {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  background: var(--amber);
+  border-radius: 50%;
+}
+#online.connected:before {
+  background: #a6de83;
+}
+#online span:first-child {
+  max-width: 24vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding-right: 0.8em;
+  border-right: 1px solid #fdfced62;
+}
+body:has(#kit:not([hidden]), #dialog:not([hidden])) #online {
+  display: none;
+}
+body #hud nav {
+  gap: 0;
+  background: #101914d9;
+  right: calc(17 * var(--u));
+  top: calc(14 * var(--u));
+  padding-inline: 0.28em;
+  border-radius: 3px;
+}
+body #hud nav button {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 3.5vw, 72px);
+  height: clamp(40px, 3.5vw, 72px);
+  border-radius: 0;
+  background: none;
+}
+body #hud nav button:hover {
+  color: var(--amber);
+  background: #ffffff15;
+}
+body.television #hud nav {
+  display: none;
+}
+body.television #online {
+  top: calc(14 * var(--u));
+  font-size: 1.35vw;
+}
+body.television #ui[data-hud='dash'] .camera-help kbd {
+  display: none;
+}
+body #ui[data-hud='dash'] .hud .inst-cluster {
+  border: none;
+  background: linear-gradient(105deg, #0a100fe5, #0d141099);
+  border-radius: 4px;
+  box-shadow: none;
+  border-bottom: 2px solid #f9af42ac;
+}
+body #ui[data-hud='dash'] .hud .inst-cluster .face {
+  fill: #101512;
+  stroke: #d5ccaf77;
+}
+body #ui[data-hud='dash'] .hud .inst-cluster .needle {
+  stroke: var(--amber);
+}
+body #ui[data-hud='dash'] .hud .inst-cluster .hot .needle {
+  stroke: #ff5a39;
+}
+body #ui[data-hud='dash'] .hud .mission,
+body #ui[data-hud='dash'] .hud .prompt,
+body #ui[data-hud='dash'] .hud .camera-help {
+  font-family: var(--body);
+  background: #0c1412d9;
+  border-radius: 3px;
+  border: 0;
+  color: #fff6e2;
+}
+body #ui[data-hud='dash'] .hud .mission {
+  border-left: 3px solid var(--amber);
+}
+body #ui[data-hud='dash'] .hud .mission strong {
+  font: 700 calc(17 * var(--u))/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+body #ui[data-hud='dash'] .hud .prompt .key {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--amber);
+  border-radius: 2px;
+}
+body #ui[data-hud='dash'] .hud .camera-help button {
+  font-family: var(--body);
+  border-radius: 2px;
+}
+body.touch-mode #ui[data-hud='dash'] .touch-controls .touch-btn {
+  font: 700 15px/1 var(--display);
+  letter-spacing: 0.055em;
+  border-radius: 4px;
+  background: #0b1513bf;
+  border: 1px solid #fffbda65;
+  color: #fff6e2;
+  box-shadow: none;
+  text-shadow: none;
+}
+body.touch-mode
+  #ui[data-hud='dash']
+  .touch-controls
+  .touch-btn:is([aria-pressed='true'], [aria-expanded='true'], .held, :active) {
+  background: var(--amber);
+  color: #101714;
+  border-color: var(--amber);
+}
+body.touch-mode #ui .touch-top svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vertical-align: middle;
+}
+body.touch-mode #ui .touch-stick-base {
+  border: 1px solid #fff7de85;
+  background: radial-gradient(#10151233 43%, #1015128f 75%);
+  box-shadow: none;
+}
+body.touch-mode #ui .touch-stick-knob {
+  border: 2px solid #ffd58b;
+  background: radial-gradient(circle at 50% 40%, #454b44, #14201bf2 70%);
+  box-shadow: 0 2px 12px #0008;
+}
+body.touch-mode #ui .touch-stick-axis {
+  font: 700 14px var(--display);
+  letter-spacing: 0.08em;
+}
+body.touch-mode #online {
+  top: calc(max(8px, env(safe-area-inset-top)) + 35px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 0.3em 0.65em;
+  font-size: 12px;
+}
+body.touch-mode #online span:first-child {
+  display: none;
+}
+body.touch-mode:has(#logbook:not([hidden])) #online {
+  display: none;
+}
+@media (orientation: portrait) {
+  body.touch-mode #online {
+    top: calc(max(8px, env(safe-area-inset-top)) + 118px);
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    transform: none;
+  }
+}
+@media (max-height: 465px) and (orientation: landscape) {
+  body.touch-mode #ui[data-hud='dash'] .hud-stack .mission:not(.hidden) {
+    display: flex;
+    width: fit-content;
+    max-width: 29vw;
+    padding: 4px 8px;
+  }
+  body.touch-mode #ui[data-hud='dash'] .hud .mission strong {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+}
+/* Keep the centre of the trail visible as equipment is chosen. */
+body #hud:has(#kit:not([hidden])) {
+  z-index: 65;
+  pointer-events: auto;
+  background: linear-gradient(90deg, #0a100f77, transparent 68%);
+}
+body #hud:has(#kit:not([hidden])) nav,
+body:has(#kit:not([hidden])) #ui .hud,
+body:has(#kit:not([hidden])) #ui .touch-controls {
+  visibility: hidden;
+}
+body #hud #kit {
+  --gold: var(--amber);
+  left: max(3vw, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(410px, 35vw, 720px);
+  border: 0;
+  border-top: 4px solid var(--gold);
+  border-radius: 0;
+  background: #0b1411f5;
+  padding: clamp(17px, 1.6vw, 34px);
+  color: #fff6e2;
+  box-shadow: 0 20px 50px #0004;
+}
+#hud #kit small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  color: #eac794;
+  font: 700 clamp(15px, 1.6vw, 32px)/1 var(--display);
+  letter-spacing: 0.06em;
+}
+#kit #kit-name {
+  font: italic 800 clamp(26px, 2.6vw, 58px)/1 var(--display);
+  color: #fff6e2;
+  letter-spacing: 0;
+}
+#hud #kit #options {
+  gap: 2px;
+  background: #ffffff09;
+  margin: 1.1em 0 0;
+}
+#hud #kit button,
+#dialog:not(.arrival) button {
+  text-align: left;
+  border-radius: 0;
+  background: #ffffff09;
+  font: 600 clamp(15px, 1.34vw, 28px)/1.15 var(--body);
+  padding: 0.83em 0.8em;
+}
+#hud #kit #options button {
+  display: flex;
+  gap: 0.32em;
+  align-items: center;
+  justify-content: space-between;
+  white-space: normal;
+}
+#hud #kit #options button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--gold);
+  color: #ffcc82;
+}
+#kit kbd {
+  font: 700 0.88em var(--display);
+  opacity: 0.8;
+}
+#hud #kit #options button:is(.selected, :hover, :focus-visible),
+#dialog:not(.arrival) button:is(:focus, :hover) {
+  background: var(--amber);
+  color: #121915;
+}
+#hud #kit #options:has(button:hover) button.selected:not(:hover) {
+  background: #ffffff12;
+  color: inherit;
+}
+#hud #kit p {
+  color: #d2d8c9;
+  font: 600 clamp(14px, 1.16vw, 22px)/1.36 var(--body);
+}
+#hud #kit #close {
+  text-align: center;
+  background: transparent;
+  border: 1px solid #ffe3b684;
+  color: #ffe8ba;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+  font-family: var(--display);
+}
+#hud #kit #close:hover {
+  background: #fff1;
+}
+body #dialog:not(.arrival) {
+  --gold: var(--amber);
+  background: linear-gradient(90deg, #0a1513fa 0%, #0b1512e6 34%, #0b141150 78%);
+  backdrop-filter: none;
+  place-content: center start;
+  text-align: left;
+  padding: 4vh max(6vw, env(safe-area-inset-left));
+  overflow: auto;
+  font: 600 clamp(16px, 1.5vw, 34px)/1.42 var(--body);
+  z-index: 82;
+}
+body #dialog:not(.arrival) small {
+  font: 700 1em var(--display);
+  letter-spacing: 0.12em;
+}
+body #dialog:not(.arrival) h2 {
+  font: italic 800 clamp(40px, 5.4vw, 128px)/0.98 var(--display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  max-width: 67vw;
+  margin: 0.24em 0;
+}
+body #dialog:not(.arrival) p {
+  margin: 0 0 1.2em;
+  max-width: min(33ch, 82vw);
+  line-height: 1.36;
+  color: #d3d8ca;
+}
+#dialog:not(.arrival) > div:last-child {
+  display: grid;
+  width: clamp(320px, 31vw, 710px);
+  gap: 3px;
+  max-width: 86vw;
+}
+#dialog:not(.arrival) button {
+  margin: 0;
+  border-left: 3px solid transparent;
+}
+#dialog:not(.arrival) #resume {
+  background: var(--gold);
+  color: #111a16;
+  font: italic 800 clamp(20px, 1.9vw, 38px)/1 var(--display);
+  text-transform: uppercase;
+  padding: 0.62em;
+}
+#dialog:not(.arrival):has(button:focus) #resume:not(:focus) {
+  color: #fff6e2;
+  background: #ffffff12;
+}
+#dialog:not(.arrival) #phoneSettings {
+  margin: 0 0 10px;
+}
+#dialog:not(.arrival) #phoneSettings button {
+  margin-right: 4px;
+  color: #f0cb93;
+}
+#dialog:not(.arrival) button:focus {
+  outline: 2px solid #ffdf9f;
+  outline-offset: -2px;
+}
+@media (orientation: portrait), (max-height: 550px) {
+  body #hud #kit {
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(95vw, 610px);
+    max-height: 94dvh;
+    padding: 13px;
+  }
+  #hud #kit #options {
+    margin-top: 10px;
+  }
+  #hud #kit #kit-name {
+    font-size: 24px;
+  }
+  #hud #kit p {
+    font-size: 13px;
+    margin: 9px 0;
+  }
+  #hud #kit button,
+  #dialog:not(.arrival) button {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 8px;
+  }
+  body #dialog:not(.arrival) {
+    background: #0b1512ed;
+    font-size: 16px;
+  }
+  body #dialog:not(.arrival) h2 {
+    max-width: 86vw;
+    font-size: clamp(32px, 8vw, 48px);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  body #dialog:not(.arrival) {
+    grid-template-columns: 1fr 41%;
+    grid-template-rows: auto auto auto auto;
+    column-gap: 4vw;
+    align-content: center;
+  }
+  body #dialog:not(.arrival) > div:last-child {
+    grid-column: 2;
+    grid-row: 1/5;
+    width: 100%;
+    align-self: center;
+  }
+  body #dialog:not(.arrival) h2 {
+    font-size: clamp(30px, 4.5vw, 44px);
+  }
+  body #dialog:not(.arrival) p {
+    font-size: 15px;
+    margin: 4px 0 12px;
+  }
+  body #dialog:not(.arrival) #phoneSettings {
+    margin: 0;
+  }
+  body.touch-mode #hud #kit #options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+body.touch-mode #ui[data-hud='dash'] .hud .hud-stack .mission strong {
+  display: block;
+}
+body.television #hud #kit kbd {
+  display: none;
+}
+#kit button:focus-visible,
+#dialog button:focus-visible {
+  outline: 2px solid #ffe9ab;
+  outline-offset: -2px;
+}

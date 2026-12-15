@@ -5,6 +5,7 @@ import { chooseVehicle } from './garage.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
+import './drive.css';
 import { ridge } from '../ridge/route.js';
 import { story, overlook } from '../ridge/story.js';
 import { training } from '../training/route.js';
@@ -75,6 +76,14 @@ async function play() {
     },
   });
   touch.el.inert = true;
+  // Use the same symbols on the phone and the desktop without reducing the touch targets.
+  for (const id of ['pause', 'sound']) {
+    const button = touch.el.querySelector('[data-tap=' + id + ']');
+    const glyph = $(id).querySelector('svg').cloneNode(true);
+    glyph.querySelector('[id]')?.removeAttribute('id');
+    glyph.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(glyph);
+  }
   let pedals = false,
     right = false;
   try {
@@ -140,7 +149,8 @@ async function play() {
     focused = true,
     menu = false,
     selection = 0,
-    padMode = false;
+    padMode = !!window.tvConvoy;
+  if (window.tvConvoy) document.body.classList.add('television');
   let previous = performance.now(),
     bucket = 0,
     clock = 0,
@@ -357,21 +367,22 @@ async function play() {
   let choosing = false;
   function drawTools() {
     const v = c.vehicle;
+    $('kit-name').textContent = 'Field tools';
     const labels = [
-      'L · ' + v.transfer.mode,
+      'L · Range  ' + v.transfer.mode,
       'P · Crawl ' + (v.precisionCrawl ? 'on' : 'off'),
-      'Z · Front ' + (v.differentials.front ? 'locked' : 'open'),
-      'X · Rear ' + (v.differentials.rear ? 'locked' : 'open'),
-      'T · ' + pressurePsi(v.condition) + ' psi',
+      'Z · Front diff  ' + (v.differentials.front ? 'locked' : 'open'),
+      'X · Rear diff  ' + (v.differentials.rear ? 'locked' : 'open'),
+      'T · Tyres  ' + pressurePsi(v.condition) + ' psi',
       c.winch.attached ? 'E · Release' : 'E · Attach winch',
       'N · Lights ' + v.lights,
-      'C · ' + cameraPresets[chase.preset].label,
+      'C · View  ' + cameraPresets[chase.preset].label,
     ];
     if (glass) {
       choosing = false;
       labels.push(
         'B · Boards ahead',
-        'Shift+B · Behind',
+        'Shift+B · Boards behind',
         'G · Pick up (' + c.tools.planks.placed.length + ')',
         'Y · Choose anchor',
       );
@@ -379,9 +390,23 @@ async function play() {
     $('options').replaceChildren(
       ...actions.map((k, i) => {
         const b = document.createElement('button');
-        b.textContent = document.body.classList.contains('touch-mode')
-          ? labels[i].split(' · ').pop()
-          : labels[i];
+        const [shortcut, label] = labels[i].split(' · ');
+        b.textContent = label;
+        if (!touch.visible && !padMode && !window.tvConvoy) {
+          const key = document.createElement('kbd');
+          key.textContent = shortcut;
+          b.append(key);
+        }
+        const engaged = [
+          v.transfer.mode === '4L',
+          v.precisionCrawl,
+          v.differentials.front,
+          v.differentials.rear,
+          pressurePsi(v.condition) < 36,
+          c.winch.attached,
+          v.lights !== 'off',
+        ];
+        if (i < engaged.length) b.setAttribute('aria-pressed', String(engaged[i]));
         b.classList.toggle('selected', i === selection);
         b.onclick = () => act(k);
         return b;
@@ -396,7 +421,9 @@ async function play() {
     if (menu) {
       $('kit').querySelector('p').textContent = touch.visible
         ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
-        : 'Hold R to pull or F to pay out. Hold J to right a rollover. Drag the view to look around.';
+        : padMode || window.tvConvoy
+          ? 'D-pad to choose · Cross / A to use · Circle / B to close. Hold ↑ to winch in or ↓ to pay out.'
+          : 'R pulls in, F pays out. Hold J to right a rolled truck.';
       if (glass)
         $('kit').querySelector('p').textContent +=
           ' Stop to lay boards. Collect within 4 m or drive 18 m clear.';
@@ -410,6 +437,7 @@ async function play() {
     if (glass && key === 'target' && !c.winch.attached) {
       if (!menu) tools();
       choosing = true;
+      $('kit-name').textContent = 'Winch points';
       const candidates = targets(c);
       $('kit').querySelector('p').textContent = candidates.length
         ? 'Pick a winch point in front of you.'
@@ -447,9 +475,10 @@ async function play() {
   function mute() {
     audio = !audio;
     const speaker = touch.el.querySelector('[data-tap="sound"]');
-    speaker.textContent = audio ? 'SOUND' : 'MUTED';
+
     speaker.setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
     $('wave').setAttribute('d', audio ? 'M17 8q4 4 0 8m3-11q6 7 0 14' : 'm17 10 5 5m0-5-5 5');
+    speaker.querySelector('path:last-child').setAttribute('d', $('wave').getAttribute('d'));
     $('sound').setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
   }
   for (const [id, fn] of Object.entries({
@@ -500,6 +529,7 @@ async function play() {
     }
     selection = (selection + n + actions.length) % actions.length;
     drawTools();
+    $('options').children[selection]?.scrollIntoView({ block: 'nearest' });
   }
   window.addEventListener('keydown', (e) => {
     if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) return;
@@ -585,8 +615,11 @@ async function play() {
       } else if (menu) {
         if (btn(4) && edge(11)) act('view');
         else if (edge(4) || edge(1)) tools();
-        else if (edge(0)) choosing ? document.activeElement.click() : act(actions[selection]);
-        else
+        else if (edge(0)) {
+          if (!choosing) act(actions[selection]);
+          else if ($('options').contains(document.activeElement)) document.activeElement.click();
+          else tools();
+        } else
           for (const [k, inc] of [
             [12, -2],
             [13, 2],

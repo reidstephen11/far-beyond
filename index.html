@@ -171,19 +171,11 @@
   </head>
   <body>
     <div id="ui"></div>
-    <div id="load">FAR BEYOND DRIVEN / WIRE RIDGE</div>
+    <div id="load">Far Beyond Driven</div>
     <main id="garage" hidden>
       <img id="preview" alt="" />
       <small id="game-version"></small>
       <div class="trail-title">
-        <div class="place">
-          <svg viewBox="0 0 36 28" aria-hidden="true">
-            <path d="M2 24 15 4l6 9 4-5 10 16H2Zm8-12 5 4 4-4M17 24l5-8" />
-          </svg>
-          <nav aria-label="Choose track">
-            <a id="wire" href="?">Wire Ridge</a><a id="glass" href="?track=glasshouse">Glasshouse</a>
-          </nav>
-        </div>
         <h1 aria-label="Far Beyond Driven">
           <svg viewBox="0 0 389 275" fill-rule="evenodd" aria-hidden="true">
             <g transform="translate(40 3) skewX(-8)" fill="currentColor">
@@ -205,18 +197,32 @@
           </svg>
         </h1>
       </div>
+      <nav class="tracks" aria-label="Choose track">
+        <h3>Track <span aria-hidden="true">↑ ↓</span></h3>
+        <a id="wire" href="?"
+          ><span>01</span>Wire Ridge<svg viewBox="0 0 105 32" aria-hidden="true">
+            <path d="M1 28 18 26 29 28 38 22 49 23 61 14 65 15 74 7 81 10 91 4 95 6 104 2" /></svg
+        ></a>
+        <a id="glass" href="?track=glasshouse"
+          ><span>02</span>Glasshouse<svg viewBox="0 0 105 32" aria-hidden="true">
+            <path
+              d="M1 28 15 26 28 20 36 21 42 14 52 17 63 12 74 15 83 7 95 9 104 3M63 12 78 20 87 21 103 16M36 21 56 26 70 23 87 27 104 26"
+            /></svg
+        ></a>
+        <p id="trail-start"></p>
+      </nav>
       <section class="current-rig" aria-live="polite">
         <h2 id="rig-name"></h2>
         <p id="rig-details"></p>
       </section>
-      <section class="picker" aria-labelledby="choose-title">
-        <h3 id="choose-title">Choose your vehicle</h3>
+      <section class="picker" aria-label="Choose your vehicle">
         <div id="fleet"></div>
+        <button id="start-drive">
+          <span>Drive</span>
+          <svg viewBox="0 0 46 24" aria-hidden="true"><path d="M0 12H43M32 1L43 12 32 23" /></svg>
+        </button>
       </section>
-      <button id="start-drive">
-        <span>Drive <small id="trail-start"></small></span>
-        <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M1 11H29M19 1l10 10-10 10" /></svg>
-      </button>
+      <footer id="controls"><span id="pad-legend"></span><span id="join-info" role="status"></span></footer>
     </main>
     <div id="hud" hidden>
       <nav>
@@ -243,7 +249,7 @@
         </button>
       </nav>
       <section id="kit" hidden>
-        <small><span id="rig">FJ40</span> &nbsp; / &nbsp; Field tools</small>
+        <small><span id="rig">FJ40</span> <span id="kit-name">Field tools</span></small>
         <div id="options"></div>
         <p>Hold R to pull or F to pay out. Hold J to right a rollover. Drag the view to look around.</p>
         <button id="close">Back to driving</button>

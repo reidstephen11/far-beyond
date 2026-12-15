@@ -13,6 +13,9 @@ const local = 'http://127.0.0.1:' + port;
 const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain',
   '.html': 'text/html',
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',

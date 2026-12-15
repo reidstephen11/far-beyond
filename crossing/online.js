@@ -77,28 +77,22 @@ export function online({ room, vehicle, scene, server }) {
 
   const chip = document.createElement('div');
   chip.id = 'online';
-  Object.assign(chip.style, {
-    position: 'fixed',
-    top: 'max(8px, env(safe-area-inset-top))',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    padding: '4px 12px',
-    borderRadius: '12px',
-    background: '#121e1cd0',
-    color: '#f3ead2',
-    font: '600 12px system-ui, sans-serif',
-    whiteSpace: 'nowrap',
-    zIndex: 90,
-    pointerEvents: 'none',
-  });
+  chip.setAttribute('role', 'status');
+  const roomLabel = document.createElement('span');
+  roomLabel.textContent = room;
+  const count = document.createElement('span');
+  chip.append(roomLabel, count);
   document.body.append(chip);
   const show = () => {
     const all = [...peers.values()].filter((p) => p.vehicle);
     const away = all.filter((p) => p.away).length;
-    chip.textContent = me
-      ? `Online · ${room} · you are Driver ${seat + 1} · ${1 + all.length - away} driving` +
-        (away ? ` · ${away} away` : '')
-      : `Online · ${room} · ${status}`;
+    const text = me
+      ? `Driver ${seat + 1} · ${1 + all.length - away} driving` + (away ? ` · ${away} away` : '')
+      : `${status}`;
+    if (count.textContent !== text) {
+      count.textContent = text;
+      chip.classList.toggle('connected', !!me);
+    }
   };
   show();
 

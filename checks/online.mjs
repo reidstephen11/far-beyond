@@ -101,7 +101,7 @@ try {
     });
   await b.evaluate(() => window.farBeyondOnline.net.dropForTest());
   await chipHas(b, 'Reconnecting');
-  await chipHas(b, 'you are Driver 2 · 2 driving');
+  await chipHas(b, 'Driver 2 · 2 driving');
   await chipHas(a, '2 driving');
   const again = (await seen(a))[0];
   console.log('B dropped and came back:', await chip(b));
@@ -149,7 +149,7 @@ try {
   assert.ok(safe > 20, 'the spot is up the track, not the start');
   await b.reload();
   await b.waitForSelector('#load', { state: 'hidden', timeout: 60000 });
-  await chipHas(b, 'you are Driver 2 · 2 driving');
+  await chipHas(b, 'Driver 2 · 2 driving');
   const back = await run(b);
   console.log(`B reloaded: last safe spot s=${safe.toFixed(1)}, starts again at s=${back.s.toFixed(1)}`);
   assert.ok(Math.abs(back.s - safe) < 2.5, 'B starts from its safe spot');

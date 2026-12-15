@@ -1,0 +1,48 @@
+// Body outlines drawn in one scale. Each truck keeps its own wheelbase and load.
+const bodies = {
+  shortie: [
+    35,
+    91,
+    'M16 37 17 22 37 19 43 5 102 5 105 37Z',
+    'M40 19 46 8H60V19Z M64 8H80V19H64Z M83 8H99V19H83Z',
+    'M42 4H102M48 3V1H97V3M107 18H111V33H107Z M60 20V34',
+  ],
+  perentie: [
+    31,
+    99,
+    'M10 37 11 20 40 19 46 7 112 7 116 12 116 37Z',
+    'M43 19 48 10H60V19Z M65 11H83V19H65Z M87 11H110V19H87Z',
+    'M45 6H113 M64 7V34 M11 20H8V34 M18 18V16H36V18 M117 19H121V34H117Z',
+  ],
+  triton: [
+    30,
+    100,
+    'M6 35 8 24 15 21 37 18 49 8 68 8 69 27 73 27 73 5 115 5 121 14 121 35Z',
+    'M41 19 51 10H64V19Z M78 11H112V23H78Z',
+    'M74 29H120M67 9V34M44 21V33M108 4V1M9 24 6 10',
+  ],
+  rodeo: [
+    31,
+    98,
+    'M6 35 8 24 14 21 36 19 47 9 75 9 78 24 81 9 112 9 119 20 120 36Z',
+    'M40 19 49 11H63V19Z M65 11H73V19H65Z M84 12H111L116 21H84Z',
+    'M80 9V34M81 23H118 M65 20V34 M88 12V20M94 12V20M100 12V20M106 12V20M112 14V20',
+  ],
+  ranger: [
+    29,
+    99,
+    'M5 35 6 21 11 18 32 16 46 6 83 6 89 17 121 18 123 36H5Z',
+    'M36 17 48 9H62V17Z M65 9H81L85 17H65Z',
+    'M63 19V34M88 17V34 M90 17V14L107 17 M44 4H83 M5 25H12 M36 21V34',
+  ],
+};
+export function profile(id) {
+  const [front, rear, body, glass, trim] = bodies[id];
+  return `<svg viewBox="0 0 128 52" aria-hidden="true">
+  <g fill="currentColor"><path d="${body}"/><path d="M14 34H106V37H14Z"/></g>
+  <path fill="var(--metal)" d="${glass}"/>
+  <path fill="none" stroke="currentColor" stroke-width="1.8" d="${trim}"/>
+  <path fill="none" stroke="var(--metal)" stroke-width="1.25" d="M13 31H117M40 21H85M58 22V34M86 21V33"/>
+  ${[front, rear].map((x) => `<g transform="translate(${x},38)"><circle r="13" fill="var(--metal)"/><circle r="10.7" fill="currentColor"/><circle r="6.5" fill="var(--metal)"/><circle r="3" fill="currentColor"/></g>`).join('')}
+  </svg>`;
+}

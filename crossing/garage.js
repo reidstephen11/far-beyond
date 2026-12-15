@@ -1,5 +1,9 @@
 import { glass } from '../glasshouse/route.js';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
+import '@fontsource/barlow/latin-600.css';
 import './garage.css';
+import { profile } from './profiles.js';
 
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
@@ -27,6 +31,13 @@ export async function chooseVehicle() {
     if ((track === 'glass') === glass) get(track).setAttribute('aria-current', 'page');
   }
   const tv = window.tvConvoy;
+  const legend = get('pad-legend');
+  legend.textContent = tv
+    ? '← →   Vehicle      ↑ ↓   Track      ✕ / A   Drive'
+    : '← →   Vehicle      ↑ ↓   Track      Enter   Drive';
+  if (tv) garage.classList.add('tv');
+  else if (url.searchParams.has('room'))
+    get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
   let switching = false;
   async function setMode(room) {
     if (switching) return;
@@ -35,7 +46,7 @@ export async function chooseVehicle() {
       crew = get('crew');
     const old = url.searchParams.get('room');
     const info = get('join-info');
-    info.textContent = '';
+    info.textContent = 'Solo';
     try {
       if (room === 'convoy') {
         const link = await tv.host(glass ? 'glasshouse' : 'ridge');
@@ -46,7 +57,7 @@ export async function chooseVehicle() {
         }
       } else {
         if (old === 'convoy') await tv.host(null);
-        if (room) info.textContent = 'Online  /  ' + room + '  ·  ' + (glass ? 'Glasshouse' : 'Wire Ridge');
+        if (room) info.textContent = 'Room   /   ' + room;
       }
     } catch {
       room = null;
@@ -71,9 +82,9 @@ export async function chooseVehicle() {
     modes.id = 'tv-modes';
     modes.innerHTML = `<button id="crew" aria-pressed="false">□ / X   Online multiplayer</button>
       <button id="convoy" aria-pressed="false">△ / Y   Home Wi-Fi</button>
-      <div id="join-info" role="status"></div>
-      <aside id="pad-legend">↑ ↓   Track      ← →   Vehicle      ✕ / A   Drive</aside>`;
-    garage.append(modes);
+`;
+    get('controls').prepend(modes);
+    get('join-info').textContent = 'Solo';
     get('crew').hidden = !tv.crew;
     get('crew').onclick = () => toggle(tv.crew);
     get('convoy').onclick = () => toggle('convoy');
@@ -86,8 +97,7 @@ export async function chooseVehicle() {
   const buttons = fleet.map(([id, label, name]) => {
     const button = document.createElement('button');
     button.setAttribute('aria-label', name);
-    button.innerHTML = '<span class="rig-shot"></span><span>' + label + '</span>';
-    button.firstChild.style.backgroundImage = 'url("./garage/' + id + '.webp")';
+    button.innerHTML = profile(id) + '<span>' + label + '</span>';
     get('fleet').append(button);
     return button;
   });
@@ -103,6 +113,14 @@ export async function chooseVehicle() {
     const [id, , name, engine, gearbox] = fleet[index];
     get('preview').src = './garage/' + id + '.webp';
     get('rig-name').textContent = name;
+
+    get('preview').animate?.(
+      [
+        { opacity: 0.66, transform: 'scale(1.013)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340, easing: 'ease-out' },
+    );
     get('rig-details').textContent = engine + '   /   ' + gearbox;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
   }
@@ -136,7 +154,7 @@ export async function chooseVehicle() {
         e.key === 'Enter' &&
         !e.repeat &&
         !buttons.includes(document.activeElement) &&
-        !document.activeElement.matches('a')
+        !document.activeElement.matches('a,#tv-modes button')
       ) {
         e.preventDefault();
         start();
