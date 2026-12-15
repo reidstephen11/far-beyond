@@ -369,7 +369,14 @@ export function step(c, i, dt = 1 / 60, sound) {
   v.step(input, dt);
   if (v.startedByPedal) sound?.engineEvent('starting');
   if (v.floodEvent) sound?.engineEvent(v.floodEvent);
-  winch.step(v, !!i.winchIn, !!i.winchOut, dt);
+  // A dead alternator (a breakdown challenge): the winch runs a battery down and stops when
+  // it is flat. Reeling in against a full pull drains it fastest.
+  const flat = c.battery !== undefined && c.battery <= 0;
+  winch.step(v, !!i.winchIn && !flat, !!i.winchOut && !flat, dt);
+  if (c.battery !== undefined && winch.motor !== 0) {
+    const load = winch.motor > 0 ? Math.min(1, winch.tension / (1.5 * v.tuning.mass * 9.81)) : 0;
+    c.battery = Math.max(0, c.battery - ((0.3 + 0.7 * load) * dt) / c.batterySeconds);
+  }
   jack.step(v, !!i.jack, dt, physics.R, heightAt);
   if (jack.state === 'righting') winch.detach();
   physics.step();
@@ -380,6 +387,11 @@ export function step(c, i, dt = 1 / 60, sound) {
   // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
   c.hits = updateDamage(v, 'mild', dt);
   for (const event of c.hits) sound?.damage(event.part, event.health <= 0);
+  // A slow leak (a breakdown challenge): that tyre goes down to its rim over `seconds`.
+  if (c.leak) {
+    const tyres = v.condition.tyres;
+    tyres[c.leak.wheel] = Math.max(0, tyres[c.leak.wheel] - dt / c.leak.seconds);
+  }
   // On fumes takes only fuel burnt above idle from its ration, so a careful pace costs nothing.
   const idle = c.idleFree && v.drivetrain.engineRunning ? v.tuning.engine.fuel.idleLitresPerHour / 3600 : 0;
   v.condition.fuel = Math.max(0, v.condition.fuel - Math.max(0, v.drivetrain.fuelRate - idle) * dt);

@@ -41,6 +41,8 @@ export interface VehicleCondition {
   /** What each tyre is going down to (1 = not cut); `tyres` follows it as the air escapes. */
   tyreTarget: [number, number, number, number];
   tyreFault: [TyreFault, TyreFault, TyreFault, TyreFault];
+  /** Multiplies the engine's heat from work: above 1 for a failing thermo fan (a challenge). */
+  heatGain?: number;
   /** Seconds of hard wheelspin on rock each tyre has taken since it was last fixed. */
   abrasion: [number, number, number, number];
   /** Spare wheels on board, ready to fit. */

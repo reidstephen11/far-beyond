@@ -197,7 +197,32 @@ assert.ok(
   `On fumes: only ${left.value.toFixed(2)} L of ${rations[id]} L left`,
 );
 console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
-// Restriction runs: the banned control refuses and the test driver still reaches the hut.
+// Restriction and breakdown runs: the banned control refuses or the fault is in place, and the
+// test driver still reaches the hut.
+{
+  // Breakdowns that end a run: on the rim, a boiled engine.
+  for (const [name, set, reason] of [
+    ['leak', (c) => (c.vehicle.condition.tyres[1] = 0), /on the rim/],
+    ['fan', (c) => (c.vehicle.condition.engineHeat = 1.01), /boiled the engine/],
+  ]) {
+    const t = tracker(challenges[name], 'shortie', memory());
+    const c = {
+      retries: 0,
+      retryAt: 10,
+      s: 10,
+      time: 0,
+      phase: 'driving',
+      jack: {},
+      vehicle: { condition: { engine: 1, fuel: 70, tyres: [1, 1, 1, 1], engineHeat: 0.5 } },
+    };
+    t.update(c);
+    assert.equal(t.hud(c).note, name === 'leak' ? 'tyre 100%' : 'temp normal');
+    set(c);
+    t.update(c);
+    assert.equal(t.hud(c).note, 'not counted');
+    assert.match(t.summary(c, 'FJ40'), reason);
+  }
+}
 const bare = {};
 challenges.barehands.prepare(bare);
 assert.equal(operate(bare, 'winch'), 'Bare hands: no winch');
@@ -209,15 +234,41 @@ assert.equal(unavailable({ def: challenges.highrange, vehicle: 'ranger' }), '');
 for (const [name, check] of [
   ['barehands', (c) => !c.winch.attached],
   ['highrange', (c) => c.vehicle.transfer.mode !== '4L'],
+  ['cv', (c) => c.vehicle.brokenDrive[0] && !c.vehicle.brokenDrive.slice(1).some(Boolean)],
+  ['leak', (c) => c.leak.wheel === 1 && c.vehicle.condition.tyres[1] < 0.75],
+  ['fan', (c) => c.vehicle.condition.heatGain === 3 && c.vehicle.condition.engineHeat > 0.7],
+  ['alternator', (c) => c.battery === 1],
 ]) {
   if (unavailable({ def: challenges[name], vehicle: id })) continue;
   const t = tracker(challenges[name], id, memory());
   const run = drive(t);
   const def = challenges[name];
   assert.equal(run.c.phase, 'finished', `${def.name}: the test driver did not reach the hut`);
-  assert.ok(check(run.c), `${def.name}: the banned control was used`);
+  assert.ok(check(run.c), `${def.name}: the rule was not in force`);
   assert.ok(run.refused.every((m) => m.startsWith(def.name + ':')));
   assert.equal(run.events.at(-1).kind, 'finish');
   console.log(id, t.summary(run.c, id), run.refused.length ? '· refused: ' + run.refused[0] : '');
+}
+// Dead alternator: winching runs the battery down, and a flat battery stops the winch.
+{
+  let c = null,
+    start;
+  for (start = 20; start < 420 && !c; start += 12) {
+    const run = create(R, obstacles, id, start);
+    tracker(challenges.alternator, id, memory()).hud(run);
+    operate(run, 'winch');
+    if (run.winch.attached) c = run;
+    else run.physics.free();
+  }
+  assert.ok(c, 'Dead alternator: no anchor to test the winch on');
+  for (let i = 0; i < 180; i++) step(c, { drive: 0, axis: 0, winchIn: true });
+  const used = 1 - c.battery;
+  assert.ok(used > 0.02 && used < 0.08, `Dead alternator: 3 s of winching used ${used}`);
+  c.battery = 0;
+  const length = c.winch.length;
+  for (let i = 0; i < 60; i++) step(c, { drive: 0, axis: 0, winchIn: true });
+  assert.equal(c.winch.length, length, 'Dead alternator: the winch still pulled on a flat battery');
+  console.log(id, `Dead alternator: 3 s of winching used ${(used * 100).toFixed(1)}% of the battery`);
+  c.physics.free();
 }
 console.log('challenge checks passed');

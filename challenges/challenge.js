@@ -33,6 +33,7 @@ export const challenges = {
     name: 'On fumes',
     rule: 'River to the hut on a ration of fuel. Idling is free. Most left wins.',
     score: 'fuel',
+    over: (c) => (c.vehicle.condition.fuel <= 0 ? 'ran out of fuel' : ''),
     /** A small tank for every new run object, burnt only above idle (crossing/simulation.js). */
     prepare(c, vehicle) {
       c.idleFree = true;
@@ -54,6 +55,50 @@ export const challenges = {
     // The only two the test driver gets to the hut in high range (15 Dec 2026).
     trucks: { triton: 'PPM Triton', ranger: 'Wildtrak' },
     prepare: restrict({ range: 'High range only: no low range' }),
+  },
+  // Breakdown runs: the same fault on the same wheel for everyone, set at the start.
+  cv: {
+    id: 'cv',
+    name: 'Broken CV',
+    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive. PPM Triton and Wildtrak only.',
+    score: 'time',
+    // The only two the test driver gets to the hut on three wheels (15 Dec 2026).
+    trucks: { triton: 'PPM Triton', ranger: 'Wildtrak' },
+    prepare: (c) => (c.vehicle.brokenDrive = [true, false, false, false]),
+  },
+  leak: {
+    id: 'leak',
+    name: 'Slow leak',
+    rule: 'River to the hut with a slow leak in the front right tyre and no spare: flat in fifteen minutes. On the rim ends the run.',
+    score: 'time',
+    // Faster leaks stop the test driver on The Staircase once the tyre is half down.
+    prepare: (c) => (c.leak = { wheel: 1, seconds: 900 }),
+    over: (c) => (c.vehicle.condition.tyres[c.leak.wheel] <= 0 ? 'on the rim' : ''),
+    note: (c) => 'tyre ' + Math.round(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
+  },
+  fan: {
+    id: 'fan',
+    name: 'Failing fan',
+    rule: 'River to the hut with a failing thermo fan: the engine heats three times as fast. Boiling it ends the run.',
+    score: 'time',
+    // A steady crawl gets the hottest truck (the Perentie) to about 0.95 of boiling; wheelspin boils it.
+    prepare: (c) => (c.vehicle.condition.heatGain = 3),
+    over: (c) => (c.vehicle.condition.engineHeat > 1 ? 'boiled the engine' : ''),
+    note: (c) => {
+      const h = c.vehicle.condition.engineHeat;
+      return h < 0.75 ? 'temp normal' : h < 0.85 ? 'running hot' : 'near boiling';
+    },
+  },
+  alternator: {
+    id: 'alternator',
+    name: 'Dead alternator',
+    rule: 'River to the hut on a winch battery that does not recharge: about forty seconds of hard pulling.',
+    score: 'time',
+    prepare(c) {
+      c.battery = 1;
+      c.batterySeconds = 40;
+    },
+    note: (c) => 'battery ' + Math.round(c.battery * 100) + '%',
   },
 };
 export const challengeIds = Object.keys(challenges);
@@ -225,7 +270,7 @@ export function tracker(def, vehicle, store) {
       count(a, c);
       if (c.jack?.state === 'righting') a.over = 'righted a rollover';
       else if (c.phase === 'stuck') a.over = (c.reason || 'stopped').toLowerCase();
-      else if (def.score === 'fuel' && c.vehicle.condition.fuel <= 0) a.over = 'ran out of fuel';
+      else if (def.over) a.over = def.over(c);
       if (a.over) return null;
       if (c.phase === 'finished') return finish(c);
       const i = a.times.length;
@@ -261,6 +306,7 @@ export function tracker(def, vehicle, store) {
       if (a.over) note = 'not counted';
       else if (r) note = r.newBest ? 'new best' : k.delta(r.value - r.previous.value);
       else if (def.score !== 'time') note = k.text(k.value(a, c));
+      else if (def.note) note = def.note(c);
       else if (a.last) note = a.last.name + (a.last.delta == null ? '' : '  ' + formatDelta(a.last.delta));
       else note = best ? 'best ' + formatTime(best.time) : 'no best yet';
       return { name: def.name, seconds: r ? r.time : c.time, points: 0, note };

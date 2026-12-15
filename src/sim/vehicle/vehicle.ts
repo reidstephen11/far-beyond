@@ -254,6 +254,11 @@ export class Vehicle {
   private readonly tmpRight = v3();
   private readonly liftPoint = v3();
   private caps = [0, 0, 0, 0];
+  /**
+   * Wheels whose drive shaft is broken (a breakdown challenge: a CV joint or a tailshaft).
+   * They get no drive and never spin; braking and steering are unchanged.
+   */
+  brokenDrive = [false, false, false, false];
   private requests = [0, 0, 0, 0];
   private preload = [0, 0, 0, 0];
   /** The collider each wheel stands on (its handle, -1 in the air). */
@@ -794,9 +799,11 @@ export class Vehicle {
     }
 
     // Open axles are limited by the weak tyre; locked axles can use both tyres' grip.
+    // A broken shaft turns freely, so an open diff sends that axle's drive to it and loses it.
+    const driveCap = (k: number) => (this.brokenDrive[k] ? 0 : this.caps[k]);
     const axleCaps = [
-      axleDriveCapacity(this.caps[0], this.caps[1], this.differentials.front, t.openDiffLeak),
-      axleDriveCapacity(this.caps[2], this.caps[3], this.differentials.rear, t.openDiffLeak),
+      axleDriveCapacity(driveCap(0), driveCap(1), this.differentials.front, t.openDiffLeak),
+      axleDriveCapacity(driveCap(2), driveCap(3), this.differentials.rear, t.openDiffLeak),
     ];
     const axleRequests = transferDrive(t, this.transfer, drive, axleCaps[0], axleCaps[1]);
     updateWindup(t, this.transfer, this.wheels, this.speed, input.steer, dt);
@@ -809,8 +816,8 @@ export class Vehicle {
       [2, 3],
     ]) {
       const perAxle = axleRequests[i < 2 ? 0 : 1];
-      const a = this.caps[i];
-      const bb = this.caps[j];
+      const a = driveCap(i);
+      const bb = driveCap(j);
       const locked = this.differentials[t.wheels[i].front ? 'front' : 'rear'];
       const axleCap = axleDriveCapacity(a, bb, locked, t.openDiffLeak);
       const deliver = Math.sign(perAxle) * Math.min(Math.abs(perAxle), axleCap);
@@ -832,9 +839,10 @@ export class Vehicle {
           const loose = LOOSENESS[w.surface] ?? 0;
           spin = Math.max(spin, loose * driving * (1 - Math.abs(this.speed) / 1.2));
         }
+        if (this.brokenDrive[k]) spin = 0;
         w.spin += (spin - w.spin) * Math.min(1, dt * 8);
       }
-      if (locked) {
+      if (locked && !this.brokenDrive[i] && !this.brokenDrive[j]) {
         const spin = Math.min(this.wheels[i].spin, this.wheels[j].spin);
         this.wheels[i].spin = this.wheels[j].spin = spin;
       }

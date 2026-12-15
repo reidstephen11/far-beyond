@@ -190,7 +190,8 @@ function updateEngineHeat(v: Vehicle, dt: number): DamageEvent | null {
   let target: number;
   if (!d.engineRunning) target = Math.max(0.15, 0.3 - 0.5 * waterDrop);
   else {
-    target = 0.5 + work * E.heatGain - airflow - waterDrop;
+    // A failing thermo fan (a breakdown challenge) multiplies the heat from work.
+    target = 0.5 + work * E.heatGain * (c.heatGain ?? 1) - airflow - waterDrop;
     target = waterDrop <= 0 ? Math.max(0.5, target) : Math.max(0.2, target);
   }
   const heating = target > heat;
