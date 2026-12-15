@@ -35,19 +35,22 @@ export const challenges = {
   hutrun: {
     id: 'hutrun',
     name: 'Hut run',
-    rule: 'River to the hut. A retry from a stop is not counted.',
+    rule: 'Beat your time from the river to the hut.',
+    tip: 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
   clean: {
     id: 'clean',
     name: 'Clean sheet',
-    rule: 'River to the hut with the fewest damage hits. Time breaks a tie.',
+    rule: 'Reach the hut with the fewest hits.',
+    tip: 'Take as few hits as you can on the way to the hut. A faster time breaks a tie.',
     score: 'hits',
   },
   fumes: {
     id: 'fumes',
     name: 'On fumes',
-    rule: 'River to the hut on a ration of fuel. Idling is free. Most left wins.',
+    rule: 'Start with {fuel} L. Most left wins.',
+    tip: 'You start with {fuel} L. Idling is free. Reach the hut with the most fuel left.',
     score: 'fuel',
     over: (c) => (c.vehicle.condition.fuel <= 0 ? 'ran out of fuel' : ''),
     /** A small tank for every new run object, burnt only above idle (crossing/simulation.js). */
@@ -59,7 +62,8 @@ export const challenges = {
   opendiffs: {
     id: 'opendiffs',
     name: 'Open diffs',
-    rule: 'River to the hut with both lockers switched off. Use the winch. Not in the Perentie.',
+    rule: 'Both diff locks are off. You can winch.',
+    tip: 'Both diff locks are off for the whole run. Use the winch if you lose grip.',
     score: 'time',
     trucks: provedWithWinch,
     testWinch: true,
@@ -68,14 +72,16 @@ export const challenges = {
   barehands: {
     id: 'barehands',
     name: 'Bare hands',
-    rule: 'River to the hut without the winch.',
+    rule: 'Reach the hut without the winch.',
+    tip: 'The winch is out of bounds. Use low range and lock the diffs for grip.',
     score: 'time',
     prepare: restrict({ winch: 'Bare hands: no winch' }),
   },
   highrange: {
     id: 'highrange',
     name: 'High range only',
-    rule: 'River to the hut without low range. Not in the Perentie.',
+    rule: 'Low range is off. You can winch.',
+    tip: 'Low range is locked out. Use the winch if you stall on a climb.',
     score: 'time',
     trucks: provedWithWinch,
     testWinch: true,
@@ -85,7 +91,9 @@ export const challenges = {
   cv: {
     id: 'cv',
     name: 'Broken CV',
-    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive.',
+    rule: 'No drive to the front left wheel.',
+    tip: 'The front left CV is broken from the start. Lock the front diff to get three-wheel drive.',
+    note: (c) => (c.vehicle.differentials.front && c.vehicle.transfer.mode !== '2H' ? '3WD' : 'rear drive'),
     score: 'time',
     testWinch: true,
     prepare: (c) => (c.vehicle.brokenDrive = [true, false, false, false]),
@@ -93,7 +101,8 @@ export const challenges = {
   leak: {
     id: 'leak',
     name: 'Slow leak',
-    rule: 'River to the hut with a slow leak in the front right tyre and no spare: flat in fifteen minutes. On the rim ends the run.',
+    rule: 'Front right tyre flat in 15 minutes.',
+    tip: 'The front right tyre leaks from the start. Reach the hut before it goes flat in 15 minutes.',
     score: 'time',
     // Faster leaks stop the test driver on The Staircase once the tyre is half down.
     prepare: (c) => (c.leak = { wheel: 1, seconds: 900 }),
@@ -103,7 +112,8 @@ export const challenges = {
   fan: {
     id: 'fan',
     name: 'Failing fan',
-    rule: 'River to the hut with a failing thermo fan: the engine heats three times as fast. Boiling it ends the run.',
+    rule: 'The engine heats up three times as fast.',
+    tip: 'The fan is faulty from the start. Ease off if the engine runs hot. Boiling ends the run.',
     score: 'time',
     // A steady crawl gets the hottest truck (the Perentie) to about 0.95 of boiling; wheelspin boils it.
     prepare: (c) => (c.vehicle.condition.heatGain = 3),
@@ -116,7 +126,8 @@ export const challenges = {
   alternator: {
     id: 'alternator',
     name: 'Dead alternator',
-    rule: 'River to the hut on a winch battery that does not recharge: about forty seconds of hard pulling.',
+    rule: 'About 40 seconds of hard winching.',
+    tip: 'The alternator starts dead. The winch battery won’t recharge. You get about 40 seconds of hard pulling.',
     score: 'time',
     prepare(c) {
       c.battery = 1;
@@ -125,13 +136,18 @@ export const challenges = {
     note: (c) => 'battery ' + Math.round(c.battery * 100) + '%',
   },
 };
-export const challengeIds = Object.keys(challenges);
+/** Show the same fuel allowance in the garage and at the river. */
+export const explain = (def, vehicle, field = 'tip') =>
+  def[field].replace('{fuel}', String(rations[vehicle] ?? 0.5));
 
 /** Split points: each named stop after the river, then the hut (the game's own finish). */
 export const splits = [...stops.slice(1), [end, 'The hut']];
 
 /** The challenge a link asks for (?challenge=), or null. */
-export const requested = (params) => challenges[params.get('challenge')] ?? null;
+export function requested(params) {
+  const id = params.get('challenge');
+  return Object.hasOwn(challenges, id) ? challenges[id] : null;
+}
 
 /** Why a challenge can't run on this drive, or '' when it can. */
 export function unavailable({ offRidge, room, climb, def, vehicle }) {
@@ -226,6 +242,7 @@ const sameHit = 0.5;
  */
 export function tracker(def, vehicle, store) {
   const k = scoring(def);
+  const tip = explain(def, vehicle);
   let best = loadBest(def, vehicle, store);
   let run = null,
     attempt = null;
@@ -288,6 +305,7 @@ export function tracker(def, vehicle, store) {
     def.name + ' ' + (def.score === 'time' ? formatTime(time) : k.text(value) + ' · ' + formatTime(time));
   return {
     def,
+    tip,
     get best() {
       return best;
     },
@@ -337,7 +355,13 @@ export function tracker(def, vehicle, store) {
       else if (def.note) note = def.note(c);
       else if (a.last) note = a.last.name + (a.last.delta == null ? '' : '  ' + formatDelta(a.last.delta));
       else note = best ? 'best ' + formatTime(best.time) : 'no best yet';
-      return { name: def.name, seconds: r ? r.time : c.time, points: 0, note };
+      return {
+        name: def.name,
+        seconds: r ? r.time : c.time,
+        points: 0,
+        note,
+        tip: c.phase === 'ready' && !a.over ? tip : '',
+      };
     },
     /** One line for the pause, stuck and finish screens. */
     summary(c, truck) {

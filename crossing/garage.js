@@ -6,7 +6,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
 import { profile } from './profiles.js';
-import { challenges, challengeIds } from '../challenges/challenge.js';
+import { challengePicker } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
 const fleet = [
@@ -55,40 +55,10 @@ export async function chooseVehicle() {
   else if (url.searchParams.has('room'))
     get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
   // Episode 1 challenges: solo, on Wire Ridge, from the river (challenges/PLAN.md).
-  const pick = document.createElement('button');
-  pick.id = 'challenge';
-  legend.before(pick);
-  function showChallenge() {
-    pick.hidden = tas || glass || url.searchParams.has('room');
-    if (pick.hidden) url.searchParams.delete('challenge');
-    const def = challenges[url.searchParams.get('challenge')] ?? null;
-    if (def && url.searchParams.get('start') === 'climb') {
-      url.searchParams.delete('start');
-      get('wire-start').textContent = 'Paperbark Crossing to the hut';
-    }
-    pick.setAttribute('aria-pressed', String(!!def));
-    pick.title = def ? def.rule : 'Choose a challenge';
-    pick.innerHTML = '<span class="key"></span><span class="label">Challenge</span><b></b>';
-    pick.querySelector('.key').textContent = tv ? 'R1 / RB' : 'C';
-    pick.querySelector('b').textContent = def ? def.name : 'Free drive';
-    if (!tas && !glass) {
-      const wire = new URL(get('wire').href);
-      if (def) wire.searchParams.set('challenge', def.id);
-      else wire.searchParams.delete('challenge');
-      get('wire').href = wire.href;
-    }
-    history.replaceState(null, '', url);
-  }
-  function nextChallenge() {
-    if (pick.hidden) return;
-    const choices = [null, ...challengeIds];
-    const next =
-      choices[(Math.max(0, choices.indexOf(url.searchParams.get('challenge'))) + 1) % choices.length];
-    if (next) url.searchParams.set('challenge', next);
-    else url.searchParams.delete('challenge');
-    showChallenge();
-  }
-  pick.onclick = nextChallenge;
+  if (tas || glass || url.searchParams.has('room')) url.searchParams.delete('challenge');
+  let index = 0;
+  const picker =
+    tas || glass ? null : challengePicker({ garage, url, tv, legend, vehicle: () => fleet[index] });
   let switching = false;
   async function setMode(room) {
     if (switching) return;
@@ -115,7 +85,6 @@ export async function chooseVehicle() {
       info.textContent = 'Wi-Fi unavailable · Solo drive';
     }
     switching = false;
-    showChallenge();
     wifi.setAttribute('aria-pressed', String(room === 'convoy'));
     crew.setAttribute('aria-pressed', String(Boolean(room && room === tv.crew)));
     for (const tab of [null, ...tracks]) {
@@ -124,7 +93,8 @@ export async function chooseVehicle() {
       else dest.searchParams.delete('room');
       if (tab) get(tab).href = dest.href;
     }
-    history.replaceState(null, '', url);
+    if (picker) picker.refresh();
+    else history.replaceState(null, '', url);
   }
   function toggle(room) {
     return setMode(room === url.searchParams.get('room') ? null : room);
@@ -153,7 +123,6 @@ export async function chooseVehicle() {
     get('fleet').append(button);
     return button;
   });
-  let index = 0;
   try {
     index = Math.max(
       0,
@@ -163,6 +132,7 @@ export async function chooseVehicle() {
   function show(next) {
     index = (next + fleet.length) % fleet.length;
     const [id, , name, engine, gearbox] = fleet[index];
+    picker?.describe();
     get('preview').src = tas ? imageFor(id) : './garage/' + id + '.webp';
     get('rig-name').textContent = name;
 
@@ -180,7 +150,8 @@ export async function chooseVehicle() {
   show(index);
   if (!tas && !glass && url.searchParams.get('start') === 'climb')
     get('wire-start').textContent = 'From Big Red';
-  showChallenge();
+  if (picker) picker.refresh();
+  else history.replaceState(null, '', url);
   get('load').hidden = true;
   garage.hidden = false;
   // The menu is drawn at one fixed size per screen shape (see garage.css) and scaled to fit.
@@ -193,7 +164,8 @@ export async function chooseVehicle() {
   window.addEventListener('resize', fit);
   await new Promise((resolve) => {
     function start() {
-      if (switching) return;
+      if (switching || picker?.dialog.open) return;
+      if (picker?.blocked()) return picker.open();
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
       window.removeEventListener('resize', fit);
@@ -201,8 +173,9 @@ export async function chooseVehicle() {
     }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (picker?.keys(e)) return;
       if (!e.repeat && e.key.toLowerCase() === 'c') {
-        nextChallenge();
+        if (!switching) picker?.open();
         return;
       }
       if (!offline && !e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -218,7 +191,7 @@ export async function chooseVehicle() {
         e.key === 'Enter' &&
         !e.repeat &&
         !buttons.includes(document.activeElement) &&
-        !document.activeElement.matches('a,#tv-modes button')
+        !document.activeElement.matches('a,#tv-modes button,#challenge')
       ) {
         e.preventDefault();
         start();
@@ -232,30 +205,36 @@ export async function chooseVehicle() {
       const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
       if (pad) {
         const pressed = (i) => pad.buttons[i]?.pressed;
+        const menu = picker?.dialog.open;
         const action =
-          pressed(12) || pressed(13)
-            ? 'track'
-            : pressed(5)
-              ? 'challenge'
-              : tv?.crew && pressed(2)
-                ? 'crew'
-                : tv && pressed(3)
-                  ? 'host'
-                  : pressed(0) || pressed(9)
-                    ? 'drive'
-                    : pressed(14) || pad.axes[0] < -0.6
-                      ? -1
-                      : pressed(15) || pad.axes[0] > 0.6
-                        ? 1
-                        : 0;
-        if (last === 0 && action) {
-          if (action === 'track') {
-            if (!offline) moveRoute(pressed(13) ? 1 : -1);
-          } else if (action === 'challenge') nextChallenge();
+          pressed(12) || (menu && pad.axes[1] < -0.6)
+            ? 'ArrowUp'
+            : pressed(13) || (menu && pad.axes[1] > 0.6)
+              ? 'ArrowDown'
+              : pressed(5)
+                ? 'challenge'
+                : menu && pressed(1)
+                  ? 'back'
+                  : tv?.crew && pressed(2)
+                    ? 'crew'
+                    : tv && pressed(3)
+                      ? 'host'
+                      : pressed(0) || pressed(9)
+                        ? 'drive'
+                        : pressed(14) || pad.axes[0] < -0.6
+                          ? 'ArrowLeft'
+                          : pressed(15) || pad.axes[0] > 0.6
+                            ? 'ArrowRight'
+                            : 0;
+        if (!switching && last === 0 && action) {
+          if (menu) picker.pad(action);
+          else if (action === 'ArrowUp' || action === 'ArrowDown') {
+            if (!offline) moveRoute(action === 'ArrowDown' ? 1 : -1);
+          } else if (action === 'challenge') picker?.open();
           else if (action === 'host') toggle('convoy');
           else if (action === 'crew') toggle(tv.crew);
           else if (action === 'drive') start();
-          else show(index + action);
+          else show(index + (action === 'ArrowRight' ? 1 : -1));
         }
         last = action;
       }

@@ -270,6 +270,8 @@ async function play() {
     store = localStorage;
   } catch {}
   const challenge = wanted && !blocked ? tracker(wanted, id, store) : null;
+  // Apply the fault or restriction before even the first input, including on a restart.
+  challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free drive', 5000);
   const challengeNote = document.createElement('p');
   challengeNote.id = 'challenge-note';
@@ -365,7 +367,10 @@ async function play() {
     $('again').textContent = end ? 'Drive again' : 'Restart';
     sectionDialog?.(c, paused);
     challengeNote.hidden = !challenge;
-    if (challenge) challengeNote.textContent = challenge.summary(c, $('rig').textContent);
+    if (challenge) {
+      if (paused) $('summary').textContent = challenge.tip;
+      challengeNote.textContent = challenge.summary(c, $('rig').textContent);
+    }
     if (paused && padMode) $('resume').focus();
     releaseInputs();
     mix(c, false, 0, false);
@@ -407,6 +412,7 @@ async function play() {
       if (crawl) operate(c, 'crawl');
       for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
     }
+    challenge?.update(c);
     chase.reset();
     if (tas) chase.orbit(0, 0.085);
     if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
