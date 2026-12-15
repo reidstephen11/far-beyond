@@ -56,16 +56,24 @@ export const touchTuning = {
 };
 
 /**
- * Stick Y (down positive, already radially deadzoned) to throttle and brake for Joystick
- * only. Forward is throttle, back is brake (and reverse once stopped).
+ * Forward uses stick travel through turns. Back uses vertical travel for braking and reverse.
  */
 export function throttleBrakeFromStick(
   y: number,
+  x = 0,
   tuning: Pick<typeof touchTuning, 'driveDeadzone' | 'driveCurve'> = touchTuning,
 ): { throttle: number; brake: number } {
   const mag = Math.abs(y);
   const { driveDeadzone: dz, driveCurve } = tuning;
   if (mag <= dz) return { throttle: 0, brake: 0 };
-  const t = Math.min(1, ((mag - dz) / (1 - dz)) ** driveCurve);
+  // Keep full throttle around the rim until forward travel drops below 60%.
+  // Ease back to vertical input near sideways so steering alone stays neutral.
+  let travel = mag;
+  if (y < 0 && x !== 0) {
+    const radius = Math.min(1, Math.hypot(x, y));
+    const blend = Math.min(1, (mag - dz) / (0.6 - dz));
+    travel += (radius - mag) * blend * blend * (3 - 2 * blend);
+  }
+  const t = Math.min(1, ((travel - dz) / (1 - dz)) ** driveCurve);
   return y < 0 ? { throttle: t, brake: 0 } : { throttle: 0, brake: t };
 }

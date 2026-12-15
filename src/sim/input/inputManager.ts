@@ -217,7 +217,7 @@ export class InputManager {
     let throttle = Math.max(this.keyDown('accelerate') ? 1 : 0, this.padTriggers.rt);
     let brake = Math.max(this.keyDown('brake') ? 1 : 0, this.padTriggers.lt);
     if (this.touchDriveScheme === 'stick') {
-      const drive = throttleBrakeFromStick(this.touchStick.y);
+      const drive = throttleBrakeFromStick(this.touchStick.y, this.touchStick.x);
       throttle = Math.max(throttle, drive.throttle);
       brake = Math.max(brake, drive.brake);
     }

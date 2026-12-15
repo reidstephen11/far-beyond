@@ -655,7 +655,7 @@ async function play() {
       }
     }
     padPrev = pad?.buttons.map((b) => b.value) || [];
-    const stick = throttleBrakeFromStick(pedals ? 0 : touchY);
+    const stick = throttleBrakeFromStick(pedals ? 0 : touchY, touchX);
     const pedal = Number(held.has('accelerate')) - Number(held.has('brake'));
     return {
       drive: clamp(
