@@ -1,3 +1,4 @@
+import { targets } from '../glasshouse/recovery.js';
 import { glass, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
 import { chooseVehicle } from './garage.js';
@@ -197,6 +198,13 @@ async function play() {
   const resume = net?.resumeAt;
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
+  if (glass) {
+    c.retryAt = start;
+    if (resume) {
+      c.cleared = new Set(resume.cleared);
+      c.entered = new Set(resume.entered);
+    }
+  }
   if (resume) c.retryAt = glass ? stages[Math.min(7, stageAt(resume.s))][0] : home[0];
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
@@ -254,7 +262,7 @@ async function play() {
       episode: {
         title: glass ? 'Glasshouse' : ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
         mission: guide
-          ? guide.mission(c)
+          ? guide.mission(c, net)
           : run
             ? run.label + ' · ' + run.name
             : c.s < 59
@@ -267,6 +275,9 @@ async function play() {
     });
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
+    if (glass)
+      for (const p of state.prompts)
+        if (p.text === 'Pick up boards') p.keys = device === 'touch' ? 'Tools' : 'G';
     hud.update(state);
   }
   const direction = new T.Vector3();
@@ -345,6 +356,8 @@ async function play() {
     dialog();
   }
   const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
+  if (glass) actions.push('boards', 'behind', 'collect', 'target');
+  let choosing = false;
   function drawTools() {
     const v = c.vehicle;
     const labels = [
@@ -357,6 +370,15 @@ async function play() {
       'N · Lights ' + v.lights,
       'C · ' + cameraPresets[chase.preset].label,
     ];
+    if (glass) {
+      choosing = false;
+      labels.push(
+        'B · Boards ahead',
+        'Shift+B · Behind',
+        'G · Pick up (' + c.tools.planks.placed.length + ')',
+        'Y · Choose anchor',
+      );
+    }
     $('options').replaceChildren(
       ...actions.map((k, i) => {
         const b = document.createElement('button');
@@ -378,6 +400,9 @@ async function play() {
       $('kit').querySelector('p').textContent = touch.visible
         ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
         : 'Hold R to pull or F to pay out. Hold J to right a rollover. Drag the view to look around.';
+      if (glass)
+        $('kit').querySelector('p').textContent +=
+          ' Stop to lay boards. Collect within 4 m or drive 18 m clear.';
       drawTools();
       mix(c, false, 0, false);
     }
@@ -385,6 +410,32 @@ async function play() {
   }
   function act(key) {
     if (!active() || paused) return;
+    if (glass && key === 'target' && !c.winch.attached) {
+      if (!menu) tools();
+      choosing = true;
+      const candidates = targets(c);
+      $('kit').querySelector('p').textContent = candidates.length
+        ? 'Pick a winch point in front of you.'
+        : 'Face a tree or truck within 30 m.';
+      $('options').replaceChildren(
+        ...candidates.map(({ anchor, label }) => {
+          const b = document.createElement('button');
+          b.textContent = label;
+          b.onclick = () => {
+            tools();
+            tell(
+              c.anchors.includes(anchor) && c.winch.attach(c.vehicle, anchor)
+                ? anchor.label + ' attached'
+                : 'Out of reach',
+            );
+          };
+          return b;
+        }),
+      );
+      $('options').firstElementChild?.focus();
+      return;
+    }
+    if (key === 'target') key = 'winch';
     if (menu) tools();
     const v = c.vehicle;
     if (key === 'view') {
@@ -444,10 +495,17 @@ async function play() {
     Space: 'park',
   };
   function move(n) {
+    if (choosing) {
+      const list = [...$('options').children];
+      if (list.length)
+        list[(list.indexOf(document.activeElement) + n + list.length * 2) % list.length].focus();
+      return;
+    }
     selection = (selection + n + actions.length) % actions.length;
     drawTools();
   }
   window.addEventListener('keydown', (e) => {
+    if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('#dialog button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('textarea,input')) {
       if (e.code === 'Escape') {
@@ -460,7 +518,11 @@ async function play() {
     padMode = false;
     if (e.code === 'Space' || e.code === 'Backspace' || e.code.startsWith('Arrow')) e.preventDefault();
     if (!e.repeat) {
-      if (menu && e.code.startsWith('Arrow'))
+      if (glass && ['KeyB', 'KeyG', 'KeyY'].includes(e.code))
+        act(
+          e.code === 'KeyB' ? (e.shiftKey ? 'behind' : 'boards') : e.code === 'KeyG' ? 'collect' : 'target',
+        );
+      else if (menu && e.code.startsWith('Arrow'))
         move({ ArrowUp: -2, ArrowDown: 2, ArrowLeft: -1, ArrowRight: 1 }[e.code]);
       else if (e.code === 'Enter' || (menu && e.code === 'KeyE')) {
         if (menu) act(actions[selection]);
@@ -512,7 +574,7 @@ async function play() {
       else if (menu) {
         if (btn(4) && edge(11)) act('view');
         else if (edge(4) || edge(1)) tools();
-        else if (edge(0)) act(actions[selection]);
+        else if (edge(0)) choosing ? document.activeElement.click() : act(actions[selection]);
         else
           for (const [k, inc] of [
             [12, -2],

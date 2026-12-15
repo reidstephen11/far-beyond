@@ -1,3 +1,5 @@
+import { glass } from '../glasshouse/route.js';
+import { boards } from '../glasshouse/recovery.js';
 import * as T from 'three';
 import { cabinLight, creekLight, vehicleLight } from './fj40Light.js';
 import { ground } from './drive.js';
@@ -12,6 +14,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
   }
+  const kit = glass ? boards(scene, id) : null;
   const model = new VehicleModel(vehicles[id].tuning);
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
   if (creek) creek.visible = false;
@@ -100,6 +103,10 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     }
     model.setCockpitView(chase.preset === 'cockpit');
     model.update(v, alpha, dt);
+    if (kit) {
+      kit.local(c.tools.planks);
+      model.setPlanksOnRack(c.tools.planks.carried);
+    }
     model.applyCondition(v.condition);
 
     forward.set(0, 0, -1).applyQuaternion(model.root.quaternion);

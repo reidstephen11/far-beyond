@@ -30,17 +30,18 @@ function drive(i) {
     let x = line(t);
     if (!bare)
       x +=
-        3.8 * band(t, 891, 1008, 17) -
+        (Number(process.env.SWAMP) || -4.6) * band(t, 292, 382, 15) +
+        (Number(process.env.TWIN) || -3.5) * band(t, 891, 1008, 17) -
         1.55 * band(t, 490, 536, 12) -
-        1.45 * band(t, 1104, 1198, 10) -
-        1.5 * band(t, 1299, 1460, 11);
+        (Number(process.env.STAIR) || 2) * band(t, 1104, 1198, 10) -
+        (Number(process.env.FINAL) || 1.5) * band(t, 1299, 1460, 11);
     const a = Math.atan2(x - c.x, ahead) - c.yaw;
     const axis = Math.max(-1, Math.min(1, 2.55 * Math.atan2(Math.sin(a), Math.cos(a))));
     if (c.s > last + 0.23) {
       slow = 0;
       last = c.s;
     } else slow++;
-    if (!bare && slow > 86 && !c.winch.attached) {
+    if (!bare && j > 160 && slow > 86 && !c.winch.attached) {
       operate(c, 'winch');
       if (!c.winch.attached) break;
       uses.push(Math.round(c.s));

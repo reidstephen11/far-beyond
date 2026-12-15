@@ -1,3 +1,4 @@
+import { boards, pack } from '../glasshouse/recovery.js';
 import { glass } from '../glasshouse/route.js';
 // Online test (?room=name): every driver in the room sees the others drive, can bump them
 // and can winch to them.
@@ -56,7 +57,11 @@ export function online({ room, vehicle, scene, server }) {
   // Where this tab's truck had safely got to, for a reload.
   const resume =
     typeof saved.at === 'number'
-      ? { s: saved.at, side: typeof saved.side === 'number' ? saved.side : 0 }
+      ? {
+          s: saved.at,
+          ...(glass ? { cleared: saved.cleared || [], entered: saved.entered || [] } : {}),
+          side: typeof saved.side === 'number' ? saved.side : 0,
+        }
       : null;
   const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
   const peers = new Map();
@@ -231,6 +236,11 @@ export function online({ room, vehicle, scene, server }) {
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
+    if (glass) {
+      p.complete = !!m.done;
+      p.gear = Array.isArray(m.boards) ? m.boards.slice(0, 4) : [];
+      if (c && p.boards) p.boards.receive(c.physics, p.gear);
+    }
     if (!p.vehicle) build(p, m.v);
   }
 
@@ -245,6 +255,7 @@ export function online({ room, vehicle, scene, server }) {
     model.root.visible = false;
     scene.add(model.root);
     p.model = model;
+    if (glass) p.boards = boards(scene, id);
     p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
     p.cable = new T.Mesh(
@@ -261,6 +272,7 @@ export function online({ room, vehicle, scene, server }) {
     const p = peers.get(id);
     if (!p) return;
     removeProxy(p);
+    if (p.boards && c) p.boards.remove(c.physics);
     for (const o of [p.model?.root, p.tag, p.cable]) if (o) scene.remove(o);
     peers.delete(id);
     show();
@@ -354,6 +366,10 @@ export function online({ room, vehicle, scene, server }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
+    if (glass) {
+      m.done = c.lookout && c.cleared.size === 7;
+      if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
+    }
     if (w.attached)
       m.w = {
         m: [r3(w.mount.x), r3(w.mount.y), r3(w.mount.z)],
@@ -448,7 +464,11 @@ export function online({ room, vehicle, scene, server }) {
       if (now - lastSaved > 2000 && c) {
         lastSaved = now;
         const spot = c.phase === 'finished' ? null : safeAt;
-        remember({ at: spot?.s ?? null, side: spot?.side ?? 0 });
+        remember({
+          at: spot?.s ?? null,
+          side: spot?.side ?? 0,
+          ...(glass ? { cleared: [...c.cleared], entered: [...c.entered] } : {}),
+        });
       }
       for (const p of peers.values()) {
         // Away this long: they are not coming back.
@@ -469,6 +489,7 @@ export function online({ room, vehicle, scene, server }) {
           s.st,
         );
         s.r.forEach((r, i) => (p.model.wheels[i].spin.rotation.x = -r));
+        if (glass) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
         p.tag.position.copy(root.position).y += 2.7;
         const w = p.winch;
         p.cable.visible = !!w;
@@ -486,6 +507,13 @@ export function online({ room, vehicle, scene, server }) {
       }
     },
     /** The other drivers as this game sees them (for checks/online.mjs). */
+    convoy() {
+      const active = [...peers.values()].filter((p) => !p.away);
+      return [
+        active.filter((p) => p.complete).length + Number(c.lookout && c.cleared.size === 7),
+        active.length + 1,
+      ];
+    },
     peers() {
       return [...peers.values()].map((p) => ({
         id: p.id,
@@ -495,6 +523,7 @@ export function online({ room, vehicle, scene, server }) {
         pull: p.pull,
         winch: p.winch,
         away: !!p.away,
+        boards: p.gear?.length ?? 0,
       }));
     },
     /** Another truck close enough to show the winch prompt. */

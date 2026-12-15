@@ -1,3 +1,4 @@
+import { recovery } from '../glasshouse/recovery.js';
 import { glass, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
 import { progress, terrainWindow } from '../glasshouse/course.js';
 import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
@@ -239,6 +240,7 @@ function read(c) {
 export function operate(c, key, sound) {
   const v = c.vehicle,
     w = c.winch;
+  if (glass && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
   if (key === 'range') {
     const why = v.rangeShiftReason();
     if (why) return why;
@@ -295,7 +297,17 @@ export function operate(c, key, sound) {
 export function step(c, i, dt = 1 / 60, sound) {
   if (c.phase === 'finished' || c.phase === 'stuck') return;
   const { physics, vehicle: v, winch, jack } = c;
-  if (c.phase === 'ready' && !i.drive && !i.winchIn && !i.horn) return;
+  if (c.phase === 'ready' && !i.drive && !i.winchIn && !i.horn && !(glass && c.tools.planks.placed.length))
+    return;
+  if (
+    glass &&
+    c.tools.planks.placed.length &&
+    c.tools.planks.placed.every(({ body }) => {
+      const p = body.translation();
+      return Math.hypot(c.s + p.z, c.x - p.x) > 18;
+    })
+  )
+    c.tools.planks.recall(physics);
   c.stream?.(c.s);
   c.phase = 'driving';
   c.time += dt;
