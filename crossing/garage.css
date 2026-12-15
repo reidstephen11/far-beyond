@@ -235,7 +235,7 @@
 #fleet {
   grid-area: fleet;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: 0.8fr 1.06fr 1.26fr 0.9fr 1.08fr 0.9fr;
   gap: 8px;
 }
 #garage #fleet button {

@@ -19,7 +19,14 @@ import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road } from './drive.js';
 
-const NAMES = { shortie: 'FJ40', perentie: 'Perentie', ranger: 'Ranger', rodeo: 'Rodeo', triton: 'Triton' };
+const NAMES = {
+  shortie: 'FJ40',
+  perentie: 'Perentie',
+  ranger: 'Ranger',
+  rodeo: 'Rodeo',
+  triton: 'Triton',
+  gq: 'Patrol',
+};
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';
 const SEND_EVERY = 1000 / 15;
 /** How long a dropped driver's truck stays, parked and marked away, waiting for them (ms). */

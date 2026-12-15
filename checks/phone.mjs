@@ -5,8 +5,13 @@ const url = process.env.URL || 'http://127.0.0.1:5240/far-beyond/';
 const ios = Boolean(process.env.WEBKIT);
 const vehicle = new URL(url).searchParams.get('vehicle');
 const rig =
-  { ranger: 'Ranger Wildtrak', rodeo: 'Holden Rodeo', perentie: 'Perentie', triton: 'PPM Triton' }[vehicle] ??
-  'FJ40';
+  {
+    gq: 'GQ Patrol',
+    ranger: 'Ranger Wildtrak',
+    rodeo: 'Holden Rodeo',
+    perentie: 'Perentie',
+    triton: 'PPM Triton',
+  }[vehicle] ?? 'FJ40';
 const folder = 'work/next/' + (ios ? 'webkit' : url.startsWith('https:') ? 'published' : 'phone');
 await mkdir(folder, { recursive: true });
 const b = ios
@@ -50,7 +55,7 @@ try {
   await p.goto(url);
   if (!vehicle) {
     await p.waitForSelector('#garage');
-    assert.equal(await p.locator('#fleet button').count(), 5);
+    assert.equal(await p.locator('#fleet button').count(), 6);
     await tap('#start-drive');
   }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });

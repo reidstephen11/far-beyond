@@ -152,6 +152,7 @@ async function play() {
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     triton: 'PPM Triton',
+    gq: 'GQ Patrol',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

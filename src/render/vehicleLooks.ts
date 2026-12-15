@@ -1,3 +1,5 @@
+import { gqFinish, gqBoards } from './gqDetails';
+import { gqWheel } from './gqWheel';
 import type * as THREE from 'three';
 import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleId, VehicleTuning } from '../data/vehicle';
@@ -300,6 +302,16 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
         { x: 0.6, y: TROOPY_GRILLE_Y, z: TROOPY_NOSE_Z - 0.024 },
       ],
     },
+  },
+  gq: {
+    name: 'nissan-gq-petrol',
+    body: buildPatrolBody,
+    wheel: gqWheel,
+    plank: gqBoards,
+    paint: { roughness: 0.31, metalness: 0.29, clearcoat: 0.73, clearcoatRoughness: 0.21 },
+    finish: gqFinish,
+    springs: 'coil',
+    lamps: { head: [-0.64, 0.64].map((x) => ({ x: x * PATROL_WIDEN, y: 0.427, z: -2.356 })) },
   },
   patrol: {
     name: 'gq-patrol',

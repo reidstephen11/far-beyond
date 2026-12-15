@@ -14,6 +14,9 @@ export function steering(c, id, mode = 'main') {
     goal = (1 - turn) * goal + turn * (shallows * (1 - sweep) + aim * sweep);
     if (s > 75) {
       const offset = (a, b, x, f = 4) => x * smooth(a - f, a, s) * (1 - smooth(b, b + f, s));
+      // The long petrol GQ needs half a metre more room to clear the
+      // left edge of the 328.5 m ledge. Steering for the test driver only.
+      if (id === 'gq' && mode === 'main') goal += offset(325, 332, 0.5);
       goal += Number.isFinite(+mode)
         ? +mode
         : offset(87, 95, -0.55) +

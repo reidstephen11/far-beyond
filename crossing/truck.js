@@ -55,11 +55,15 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     cabinLight(model);
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
-  if (canopyUte) {
+  if (canopyUte || id === 'gq') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
+  }
+  if (id === 'gq') {
+    Object.assign(model.bodyMaterial, { envMapIntensity: 0.76 });
+    Object.assign(model.body.material[M.Glass], { opacity: 0.8, envMapIntensity: 1.45, metalness: 0.38 });
   }
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
   if (tas && globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
@@ -139,8 +143,8 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   }
   function pose(c, dt, alpha) {
     const v = c.vehicle;
-    // Keep the long canopy utes clear of the instruments.
-    if (canopyUte) {
+    // Keep long vehicles clear of the instruments.
+    if (canopyUte || id === 'gq') {
       const close = chase.preset === 'rear',
         side = chase.preset === 'frontLeft' || chase.preset === 'frontRight';
       if (close && id === 'ranger') chase.scale = cam.aspect < 1 ? 1.65 : 1.34;

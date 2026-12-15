@@ -199,6 +199,7 @@ export type VehicleId =
   | 'troopy'
   | 'hj60'
   | 'mq'
+  | 'gq'
   | 'patrol'
   | 'lc79'
   | 'sooty80'

@@ -12,8 +12,13 @@ import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
  * column are drawn narrowed by the same amount so they end up where the cabin data puts
  * them, under the needles and wheel that VehicleInstruments adds unstretched.
  */
-export function addPatrolInterior(b: VehicleBuilder, redlineRpm: number, widen = 1): void {
-  const cabin = vehicles.patrol.cabin;
+export function addPatrolInterior(
+  b: VehicleBuilder,
+  redlineRpm: number,
+  widen = 1,
+  cabin = vehicles.patrol.cabin,
+): void {
+  const petrol = cabin === vehicles.gq.cabin;
   const dash = new THREE.Color('#34383A'),
     dark = new THREE.Color('#25292B'),
     cloth = new THREE.Color('#6B6658'),
@@ -25,8 +30,19 @@ export function addPatrolInterior(b: VehicleBuilder, redlineRpm: number, widen =
   b.block(0, 0.19, -0.2, 1.62, 0.03, 1.2, dark, M.Fabric, Z.Trim);
   b.block(0, 0.68, -0.66, 1.66, 0.2, 0.26, dash, M.Rubber, Z.Trim, 0.03);
   b.block(0, 0.8, -0.68, 1.62, 0.06, 0.3, dark, M.Rubber, Z.Trim, 0.025);
-  b.block(0.42, 0.85, -0.565, 0.46, 0.2, 0.18, dark, M.Rubber, Z.Trim, 0.03);
-  b.block(0.42, 0.955, -0.55, 0.48, 0.03, 0.22, dark, M.Rubber, Z.Trim, 0.012);
+  b.block(
+    0.42,
+    petrol ? 0.831 : 0.85,
+    -0.565,
+    0.46,
+    petrol ? 0.164 : 0.2,
+    0.18,
+    dark,
+    M.Rubber,
+    Z.Trim,
+    0.03,
+  );
+  b.block(0.42, petrol ? 0.927 : 0.955, -0.55, 0.48, 0.03, 0.22, dark, M.Rubber, Z.Trim, 0.012);
   b.push().scale(1 / widen, 1, 1);
   addDialFaces(b, cabin, redlineRpm);
   b.pop();
@@ -99,6 +115,18 @@ export function addPatrolInterior(b: VehicleBuilder, redlineRpm: number, widen =
     b.block(side * 0.79, 0.62, -0.3, 0.04, 0.035, 0.24, dark, M.Rubber, Z.Trim, 0.01);
     b.rod({ x: side * 0.8, y: 0.5, z: 0.1 }, { x: side * 0.76, y: 0.5, z: 0.1 }, 0.008, metal);
   }
-  b.block(0, 1.215, 0.98, 1.62, 0.012, 2.9, lining, M.Fabric, Z.Trim);
-  for (const x of [-0.46, 0.38]) b.block(x, 1.19, -0.44, 0.34, 0.012, 0.16, lining, M.Fabric, Z.Trim, 0.004);
+  b.block(0, petrol ? 1.229 : 1.215, 0.98, 1.62, 0.012, 2.9, lining, M.Fabric, Z.Trim);
+  for (const x of [-0.46, 0.38])
+    b.block(
+      x,
+      petrol ? 1.208 : 1.19,
+      petrol ? -0.366 : -0.44,
+      0.34,
+      0.012,
+      0.16,
+      lining,
+      M.Fabric,
+      Z.Trim,
+      0.004,
+    );
 }

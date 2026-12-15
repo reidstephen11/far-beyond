@@ -30,6 +30,7 @@ const kit: Record<VehicleId, { spareKg: number; roomKg: number }> = {
   troopy: { spareKg: 40, roomKg: 160 },
   hj60: { spareKg: 40, roomKg: 150 },
   mq: { spareKg: 40, roomKg: 110 },
+  gq: { spareKg: 43, roomKg: 140 },
   patrol: { spareKg: 40, roomKg: 140 },
   lc79: { spareKg: 60, roomKg: 140 },
   sooty80: { spareKg: 55, roomKg: 120 },

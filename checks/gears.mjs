@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { vehicles } from '../src/data/vehicles.ts';
 import { createDrivetrainState, updateDrivetrain, gearLabel } from '../src/sim/vehicle/drivetrain.ts';
-for (const id of ['shortie', 'perentie', 'ranger', 'triton', 'rodeo']) {
+for (const id of ['shortie', 'perentie', 'ranger', 'triton', 'rodeo', 'gq']) {
   const t = vehicles[id].tuning;
   for (const range of ['low', 'high']) {
     const d = createDrivetrainState();

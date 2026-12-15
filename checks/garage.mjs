@@ -20,6 +20,7 @@ try {
     triton: 'PPM Triton',
     rodeo: 'Holden Rodeo',
     ranger: 'Ranger Wildtrak',
+    gq: 'GQ Patrol',
   };
   const menu = p.locator('#garage');
   const waitMenu = () => menu.waitFor({ state: 'visible', timeout: 30000 });
@@ -33,7 +34,7 @@ try {
   );
   console.log('Title screen', await version.textContent(), await version.getAttribute('title'));
   const cards = p.locator('#fleet button');
-  assert.equal(await cards.count(), 5);
+  assert.equal(await cards.count(), Object.keys(rigs).length);
   await p.keyboard.press('ArrowLeft');
   assert.equal(await cards.last().getAttribute('aria-pressed'), 'true');
   await p.keyboard.press('ArrowRight');

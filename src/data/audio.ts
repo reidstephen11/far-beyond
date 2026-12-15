@@ -989,6 +989,21 @@ export const engineSynthTunings = {
   troopy: troopyDieselSynthTuning,
   hj60: twoHSynthTuning,
   mq: sd33SynthTuning,
+  // Smooth TB42 petrol six, longer wagon tailpipe and a quieter idle.
+  gq: {
+    ...engineSynthTuning,
+    ...howl(5000, 'petrol'),
+    idleRpm: 725,
+    starter: { ...engineSynthTuning.starter, seconds: 0.92, rpm: 195 },
+    jitter: { idle: 0.076, load: 0.028, timingDeg: 2.65, lopeRpm: 10 },
+    exhaust: {
+      ...engineSynthTuning.exhaust,
+      headPipe: { ...engineSynthTuning.exhaust.headPipe, length: 1.91 },
+      tailPipe: { ...engineSynthTuning.exhaust.tailPipe, length: 1.66 },
+      muffler: { ...engineSynthTuning.exhaust.muffler, cutoffHz: 1070, boomHz: 104, leak: 0.17 },
+    },
+    intake: { ...engineSynthTuning.intake, noiseHz: 565, honkHz: 125, honkGain: 0.24 },
+  },
   patrol: td42SynthTuning,
   sooty80: {
     ...td42SynthTuning,

@@ -15,6 +15,7 @@ const fleet = [
   ['triton', 'PPM Triton', 'Mitsubishi Triton', 'PPM service canopy', 'Manual'],
   ['rodeo', 'Rodeo', 'Holden Rodeo LX', '3.0 L turbo diesel', 'Manual'],
   ['ranger', 'Wildtrak', 'Ford Ranger Wildtrak', '3.0 L V6 turbo diesel', 'Automatic'],
+  ['gq', 'Patrol', 'Nissan Patrol GQ', '4.2 L petrol six', 'Manual'],
 ];
 
 export async function chooseVehicle() {

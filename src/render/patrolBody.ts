@@ -1,3 +1,6 @@
+import { vehicles } from '../data/vehicles';
+import { movingWipers } from './wipers';
+import { gqPaint, gqFace, gqNumbers, gqRear, gqTrim } from './gqDetails';
 import * as THREE from 'three';
 import { badgeText, plateText } from './patrolLettering';
 import { continuousTube, subdivideSurface, cleanGeometry } from './bodyRefinement';
@@ -83,7 +86,7 @@ function extrudeX(
  * y up, z back; the ground 0.51 m below the origin when parked).
  * Photographs and dimensions: reference/vehicles/nissan-gq-patrol/SOURCES.md.
  */
-const { paint, lower, flare, bar, trim } = patrolColors;
+const { bar, trim } = patrolColors;
 const black = new THREE.Color('#1B1E1F'),
   rubber = new THREE.Color('#202325'),
   steel = new THREE.Color('#A2A6A6'),
@@ -196,7 +199,8 @@ function cutAtSplit(source: THREE.BufferGeometry, above: boolean): THREE.BufferG
   return cut;
 }
 
-function lowerBody(b: VehicleBuilder): void {
+function lowerBody(b: VehicleBuilder, gq: boolean): void {
+  const { paint, lower, flare } = gq ? gqPaint : patrolColors;
   const wells: [number, number][] = [
     [-AXLE, -0.05],
     [AXLE, -0.05],
@@ -231,16 +235,22 @@ function lowerBody(b: VehicleBuilder): void {
   for (const side of [-1, 1]) {
     const x0 = side > 0 ? SIDE - 0.05 : -SIDE,
       x1 = x0 + 0.05;
-    extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'above');
-    extrudeX(b, upper, x0, x1, lower, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'below');
+    if (gq) extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 2);
+    else {
+      extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'above');
+      extrudeX(b, upper, x0, x1, lower, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'below');
+    }
     for (const p of lowerParts) extrudeX(b, sideShape(p), x0, x1, lower, M.Paint, Z.Sides, 0.018, wells);
     // Flat-topped flares round the openings, standing out from the body.
     for (const axle of [-AXLE, AXLE]) {
       const foot = SILL - 0.03;
-      const shape = sideShape([
-        ...archPath(axle, foot, 0.09, 0.08).reverse(),
-        ...archPath(axle, foot, 0, 0.08),
-      ]);
+      const band = (width: number) => {
+        const path = archPath(axle, foot, width, gq ? 0.137 : 0.08);
+        // The leading flare terminates at the raised front apron.
+        if (gq && axle < 0) path[path.length - 1] = [axle - archHalf(0.22) - width, 0.22];
+        return path;
+      };
+      const shape = sideShape([...band(gq ? 0.078 : 0.09).reverse(), ...band(0)]);
       // archPath runs back-to-front; the reversed outer run and the inner run close the band.
       extrudeX(
         b,
@@ -248,9 +258,9 @@ function lowerBody(b: VehicleBuilder): void {
         side > 0 ? SIDE - 0.03 : -SIDE - 0.065,
         side > 0 ? SIDE + 0.065 : -SIDE + 0.03,
         flare,
-        M.Rubber,
+        gq ? M.Paint : M.Rubber,
         axle < 0 ? Z.Front : Z.Rear,
-        0.025,
+        gq ? 0.032 : 0.025,
       );
       // Dark wheelhouse: an inner wall and a roof over the tyre.
       const wellX = axle < 0 ? 0.38 : 0.59;
@@ -269,10 +279,10 @@ function lowerBody(b: VehicleBuilder): void {
       for (const dz of [-1, 1])
         b.block(
           (side * (wellX + SIDE - 0.05)) / 2,
-          0.2,
+          gq && axle < 0 && dz < 0 ? 0.3 : 0.2,
           axle + dz * 0.62,
           SIDE - 0.05 - wellX,
-          0.4,
+          gq && axle < 0 && dz < 0 ? 0.2 : 0.4,
           0.02,
           well,
           M.Rubber,
@@ -282,7 +292,8 @@ function lowerBody(b: VehicleBuilder): void {
   }
 }
 
-function bonnetAndFace(b: VehicleBuilder): void {
+function bonnetAndFace(b: VehicleBuilder, gq: boolean): void {
+  const { paint, lower } = gq ? gqPaint : patrolColors;
   // The front clip in two pieces joined at the moulding's height, with the bonnet and guard
   // tops sloping down to the nose; both with the front wheel opening cut in and their shoulders
   // and front corners well rounded. The upper piece is white above the two-colour line and the
@@ -314,17 +325,24 @@ function bonnetAndFace(b: VehicleBuilder): void {
     [CLIP.back, t],
     ...archPath(-AXLE, t),
   ];
-  clip(upperClip, paint, 'above');
-  clip(upperClip, lower, 'below');
+  if (gq) clip(upperClip, paint);
+  else {
+    clip(upperClip, paint, 'above');
+    clip(upperClip, lower, 'below');
+  }
   clip(
     [
       // Sharp in profile, like the clip's top back corner: rounded 4 cm it folded over itself and
       // showed as a dark facet under the guard's front lower edge.
-      [F, SILL + 0.04],
+      [F, gq ? 0.224 : SILL + 0.04],
       [F, t],
       [-AXLE - archHalf(t), t],
-      [-AXLE - archHalf(SILL), SILL],
-      [F + 0.1, SILL],
+      ...(gq
+        ? ([[-AXLE - archHalf(0.192), 0.192]] as Vtx[])
+        : ([
+            [-AXLE - archHalf(SILL), SILL],
+            [F + 0.1, SILL],
+          ] as Vtx[])),
     ],
     lower,
   );
@@ -347,73 +365,107 @@ function bonnetAndFace(b: VehicleBuilder): void {
   // The bonnet's thick front edge overhangs the grille, and a raised centre panel runs back
   // from it (front-34-1988.jpg, front-34-left-1989.jpg).
   b.block(0, BONNET_FRONT - 0.03, F - 0.018, 1.5, 0.055, 0.07, paint, M.Paint, Z.Front, 0.02);
-  const rise = Math.atan2(BONNET_BACK - BONNET_FRONT, SCUTTLE - 0.12 - F),
-    bz0 = F + 0.05,
-    bz1 = SCUTTLE - 0.16;
-  b.push()
-    .translate(0, top((bz0 + bz1) / 2) + 0.012, (bz0 + bz1) / 2)
-    .rotate(-rise, 0, 0);
-  b.block(0, 0, 0, 0.92, 0.03, bz1 - bz0, paint, M.Paint, Z.Front, 0.014);
-  b.pop();
-
-  // Front panel (Series 1, front-34-1988.jpg): a grey moulded panel across the front with
-  // three grille openings of horizontal slats between the lamps, big NISSAN letters across
-  // the middle, a round 7 inch headlamp in a square recess at each end, and the park lamp
-  // and indicator wrapped round each guard corner outboard of the headlamps.
-  const gy = 0.48;
-  const facia = new THREE.Color('#5E6264');
-  const slat = trim.clone().multiplyScalar(1.35);
-  b.block(0, gy, F - 0.002, 1.56, 0.25, 0.02, facia, M.Rubber, Z.Front, 0.014);
-  for (const cx of [-0.3, 0, 0.3]) {
-    b.block(cx, gy - 0.005, F - 0.008, 0.24, 0.17, 0.012, black, M.Rubber, Z.Front, 0.006);
-    for (let i = 0; i < 5; i++)
-      b.block(cx, gy - 0.072 + i * 0.034, F - 0.016, 0.23, 0.016, 0.012, slat, M.Rubber, Z.Front, 0.004);
+  if (gq) {
+    // The pressed bonnet arches up from each shoulder. Run fine crease
+    // lines either side of the centre instead of putting a box on top.
+    b.tag = Z.Front;
+    b.slot = M.Paint;
+    const xs = [
+      -0.69, -0.643, -0.596, -0.565, -0.546, -0.47, -0.12, -0.085, -0.075, 0, 0.075, 0.085, 0.12, 0.47, 0.546,
+      0.565, 0.596, 0.643, 0.69,
+    ];
+    const ys = [
+      -0.004, 0.002, 0.006, 0.015, 0.018, 0.019, 0.028, 0.029, 0.026, 0.026, 0.026, 0.029, 0.028, 0.019,
+      0.018, 0.015, 0.006, 0.002, -0.004,
+    ];
+    const zs = [-2.31, -2.291, -2.256, -2.2, -2.07, -1.46, -1.021, -0.929, -0.916];
+    const edge = [-0.021, -0.004, 0, 0, 0, 0, 0, -0.008, -0.028];
+    const at = (i: number, j: number) => v(xs[i] * (j < 2 ? 0.974 : 1), top(zs[j]) + ys[i] + edge[j], zs[j]);
+    for (let j = 0; j < zs.length - 1; j++)
+      for (let i = 0; i < xs.length - 1; i++)
+        b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), paint);
+  } else {
+    const rise = Math.atan2(BONNET_BACK - BONNET_FRONT, SCUTTLE - 0.12 - F),
+      bz0 = F + 0.05,
+      bz1 = SCUTTLE - 0.16;
+    b.push()
+      .translate(0, top((bz0 + bz1) / 2) + 0.012, (bz0 + bz1) / 2)
+      .rotate(-rise, 0, 0);
+    b.block(0, 0, 0, 0.92, 0.03, bz1 - bz0, paint, M.Paint, Z.Front, 0.014);
+    b.pop();
   }
-  const glyphs: Record<string, string[]> = {
-    N: ['10001', '11001', '10101', '10011', '10001'],
-    I: ['00100', '00100', '00100', '00100', '00100'],
-    S: ['11111', '10000', '11111', '00001', '11111'],
-    A: ['01110', '10001', '11111', '10001', '10001'],
-  };
-  const letter = new THREE.Color('#E8E8E2');
-  const word = 'NISSAN',
-    px = 0.012,
-    py = 0.016,
-    pitch = 0.072,
-    x0 = (word.length * pitch - (pitch - 5 * px)) / 2 - px / 2;
-  [...word].forEach((ch, k) =>
-    glyphs[ch].forEach((row, j) =>
-      [...row].forEach((pixel, i) => {
-        if (pixel === '1')
-          b.block(
-            x0 - k * pitch - i * px,
-            gy + 2 * py - j * py,
-            F - 0.026,
-            px * 1.02,
-            py * 1.02,
-            0.008,
-            letter,
-            M.Metal,
-            Z.Front,
-          );
-      }),
-    ),
-  );
-  for (const side of [-1, 1]) {
-    const x = side * 0.645;
-    // Square recess round the lamp, then the lamp itself.
-    b.block(x, gy, F - 0.012, 0.23, 0.21, 0.012, black.clone().multiplyScalar(0.8), M.Rubber, Z.Front, 0.02);
-    roundHeadlamp(b, x, gy, F - 0.018, 0.089, lens, chrome, black);
-    // Corner lamp wrapped round the guard corner: clear park lamp on top, amber indicator
-    // below, in a black housing.
-    const cx = side * (SIDE - R),
-      cz = F + CLIP.ratio * R,
-      rz = CLIP.ratio * R;
-    cornerWrap(b, side, cx, cz, R + 0.003, rz + 0.003, gy, 0.225, black, M.Rubber, Z.Front);
-    cornerWrap(b, side, cx, cz, R + 0.008, rz + 0.008, gy + 0.055, 0.09, lens, M.Lamp, Z.Front, 0.03, 0.97);
-    cornerWrap(b, side, cx, cz, R + 0.008, rz + 0.008, gy - 0.05, 0.1, amber, M.Amber, Z.Front, 0.03, 0.97);
-    // Side repeater on the guard behind the wheel.
-    b.block(side * (SIDE + 0.004), 0.48, -0.88, 0.012, 0.03, 0.07, amber, M.Amber, Z.Front, 0.006);
+  if (gq) gqFace(b);
+  else {
+    // Front panel (Series 1, front-34-1988.jpg): a grey moulded panel across the front with
+    // three grille openings of horizontal slats between the lamps, big NISSAN letters across
+    // the middle, a round 7 inch headlamp in a square recess at each end, and the park lamp
+    // and indicator wrapped round each guard corner outboard of the headlamps.
+    const gy = 0.48;
+    const facia = new THREE.Color('#5E6264');
+    const slat = trim.clone().multiplyScalar(1.35);
+    b.block(0, gy, F - 0.002, 1.56, 0.25, 0.02, facia, M.Rubber, Z.Front, 0.014);
+    for (const cx of [-0.3, 0, 0.3]) {
+      b.block(cx, gy - 0.005, F - 0.008, 0.24, 0.17, 0.012, black, M.Rubber, Z.Front, 0.006);
+      for (let i = 0; i < 5; i++)
+        b.block(cx, gy - 0.072 + i * 0.034, F - 0.016, 0.23, 0.016, 0.012, slat, M.Rubber, Z.Front, 0.004);
+    }
+    const glyphs: Record<string, string[]> = {
+      N: ['10001', '11001', '10101', '10011', '10001'],
+      I: ['00100', '00100', '00100', '00100', '00100'],
+      S: ['11111', '10000', '11111', '00001', '11111'],
+      A: ['01110', '10001', '11111', '10001', '10001'],
+    };
+    const letter = new THREE.Color('#E8E8E2');
+    const word = 'NISSAN',
+      px = 0.012,
+      py = 0.016,
+      pitch = 0.072,
+      x0 = (word.length * pitch - (pitch - 5 * px)) / 2 - px / 2;
+    [...word].forEach((ch, k) =>
+      glyphs[ch].forEach((row, j) =>
+        [...row].forEach((pixel, i) => {
+          if (pixel === '1')
+            b.block(
+              x0 - k * pitch - i * px,
+              gy + 2 * py - j * py,
+              F - 0.026,
+              px * 1.02,
+              py * 1.02,
+              0.008,
+              letter,
+              M.Metal,
+              Z.Front,
+            );
+        }),
+      ),
+    );
+    for (const side of [-1, 1]) {
+      const x = side * 0.645;
+      // Square recess round the lamp, then the lamp itself.
+      b.block(
+        x,
+        gy,
+        F - 0.012,
+        0.23,
+        0.21,
+        0.012,
+        black.clone().multiplyScalar(0.8),
+        M.Rubber,
+        Z.Front,
+        0.02,
+      );
+      roundHeadlamp(b, x, gy, F - 0.018, 0.089, lens, chrome, black);
+      // Corner lamp wrapped round the guard corner: clear park lamp on top, amber indicator
+      // below, in a black housing.
+      const cx = side * (SIDE - R),
+        cz = F + CLIP.ratio * R,
+        rz = CLIP.ratio * R;
+      cornerWrap(b, side, cx, cz, R + 0.003, rz + 0.003, gy, 0.225, black, M.Rubber, Z.Front);
+      cornerWrap(b, side, cx, cz, R + 0.008, rz + 0.008, gy + 0.055, 0.09, lens, M.Lamp, Z.Front, 0.03, 0.97);
+      cornerWrap(b, side, cx, cz, R + 0.008, rz + 0.008, gy - 0.05, 0.1, amber, M.Amber, Z.Front, 0.03, 0.97);
+      // Side repeater on the guard behind the wheel.
+      b.block(side * (SIDE + 0.004), 0.48, -0.88, 0.012, 0.03, 0.07, amber, M.Amber, Z.Front, 0.006);
+    }
   }
   // The steering damper and the sump guard.
   b.block(0, -0.12, -1.72, 0.7, 0.03, 0.6, bar, M.Metal, Z.Trim);
@@ -551,7 +603,8 @@ function bullBar(b: VehicleBuilder, tuning: VehicleTuning): void {
   }
 }
 
-function windscreen(b: VehicleBuilder): void {
+function windscreen(b: VehicleBuilder, gq: boolean): void {
+  const { paint } = gq ? gqPaint : patrolColors;
   const lean = Math.atan2(SCREEN_TOP.z - SCUTTLE, SCREEN_TOP.y - SCREEN_BASE);
   const h = Math.hypot(SCREEN_TOP.z - SCUTTLE, SCREEN_TOP.y - SCREEN_BASE);
   const wb = SIDE - 0.01,
@@ -573,17 +626,29 @@ function windscreen(b: VehicleBuilder): void {
   s.holes.push(new THREE.Path(rounded(hole)));
   extrudeZ(b, s, -0.02, 0.025, paint, M.Paint, Z.Front, 0.012);
   frontPane(b, hole, -0.004, -1, rubber, M.Rubber, Z.Glass, inset(hole, 0.022));
-  frontPane(b, inset(hole, 0.02), -0.006, -1, glass, M.Glass, Z.Glass);
+  frontPane(b, inset(hole, 0.02), -0.006, -1, gq ? gqPaint.screen : glass, M.Glass, Z.Glass);
   // Wipers parked along the bottom of the glass.
-  for (const x of [0.42, -0.24]) {
-    b.rod({ x, y: 0.07, z: -0.03 }, { x: x - 0.46, y: 0.12, z: -0.03 }, 0.007, black, M.Rubber, Z.Front);
-    b.rod({ x, y: 0.07, z: -0.036 }, { x: x - 0.42, y: 0.11, z: -0.036 }, 0.004, black, M.Rubber, Z.Front);
-  }
+  if (gq) {
+    // Rain blades are drawn on a separate screen in the cab. Hide the
+    // parked arms with the outside glass when switching to that view.
+    b.block(-0.689, 0.108, -0.014, 0.086, 0.046, 0.003, new THREE.Color('#e1b25a'), M.Paint, Z.Front);
+    b.block(-0.692, 0.11, -0.016, 0.056, 0.029, 0.002, new THREE.Color('#bea5af'), M.Paint, Z.Front);
+    const arms = movingWipers ? M.Glass : M.Rubber;
+    for (const x of [-0.51, 0.124]) {
+      b.rod(v(x, 0.029, -0.025), v(x + 0.265, 0.103, -0.031), 0.008, black, arms, Z.Front);
+      b.rod(v(x + 0.038, 0.085, -0.03), v(x + 0.525, 0.112, -0.03), 0.009, black, arms, Z.Front);
+    }
+  } else
+    for (const x of [0.42, -0.24]) {
+      b.rod({ x, y: 0.07, z: -0.03 }, { x: x - 0.46, y: 0.12, z: -0.03 }, 0.007, black, M.Rubber, Z.Front);
+      b.rod({ x, y: 0.07, z: -0.036 }, { x: x - 0.42, y: 0.11, z: -0.036 }, 0.004, black, M.Rubber, Z.Front);
+    }
   b.pop();
 }
 
 /** Side glasshouse: one panel from the A pillar to the tail with its three windows, leaning in. */
-function glasshouse(b: VehicleBuilder, side: number): void {
+function glasshouse(b: VehicleBuilder, side: number, gq: boolean): void {
+  const { paint } = gq ? gqPaint : patrolColors;
   const h = ROOF - WAIST;
   const lean = Math.atan2(TUMBLE, h);
   const aSlope = (SCREEN_TOP.z - SCUTTLE) / h;
@@ -594,8 +659,8 @@ function glasshouse(b: VehicleBuilder, side: number): void {
     [TAIL, h, 0.05],
     [TAIL, 0],
   ];
-  const lo = 0.045,
-    hi = h - 0.05;
+  const lo = gq ? 0.012 : 0.045,
+    hi = h - (gq ? 0.019 : 0.05);
   const windows: Vtx[][] = [
     [
       [aAt(lo, 0.09), lo, 0.03],
@@ -623,9 +688,20 @@ function glasshouse(b: VehicleBuilder, side: number): void {
   extrudeX(b, sideShape(outline, windows), x0, x0 + 0.04, paint, M.Paint, Z.Sides, 0.01);
   for (const w of windows) {
     sidePane(b, w, side, -side * 0.014, rubber, M.Rubber, Z.Glass, inset(w, 0.022));
-    sidePane(b, inset(w, 0.018), side, -side * 0.012, glass, M.Glass, Z.Glass);
+    sidePane(b, inset(w, 0.018), side, -side * 0.012, gq ? gqPaint.window : glass, M.Glass, Z.Glass);
   }
   // Black mirror sail filling the front window's lower front corner.
+  if (gq) {
+    // Rear cargo glass slides in two channels. Blacked-out door pillars.
+    for (const [z, w] of [
+      [B_PILLAR, 0.099],
+      [C_PILLAR, 0.099],
+      [1.76, 0.032],
+    ]) {
+      b.block(side * 0.001, h / 2, z, 0.009, h - 0.014, w, black, M.Rubber, Z.Sides, 0.003);
+    }
+    b.block(side * 0.002, 0.012, 0.77, 0.016, 0.022, 3.01, black, M.Rubber, Z.Sides, 0.004);
+  }
   const sail: Vtx[] = [
     [aAt(0.02, 0.07), 0.02, 0.012],
     [aAt(0.02, 0.07) + 0.19, 0.02, 0.012],
@@ -660,7 +736,8 @@ function glasshouse(b: VehicleBuilder, side: number): void {
   );
 }
 
-function sides(b: VehicleBuilder): void {
+function sides(b: VehicleBuilder, gq: boolean): void {
+  const { lower } = gq ? gqPaint : patrolColors;
   for (const side of [-1, 1]) {
     const x = side * (SIDE + 0.002);
     // Door shut lines on the lower body: front door, rear door (stopping at the flare).
@@ -681,31 +758,33 @@ function sides(b: VehicleBuilder): void {
       M.Rubber,
       Z.Sides,
     );
-    // Body-side moulding on the two-tone line, between the flares.
-    b.block(
-      side * (SIDE + 0.012),
-      TWO_TONE,
-      0,
-      0.024,
-      0.05,
-      2 * (AXLE - ARCH.bottom - 0.1),
-      trim,
-      M.Rubber,
-      Z.Sides,
-      0.01,
-    );
-    b.block(
-      side * (SIDE + 0.012),
-      TWO_TONE,
-      (AXLE + ARCH.bottom + 0.1 + TAIL) / 2,
-      0.024,
-      0.05,
-      TAIL - AXLE - ARCH.bottom - 0.12,
-      trim,
-      M.Rubber,
-      Z.Sides,
-      0.01,
-    );
+    if (!gq) {
+      // Body-side moulding on the two-tone line, between the flares.
+      b.block(
+        side * (SIDE + 0.012),
+        TWO_TONE,
+        0,
+        0.024,
+        0.05,
+        2 * (AXLE - ARCH.bottom - 0.1),
+        trim,
+        M.Rubber,
+        Z.Sides,
+        0.01,
+      );
+      b.block(
+        side * (SIDE + 0.012),
+        TWO_TONE,
+        (AXLE + ARCH.bottom + 0.1 + TAIL) / 2,
+        0.024,
+        0.05,
+        TAIL - AXLE - ARCH.bottom - 0.12,
+        trim,
+        M.Rubber,
+        Z.Sides,
+        0.01,
+      );
+    }
     // Pull handles near each door's back edge.
     for (const z of [B_PILLAR - 0.16, C_PILLAR - 0.2]) {
       b.block(side * (SIDE + 0.004), 0.64, z, 0.012, 0.05, 0.15, black, M.Rubber, Z.Sides, 0.008);
@@ -746,27 +825,34 @@ function sides(b: VehicleBuilder): void {
       0.004,
     );
     // Rock sliders on the chassis.
-    b.rod(v(side * 0.86, -0.04, -0.92), v(side * 0.86, -0.04, 0.92), 0.032, bar, M.Metal, Z.Sides);
-    for (const z of [-0.7, 0, 0.7])
-      b.rod(v(side * 0.86, -0.04, z), v(side * 0.5, 0.0, z), 0.022, bar, M.Metal, Z.Trim);
-    // Door mirror: a short neck out of the sail, and a black head with the glass facing back.
+    if (!gq) {
+      b.rod(v(side * 0.86, -0.04, -0.92), v(side * 0.86, -0.04, 0.92), 0.032, bar, M.Metal, Z.Sides);
+      for (const z of [-0.7, 0, 0.7])
+        b.rod(v(side * 0.86, -0.04, z), v(side * 0.5, 0.0, z), 0.022, bar, M.Metal, Z.Trim);
+      // Door mirror: a short neck out of the sail, and a black head with the glass facing back.
+    }
     const mz = SCUTTLE + 0.2;
     b.block(side * (SIDE + 0.03), 0.885, mz - 0.015, 0.09, 0.06, 0.05, black, M.Rubber, Z.Sides, 0.015);
     mirrorHead(b, side, v(side * (SIDE + 0.15), 0.95, mz), 0.2, 0.15, 0.075, black);
-    glasshouse(b, side);
+    glasshouse(b, side, gq);
   }
   // PATROL 4X4 on the left guard above the flare (side-1992.jpg has it on both guards; the
   // snorkel's body lies over the right-hand one) and on the narrow rear door above the handle
   // (rear-34-1988.jpg). The real badge is a decal in outlined letters; these are stroke capitals.
-  const badge = new THREE.Color('#2A2D2F');
-  badgeText(b, 'PATROL 4X4', v(-(SIDE + 0.002), 0.6, -1.08), 0, 1, 0.036, badge, Z.Front);
-  badgeText(b, 'PATROL 4X4', v(-0.5, 0.75, TAIL + 0.003), 1, 0, 0.045, badge, Z.Rear);
+  if (gq) gqTrim(b);
+  else {
+    const badge = new THREE.Color('#2A2D2F');
+    badgeText(b, 'PATROL 4X4', v(-(SIDE + 0.002), 0.6, -1.08), 0, 1, 0.036, badge, Z.Front);
+    badgeText(b, 'PATROL 4X4', v(-0.5, 0.75, TAIL + 0.003), 1, 0, 0.045, badge, Z.Rear);
+  }
   // Fuel filler flap on the right rear quarter, below the two-colour line (side-right-1989.jpg).
   b.block(SIDE + 0.003, 0.485, 2.14, 0.008, 0.15, 0.15, lower, M.Paint, Z.Rear, 0.02);
   b.block(SIDE + 0.002, 0.485, 2.14, 0.006, 0.16, 0.16, black, M.Rubber, Z.Rear, 0.02);
 }
 
 function roofAndRack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeometry): void {
+  const gq = tuning.id === 'gq';
+  const { paint } = gq ? gqPaint : patrolColors;
   const half = SIDE - TUMBLE;
   const front = SCREEN_TOP.z - 0.03,
     rear = TAIL;
@@ -789,7 +875,7 @@ function roofAndRack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.Buff
   });
   let g = toCreasedNormals(raw, Math.PI / 5);
   g.rotateX(-Math.PI / 2);
-  g = subdivideSurface(g, (_p, n) => Math.abs(n.y) > 0.8, 2);
+  g = subdivideSurface(g, (_p, n) => Math.abs(n.y) > 0.8, gq ? 1 : 2);
   const rp = g.getAttribute('position'),
     rn = g.getAttribute('normal');
   const centre = (front + rear) / 2,
@@ -817,7 +903,7 @@ function roofAndRack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.Buff
   b.push().translate(0, ROOF - 0.05, 0);
   b.geometry(g, paint);
   b.pop();
-  for (const x of [-0.5, -0.17, 0.17, 0.5])
+  for (const x of gq ? [-0.55, -0.33, -0.11, 0.11, 0.33, 0.55] : [-0.5, -0.17, 0.17, 0.5])
     for (let k = 0; k < 24; k++) {
       const z0 = -0.3 + (k * 2.6) / 24,
         z1 = z0 + 2.6 / 24;
@@ -825,8 +911,22 @@ function roofAndRack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.Buff
         ROOF +
         0.003 +
         0.018 * Math.max(0, 1 - (x / half) ** 2) * Math.max(0, 1 - ((z - centre) / halfLength) ** 2);
-      b.rod(v(x, y(z0), z0), v(x, y(z1), z1), 0.006, paint, M.Paint, Z.Roof);
+      if (gq) {
+        b.slot = M.Paint;
+        b.tag = Z.Roof;
+        const fold = (s: number, z: number) => v(x + s * 0.014, y(z) + (s === 0 ? 0.006 : -0.005), z);
+        for (const side of [-1, 0])
+          b.quad(fold(side, z0), fold(side, z1), fold(side + 1, z1), fold(side + 1, z0), paint);
+      } else b.rod(v(x, y(z0), z0), v(x, y(z1), z1), 0.006, paint, M.Paint, Z.Roof);
     }
+  if (gq) {
+    // Long bare roof with just the two black tracks visible in the photos.
+    for (const side of [-1, 1]) {
+      b.block(side * 0.696, ROOF + 0.009, 1.47, 0.044, 0.02, 1.71, black, M.Rubber, Z.Roof, 0.007);
+      b.block(side * 0.696, ROOF + 0.02, 1.47, 0.016, 0.003, 1.64, trim, M.Rubber, Z.Roof);
+    }
+    return;
+  }
   // Steel tradesman rack: feet on the gutters, side rails, cross bars and a wind deflector.
   const y = ROOF + 0.11,
     z0 = -0.36,
@@ -919,7 +1019,8 @@ function snorkel(b: VehicleBuilder, tuning: VehicleTuning): void {
     b.block(head.x, head.y - 0.03 + i * 0.02, head.z - 0.103, 0.11, 0.005, 0.006, trim, M.Rubber, Z.Roof);
 }
 
-function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
+function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry, gq: boolean): void {
+  const { paint, lower } = gq ? gqPaint : patrolColors;
   const z = TAIL;
   const topHalf = SIDE - TUMBLE;
   // The rear face as one panel with the two door windows, white above the two-colour line.
@@ -932,21 +1033,22 @@ function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
     [-topHalf + 0.004, ROOF - 0.02, 0.04],
     [-e, WAIST],
   ];
-  const winLo = 0.87,
-    winHi = 1.2;
+  const winLo = gq ? 0.801 : 0.87,
+    winHi = gq ? 1.222 : 1.2;
+  const centrePillar = gq ? 0.038 : 0.07;
   const halfAt = (y: number) => SIDE - (TUMBLE * Math.max(0, y - WAIST)) / (ROOF - WAIST);
   const windows: Vtx[][] = [
     [
       [-halfAt(winLo) + 0.075, winLo, 0.03],
-      [DOOR_SPLIT - 0.07, winLo, 0.03],
-      [DOOR_SPLIT - 0.07, winHi, 0.03],
+      [DOOR_SPLIT - centrePillar, winLo, 0.03],
+      [DOOR_SPLIT - centrePillar, winHi, 0.03],
       [-halfAt(winHi) + 0.075, winHi, 0.03],
     ],
     [
-      [DOOR_SPLIT + 0.07, winLo, 0.03],
+      [DOOR_SPLIT + centrePillar, winLo, 0.03],
       [halfAt(winLo) - 0.075, winLo, 0.03],
       [halfAt(winHi) - 0.075, winHi, 0.03],
-      [DOOR_SPLIT + 0.07, winHi, 0.03],
+      [DOOR_SPLIT + centrePillar, winHi, 0.03],
     ],
   ];
   const s = new THREE.Shape(rounded(outer));
@@ -964,7 +1066,7 @@ function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
   extrudeZ(b, band, z - 0.05, z, lower, M.Paint, Z.Rear, 0.016);
   for (const w of windows) {
     frontPane(b, w, z - 0.014, 1, rubber, M.Rubber, Z.Glass, inset(w, 0.022));
-    frontPane(b, inset(w, 0.018), z - 0.012, 1, glass, M.Glass, Z.Glass);
+    frontPane(b, inset(w, 0.018), z - 0.012, 1, gq ? gqPaint.window : glass, M.Glass, Z.Glass);
   }
   // Door split, hinges and handle.
   b.block(
@@ -985,6 +1087,13 @@ function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry): void {
   // The handle: a black moulding on the narrow door, against the split, with its grip.
   b.block(DOOR_SPLIT - 0.17, 0.61, z + 0.012, 0.28, 0.085, 0.024, black, M.Rubber, Z.Rear, 0.012);
   b.block(DOOR_SPLIT - 0.08, 0.6, z + 0.026, 0.09, 0.03, 0.012, chrome, M.Metal, Z.Rear, 0.005);
+  if (gq) {
+    gqRear(b);
+    b.tag = Z.Rear;
+    mountSpare(b, wheel, { x: 0.31, y: 0.65, z: z + 0.196 }, 'back', black);
+    b.block(0.31, 0.65, z + 0.06, 0.3, 0.3, 0.115, bar, M.Metal, Z.Rear, 0.02);
+    return;
+  }
   // Tall tail lamps in the corners: stop and tail, indicator and reverse, wrapping onto the sides.
   for (const side of [-1, 1]) {
     const x = side * (SIDE - 0.075);
@@ -1065,16 +1174,18 @@ function chassis(b: VehicleBuilder): void {
 
 export function buildPatrolBody(tuning: VehicleTuning, wheel: THREE.BufferGeometry): THREE.BufferGeometry {
   const b = new VehicleBuilder();
-  lowerBody(b);
-  bonnetAndFace(b);
-  bullBar(b, tuning);
-  windscreen(b);
-  sides(b);
+  const gq = tuning.id === 'gq';
+  lowerBody(b, gq);
+  bonnetAndFace(b, gq);
+  if (!gq) bullBar(b, tuning);
+  windscreen(b, gq);
+  sides(b, gq);
   roofAndRack(b, tuning, wheel);
-  snorkel(b, tuning);
-  rearEnd(b, wheel);
+  if (!gq) snorkel(b, tuning);
+  rearEnd(b, wheel, gq);
   chassis(b);
-  addPatrolInterior(b, tuning.engine.redlineRpm, WIDEN);
+  addPatrolInterior(b, tuning.engine.redlineRpm, WIDEN, vehicles[tuning.id].cabin);
+  if (gq) gqNumbers(b, WIDEN);
   const g = b.build();
   const pos = g.getAttribute('position'),
     normal = g.getAttribute('normal');
