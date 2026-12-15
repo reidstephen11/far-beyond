@@ -202,7 +202,7 @@ async function play() {
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass) c.retryAt = start;
   if (resume) c.retryAt = glass ? stages[stageAt(resume.s)][0] : home[0];
-  if (glass) c.retryBranch=branch(c.x,c.s);
+  if (glass) c.retryBranch = branch(c.x, c.s);
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
@@ -316,13 +316,14 @@ async function play() {
       obstacles,
       id,
       ...(glass && retry
-        ? grid(old.retryAt, seat,old.retryBranch)
+        ? grid(old.retryAt, seat, old.retryBranch)
         : retry && old.retryAt > Math.max(back[0], start)
           ? [old.retryAt, 0]
           : back),
     );
     if (glass && retry) {
-      c.retryAt = old.retryAt; c.retryBranch=old.retryBranch;
+      c.retryAt = old.retryAt;
+      c.retryBranch = old.retryBranch;
     }
     net?.attach(c);
     if (retry) {
@@ -646,7 +647,7 @@ async function play() {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
       lastVista = now;
-      if(!glass)water(clock,c);
+      water(clock, c);
       overlook(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
       mix(c, audio && focused && $('dialog').classList.contains('quiet'), gap, false, true);
@@ -667,11 +668,10 @@ async function play() {
       }
       if (ridge && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
-      if (glass) water(clock, c);
+      water(clock, c);
       if (glass && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (ridge && c.phase === 'finished') overlook(cam, c);
-      if(!glass)water(clock,c);
       tracks(c, delta);
       info();
       mix(c, audio && $('dialog').hidden, delta, chase.preset === 'cockpit');

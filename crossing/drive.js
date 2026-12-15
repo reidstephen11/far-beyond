@@ -1,4 +1,12 @@
-import { glass, last, branch, offset, line as glassLine, height as glassHeight, bog } from '../glasshouse/route.js';
+import {
+  glass,
+  last,
+  branch,
+  offset,
+  line as glassLine,
+  height as glassHeight,
+  bog,
+} from '../glasshouse/route.js';
 import { ridge, end as ridgeEnd, bend, highland, wet } from '../ridge/route.js';
 import { training, centre, end, height, ford, soft } from '../training/route.js';
 import { run } from '../playground/sections.js';
@@ -66,7 +74,7 @@ export function ground(x, s) {
   return low;
 }
 export function softness(x, s) {
-  if (glass) return bog(offset(x,s),s,branch(x,s));
+  if (glass) return bog(offset(x, s), s, branch(x, s));
   if (ridge && s > 80) return wet(s);
   if (training) return soft(x, s);
   if (run) return patch(x, s);

@@ -14,8 +14,8 @@ export function mountains(scene) {
       geo = new T.PlaneGeometry(1, 1, n, m),
       p = geo.attributes.position,
       col = [];
-    const low = new T.Color([0x344b3e, 0x4f635a, 0x455d71, 0x7a8796][k]);
-    const high = new T.Color([0x768550, 0x9b9f79, 0xcaa181, 0xb7aba4][k]);
+    const low = new T.Color([0x233930, 0x374c49, 0x435372, 0x6c788f][k]);
+    const high = new T.Color([0x758046, 0x889667, 0xd79864, 0xb7aba4][k]);
     const radius = 220 + 49 * k;
     for (let i = 0; i < p.count; i++) {
       const a = ((i % (n + 1)) / n - 0.5) * Math.PI * 2,
@@ -39,10 +39,13 @@ export function mountains(scene) {
           high,
           max(
             0,
-            0.14 + rock + 0.18 * sin(41 * a) + (0.2 * max(0, profiles[k][(j + n - 4) % n][0] - slope)) / 56,
+            0.105 +
+              rock * 0.6 +
+              0.061 * sin(41 * a) +
+              (0.3 * max(0, profiles[k][(j + n - 4) % n][0] - slope)) / 56,
           ),
         );
-      c.lerp(new T.Color(0xe5bf9d), max(0, 0.3 - v * 0.29 + 0.00078 * distance));
+      c.lerp(new T.Color(0xe5bf9d), max(0, 0.18 - v * 0.165 + 0.00046 * distance));
       col.push(c.r, c.g, c.b);
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -63,8 +66,11 @@ export function mountains(scene) {
       float y=peak.y;
       float weather=sin(x*.68+sin(y*.15))*cos(y*.26+sin(x*.8))+.55*sin(3.*x+y*.36)+.3*sin(9.*x+2.*y);
       float grain=fract(sin(dot(floor(vec2(x,y)*4.),vec2(51.4,73.1)))*1513.3);
-      diffuseColor.rgb*=.92+.094*weather+.17*grain;
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.57,.43),.38*(1.-smoothstep(-40.,40.,y)));`,
+      float spur=sin(x*.39+y*.44+weather)+.6*sin(.81*x-.39*y)+.4*sin(2.1*x+.7*y+weather);
+      float trees=sin(5.*x+4.3*y+weather)*sin(3.*x-5.2*y+weather);
+      diffuseColor.rgb*=.83+.091*weather+.20*grain+.072*spur+.062*trees;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.085,.057),.43*(1.-smoothstep(-11.,6.,y+spur)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.57,.43),.23*(1.-smoothstep(-30.,24.,y+spur)));`,
         );
     };
     range.add(mesh);
@@ -108,7 +114,7 @@ export function details() {
     rock = new T.DodecahedronGeometry(1, 0),
     grassMat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
   const rockMat = new T.MeshLambertMaterial({ flatShading: true });
-  return (group, lo,b=0) => {
+  return (group, lo, b = 0) => {
     const rnd = stream(1632 + lo),
       o = new T.Object3D();
     function batch(geo, mat, count) {
@@ -131,19 +137,19 @@ export function details() {
       dry = new T.Color(0xe4bf77);
     for (let j = 0; j < 1600; j++) {
       const s = lo + rnd() * 96;
-      const a = (rnd() - 0.5) * 2 * (width(s,1,b) + 7),
-        x = line(s,b) + a;
-      if (branch(x,s)!==b||s>ends[b]+3||abs(a) < width(s, Math.sign(a),b) - 0.31) continue;
+      const a = (rnd() - 0.5) * 2 * (width(s, 1, b) + 7),
+        x = line(s, b) + a;
+      if (branch(x, s) !== b || s > ends[b] + 3 || abs(a) < width(s, Math.sign(a), b) - 0.31) continue;
       const r = 0.41 + rnd() ** 2 * 1.35;
       tuft(x, height(x, s), s, r, r, r, green.clone().lerp(dry, rnd() ** 2));
     }
     for (let i = 0; i < 1950; i++) {
       const s = lo + 96 * rnd(),
-        a = (rnd() - 0.5) * (width(s,1,b) * 2 + 6),
-        x = line(s,b) + a;
+        a = (rnd() - 0.5) * (width(s, 1, b) * 2 + 6),
+        x = line(s, b) + a;
 
-      if(branch(x,s)!==b||s>ends[b]+3)continue;
-      const shoulder = abs(a) > width(s, Math.sign(a),b) + 0.5;
+      if (branch(x, s) !== b || s > ends[b] + 3) continue;
+      const shoulder = abs(a) > width(s, Math.sign(a), b) + 0.5;
       const r = 0.015 + rnd() ** 4 * (shoulder ? 0.27 : 0.085);
       const c = new T.Color(rnd() > 0.52 ? 0xb38867 : 0x805a45).multiplyScalar(0.54 + rnd() * 0.7);
       chip(x, height(x, s) - r * 0.12, s, r, r * 0.52, r * 1.22, c);
@@ -153,7 +159,7 @@ export function details() {
 
 // Windrows of fallen gum leaves and drooping grass trees.
 // Use the actual bank tangent to lay the leaf tips into the ground.
-export function understorey(scene,lo=-6,hi=157,b=0) {
+export function understorey(scene, lo = -6, hi = 157, b = 0) {
   const random = stream(8276),
     points = [],
     col = [];
@@ -165,13 +171,13 @@ export function understorey(scene,lo=-6,hi=157,b=0) {
   const tones = [0x755337, 0xb78751, 0x5b3828, 0x9b652e, 0xce9b61, 0xbf925a, 0xb2a069].map(
     (t) => new T.Color(t),
   );
-  for (let i = 0; i < (lo<0?560:360); i++) {
-    const s0 = lo + random() * (hi-lo),
+  for (let i = 0; i < (lo < 0 ? 560 : 360); i++) {
+    const s0 = lo + random() * (hi - lo),
       dir = random() > 0.5 ? 1 : -1;
-    const a0 = dir * (width(s0, dir,b) - 0.65 + random() ** 2 * 3.6);
+    const a0 = dir * (width(s0, dir, b) - 0.65 + random() ** 2 * 3.6);
     for (let k = 0; k < 37; k++) {
       const s = s0 + (random() - 0.5) * 2.3,
-        x = line(s,b) + a0 + random() - 0.5;
+        x = line(s, b) + a0 + random() - 0.5;
       const angle = random() * 6.28,
         l = 0.04 + 0.107 * random(),
         w = 0.009 + 0.018 * random();
@@ -185,10 +191,10 @@ export function understorey(scene,lo=-6,hi=157,b=0) {
       triangle(right, left, pt(X, Y, 0.021), col);
     }
   }
-  for (let i = 0; i < (lo<0?295:185); i++) {
-    const s = lo+(hi-lo)*random(),
+  for (let i = 0; i < (lo < 0 ? 295 : 185); i++) {
+    const s = lo + (hi - lo) * random(),
       dir = random() < 0.5 ? -1 : 1;
-    const x = line(s,b) + dir * (width(s, dir,b) + 0.65 + random() * 6.3),
+    const x = line(s, b) + dir * (width(s, dir, b) + 0.65 + random() * 6.3),
       y = height(x, s);
     const size = 0.36 + 0.91 * random();
     const green = new T.Color(0x4e672e).lerp(new T.Color(0x8da448), random());

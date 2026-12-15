@@ -457,7 +457,7 @@ export function online({ room, vehicle, scene, server }) {
         c?.phase === 'driving' &&
         c.vehicle.up().y > 0.96 &&
         c.depth < 0.02 &&
-        Math.abs(glass?offset(c.x,c.s):c.x - road(c.s)) < 3
+        Math.abs(glass ? offset(c.x, c.s) : c.x - road(c.s)) < 3
       )
         safeAt = { s: c.s, side: c.x - road(c.s) };
       if (now - lastSaved > 2000 && c) {

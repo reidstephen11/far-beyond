@@ -60,7 +60,15 @@ Pushing to main publishes the game through GitHub Pages. Use a separate branch f
 
 Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. The two tracks have separate rooms. Use the same track and room name to drive together.
 
-This trial ends after 150 m. [The reference frames](glasshouse/references.md) show how the ruts and rock faces affect wheel placement. Try the climb in low range. Use the two clearings for a recovery truck or to let someone through. Pause for a hint or to restart at the last clearing. At the top, stop in the turning area or head back down to help a mate.
+The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. You can turn back to help another driver. Your convoy can finish at different places.
+
+| From the cutting | Finish | Length | What to watch |
+| --- | --- | --- | --- |
+| Left up West Spur | West Bluff | 447 m | The dropping shoulder leaves the rear axle low on steep stone. Pull from above the step. |
+| Right into Clay Wash, then left up Split Rock | The Saddle | 477 m | The biggest ledges change sides. Winch off the high bank or put boards under the low wheel. |
+| Right into Clay Wash, then right down Red Gully | Fern Hollow | 505 m | Slow down for the downhill washouts and leave a truck high for the last clay climb. |
+
+Pause for a hint or retry from the last clearing on your branch. Hold Circle/B to right a rolled truck once it stops. The right stick and touch swipes look right when moved right. [Skyline data and credits](glasshouse/references.md).
 
 | Job | Keyboard | Controller |
 | --- | --- | --- |
@@ -78,4 +86,4 @@ Stop to place boards. Pick them up within 4 m. They return automatically once al
 
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
-Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive the full 150 m and test an unsuccessful centre line. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.
+Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three routes and test a straight attempt on the cutting. Set `GRID=1` for the six-driver recovery clearings. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.

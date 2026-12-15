@@ -3,7 +3,7 @@ import { ground, road } from '../crossing/drive.js';
 import { beds } from './climb.js';
 // The broken edge always follows the tilt of its parent bed. Build in
 // road coordinates so the two ends stay embedded even on a tight bend.
-export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8], centreLine=road) {
+export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8], centreLine = road) {
   const out = [],
     rng = stream(491);
   const block = (s, slant, lo, hi, depth, rise, fall, tone, anchor = false) => {
@@ -65,7 +65,7 @@ export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 3
 
 // Fallen scales in the wheel channels and in short fans on the downhill
 // side. These are small surface details. Solid, tyre-sized pieces use chunk.
-export function scree(strata = beds,centreLine=road) {
+export function scree(strata = beds, centreLine = road) {
   const rng = stream(2031),
     chips = [];
   for (const [s, slant, high, , len] of strata) {

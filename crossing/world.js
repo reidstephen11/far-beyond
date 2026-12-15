@@ -348,7 +348,7 @@ function plants(scene, obstacles, populate) {
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
     const tint = C([0x74976a, 0x87994a, 0x688357, 0x9da84c, 0x546e48][Math.floor(rnd() * 5)]);
     const near = ridge
-      ? abs(glass?offset(x,s):x - road(s)) < 11
+      ? abs(glass ? offset(x, s) : x - road(s)) < 11
       : training
         ? distance(x, s) < 10
         : abs(x) < 22 && s > -12 && s < 106;
@@ -358,10 +358,10 @@ function plants(scene, obstacles, populate) {
         const a = s + j * 2.4;
         const root = knee.clone().lerp(fork, 0.24 + j * 0.21);
         const tip = root.clone().add(new T.Vector3(1.84 * cos(a), 0.74, 1.84 * sin(a)));
-        if (!glass || abs(offset(tip.x,-tip.z)) >= 4.6) branch(root, tip, 0.073, bark);
+        if (!glass || abs(offset(tip.x, -tip.z)) >= 4.6) branch(root, tip, 0.073, bark);
         const tint2 = tint.clone().multiplyScalar(0.76 + j * 0.1);
         // Keep the low side shoots out of the chase camera. Leave the trunk and tie in place.
-        if (glass && abs(offset(tip.x,-tip.z)) < 4.6) continue;
+        if (glass && abs(offset(tip.x, -tip.z)) < 4.6) continue;
         leaf(tip.x, tip.y - 0.3, tip.z, 3.15, 2.1, 1, tint2, rot(-0.38, a + 0.9, 0.35));
         leaf(tip.x, tip.y - 0.46, tip.z, 2.69, 1.78, 1, tint2, rot(-1.23, a, 0.3));
       }
