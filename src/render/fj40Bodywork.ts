@@ -1,3 +1,4 @@
+import { movingWipers } from './wipers';
 import * as T from 'three';
 import { VehicleBuilder, VehicleMaterial as M, BodyZone as Z } from './vehicleGeometry';
 import { loft } from './fj40Panels';
@@ -269,23 +270,25 @@ function screen(b: VehicleBuilder, paint: T.Color) {
     const pivot = side < 0 ? -0.444 : 0.13;
     const point = (x: number, y: number, off: number) => v(x, y, screenZ(y) - off);
     b.rod(point(pivot, 0.814, 0), point(pivot, 0.814, 0.045), 0.016, steel, M.Metal, Z.Front);
-    b.rod(point(pivot, 0.814, 0.042), point(pivot + 0.186, 0.922, 0.048), 0.007, seal, M.Rubber, Z.Front);
-    b.rod(
-      point(pivot + 0.011, 0.886, 0.038),
-      point(pivot + 0.358, 0.957, 0.038),
-      0.009,
-      seal,
-      M.Rubber,
-      Z.Front,
-    );
-    b.rod(
-      point(pivot + 0.06, 0.902, 0.043),
-      point(pivot + 0.303, 0.952, 0.043),
-      0.004,
-      steel,
-      M.Metal,
-      Z.Front,
-    );
+    if (!movingWipers) {
+      b.rod(point(pivot, 0.814, 0.042), point(pivot + 0.186, 0.922, 0.048), 0.007, seal, M.Rubber, Z.Front);
+      b.rod(
+        point(pivot + 0.011, 0.886, 0.038),
+        point(pivot + 0.358, 0.957, 0.038),
+        0.009,
+        seal,
+        M.Rubber,
+        Z.Front,
+      );
+      b.rod(
+        point(pivot + 0.06, 0.902, 0.043),
+        point(pivot + 0.303, 0.952, 0.043),
+        0.004,
+        steel,
+        M.Metal,
+        Z.Front,
+      );
+    }
     const x = side * 0.712;
     b.block(x, 0.8, -0.372, 0.081, 0.107, 0.022, paint, M.Paint, Z.Front, 0.009);
     for (const h of [0.77, 0.826])

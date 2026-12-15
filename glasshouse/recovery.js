@@ -4,7 +4,7 @@ import { drawBoard } from '../src/render/boards.ts';
 import { boardKindOf, boardKinds } from '../src/data/tools.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
-import { height } from './route.js';
+import { ground as height } from '../crossing/drive.js';
 
 // Sample the actual wheel surface, including sandstone, but skip tree trunks,
 // other boards and vehicles. A board wedged into a rut stays put under load.

@@ -1,3 +1,6 @@
+import * as bogland from '../tasmania/route.js';
+const { tas } = bogland;
+import { landscape as tassie } from '../tasmania/land.js';
 import { glass, offset } from '../glasshouse/route.js';
 import { landscape } from '../glasshouse/land.js';
 import { evening } from '../ridge/vista.js';
@@ -243,14 +246,22 @@ function canopy() {
         const shade = 120 + rnd() * 100 - (v - 128) * 0.32;
         ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 7) + ',' + shade * 0.82 + ')';
         ctx.beginPath();
-        ctx.ellipse(u, v, glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3, 4 + rnd() * 7, rnd() * 2 - 1, 0, tau);
+        ctx.ellipse(
+          u,
+          v,
+          tas || glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
+          4 + rnd() * 7,
+          rnd() * 2 - 1,
+          0,
+          tau,
+        );
         ctx.fill();
       }
     }
   });
 }
 function barkMap() {
-  const a = canvas(glass ? 768 : 256, (ctx, n) => {
+  const a = canvas(tas || glass ? 768 : 256, (ctx, n) => {
     ctx.fillStyle = '#e1dcd4';
     ctx.fillRect(0, 0, n, n);
     // Streaks of peeling paperbark. Use a separate sequence for scenery textures.
@@ -265,7 +276,7 @@ function barkMap() {
       ctx.ellipse(x, y, r, r * (1.5 + rand() * 4), rand() * 0.37 - 0.18, 0, tau);
       ctx.fill();
     }
-    if (glass) {
+    if (tas || glass) {
       for (let i = 0; i < 10500; i++) {
         const x = n * rand(),
           y = n * rand(),
@@ -279,7 +290,7 @@ function barkMap() {
   });
   return a;
 }
-function plants(scene, obstacles, populate) {
+function plants(scene, obstacles, populate, maps = {}) {
   const m = new T.Matrix4(),
     q = new T.Quaternion(),
     p = new T.Vector3(),
@@ -300,18 +311,22 @@ function plants(scene, obstacles, populate) {
   }
   const wood = batch(
     new T.CylinderGeometry(0.62, 1, 1, 8),
-    new T.MeshLambertMaterial({ map: barkMap() }),
-    populate ? 43500 : ridge ? 36500 : training ? 27000 : 13500,
+    new T.MeshLambertMaterial({ map: (maps.bark ??= barkMap()) }),
+    tas ? 10300 : populate ? 43500 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
     new T.PlaneGeometry(),
-    new T.MeshLambertMaterial({ map: canopy(), alphaTest: glass ? 0.31 : 0.46, side: T.DoubleSide }),
-    populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
+    new T.MeshLambertMaterial({
+      map: (maps.leaf ??= canopy()),
+      alphaTest: glass ? 0.31 : 0.46,
+      side: T.DoubleSide,
+    }),
+    tas ? 10300 : populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(
     new T.DodecahedronGeometry(1, 0),
     new T.MeshLambertMaterial({ flatShading: true }),
-    2900,
+    tas ? 1 : 2900,
   );
   const up = new T.Vector3(0, 1, 0),
     dir = new T.Vector3();
@@ -334,11 +349,13 @@ function plants(scene, obstacles, populate) {
     const fork = foot
       .clone()
       .add(new T.Vector3((rnd() - 0.5) * h * 0.13, h * (0.42 + 0.1 * sin(x * 32)), (rnd() - 0.5) * h * 0.16));
-    if (s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
+    if (!tas && s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
       fork.x += (road(s) - x) * 0.4;
       fork.z -= 1.06;
     }
-    const bark = C(rnd() < 0.6 ? 0xd2b992 : 0x847261).multiplyScalar(0.62 + rnd() * 0.5);
+    const bark = C(
+      tas ? (rnd() < 0.67 ? 0x766252 : 0xb0a992) : rnd() < 0.6 ? 0xd2b992 : 0x847261,
+    ).multiplyScalar(0.62 + rnd() * 0.5);
     const knee = foot.clone().lerp(fork, 0.47);
     knee.x += 0.19 * sin(s * 6);
     knee.z += 0.2 * cos(x * 3);
@@ -346,13 +363,19 @@ function plants(scene, obstacles, populate) {
     branch(knee, fork, h * 0.014, bark);
     if (!glass && abs(x) < 14)
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
-    const tint = C([0x74976a, 0x87994a, 0x688357, 0x9da84c, 0x546e48][Math.floor(rnd() * 5)]);
-    const near = ridge
-      ? abs(glass ? offset(x, s) : x - road(s)) < 11
-      : training
-        ? distance(x, s) < 10
-        : abs(x) < 22 && s > -12 && s < 106;
-    if (near && abs(x - road(s)) > (ridge && s > 206 ? 5.4 : 3.1)) {
+    const tint = C(
+      (tas
+        ? [0x487055, 0x608054, 0x526d46, 0x415d38, 0x6c8448]
+        : [0x74976a, 0x87994a, 0x688357, 0x9da84c, 0x546e48])[Math.floor(rnd() * 5)],
+    );
+    const near = tas
+      ? abs(bogland.offset(x, s)) < 10
+      : ridge
+        ? abs(glass ? offset(x, s) : x - road(s)) < 11
+        : training
+          ? distance(x, s) < 10
+          : abs(x) < 22 && s > -12 && s < 106;
+    if (near && (!tas || abs(x - road(s)) > 6.9) && abs(x - road(s)) > (ridge && s > 206 ? 5.4 : 3.1)) {
       // Drooping side shoots break up the high fork silhouette.
       for (let j = 0; j < 3; j++) {
         const a = s + j * 2.4;
@@ -605,6 +628,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  if (tas) return tassie(scene, sun, plants, stoneMap);
   if (glass) return landscape(scene, sun, plants, stoneMap, evening);
   if (training) {
     scene.fog.density = 0.0095;

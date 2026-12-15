@@ -1,3 +1,6 @@
+import { withMovingWipers } from '../src/render/wipers.ts';
+import { windscreen } from '../tasmania/windscreen.js';
+import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
 import { boards } from '../glasshouse/recovery.js';
 import * as T from 'three';
@@ -14,13 +17,17 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
   }
-  const kit = glass ? boards(scene, id) : null;
-  const model = new VehicleModel(vehicles[id].tuning);
+  const kit = glass || tas ? boards(scene, id) : null;
+  const buildModel = () => new VehicleModel(vehicles[id].tuning);
+  const model = tas ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
   if (creek) creek.visible = false;
   const swamp = scene.getObjectByName('Glasshouse swamp');
   if (swamp) swamp.visible = false;
+  const bog = scene.getObjectByName('Blackwater');
+  if (bog) bog.visible = false;
   const reflection = creekLight(renderer, scene);
+  if (bog) bog.visible = true;
   if (swamp) {
     swamp.visible = true;
     Object.assign(swamp.material, { envMap: reflection, combine: T.MixOperation, reflectivity: 0.29 });
@@ -56,6 +63,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     }
   });
   scene.add(model.root);
+  const wipe = tas ? windscreen(model, id) : null;
   const trees = obstacles.filter((o) => o.tree);
   const chase = new ChaseCamera(
     cam,
@@ -74,7 +82,8 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     (x, z) => ground(x, -z),
   );
   chase.seat = vehicles[id].cabin;
-  chase.zoom(1.5);
+  chase.zoom(tas ? 0.35 : 1.5);
+  if (tas) chase.orbit(0, 0.085);
   const forward = new T.Vector3(),
     q = new T.Quaternion();
   const cable = new T.Mesh(
@@ -108,6 +117,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       else chase.scale = side && (id === 'rodeo' || id === 'ranger') && cam.aspect > 1.85 ? 0.92 : 1;
     }
     model.setCockpitView(chase.preset === 'cockpit');
+    wipe?.(dt, chase.preset === 'cockpit', c);
     model.update(v, alpha, dt);
     if (kit) {
       kit.local(c.tools.planks);

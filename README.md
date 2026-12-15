@@ -1,6 +1,6 @@
-# Far Beyond Driven · Wire Ridge
+# Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Select a vehicle and press **Drive**. Use **Change vehicle** from the pause screen to start a new drive. Left and right arrows change the selection and Enter starts the drive.
 
@@ -58,7 +58,7 @@ Pushing to main publishes the game through GitHub Pages. Use a separate branch f
 
 ## Glasshouse playtest
 
-Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. The two tracks have separate rooms. Use the same track and room name to drive together.
+Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. All three tracks have separate rooms. Use the same track and room name to drive together.
 
 The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. You can turn back to help another driver. Your convoy can finish at different places.
 
@@ -89,3 +89,21 @@ Stop to place boards. They grip the track until collected. Pick them up within 4
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Press Square/X for online multiplayer, then Cross/A to drive. Friends open the shared Glasshouse link and press Drive. All drivers need the same track. Press the selected mode again to return to solo. The TV reads the room name from `resources/app/crew.txt` (1–32 letters, digits, dashes or underscores). Only TVs with this file show the online button. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
 Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three routes and test a straight attempt on the cutting. Set `GRID=1` for the six-driver recovery clearings. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.
+
+## Tasmania · Blackwater Track
+
+Use the up and down arrows in the garage to choose Tasmania. The fictional west coast route runs for 1,200 m through eight bog holes, two wet descents and Split Log Creek. The right fork at Windthrow saves 30 m. Stop between the posts at Breaker Head to finish.
+
+Pause for a hint. Backspace retries the current obstacle and keeps the truck settings. Try low range and reduced tyre pressure in the peat. The target selector (Y) lets you aim at a tree, winch post or another truck. Use R to pull in and E to release. Use B to lay boards and G to retrieve them.
+
+The crossing has a gravel shelf, a side current and three submerged rock shapes. All eight pools use the same bed for drawing and tyre contact. The water stays opaque. The game saves a retry point on dry ground before each obstacle.
+
+For a solo practice start, add `&start=split-log-creek`, `&start=the-corkscrew` or `&start=the-long-pull` to the Tasmania link.
+
+Run these commands after `npm ci` to drive both branches and build a single-file copy for offline play.
+
+```sh
+RIG=shortie,perentie,triton,rodeo,ranger node_modules/.bin/vite-node tasmania/test.mjs
+FROM=704 UNTIL=831 SHORT=1 RIG=shortie,perentie,triton,rodeo,ranger node_modules/.bin/vite-node tasmania/test.mjs
+node tasmania/build.mjs dist/Blackwater.html
+```

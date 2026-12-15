@@ -239,6 +239,12 @@ export class AudioSystem {
     set(g.ambienceBus.gain, curve(this.settings.ambienceVolume));
   }
 
+  playAmbience(play: (output: Pick<Graph, 'ctx' | 'noise' | 'ambienceBus'>) => void): boolean {
+    if (!this.g || this.g.ctx.state !== 'running') return false;
+    play(this.g);
+    return true;
+  }
+
   /** Follow the game state; call once per rendered frame. */
   update(f: AudioFrame): void {
     const g = this.g;

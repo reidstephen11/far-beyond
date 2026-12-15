@@ -1,3 +1,5 @@
+import { tas, offline } from '../tasmania/route.js';
+import { logbook, imageFor } from '../tasmania/menu.js';
 import { glass } from '../glasshouse/route.js';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
@@ -15,6 +17,7 @@ const fleet = [
 
 export async function chooseVehicle() {
   const url = new URL(location.href);
+  if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
   const requested = url.searchParams.get('vehicle');
   const direct = fleet.find(([id]) => id === requested);
@@ -22,19 +25,27 @@ export async function chooseVehicle() {
 
   const get = (id) => document.getElementById(id);
   const garage = get('garage');
-  for (const track of ['wire', 'glass']) {
-    const link = new URL(url);
-    link.searchParams.delete('start');
-    if (track === 'glass') link.searchParams.set('track', 'glasshouse');
-    else link.searchParams.delete('track');
-    get(track).href = link.href;
-    if ((track === 'glass') === glass) get(track).setAttribute('aria-current', 'page');
-  }
+  const tracks = ['wire', 'glass', 'tas'];
+  const current = tas ? 2 : glass ? 1 : 0;
+  const moveRoute = (direction) => get(tracks[(current + direction + tracks.length) % tracks.length]).click();
+  if (offline) logbook();
+  else
+    for (const track of tracks) {
+      const link = new URL(url);
+      link.searchParams.delete('start');
+      if (track === 'tas') link.searchParams.set('track', 'tasmania');
+      else if (track === 'glass') link.searchParams.set('track', 'glasshouse');
+      else link.searchParams.delete('track');
+      get(track).href = link.href;
+      if (track === tracks[current]) get(track).setAttribute('aria-current', 'page');
+    }
   const tv = window.tvConvoy;
   const legend = get('pad-legend');
-  legend.textContent = tv
-    ? '← →   Vehicle      ↑ ↓   Route      ✕ / A   Drive'
-    : '← →   Vehicle      ↑ ↓   Route      Enter   Drive';
+  legend.textContent = offline
+    ? '← →   Vehicle      Enter   Drive\nWASD   Steer and drive      L   Low range'
+    : tv
+      ? '← →   Vehicle      ↑ ↓   Route      ✕ / A   Drive'
+      : '← →   Vehicle      ↑ ↓   Route      Enter   Drive';
   if (tv) garage.classList.add('tv');
   else if (url.searchParams.has('room'))
     get('join-info').textContent = 'Room   /   ' + url.searchParams.get('room');
@@ -49,7 +60,7 @@ export async function chooseVehicle() {
     info.textContent = 'Solo';
     try {
       if (room === 'convoy') {
-        const link = await tv.host(glass ? 'glasshouse' : 'ridge');
+        const link = await tv.host(tas ? 'tasmania' : glass ? 'glasshouse' : 'ridge');
         if (link) info.textContent = 'Join on home Wi-Fi   ' + link;
         else {
           room = null;
@@ -66,7 +77,7 @@ export async function chooseVehicle() {
     switching = false;
     wifi.setAttribute('aria-pressed', String(room === 'convoy'));
     crew.setAttribute('aria-pressed', String(Boolean(room && room === tv.crew)));
-    for (const tab of [null, 'wire', 'glass']) {
+    for (const tab of [null, ...tracks]) {
       const dest = tab ? new URL(get(tab).href) : url;
       if (room) dest.searchParams.set('room', room);
       else dest.searchParams.delete('room');
@@ -111,7 +122,7 @@ export async function chooseVehicle() {
   function show(next) {
     index = (next + fleet.length) % fleet.length;
     const [id, , name, engine, gearbox] = fleet[index];
-    get('preview').src = './garage/' + id + '.webp';
+    get('preview').src = tas ? imageFor(id) : './garage/' + id + '.webp';
     get('rig-name').textContent = name;
 
     get('preview').animate?.(
@@ -126,7 +137,8 @@ export async function chooseVehicle() {
   }
   buttons.forEach((b, i) => (b.onclick = () => show(i)));
   show(index);
-  if (!glass && url.searchParams.get('start') === 'climb') get('wire-start').textContent = 'From Big Red';
+  if (!tas && !glass && url.searchParams.get('start') === 'climb')
+    get('wire-start').textContent = 'From Big Red';
   get('load').hidden = true;
   garage.hidden = false;
   // The menu is drawn at one fixed size per screen shape (see garage.css) and scaled to fit.
@@ -147,8 +159,9 @@ export async function chooseVehicle() {
     }
     function keys(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
-      if (!e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
-        get(glass ? 'wire' : 'glass').click();
+      if (!offline && !e.repeat && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+        moveRoute(e.key === 'ArrowDown' ? 1 : -1);
         return;
       }
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -188,8 +201,9 @@ export async function chooseVehicle() {
                       ? 1
                       : 0;
         if (last === 0 && action) {
-          if (action === 'track') get(glass ? 'wire' : 'glass').click();
-          else if (action === 'host') toggle('convoy');
+          if (action === 'track') {
+            if (!offline) moveRoute(pressed(13) ? 1 : -1);
+          } else if (action === 'host') toggle('convoy');
           else if (action === 'crew') toggle(tv.crew);
           else if (action === 'drive') start();
           else show(index + action);
@@ -204,6 +218,7 @@ export async function chooseVehicle() {
   try {
     localStorage.setItem('far-beyond-rig', id);
   } catch {}
+  if (offline) return id;
   url.searchParams.set('vehicle', id);
   history.replaceState(null, '', url);
   return id;

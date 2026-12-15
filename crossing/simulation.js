@@ -1,3 +1,5 @@
+import * as bogland from '../tasmania/route.js';
+const { tas } = bogland;
 import { recovery } from '../glasshouse/recovery.js';
 import { glass, branch, line, offset, bog, waterAt, surface as glassSurface } from '../glasshouse/route.js';
 import { progress } from '../glasshouse/course.js';
@@ -21,14 +23,17 @@ const heightAt = (x, z) => ground(x, -z);
 const terrain = {
   heightAt,
   waterSurfaceAt: (x, z) =>
-    glass
-      ? waterAt(x, -z)
-      : training
-        ? waterline(x, -z)
-        : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
-          ? 0
-          : null,
+    tas
+      ? bogland.waterAt(x, -z)
+      : glass
+        ? waterAt(x, -z)
+        : training
+          ? waterline(x, -z)
+          : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
+            ? 0
+            : null,
   waterFlowAt(x, z, out) {
+    if (tas) return bogland.flow(x, -z, out);
     const strength =
       (1.94 + 1.4 * smooth(0.4, 1.08, -heightAt(x, z))) * (1 - smooth(4, 12, Math.abs(river(x, -z))));
     if (training) {
@@ -41,6 +46,7 @@ const terrain = {
     return out;
   },
   surfaceAt(x, z) {
+    if (tas) return bogland.surface(x, -z);
     if (glass) return glassSurface(x, -z);
     if (ridge && -z > 75) return ridgeSurface(x, -z, x - road(-z));
     if (training) return surface(x, -z);
@@ -82,6 +88,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     s,
     r,
     tree,
+    post,
     tie,
     foot,
     knee,
@@ -112,9 +119,11 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       continue;
     }
     if (
-      glass
-        ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
-        : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+      tas
+        ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
+        : glass
+          ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
+          : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
     const y = ground(x, s);
@@ -134,7 +143,13 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
         const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
         physics.colliderSurface.set(hit.handle, S.Wood);
       }
-      anchors.push({ id: 'tree-' + anchors.length, kind: 'tree', label: 'Tree', radius: r, point: tie });
+      anchors.push({
+        id: 'tree-' + anchors.length,
+        kind: 'tree',
+        label: post ? 'Winch post' : 'Tree',
+        radius: r,
+        point: tie,
+      });
       continue;
     }
     const shape = rock ? R.ColliderDesc.convexHull(vertices) : R.ColliderDesc.ball(r);
@@ -169,7 +184,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
           ) *
             180) /
           Math.PI
-        : training || (ridge && spawn > 10)
+        : tas || training || (ridge && spawn > 10)
           ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
           : run
             ? 0
@@ -227,16 +242,19 @@ function read(c) {
     t.x = pt.x;
     t.s = -pt.z;
     t.h = pt.y;
-    t.depth = glass
-      ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
-      : training
-        ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
-        : Math.abs(river(t.x, t.s)) < 15
-          ? Math.max(0, -t.h)
-          : 0;
+    t.depth = tas
+      ? Math.max(0, (bogland.waterAt(t.x, t.s) ?? t.h) - t.h)
+      : glass
+        ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
+        : training
+          ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
+          : Math.abs(river(t.x, t.s)) < 15
+            ? Math.max(0, -t.h)
+            : 0;
     t.soft = softness(t.x, t.s);
     t.contact = w.contact;
     c.depth += t.depth / 4;
+    if (tas && w.contact) c.deepest = Math.max(c.deepest ?? 0, t.depth);
     c.spin = Math.max(c.spin, w.spin);
   });
   c.peak = Math.max(c.peak, c.depth);
@@ -244,7 +262,7 @@ function read(c) {
 export function operate(c, key, sound) {
   const v = c.vehicle,
     w = c.winch;
-  if (glass && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
+  if ((tas || glass) && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
   if (key === 'range') {
     const why = v.rangeShiftReason();
     if (why) return why;
@@ -301,10 +319,16 @@ export function operate(c, key, sound) {
 export function step(c, i, dt = 1 / 60, sound) {
   if (c.phase === 'finished' || c.phase === 'stuck') return;
   const { physics, vehicle: v, winch, jack } = c;
-  if (c.phase === 'ready' && !i.drive && !i.winchIn && !i.horn && !(glass && c.tools.planks.placed.length))
+  if (
+    c.phase === 'ready' &&
+    !i.drive &&
+    !i.winchIn &&
+    !i.horn &&
+    !((tas || glass) && c.tools.planks.placed.length)
+  )
     return;
   if (
-    glass &&
+    (tas || glass) &&
     c.tools.planks.placed.length &&
     c.tools.planks.placed.every(({ body }) => {
       const p = body.translation();
@@ -331,7 +355,8 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
+  if (tas) v.env.wetness = 0.46 + 0.51 * softness(c.x, c.s);
+  else if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
   else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
   if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
   v.step(input, dt);
@@ -350,9 +375,10 @@ export function step(c, i, dt = 1 / 60, sound) {
   read(c);
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
-  if (!glass && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
+  if (!tas && !glass && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
   if (v.condition.engine <= 0) c.reason = 'Engine damaged';
+  else if (tas) bogland.progress(c);
   else if (glass) progress(c);
   else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))
     c.reason = 'Outside the training ground';
@@ -361,6 +387,6 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';
-  else if (!glass && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
+  else if (!tas && !glass && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
     c.phase = 'finished';
 }

@@ -1,3 +1,5 @@
+import { tas, offline, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
+import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
@@ -41,7 +43,8 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
-takeUpdates();
+const recoveryTools = glass || tas;
+if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
@@ -50,6 +53,7 @@ async function play() {
   $('hud').hidden = false;
   $('change-vehicle').onclick = () => {
     const url = new URL(location.href);
+    if (offline && !url.searchParams.has('vehicle')) return location.reload();
     url.searchParams.delete('vehicle');
     location.assign(url);
   };
@@ -65,7 +69,7 @@ async function play() {
       if (a === 'pause') pause();
       else if (a === 'toolMenu') tools();
       else if (a === 'sound') mute();
-      else if (glass && a === 'winch' && !c.winch.attached) act('target');
+      else if (recoveryTools && a === 'winch' && !c.winch.attached) act('target');
       else act(touchActions[a] ?? a);
     },
     touchHold(a, on) {
@@ -128,7 +132,15 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = glass ? glassGuide(reset) : ridge ? story(reset) : training ? trainingGuide(reset) : null;
+  const guide = tas
+    ? tasGuide(reset)
+    : glass
+      ? glassGuide(reset)
+      : ridge
+        ? story(reset)
+        : training
+          ? trainingGuide(reset)
+          : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   const options = new URLSearchParams(location.search);
   sound.setVehicle(id);
@@ -161,9 +173,11 @@ async function play() {
     scale = 1;
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(52, 1, 0.046, 440);
+  // Supersample the wet track on desktop. Multisampled edges on very small
+  // grass triangles otherwise leave dark flecks in the distance on Metal.
   function renderer() {
     try {
-      return new T.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
+      return new T.WebGLRenderer({ antialias: !phone && !tas, powerPreference: 'high-performance' });
     } catch (e) {
       $('load').textContent = 'Enable WebGL in your browser to drive.';
       throw e;
@@ -181,7 +195,10 @@ async function play() {
     cam.fov = cam.aspect < 1 ? 68 : 54;
     cam.updateProjectionMatrix();
     const ratio =
-      Math.min(devicePixelRatio, Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight))) * scale;
+      Math.min(
+        tas && !phone ? Math.max(1.4, devicePixelRatio) : devicePixelRatio,
+        Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight)),
+      ) * scale;
     draw.setPixelRatio(ratio);
     // Keep the displayed size in window pixels even when Retina or the frame rate changes the render size.
     draw.setSize(innerWidth, innerHeight);
@@ -190,7 +207,7 @@ async function play() {
   window.addEventListener('resize', resize);
   const { water, obstacles, shadeRock } = world(scene);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
-  const room = options.get('room');
+  const room = offline ? null : options.get('room');
   const net = room ? online({ room, vehicle: id, scene, server: options.get('server') }) : null;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
@@ -199,22 +216,30 @@ async function play() {
   ]);
   const updateScenery = window.tvConvoy ? tvScenery(scene) : null;
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
-  const climbStart = !glass && options.get('start') === 'climb' ? 209 : undefined;
+  const climbStart = !tas && !glass && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot = glass
-    ? grid(start, seat)
-    : net && ridge
-      ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
-        GRID[seat % GRID.length]
-      : [start + 9 * seat, 0];
-  const home = climbStart === undefined ? beachSpot : [climbStart + 9 * seat, 0];
+  const beachSpot = tas
+    ? [start - 6.4 * seat, 0]
+    : glass
+      ? grid(start, seat)
+      : net && ridge
+        ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
+          GRID[seat % GRID.length]
+        : [start + 9 * seat, 0];
+  const section =
+    tas && !net && tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
+  const home = section
+    ? [section.stop, 0]
+    : climbStart === undefined
+      ? beachSpot
+      : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass) c.retryAt = start;
-  if (resume) c.retryAt = glass ? stages[stageAt(resume.s)][0] : home[0];
+  if (resume) c.retryAt = tas ? tasStop(resume.s).stop : glass ? stages[stageAt(resume.s)][0] : home[0];
   if (glass) c.retryBranch = branch(c.x, c.s);
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
@@ -268,9 +293,16 @@ async function play() {
       pois: [],
       discovered,
       supplies: true,
-      anchorInReach: c.phase === 'driving' && (c.s > 27 || !!net?.inReach()),
+      anchorInReach:
+        c.phase === 'driving' && ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
-        title: glass ? 'Glasshouse' : ridge ? 'Wire Ridge' : (run?.name ?? 'River crossing'),
+        title: tas
+          ? 'Tasmania  /  Blackwater Track'
+          : glass
+            ? 'Glasshouse'
+            : ridge
+              ? 'Wire Ridge'
+              : (run?.name ?? 'River crossing'),
         mission: guide
           ? guide.mission(c, net)
           : run
@@ -283,9 +315,11 @@ async function play() {
         urgent: false,
       },
     });
+    if (tas && c.phase === 'ready' && device === 'keyboard')
+      state.prompts.push({ keys: 'WASD', text: 'Drive' });
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
-    if (glass)
+    if (recoveryTools)
       for (const p of state.prompts)
         if (p.text === 'Pick up boards') p.keys = device === 'touch' ? 'Tools' : 'G';
     hud.update(state);
@@ -313,6 +347,7 @@ async function play() {
     mix(c, false, 0, false);
   }
   function reset(beach = false) {
+    if (tas) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
     const old = c,
       v = old.vehicle;
@@ -323,7 +358,7 @@ async function play() {
       crawl = v.precisionCrawl;
     old.physics.free();
     // Retry goes back to the last stop passed; before the first one, to this driver's own spot.
-    const back = beach ? beachSpot : home;
+    const back = beach || tas ? beachSpot : home;
     c = create(
       R,
       obstacles,
@@ -340,6 +375,7 @@ async function play() {
     }
     net?.attach(c);
     if (retry) {
+      if (tas && old.shortcut && tasStop(old.retryAt).m >= 830) c.shortcut = old.shortcut;
       c.retries = (old.retries || 0) + 1;
       if (low) operate(c, 'range');
       if (front) operate(c, 'front');
@@ -348,6 +384,7 @@ async function play() {
       for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
     }
     chase.reset();
+    if (tas) chase.orbit(0, 0.085);
     if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
     paused = false;
     choosing?.dispose();
@@ -368,7 +405,7 @@ async function play() {
     dialog();
   }
   const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
-  if (glass) actions.push('boards', 'behind', 'collect', 'target');
+  if (recoveryTools) actions.push('boards', 'behind', 'collect', 'target');
   let choosing = null;
   function drawTools() {
     const v = c.vehicle;
@@ -383,7 +420,7 @@ async function play() {
       'N · Lights ' + v.lights,
       'C · View  ' + cameraPresets[chase.preset].label,
     ];
-    if (glass) {
+    if (recoveryTools) {
       labels.push(
         'B · Boards ahead',
         'Shift+B · Boards behind',
@@ -430,7 +467,7 @@ async function play() {
         : padMode || window.tvConvoy
           ? 'D-pad to choose · Cross / A to use · Circle / B to close. Hold ↑ to winch in or ↓ to pay out.'
           : 'R pulls in, F pays out. Hold J to right a rolled truck.';
-      if (glass)
+      if (recoveryTools)
         $('kit').querySelector('p').textContent +=
           ' Stop to lay boards. Collect within 4 m or drive 18 m clear.';
       drawTools();
@@ -440,7 +477,7 @@ async function play() {
   }
   function act(key) {
     if (!active() || paused) return;
-    if (glass && key === 'target' && !c.winch.attached) {
+    if (recoveryTools && key === 'target' && !c.winch.attached) {
       if (!menu) tools();
       choosing = winchView(
         c,
@@ -559,7 +596,7 @@ async function play() {
     padMode = false;
     if (e.code === 'Space' || e.code === 'Backspace' || e.code.startsWith('Arrow')) e.preventDefault();
     if (!e.repeat) {
-      if (glass && ['KeyB', 'KeyG', 'KeyY'].includes(e.code))
+      if (recoveryTools && ['KeyB', 'KeyG', 'KeyY'].includes(e.code))
         act(
           e.code === 'KeyB' ? (e.shiftKey ? 'behind' : 'boards') : e.code === 'KeyG' ? 'collect' : 'target',
         );
@@ -694,9 +731,10 @@ async function play() {
       clock += gap;
       lastVista = now;
       water(clock, c);
-      overlook(cam, c);
+      if (tas) headland(cam, c);
+      else overlook(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
-      mix(c, audio && focused && $('dialog').classList.contains('quiet'), gap, false, true);
+      mix(c, audio && focused && (tas || $('dialog').classList.contains('quiet')), gap, false, true);
       updateScenery?.(cam);
       draw.render(scene, cam);
     }
@@ -716,9 +754,12 @@ async function play() {
       if (ridge && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       water(clock, c);
-      if (glass && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
+      if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
-      if (ridge && c.phase === 'finished') overlook(cam, c);
+      if (ridge && c.phase === 'finished') {
+        if (tas) headland(cam, c);
+        else overlook(cam, c);
+      }
       tracks(c, delta);
       info();
       mix(c, audio && $('dialog').hidden, delta, chase.preset === 'cockpit');

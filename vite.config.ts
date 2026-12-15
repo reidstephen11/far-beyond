@@ -131,7 +131,7 @@ export default defineConfig({
       },
       workbox: {
         // wasm: Rapier's physics engine, a file of its own since v1.46 (about 3 MB, under the limit below).
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,webmanifest,wasm,glb,woff,woff2,txt}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,webmanifest,wasm,glb,woff,woff2,txt}'],
         cacheId: 'far-beyond',
         cleanupOutdatedCaches: true,
         clientsClaim: true,

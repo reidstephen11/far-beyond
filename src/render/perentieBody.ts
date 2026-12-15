@@ -1,3 +1,4 @@
+import { movingWipers } from './wipers';
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
@@ -395,10 +396,11 @@ function windscreen(b: VehicleBuilder): void {
     b.block(x, h / 2, 0, 0.07, h, 0.07, paint, M.Paint, Z.Front, 0.01);
   b.block(0, h / 2 + 0.005, 0, w - 0.13, h - 0.11, 0.012, glass, M.Glass, Z.Glass);
   for (const y of [0.065, h - 0.07]) b.block(0, y, -0.012, w - 0.12, 0.012, 0.01, rubber, M.Rubber, Z.Front);
-  for (const x of [0.5, -0.18]) {
-    b.rod({ x, y: 0.07, z: -0.03 }, { x: x - 0.42, y: 0.1, z: -0.03 }, 0.007, black, M.Rubber, Z.Front);
-    b.rod({ x, y: 0.07, z: -0.034 }, { x: x - 0.38, y: 0.1, z: -0.034 }, 0.004, black, M.Rubber, Z.Front);
-  }
+  if (!movingWipers)
+    for (const x of [0.5, -0.18]) {
+      b.rod({ x, y: 0.07, z: -0.03 }, { x: x - 0.42, y: 0.1, z: -0.03 }, 0.007, black, M.Rubber, Z.Front);
+      b.rod({ x, y: 0.07, z: -0.034 }, { x: x - 0.38, y: 0.1, z: -0.034 }, 0.004, black, M.Rubber, Z.Front);
+    }
   // Fold-down screen clamps either side.
   // Small painted brackets on the lower rail; as 5 cm steel cubes over the glass they read as loose.
   for (const x of [-(CAB - 0.13), CAB - 0.13])

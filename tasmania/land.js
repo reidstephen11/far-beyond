@@ -1,0 +1,186 @@
+import { landmarks } from './landmarks.js';
+import { signs } from './markers.js';
+import { wetEarth } from './shade.js';
+import { forest } from './forest.js';
+import { pools } from './water.js';
+import * as T from 'three';
+import {
+  line,
+  height,
+  bank,
+  rut,
+  softness,
+  end,
+  station,
+  scale,
+  splitX,
+  fork,
+  offset,
+  level,
+  hills,
+  channel,
+  at,
+  shelf,
+} from './route.js';
+import { ramp } from '../playground/course.js';
+import { stream } from '../crossing/fracture.js';
+
+const { sin, cos, abs, min, max } = Math;
+export function terrain() {
+  const n = 96,
+    rows = Math.ceil((end + 64) / 0.2);
+  // Use the same triangles for suspension contact and rendering. At Windthrow
+  // stretch just the centre cells so both branches keep fine wheel detail.
+  const g = new T.PlaneGeometry(1, 1, n, rows),
+    { position: p, uv } = g.attributes;
+  const col = new Float32Array(p.count * 3),
+    color = new T.Color(),
+    rnd = stream(249);
+  const [earth, clay, silt, moss, bare, peat, stone, straw] = [
+    0x886748, 0xba9160, 0x483528, 0x536133, 0x473a26, 0x34271f, 0x94918a, 0x977444,
+  ].map((v) => new T.Color(v));
+  for (let j = 0; j <= rows; j++) {
+    const s = end + 24 - j * 0.2,
+      m = station(s),
+      centre = line(s),
+      spread = scale(s);
+    const gap = fork(s) ? Math.max(0, splitX - centre) : 0;
+    const f = ramp(0, 10, gap);
+    const creek = m > 297 && m < 349,
+      gravel = (m > 370 && m < 517) || m > 1154;
+    for (let k = 0; k <= n; k++) {
+      const u = k - n / 2;
+      const dx = u * 0.144 * spread + Math.sign(u) * (max(0, abs(u) - 34) * 0.31 + max(0, abs(u) - 41) * 7.8);
+      // Keep the two inner edges ordered while the lanes part and rejoin.
+      const leftStep = min(0.205 * spread, gap / 40),
+        rightStep = min(0.205, gap / 40);
+      const branch =
+        u <= -3
+          ? (u + 20) * leftStep
+          : u >= 3
+            ? gap + (u - 20) * rightStep
+            : 17 * leftStep + ((u + 3) / 6) * (gap - 17 * (leftStep + rightStep));
+      const x =
+          centre +
+          dx * (1 - f) +
+          f * (branch + Math.sign(u) * (max(0, abs(u) - 39) * 0.67 + max(0, abs(u) - 43) * 8)),
+        a = offset(x, s),
+        y = height(x, s),
+        i = j * (n + 1) + k;
+      const edge = (abs(a) - bank(s, Math.sign(a))) / spread;
+      const fleck =
+        0.23 * cos(x * 5 - 2 * s) +
+        0.22 * sin(2 * x + 0.78 * s) +
+        0.25 * sin(s * 0.24 + x * 1.76) +
+        0.38 * (rnd() - 0.5);
+      const dry = hills(m) || gravel ? 1 : ramp(0, 0.31, y - level(m));
+      color
+        .copy(earth)
+        .lerp(clay, 0.46 + 0.4 * fleck)
+        .lerp(silt, 0.68 * (1 - ramp(0.01, 0.38, rut(a, s))) + 0.25 * softness(x, s))
+        .lerp(peat, 0.82 * (1 - dry))
+        .lerp(bare, ramp(-0.85, 0.31, edge + 0.54 * fleck))
+        .lerp(moss, ramp(-0.16, 1.85, edge + fleck) * (0.76 + 0.22 * sin(s * 0.81 + x * 0.7)));
+      if (m > 158 && edge < 0.4) {
+        const hard =
+          gravel ||
+          (hills(m) && (abs(a / spread) > 2.14 || (m < 286 && a < -0.95))) ||
+          (creek && abs(a - shelf(m)) < 1.64);
+        if (hard) color.lerp(stone, 0.61 + 0.24 * fleck);
+        if (m > 518 && abs(a) > 1.9 && m < 1153) color.lerp(clay, 0.33 * dry);
+      }
+      if ((m > 510 && m < 697) || m > 961) color.lerp(straw, 0.48 * ramp(0.1, 1.3, edge));
+      color.multiplyScalar((1 + 0.44 * fleck) * (1 - 0.34 * ramp(0, 5, edge)));
+      color.toArray(col, 3 * i);
+      p.setXYZ(i, x, y, -s);
+      uv.setXY(i, x / 3.8, s / 3.8);
+    }
+  }
+  g.setAttribute('color', new T.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function trees(gum, rnd, lo, hi) {
+  const open = (m) => (m > 515 && m < 700) || m > 952;
+  for (let i = 0; i < 720; i++) {
+    const s = lo + rnd() * (hi - lo),
+      m = station(s),
+      a = (rnd() - 0.5) * 114,
+      x = line(s) + a;
+    if (abs(offset(x, s)) < bank(s, Math.sign(a)) + 2.8 || m > 1150 || abs(channel(x, s)) < 17) continue;
+    if (
+      (open(m) && (abs(a) < 23 || rnd() < 0.75)) ||
+      (m > 840 && m < 922 && a > 0) ||
+      (m > 387 && m < 497 && a < 0 && a > -15)
+    )
+      continue;
+    gum(x, s, open(m) ? 5 + 6 * rnd() : 9 + 14 * rnd());
+  }
+  for (const dir of [-1, 1]) {
+    for (let s = lo + 2; s < hi; s += 6.9 + 6.2 * rnd()) {
+      const m = station(s),
+        a = dir * (bank(s, dir) + 1.26 + rnd() * 1.23),
+        x = line(s) + a;
+      if (open(m) || abs(channel(x, s)) < 16.5 || abs(offset(x, s)) < bank(s, dir) + 1) continue;
+      if ((m > 840 && m < 922 && a > 0) || (m > 387 && m < 497 && a < 0)) continue;
+      gum(x, s, 14 + 6 * rnd());
+    }
+  }
+}
+export function landscape(scene, sun, plants, stoneMap) {
+  const g = terrain();
+  const land = new T.Mesh(
+    g,
+    new T.MeshStandardMaterial({ map: stoneMap(), vertexColors: true, roughness: 0.81 }),
+  );
+  g.setDrawRange(g.index.count - 820 * 96 * 6, 820 * 96 * 6);
+  land.name = 'ford terrain';
+  land.receiveShadow = true;
+  scene.add(land);
+  const obstacles = [{ terrain: true, points: g.attributes.position.array, indices: g.index.array }];
+  const sections = [],
+    maps = {},
+    texture = stoneMap();
+  for (let lo = -28; lo < end + 16; lo += 143) {
+    const hi = lo + 143,
+      group = new T.Group();
+    sections.push({ lo, hi, group });
+    group.visible = lo < 100;
+    scene.add(group);
+    plants(group, obstacles, (gum, rnd) => trees(gum, rnd, lo, hi), maps);
+    forest(group, texture, lo, hi, maps);
+  }
+  signs(scene, obstacles);
+  const animate = landmarks(scene, obstacles);
+  scene.fog = new T.FogExp2(0xa4b4b6, 0.03);
+  scene.background = new T.Color(0xb1bfc4);
+  const sky = scene.children.find((o) => o.isHemisphereLight);
+  sky.color.set(0xe2f1ff);
+  sky.groundColor.set(0xd8bd9a);
+  sky.intensity = 2.23;
+  sun.color.set(0xe1e9f4);
+  sun.intensity = 2.23;
+  sun.target.position.set(0, 0, -28);
+  sun.position.set(-38, 62, -65);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 46, bottom: -46, near: 1, far: 178 });
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.bias = -0.00018;
+  const water = pools(scene);
+  return {
+    obstacles,
+    shadeRock: wetEarth(land.material),
+    water(t, c) {
+      for (const { lo, hi, group } of sections) group.visible = c.s > lo - 91 && c.s < hi + 91;
+      const row = Math.round((end + 24 - c.s) * 5),
+        first = max(0, row - 530);
+      g.setDrawRange(first * 96 * 6, (row + 530 - first) * 96 * 6);
+      if (Math.abs(c.s + sun.target.position.z) > 24) {
+        sun.target.position.set(c.x, height(c.x, c.s), -c.s - 8);
+        sun.position.copy(sun.target.position).add(new T.Vector3(-38, 62, -37));
+        sun.shadow.needsUpdate = true;
+      }
+      animate(t, c);
+      water(t, c);
+    },
+  };
+}

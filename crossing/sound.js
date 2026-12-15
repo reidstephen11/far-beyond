@@ -1,3 +1,5 @@
+import { storm } from '../tasmania/storm.js';
+import { tas } from '../tasmania/route.js';
 import { AudioSystem } from '../src/audio/audioSystem.ts';
 import { buildAudioFrame } from '../src/audio/frame.ts';
 import { river } from './drive.js';
@@ -16,6 +18,7 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
   const edge = Math.max(0, Math.abs(river(c.x, c.s)) - 9);
   habitat.features.creekDistance[0] = ridge ? water(edge) : edge;
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit);
-  if (ridge) frame.ambience.altitude = air(c.s);
+  if (tas) storm(c, frame, sound, enabled);
+  else if (ridge) frame.ambience.altitude = air(c.s);
   sound.update(frame);
 }
