@@ -170,6 +170,28 @@ export function rainforest(scene,obstacles,canopy,barkMap,light){
       const w=3+8*cover(),y=height(x,s);
       leaf(point(x,y+w*.23,s),w,w*.84,1,color(j%3?0x446f39:0x63903c),rot(cover()*6.28,-.21));
     }
+    // Low, continuous woodland fringes the lake and the foredunes. Keep
+    // the ocean side clear all the way to the horizon.
+    if(lo<96 || lo>490)for(let j=0;j<365;j++){
+      const s=lo+48*cover(),m=metres(s),lake=m<96,beach=m>1000;
+      let x;
+      if(lake) {
+        const side=j%2?1:-1;
+        const dx=Math.sqrt(Math.max(0,1-((s-13)/58)**2))*71;
+        x=69+side*(dx+cover()*15);
+        if(x<line(s)+4 || lakeEdge(x,s)<4.6)continue;
+      }else if(beach){
+        x=coast(s)-26-5.1*sin(.12*s)-cover()*43;
+        if(x>line(s)-7.7)continue;
+      }else{
+        x=line(s)+(j%2?1:-1)*(58+12*sin(s*.099)+cover()*34);
+        if(m<553)continue;
+      }
+      const w=(4.5+cover()*6)*(lake?1.23:beach?.84:.54);
+      const y=height(x,s)+w*(.14+.27*cover());
+      const tint=color([0x374e2b,0x536b32,0x727e3a,0x456234,0x6c8441][j%5]);
+      leaf(point(x,y,s),w*1.35,w,1,tint,rot(cover()*6.28,-.28));
+    }
     for(const mesh of [...group.children]){
       if(!mesh.count)group.remove(mesh);
       else if(mesh.material===tussock[1])grass.add(mesh);
@@ -178,7 +200,7 @@ export function rainforest(scene,obstacles,canopy,barkMap,light){
   return (t,c)=>{
     gust.value.set(t,.2);
     grass.press(t,c);
-    const reach=c.s<82?161:108;
+    const reach=c.s<82?161:c.s>520?215:108;
     for(const {lo,group} of patches) group.visible=lo<c.s+reach&&lo+48>c.s-reach;
   };
 }

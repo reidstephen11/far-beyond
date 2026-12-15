@@ -68,7 +68,7 @@ export const channel=(x,s,c)=>{
   return s-c.s-c.angle*a-.77*sin(.26*a);
 };
 export const nearest=s=>s<at(340)?creeks[0]:creeks[1];
-export const lakeEdge=(x,s)=>Math.hypot((x-67)*.86,(s-21)*.84)-53+.62*sin(s*.23)+.9*cos(x*.18);
+export const lakeEdge=(x,s)=>Math.hypot((x-69)*.86,(s-13)*1.04)-53+.62*sin(s*.23)+.9*cos(x*.18);
 export const coast=(s)=>east.at(-1)+11+1.8*sin(.032*(s-end))+.6*sin(.12*s);
 export const forest=m=>ramp(28,82,m)*(1-ramp(526,588,m));
 export const width=m=>2.15+.18*sin(m*.18)+.17*cos(m*.092)+1.2*(1-forest(m));
@@ -77,7 +77,7 @@ export const groove=(u,m)=>abs(abs(u-.115*sin(.53*m)-.085*sin(.21*m))-.79-.033*c
 function profile(m){
   if(m<550) return 1+2.8*ramp(33,79,m)+1.3*ramp(89,133,m)-1.44*ramp(145,192,m)
     +3.62*ramp(226,282,m)-2.9*ramp(315,371,m)+1.9*ramp(380,413,m)-1.8*ramp(418,458,m)
-    +1.32*ramp(490,540,m)+.17*sin(.15*m)*ramp(25,60,m)*(1-ramp(525,550,m))+.1*ramp(495,550,m);
+    +1.32*ramp(490,540,m)+.17*sin(.15*m)*ramp(25,60,m)*(1-ramp(525,550,m))-.3*ramp(495,550,m);
   return 5.5+14.2*ramp(563,684,m)-9.5*ramp(695,764,m)+16.7*ramp(772,921,m)
     -20.6*ramp(925,1040,m)-5.55*ramp(1040,1090,m);
 }

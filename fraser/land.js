@@ -1,3 +1,5 @@
+import {markers} from './markers.js';
+import {water} from './water.js';
 import { dawn } from './dawn.js';
 import {rainforest} from './forest.js';
 import * as T from 'three';
@@ -12,7 +14,7 @@ export function terrain(){
   const g=new T.PlaneGeometry(1,1,columns,rows);
   const {position:p,uv}=g.attributes;
   const colours=new Float32Array(3*p.count);
-  const [sand,white,ruts,mulch,moss,damp]=[0xfbd9a5,0xfff4db,0x99704c,0x563d27,0x4b5b26,0xb28c63].map(c=>new T.Color(c));
+  const [sand,white,ruts,mulch,moss,damp,heath]=[0xfbd9a5,0xfff4db,0x99704c,0x563d27,0x4b5b26,0xb28c63,0x747335].map(c=>new T.Color(c));
   const col=new T.Color();
   for(let j=0;j<=rows;j++){
     const s=far-j*spacing,m=metres(s),scale=span(s),centre=line(s),f=forest(m);
@@ -30,7 +32,10 @@ export function terrain(){
       const track=1-ramp(.04,.41,groove(u,m));
       col.copy(sand).lerp(white,.25+.65*(1-ramp(18,110,m))+.07*sin(u*.35+s*.23))
         .lerp(damp, .86*(1-ramp(0,4,Math.min(shore,bank))))
-        .lerp(ruts, track*(.37+.13*f+.09*sin(s*1.25+x)))
+        .lerp(heath, ramp(27,45,shore+variation*5)*ramp(1018,1094,m))
+        .lerp(heath, ramp(12,22,shore+variation*4)*(1-ramp(48,78,m))*ramp(2,9,abs(u)))
+        .lerp(heath, ramp(45,83,abs(u)+5*variation)*ramp(538,635,m)*(1-ramp(945,1040,m)))
+        .lerp(ruts, track*(.48+.02*f+.09*sin(s*1.25+x)))
         .lerp(mulch,ramp(-.5,.53,verge)*f*ramp(0,3,bank))
         .lerp(moss,ramp(.19,2,verge)*f*(.59+.53*variation)*ramp(-.2,2,bank))
         .multiplyScalar((1+variation*(.07+f*.29))*(1-f*.24*ramp(-1.1,.6,verge)));
@@ -87,6 +92,8 @@ export function landscape(scene,sun,canopy,barkMap){
   const sunbeams=dawn(scene,sun);
   sunbeams.light(land.material);
   sunbeams.update({x:0,s:10,y:1});
+  const pools=water(scene,sun);
+  const posts=markers(scene,obstacles);
   const plants=rainforest(scene,obstacles,canopy,barkMap,sunbeams.light);
-  return {obstacles,shadeRock(c){axle.value.set(c.x,c.s,sin(c.yaw),cos(c.yaw));},water(t,c){trim(c.s);plants(t,c);sunbeams.update(c);}};
+  return {obstacles,shadeRock(c){axle.value.set(c.x,c.s,sin(c.yaw),cos(c.yaw));},water(t,c){trim(c.s);posts(c.s);plants(t,c);sunbeams.update(c);pools(t,c);}};
 }
