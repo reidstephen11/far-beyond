@@ -6,6 +6,47 @@ import { Groups, groups } from '../src/sim/physics.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { height } from './route.js';
 
+// Sample the actual wheel surface, including sandstone, but skip tree trunks,
+// other boards and vehicles. A board wedged into a rut stays put under load.
+function layBoards(kit, v, physics) {
+  const top = v.body.translation().y + 2;
+  const mask = groups(Groups.DYNAMIC, Groups.TERRAIN | Groups.STATIC);
+  const probe = (x, z) => {
+    const ray = new physics.R.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 });
+    const hit = physics.world.castRay(
+      ray,
+      12,
+      true,
+      undefined,
+      mask,
+      undefined,
+      undefined,
+      (col) => physics.colliderSurface.get(col.handle) !== SurfaceId.Wood,
+    );
+    return hit ? top - hit.timeOfImpact : height(x, -z);
+  };
+  kit.place(v, physics, probe, ({ x, z, yaw, pitch }, board) => {
+    const half = board.width / 2;
+    // Match the cross slope as well as the climb. The local +X axis points
+    // across the board and +Z along it, even when reversing.
+    const side = half * Math.cos(yaw),
+      back = -half * Math.sin(yaw);
+    const cross = (probe(x + side, z + back) - probe(x - side, z - back)) / board.width;
+    const roll = Math.atan(Math.max(-0.8, Math.min(0.8, cross)) * Math.cos(pitch));
+    const rotation = new T.Quaternion().setFromEuler(new T.Euler(-pitch, yaw, roll, 'YXZ'));
+    // Find the lowest position that clears the high points under the board.
+    // A few millimetres of bite keep the teeth bedded into the track.
+    const p = new T.Vector3();
+    let y = -Infinity;
+    for (let i = -4; i <= 4; i++)
+      for (const u of [-half, 0, half]) {
+        p.set(u, -board.thickness / 2, (i * board.length) / 8).applyQuaternion(rotation);
+        y = Math.max(y, probe(x + p.x, z + p.z) - p.y);
+      }
+    return { y: y - 0.006, rotation };
+  });
+}
+
 export function recovery(c, key) {
   const {
     vehicle: v,
@@ -24,7 +65,7 @@ export function recovery(c, key) {
   }
   if (!kit.carried) return 'Collect the boards first';
   kit.setBehind(key === 'behind');
-  kit.place(v, physics, (x, z) => height(x, -z));
+  layBoards(kit, v, physics);
   return kit.behind ? 'Reverse onto the boards' : 'Drive onto the boards';
 }
 export function targets(c) {
@@ -82,7 +123,7 @@ export function boards(scene, id) {
         }
       });
     },
-    // Only the owner simulates moving boards. Other trucks can drive over their latest poses.
+    // Use the same planted board positions for every truck in the room.
     receive(physics, poses) {
       if (physics.world !== world) {
         world = physics.world;

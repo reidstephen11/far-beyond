@@ -3,7 +3,7 @@ import { boardKindOf, boardKinds, plankTuning as P, type BoardDef, type BoardKin
 import { SurfaceId } from '../../data/surfaces';
 import { Groups, groups, type Physics } from '../physics';
 import type { Vehicle } from '../vehicle/vehicle';
-import { rotate } from '../vehicle/math';
+import { rotate, type Quat } from '../vehicle/math';
 import { poseOf, type PosedBody } from '../bodyPose';
 
 export interface PlankPose {
@@ -15,6 +15,8 @@ export interface PlankPose {
   /** Nose-up pitch (radians). */
   pitch: number;
 }
+
+type SeatBoard = (pose: PlankPose, board: BoardDef) => { y: number; rotation: Quat };
 
 export interface PlacedPlank extends PosedBody {
   id: number;
@@ -29,7 +31,7 @@ export type GroundProbe = (x: number, z: number, fromY: number) => number;
  * Four recovery boards (v2.40; two planks before): a see-through preview with one board
  * tucked against each tyre, ahead of all four or (`behind`) behind them for backing out, the
  * front pair along the way the front wheels are steered; the player confirms. Placed boards
- * are dynamic bodies; pick up within 4 m, recall when >150 m away.
+ * are dynamic unless seated against the ground; pick up within 4 m, recall when >150 m away.
  */
 export class PlankKit {
   carried = P.count;
@@ -94,12 +96,12 @@ export class PlankKit {
   }
 
   /** Drop the boards at the preview poses. */
-  place(v: Vehicle, physics: Physics, probe: GroundProbe): boolean {
+  place(v: Vehicle, physics: Physics, probe: GroundProbe, seat?: SeatBoard): boolean {
     if (this.carried <= 0) return false;
     const poses = this.previewPoses(v, probe);
     const kind = boardKindOf(v.tuning.id);
     for (const pose of poses) {
-      const body = createPlankBody(physics, pose, boardKinds[kind]);
+      const body = createPlankBody(physics, pose, boardKinds[kind], seat);
       this.placed.push({ id: this.nextId++, body, kind, ...poseOf(body) });
       this.carried--;
     }
@@ -143,11 +145,17 @@ export class PlankKit {
   private remove(pl: PlacedPlank, physics: Physics): void {
     const i = this.placed.indexOf(pl);
     if (i >= 0) this.placed.splice(i, 1);
+    physics.colliderSurface.delete(pl.body.collider(0).handle);
     physics.world.removeRigidBody(pl.body);
   }
 }
 
-export function createPlankBody(physics: Physics, pose: PlankPose, B: BoardDef): RAPIER.RigidBody {
+export function createPlankBody(
+  physics: Physics,
+  pose: PlankPose,
+  B: BoardDef,
+  seat?: SeatBoard,
+): RAPIER.RigidBody {
   const R = physics.R;
   const cy = Math.cos(pose.yaw / 2);
   const sy = Math.sin(pose.yaw / 2);
@@ -155,13 +163,16 @@ export function createPlankBody(physics: Physics, pose: PlankPose, B: BoardDef):
   const sp = Math.sin(-pose.pitch / 2);
   // yaw about y, then pitch about local x.
   const q = { w: cy * cp, x: cy * sp, y: sy * cp, z: -sy * sp };
+  const seated = seat?.(pose, B);
   const body = physics.world.createRigidBody(
-    R.RigidBodyDesc.dynamic()
-      .setTranslation(pose.x, pose.y + 0.05, pose.z)
-      .setRotation(q)
-      .setLinearDamping(0.3)
-      .setAngularDamping(0.8)
-      .setCcdEnabled(true),
+    seated
+      ? R.RigidBodyDesc.fixed().setTranslation(pose.x, seated.y, pose.z).setRotation(seated.rotation)
+      : R.RigidBodyDesc.dynamic()
+          .setTranslation(pose.x, pose.y + 0.05, pose.z)
+          .setRotation(q)
+          .setLinearDamping(0.3)
+          .setAngularDamping(0.8)
+          .setCcdEnabled(true),
   );
   const c = physics.world.createCollider(
     R.ColliderDesc.cuboid(B.colliderWidth / 2, B.thickness / 2, B.length / 2)
