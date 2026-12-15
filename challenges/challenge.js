@@ -9,11 +9,19 @@ import { stops, end } from '../ridge/route.js';
  */
 export const rations = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7 };
 
-/** A restriction run: these controls refuse with the message given. Starts in high range. */
+/** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
   c.banned = banned;
-  if (banned.range && c.vehicle.transfer.mode === '4L') c.vehicle.toggleRange();
+  const v = c.vehicle;
+  if (banned.range && v.transfer.mode === '4L') v.toggleRange();
+  for (const axle of ['front', 'rear']) if (banned[axle] && v.differentials[axle]) v.toggleDiff(axle);
 };
+
+/**
+ * Trucks the winching test driver (challenges/verify.mjs) gets to the hut on the harder runs.
+ * The Perentie stops at Pig Hollow or on The Staircase on all three (15 Dec 2026).
+ */
+const provedWithWinch = { shortie: 'FJ40', triton: 'PPM Triton', rodeo: 'Rodeo', ranger: 'Wildtrak' };
 
 export const challenges = {
   hutrun: {
@@ -40,6 +48,15 @@ export const challenges = {
       c.vehicle.condition.fuel = rations[vehicle] ?? 0.5;
     },
   },
+  opendiffs: {
+    id: 'opendiffs',
+    name: 'Open diffs',
+    rule: 'River to the hut with both lockers switched off. Use the winch. Not in the Perentie.',
+    score: 'time',
+    trucks: provedWithWinch,
+    testWinch: true,
+    prepare: restrict({ front: 'Open diffs: no lockers', rear: 'Open diffs: no lockers' }),
+  },
   barehands: {
     id: 'barehands',
     name: 'Bare hands',
@@ -50,20 +67,20 @@ export const challenges = {
   highrange: {
     id: 'highrange',
     name: 'High range only',
-    rule: 'River to the hut without low range. PPM Triton and Wildtrak only.',
+    rule: 'River to the hut without low range. Not in the Perentie.',
     score: 'time',
-    // The only two the test driver gets to the hut in high range (15 Dec 2026).
-    trucks: { triton: 'PPM Triton', ranger: 'Wildtrak' },
+    trucks: provedWithWinch,
+    testWinch: true,
     prepare: restrict({ range: 'High range only: no low range' }),
   },
   // Breakdown runs: the same fault on the same wheel for everyone, set at the start.
   cv: {
     id: 'cv',
     name: 'Broken CV',
-    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive. PPM Triton and Wildtrak only.',
+    rule: 'River to the hut with a broken front left CV joint. Unlocked, the front axle drives nothing; lock it for three-wheel drive. Not in the Perentie.',
     score: 'time',
-    // The only two the test driver gets to the hut on three wheels (15 Dec 2026).
-    trucks: { triton: 'PPM Triton', ranger: 'Wildtrak' },
+    trucks: provedWithWinch,
+    testWinch: true,
     prepare: (c) => (c.vehicle.brokenDrive = [true, false, false, false]),
   },
   leak: {
@@ -114,8 +131,12 @@ export function unavailable({ offRidge, room, climb, def, vehicle }) {
   if (offRidge) return 'Challenges run on Wire Ridge';
   if (room) return 'Challenges are solo';
   if (climb) return 'Challenges start at the river';
-  if (def?.trucks && !def.trucks[vehicle])
-    return `${def.name} is for the ${Object.values(def.trucks).join(' or the ')}`;
+  if (def?.trucks && !def.trucks[vehicle]) {
+    const names = Object.values(def.trucks);
+    const list =
+      names.length < 3 ? names.join(' or the ') : names.slice(0, -1).join(', ') + ' or ' + names.at(-1);
+    return `${def.name} is for the ${list}`;
+  }
   return '';
 }
 

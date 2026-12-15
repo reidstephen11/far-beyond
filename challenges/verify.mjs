@@ -109,7 +109,14 @@ const memory = () => {
 const R = await init(),
   { obstacles } = world(new T.Scene());
 const id = process.env.RIG || 'shortie';
-function drive(t) {
+/**
+ * One test drive from the river. With `winch`, the driver also does what a player stuck on a
+ * restriction or breakdown run would: stuck for about 1.6 s, it winches to whatever the game
+ * picks ahead (the E key), and lets go 2.8 m on, when the cable is all but wound in, or before
+ * the pull tips the truck past TILT degrees.
+ */
+const TILT = 45;
+function drive(t, { winch = false } = {}) {
   const c = create(R, obstacles, id, 10);
   // The game shows the run panel before the driver can touch a control, so the challenge
   // sets up first. The test driver then asks for low range, both lockers and crawl.
@@ -121,18 +128,29 @@ function drive(t) {
   }
   const events = [];
   let best = 0,
-    slow = 0;
-  for (let i = 0; i < 33000 && ['ready', 'driving'].includes(c.phase); i++) {
-    step(c, { drive: 1, axis: steering(c, id, 'main') });
+    slow = 0,
+    pull = 0,
+    pulls = 0;
+  for (let i = 0; i < 40000 && ['ready', 'driving'].includes(c.phase); i++) {
+    if (winch && c.s > 14 && slow > 94 && !c.winch.attached && pulls < 30) {
+      operate(c, 'winch');
+      if (!c.winch.attached) break;
+      pull = c.s;
+      pulls++;
+      slow = 0;
+    }
+    if (c.winch.attached && (c.s - pull > 2.8 || c.winch.length < 2.2 || c.vehicle.tiltDeg() > TILT))
+      operate(c, 'winch');
+    step(c, { drive: 1, axis: steering(c, id, 'main'), winchIn: c.winch.attached });
     const e = t.update(c);
     if (e) events.push(e);
     if (c.s > best + 0.22) {
       slow = 0;
       best = c.s;
-    } else if (++slow > 240) break;
+    } else if (++slow > (winch ? 900 : 240)) break;
   }
   c.physics.free();
-  return { c, events, refused };
+  return { c, events, refused, pulls };
 }
 
 const store = memory();
@@ -227,11 +245,12 @@ const bare = {};
 challenges.barehands.prepare(bare);
 assert.equal(operate(bare, 'winch'), 'Bare hands: no winch');
 assert.equal(
-  unavailable({ def: challenges.highrange, vehicle: 'shortie' }),
-  'High range only is for the PPM Triton or the Wildtrak',
+  unavailable({ def: challenges.highrange, vehicle: 'perentie' }),
+  'High range only is for the FJ40, PPM Triton, Rodeo or Wildtrak',
 );
 assert.equal(unavailable({ def: challenges.highrange, vehicle: 'ranger' }), '');
 for (const [name, check] of [
+  ['opendiffs', (c) => !c.vehicle.differentials.front && !c.vehicle.differentials.rear],
   ['barehands', (c) => !c.winch.attached],
   ['highrange', (c) => c.vehicle.transfer.mode !== '4L'],
   ['cv', (c) => c.vehicle.brokenDrive[0] && !c.vehicle.brokenDrive.slice(1).some(Boolean)],
@@ -240,14 +259,20 @@ for (const [name, check] of [
   ['alternator', (c) => c.battery === 1],
 ]) {
   if (unavailable({ def: challenges[name], vehicle: id })) continue;
-  const t = tracker(challenges[name], id, memory());
-  const run = drive(t);
   const def = challenges[name];
+  const t = tracker(def, id, memory());
+  // Runs whose proof needs the winch say so (testWinch); the driver only winches when stuck.
+  const run = drive(t, { winch: !!def.testWinch });
   assert.equal(run.c.phase, 'finished', `${def.name}: the test driver did not reach the hut`);
   assert.ok(check(run.c), `${def.name}: the rule was not in force`);
   assert.ok(run.refused.every((m) => m.startsWith(def.name + ':')));
   assert.equal(run.events.at(-1).kind, 'finish');
-  console.log(id, t.summary(run.c, id), run.refused.length ? '· refused: ' + run.refused[0] : '');
+  console.log(
+    id,
+    t.summary(run.c, id),
+    run.pulls ? `· ${run.pulls} winch pull${run.pulls === 1 ? '' : 's'}` : '',
+    run.refused.length ? '· refused: ' + run.refused[0] : '',
+  );
 }
 // Dead alternator: winching runs the battery down, and a flat battery stops the winch.
 {
