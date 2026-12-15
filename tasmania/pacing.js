@@ -3,10 +3,10 @@
 // asking the physics engine to invent time or queuing draws after a stall.
 export function phoneFrames() {
   const period = 1000 / 60;
-  let due = 0;
+  let due = -Infinity;
   return (now) => {
     if (now < due - 3) return false;
-    due = Math.min(now + period, Math.max(due + period, now + period * 0.5));
+    due = now - due > period ? now + period : Math.max(due + period, now + period * 0.5);
     return true;
   };
 }

@@ -6,9 +6,9 @@ import { roadView } from './land.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { createCondition } from '../src/sim/vehicle/condition.ts';
 
-// Neither a 90 Hz phone nor a 120 Hz phone should end up drawing 90 or 120 fps.
+// A faster display should still draw 60 frames a second.
 // At 60 Hz, an occasional late callback must not cost a second refresh.
-for (const rate of [60, 90, 120]) {
+for (const rate of [60, 90, 120, 144, 165]) {
   const draw = phoneFrames();
   const frames = [];
   for (let i = 0; i < rate * 10; i++) {
