@@ -49,6 +49,8 @@ try {
   const garage = await p.evaluate(() => window.sound.info().state);
   await p.evaluate(() => Object.assign(window.pad.buttons[0], { value: 1, pressed: true }));
   await p.waitForFunction(() => document.querySelector('#load').hidden && window.cameraRig);
+  // Different tracks start with different camera angles. Check the change in angle.
+  const initialPitch = await p.evaluate(() => window.cameraRig.orbitPitch);
   await p.evaluate(() => {
     Object.assign(window.pad.buttons[0], { value: 0, pressed: false });
     Object.assign(window.pad.buttons[7], { value: 1, pressed: true });
@@ -67,12 +69,12 @@ try {
     window.pad.buttons[7].value = 0;
     return { state, peak, engineVoice };
   });
-  console.log({ garage, audio, ...result });
+  console.log({ garage, audio, initialPitch, ...result });
   assert.equal(garage, 'running');
   assert.equal(audio.state, 'running');
   assert.ok(audio.peak > 0.0001);
   assert.equal(audio.engineVoice, 'synth');
-  assert.ok(result.orbitYaw < 0 && result.orbitPitch > 0);
+  assert.ok(result.orbitYaw < 0 && result.orbitPitch > initialPitch);
   await p.evaluate(() => {
     window.pad.axes[2] = -0.85;
   });

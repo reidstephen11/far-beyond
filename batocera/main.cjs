@@ -20,9 +20,11 @@ const types = {
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
 };
+const tracks = ['glasshouse', 'tasmania', 'fraser', 'ridge'];
 let listener,
   shared,
   track = 'glasshouse';
@@ -89,7 +91,7 @@ app
         listener = shared = null;
         return '';
       }
-      track = ['glasshouse', 'fraser'].includes(choice) ? choice : 'ridge';
+      track = tracks.includes(choice) ? choice : 'ridge';
       if (shared) return shared;
       const ip = Object.values(os.networkInterfaces())
         .flat()
@@ -125,11 +127,17 @@ app
     win.webContents.on('console-message', (_e, d) => {
       if (d.level === 'error') console.error(d.message);
     });
-    await win.loadURL(local + '/far-beyond/?track=glasshouse');
+    const checkTrack = process.env.FBD_CHECK && process.env.FBD_CHECK_TRACK;
+    await win.loadURL(
+      local + '/far-beyond/?track=' + (tracks.includes(checkTrack) ? checkTrack : 'glasshouse'),
+    );
     if (process.env.FBD_CHECK) {
       const js = (code) => win.webContents.executeJavaScript(code);
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       await wait(1300);
+      await js('document.getElementById("preview").decode()');
+      console.log('Build', await js('document.getElementById("game-version").title'));
+      console.log('Garage photo width', await js('document.getElementById("preview").naturalWidth'));
       console.log(
         'Garage',
         await js('document.title+" "+document.getElementById("start-drive").textContent'),
@@ -186,6 +194,7 @@ app
           await js('document.querySelector("#online")?.textContent+" "+window.farBeyondOnline?.run().s'),
         );
       }
+      console.log('Location', await js('document.querySelector(".mission strong")?.textContent'));
       const image = await win.webContents.capturePage(undefined, { stayHidden: true });
       fs.writeFileSync(process.env.FBD_CHECK, image.resize({ width: 840 }).toPNG());
       app.quit();

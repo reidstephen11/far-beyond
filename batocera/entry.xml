@@ -1,7 +1,7 @@
 	<game>
 		<path>./Far Beyond Driven.sh</path>
 		<name>Far Beyond Driven</name>
-		<desc>Choose one of three Glasshouse finishes or drive Wire Ridge. Use up and down to choose the track. Press Square or X for online multiplayer, Triangle or Y for home Wi-Fi, then Cross or A to drive. Six drivers per room. L1 opens recovery tools. Hold Select and Start to quit.</desc>
+		<desc>Choose Track for Fraser Island, Tasmania, Glasshouse or Wire Ridge. Choose Drive mode for free play, challenges or multiplayer. Press Square or X for online multiplayer, Triangle or Y for home Wi-Fi, then select Drive with Cross or A. Six drivers per room. L1 opens recovery tools. Hold Select and Start to quit.</desc>
 		<image>./images/FarBeyondDriven.png</image>
 		<thumbnail>./images/FarBeyondDriven.png</thumbnail>
 		<genre>Racing, Driving</genre>
