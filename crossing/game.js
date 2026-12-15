@@ -198,13 +198,7 @@ async function play() {
   const resume = net?.resumeAt;
   let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
-  if (glass) {
-    c.retryAt = start;
-    if (resume) {
-      c.cleared = new Set(resume.cleared);
-      c.entered = new Set(resume.entered);
-    }
-  }
+  if (glass) c.retryAt = start;
   if (resume) c.retryAt = glass ? stages[stageAt(resume.s)][0] : home[0];
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
@@ -326,8 +320,6 @@ async function play() {
     );
     if (glass && retry) {
       c.retryAt = old.retryAt;
-      c.cleared = old.cleared;
-      c.entered = old.entered;
     }
     net?.attach(c);
     if (retry) {

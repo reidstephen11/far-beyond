@@ -34,7 +34,7 @@ export function mountains(scene) {
       if (k === 2)
         for (const [centre, h, w, sharp] of peaks) top += h * exp(-((abs(a - centre) / w) ** sharp));
       const r = radius - (1 - v) ** 2 * 65 + 3.5 * wave + 3 * sin(111 * a + v * 1.2) + random() * 1.6;
-      const y = -104 + (top + 104) * v * .82;
+      const y = -104 + (top + 104) * v * 0.82;
       p.setXYZ(i, r * sin(a), y, -r * cos(a));
       const rock =
         0.09 * cos(67 * a + v * 4) +
@@ -133,7 +133,7 @@ export function details() {
       const s = lo + rnd() * 96;
       const a = (rnd() - 0.5) * 2 * (width(s) + 7),
         x = line(s) + a;
-      if (abs(a) < width(s,Math.sign(a)) - 0.31) continue;
+      if (abs(a) < width(s, Math.sign(a)) - 0.31) continue;
       const r = 0.41 + rnd() ** 2 * 1.35;
       tuft(x, height(x, s), s, r, r, r, green.clone().lerp(dry, rnd() ** 2));
     }
@@ -141,11 +141,77 @@ export function details() {
       const s = lo + 96 * rnd(),
         a = (rnd() - 0.5) * (width(s) * 2 + 6),
         x = line(s) + a;
-      
-      const shoulder = abs(a) > width(s,Math.sign(a)) + 0.5;
+
+      const shoulder = abs(a) > width(s, Math.sign(a)) + 0.5;
       const r = 0.015 + rnd() ** 4 * (shoulder ? 0.27 : 0.085);
       const c = new T.Color(rnd() > 0.52 ? 0xb38867 : 0x805a45).multiplyScalar(0.54 + rnd() * 0.7);
       chip(x, height(x, s) - r * 0.12, s, r, r * 0.52, r * 1.22, c);
     }
   };
+}
+
+// Windrows of fallen gum leaves and drooping grass trees.
+// Use the actual bank tangent to lay the leaf tips into the ground.
+export function understorey(scene) {
+  const random = stream(8276),
+    points = [],
+    col = [];
+  function triangle(a, b, c, colour) {
+    points.push(...a, ...b, ...c);
+    const { r, g, b: blue } = colour;
+    col.push(0.67 * r, 0.67 * g, 0.67 * blue, r, g, blue, 0.9 * r, 0.9 * g, 0.9 * blue);
+  }
+  const tones = [0x755337, 0xb78751, 0x5b3828, 0x9b652e, 0xce9b61, 0xbf925a, 0xb2a069].map(
+    (t) => new T.Color(t),
+  );
+  for (let i = 0; i < 560; i++) {
+    const s0 = -6 + random() * 164,
+      dir = random() > 0.5 ? 1 : -1;
+    const a0 = dir * (width(s0, dir) - 0.65 + random() ** 2 * 3.6);
+    for (let k = 0; k < 37; k++) {
+      const s = s0 + (random() - 0.5) * 2.3,
+        x = line(s) + a0 + random() - 0.5;
+      const angle = random() * 6.28,
+        l = 0.04 + 0.107 * random(),
+        w = 0.009 + 0.018 * random();
+      const X = l * cos(angle),
+        Y = l * sin(angle),
+        col = tones[Math.floor(random() * tones.length)];
+      const pt = (u, v, h) => [x + u, height(x + u, s + v) + h, -s - v];
+      const left = pt(-w * sin(angle), w * cos(angle), 0.026),
+        right = pt(w * sin(angle), -w * cos(angle), 0.016);
+      triangle(pt(-X, -Y, 0.012), left, right, col);
+      triangle(right, left, pt(X, Y, 0.021), col);
+    }
+  }
+  for (let i = 0; i < 295; i++) {
+    const s = 158 * random(),
+      dir = random() < 0.5 ? -1 : 1;
+    const x = line(s) + dir * (width(s, dir) + 0.65 + random() * 6.3),
+      y = height(x, s);
+    const size = 0.36 + 0.91 * random();
+    const green = new T.Color(0x4e672e).lerp(new T.Color(0x8da448), random());
+    for (let j = 0; j < 67; j++) {
+      const a = j * 2.39996 + random() * 0.32,
+        r = (0.15 + 0.72 * random()) * size,
+        h = size * (1.11 - (0.72 * r) / size + 0.17 * random());
+      const w = 0.025 * size,
+        u = sin(a),
+        v = cos(a);
+      const p = [x, y - 0.095, -s],
+        l = [x + r * u * 0.39 - w * v, y + h * 0.74, -s + r * v * 0.39 + w * u],
+        q = [x + r * u * 0.39 + w * v, y + h * 0.74, -s + r * v * 0.39 - w * u];
+      const tip = [x + r * u, y + h - 0.34 * r, -s + r * v];
+      const tint = green.clone().multiplyScalar(0.4 + random() * 0.82);
+      triangle(p, q, l, tint);
+      triangle(l, q, tip, tint);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const cover = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  cover.receiveShadow = true;
+  scene.add(cover);
 }

@@ -60,7 +60,7 @@ Pushing to main publishes the game through GitHub Pages. Use a separate branch f
 
 Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. The two tracks have separate rooms. Use the same track and room name to drive together.
 
-Follow the numbered signs north. The eastern forestry road connects at seven junctions. Send a driver ahead on that road to pull from above. Return to the numbered start and drive the obstacle to earn credit. Pause for a hint or retry at the last clearing. At the lookout you can turn back for a mate.
+This trial ends after 150 m. [The reference frames](glasshouse/references.md) show how the ruts and rock faces affect wheel placement. Try the climb in low range. Use the two clearings for a recovery truck or to let someone through. Pause for a hint or to restart at the last clearing. At the top, stop in the turning area or head back down to help a mate.
 
 | Job | Keyboard | Controller |
 | --- | --- | --- |
@@ -78,4 +78,4 @@ Stop to place boards. Pick them up within 4 m. They return automatically once al
 
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
-Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive the stages separately. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.
+Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive the full 150 m and test an unsuccessful centre line. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.

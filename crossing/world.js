@@ -243,14 +243,14 @@ function canopy() {
         const shade = 120 + rnd() * 100 - (v - 128) * 0.32;
         ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 7) + ',' + shade * 0.82 + ')';
         ctx.beginPath();
-        ctx.ellipse(u, v, 2 + rnd() * 3, 4 + rnd() * 7, rnd() * 2 - 1, 0, tau);
+        ctx.ellipse(u, v, glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3, 4 + rnd() * 7, rnd() * 2 - 1, 0, tau);
         ctx.fill();
       }
     }
   });
 }
 function barkMap() {
-  const a = canvas(256, (ctx, n) => {
+  const a = canvas(glass ? 768 : 256, (ctx, n) => {
     ctx.fillStyle = '#e1dcd4';
     ctx.fillRect(0, 0, n, n);
     // Streaks of peeling paperbark. Use a separate sequence for scenery textures.
@@ -264,6 +264,17 @@ function barkMap() {
       ctx.beginPath();
       ctx.ellipse(x, y, r, r * (1.5 + rand() * 4), rand() * 0.37 - 0.18, 0, tau);
       ctx.fill();
+    }
+    if (glass) {
+      for (let i = 0; i < 10500; i++) {
+        const x = n * rand(),
+          y = n * rand(),
+          r = 0.3 + rand() ** 3 * 3.6;
+        ctx.fillStyle = ['#533f3470', '#fff5d4a1', '#57473844', '#ab8a7755'][i % 4];
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, 1 + rand() ** 2 * 39, rand() * 0.11 - 0.055, 0, tau);
+        ctx.fill();
+      }
     }
   });
   return a;
@@ -294,7 +305,7 @@ function plants(scene, obstacles, populate) {
   );
   const leaf = batch(
     new T.PlaneGeometry(),
-    new T.MeshLambertMaterial({ map: canopy(), alphaTest: 0.46, side: T.DoubleSide }),
+    new T.MeshLambertMaterial({ map: canopy(), alphaTest: glass ? 0.31 : 0.46, side: T.DoubleSide }),
     populate ? 18400 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(
@@ -333,7 +344,7 @@ function plants(scene, obstacles, populate) {
     knee.z += 0.2 * cos(x * 3);
     branch(foot, knee, h * 0.026, bark);
     branch(knee, fork, h * 0.014, bark);
-    if (abs(x) < 14)
+    if (!glass && abs(x) < 14)
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
     const tint = C([0x74976a, 0x87994a, 0x688357, 0x9da84c, 0x546e48][Math.floor(rnd() * 5)]);
     const near = ridge
@@ -347,8 +358,10 @@ function plants(scene, obstacles, populate) {
         const a = s + j * 2.4;
         const root = knee.clone().lerp(fork, 0.24 + j * 0.21);
         const tip = root.clone().add(new T.Vector3(1.84 * cos(a), 0.74, 1.84 * sin(a)));
-        branch(root, tip, 0.073, bark);
+        if (!glass || abs(tip.x - road(-tip.z)) >= 4.6) branch(root, tip, 0.073, bark);
         const tint2 = tint.clone().multiplyScalar(0.76 + j * 0.1);
+        // Keep the low side shoots out of the chase camera. Leave the trunk and tie in place.
+        if (glass && abs(tip.x - road(-tip.z)) < 4.6) continue;
         leaf(tip.x, tip.y - 0.3, tip.z, 3.15, 2.1, 1, tint2, rot(-0.38, a + 0.9, 0.35));
         leaf(tip.x, tip.y - 0.46, tip.z, 2.69, 1.78, 1, tint2, rot(-1.23, a, 0.3));
       }
@@ -365,7 +378,7 @@ function plants(scene, obstacles, populate) {
         .add(new T.Vector3(cos(a) * r * 0.46, h * (0.12 + 0.15 * rnd()), sin(a) * r * 0.46));
       branch(fork, limb, h * 0.012, bark);
       branch(limb, tip, h * 0.006, bark);
-      const w = h * (near ? 0.39 : 0.66);
+      const w = h * (near ? (glass ? 0.33 : 0.39) : 0.66);
       for (let k = 0; k < (near ? 3 : 2); k++) {
         leaf(
           tip.x,

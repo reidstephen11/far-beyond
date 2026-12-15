@@ -113,7 +113,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     }
     if (
       glass
-        ? s < -19 || s > finish+14 || Math.abs(x-road(s))>22
+        ? s < -19 || s > finish + 14 || Math.abs(x - road(s)) > 22
         : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
@@ -179,7 +179,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
     tools,
     winch: tools.winch,
     jack: tools.jack,
-    ...(glass ? { entered: new Set(), cleared: new Set(), lookout: false } : {}),
+    ...(glass ? { lookout: false } : {}),
     retryAt: spawn,
     time: 0,
     peak: 0,

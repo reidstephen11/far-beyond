@@ -59,7 +59,6 @@ export function online({ room, vehicle, scene, server }) {
     typeof saved.at === 'number'
       ? {
           s: saved.at,
-          ...(glass ? { cleared: saved.cleared || [], entered: saved.entered || [] } : {}),
           side: typeof saved.side === 'number' ? saved.side : 0,
         }
       : null;
@@ -467,7 +466,6 @@ export function online({ room, vehicle, scene, server }) {
         remember({
           at: spot?.s ?? null,
           side: spot?.side ?? 0,
-          ...(glass ? { cleared: [...c.cleared], entered: [...c.entered] } : {}),
         });
       }
       for (const p of peers.values()) {
@@ -509,10 +507,7 @@ export function online({ room, vehicle, scene, server }) {
     /** The other drivers as this game sees them (for checks/online.mjs). */
     convoy() {
       const active = [...peers.values()].filter((p) => !p.away);
-      return [
-        active.filter((p) => p.complete).length + Number(c.lookout),
-        active.length + 1,
-      ];
+      return [active.filter((p) => p.complete).length + Number(c.lookout), active.length + 1];
     },
     peers() {
       return [...peers.values()].map((p) => ({

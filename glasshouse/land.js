@@ -1,75 +1,166 @@
 import * as T from 'three';
-import { height,line,width,beds,seam,wash,band,base,summit } from './route.js';
+import { height, line, width, beds, seam, wash, band, base } from './route.js';
 import { ramp } from '../playground/course.js';
-import { scarp,scree } from '../ridge/stone.js';
+import { scarp, scree } from '../ridge/stone.js';
 import { addSandstone } from '../crossing/sandstoneView.js';
-import { stream,fracture } from '../crossing/fracture.js';
+import { stream, fracture } from '../crossing/fracture.js';
 import { lightRidge } from '../ridge/light.js';
-import { details, mountains } from './scenery.js';
-const {sin,cos,abs,max}=Math;
-const [clay,dust,iron,earth,lichen,rock,shade]=[0xc07138,0xf5c281,0xb74d24,0x835432,0x6c7138,0xc8a47e,0x69361c].map(c=>new T.Color(c));
-function soil(){
- const cols=204,rows=1220,g=new T.PlaneGeometry(1,1,cols,rows);
- const {position:p,uv}=g.attributes, rgb=new Float32Array(p.count*3);
- const c=new T.Color(),rng=stream(713);
- for(let j=0;j<=rows;j++){
-  const s=170-j*.155+max(0,25-j)*2-max(0,j-1190)*1.6;
-  const mid=line(s);
-  for(let k=0;k<=cols;k++){
-   const i=j*(cols+1)+k,u=k-cols/2;
-   const a=u*.117+Math.sign(u)*(.37*max(0,abs(u)-67)+2.74*max(0,abs(u)-81));
-   const x=mid+a,y=height(x,s),d=abs(a),edge=d-width(s,Math.sign(a));
-   const grain=.46*sin(2.71*x+.36*s)+.22*sin(5.1*x-2*s)+.31*cos(.93*x+.78*s)+.28*(rng()-.5);
-   const wear=wash(a,s), rut=abs(abs(a+.135*sin(.63*s))-.78);
-   const bed=seam(a,s,true), patch=.5+.33*sin(.2*s+.63*x)+.16*cos(1.6*x+.33*s);
-   c.copy(clay).lerp(iron,.25+.52*band(s,27,55,10)).lerp(dust,.27+.31*patch+.11*grain+.07*ramp(64,78,s));
-   c.lerp(shade,.23*(1-ramp(.08,.4,rut))+.6*ramp(.03,.53,wear));
-   c.lerp(rock,ramp(.025,.65,bed+.11*grain));
-   c.lerp(earth,ramp(-.69,1,edge+.48*grain)*(.46+.22*patch));
-   c.lerp(lichen,ramp(.28,3.45,edge+.66*grain)*(.68+.29*patch));
-   c.multiplyScalar((1+.19*grain+.06*cos(x*4+s)-.28*ramp(.01,.75,wear))*(1-.29*ramp(1,7,edge)));
-   c.toArray(rgb,3*i);p.setXYZ(i,x,y,-s);uv.setXY(i,x/5.5,s/5.5);
+import { details, mountains, understorey } from './scenery.js';
+const { sin, cos, abs, max } = Math;
+const [clay, dust, iron, earth, lichen, rock, shade] = [
+  0xc07138, 0xf5c281, 0xb74d24, 0x835432, 0x6c7138, 0xc8a47e, 0x69361c,
+].map((c) => new T.Color(c));
+function soil() {
+  const cols = 204,
+    rows = 1220,
+    g = new T.PlaneGeometry(1, 1, cols, rows);
+  const { position: p, uv } = g.attributes,
+    rgb = new Float32Array(p.count * 3);
+  const c = new T.Color(),
+    rng = stream(713);
+  for (let j = 0; j <= rows; j++) {
+    const s = 170 - j * 0.155 + max(0, 25 - j) * 2 - max(0, j - 1190) * 1.6;
+    const mid = line(s);
+    for (let k = 0; k <= cols; k++) {
+      const i = j * (cols + 1) + k,
+        u = k - cols / 2;
+      const a = u * 0.117 + Math.sign(u) * (0.37 * max(0, abs(u) - 67) + 2.74 * max(0, abs(u) - 81));
+      const x = mid + a,
+        y = height(x, s),
+        d = abs(a),
+        edge = d - width(s, Math.sign(a));
+      const grain =
+        0.46 * sin(2.71 * x + 0.36 * s) +
+        0.22 * sin(5.1 * x - 2 * s) +
+        0.31 * cos(0.93 * x + 0.78 * s) +
+        0.28 * (rng() - 0.5);
+      const wear = wash(a, s),
+        rut = abs(abs(a + 0.135 * sin(0.63 * s)) - 0.78);
+      const bed = seam(a, s, true),
+        patch = 0.5 + 0.33 * sin(0.2 * s + 0.63 * x) + 0.16 * cos(1.6 * x + 0.33 * s);
+      c.copy(clay)
+        .lerp(iron, 0.25 + 0.52 * band(s, 27, 55, 10))
+        .lerp(dust, 0.27 + 0.31 * patch + 0.11 * grain + 0.07 * ramp(64, 78, s));
+      c.lerp(shade, 0.23 * (1 - ramp(0.08, 0.4, rut)) + 0.6 * ramp(0.03, 0.53, wear));
+      c.lerp(rock, ramp(0.025, 0.65, bed + 0.11 * grain));
+      c.lerp(earth, ramp(-0.69, 1, edge + 0.48 * grain) * (0.46 + 0.22 * patch));
+      c.lerp(lichen, ramp(0.28, 3.45, edge + 0.66 * grain) * (0.68 + 0.29 * patch));
+      c.lerp(earth, ramp(151, 159, s) * 0.79);
+      c.multiplyScalar(
+        (1 + 0.19 * grain + 0.06 * cos(x * 4 + s) - 0.28 * ramp(0.01, 0.75, wear)) *
+          (1 - 0.29 * ramp(1, 7, edge)),
+      );
+      c.toArray(rgb, 3 * i);
+      p.setXYZ(i, x, y, -s);
+      uv.setXY(i, x / 5.5, s / 5.5);
+    }
   }
- }
- g.setAttribute('color',new T.BufferAttribute(rgb,3));g.computeVertexNormals();return g;
+  g.setAttribute('color', new T.BufferAttribute(rgb, 3));
+  g.computeVertexNormals();
+  return g;
 }
-function forest(gum,rnd){
- for(let i=0;i<980;i++){
-   const s=-30+rnd()*225,a=(rnd()-.5)*116;
-   if(abs(a)<width(s,Math.sign(a))+1.75|| (a>0&&s>136&&a<37) || (s>148&&a>-6))continue;
-   if(a>0&&a<19&&(s>49&&s<70||s>91&&s<107))continue;
-   gum(line(s)+a,s,7+rnd()*14);
- }
- for(const [a,s,h] of [[-7.7,2,13],[8.5,4,16],[-8.2,14,18],[6.7,19,14],[-3.8,24,16],[3.65,29,14],
- [-3.19,33,13],[4.62,38,16],[-2.81,42.4,12],[3.35,47,12],[-4.54,51.2,15],[7.6,57,13],[-8.2,59,12],
- [-7.9,67,18],[5.3,70,14],[-4.29,74,15],[4.7,81,16],[-3.93,86,14],[3.6,88,15],[-8.38,95,16],
- [8.5,98,15],[-8.02,103,13],[3.68,109,18],[-3.4,114,12],[4.66,118,12],[-3.78,123.6,16],
- [3.48,127,14],[-3.44,132,13],[3.8,136,14],[-6.95,141,15],[-8.2,148,18]])gum(line(s)+a,s,h);
+function forest(gum, rnd) {
+  for (let i = 0; i < 980; i++) {
+    const s = -30 + rnd() * 225,
+      a = (rnd() - 0.5) * 116;
+    if (abs(a) < width(s, Math.sign(a)) + 1.75 || (a > 0 && s > 136 && a < 37) || (s > 148 && a > -6))
+      continue;
+    if (a > 0 && a < 19 && ((s > 49 && s < 70) || (s > 91 && s < 107))) continue;
+    gum(line(s) + a, s, 7 + rnd() * 14);
+  }
+  for (const [a, s, h] of [
+    [-7.7, 2, 13],
+    [8.5, 4, 16],
+    [-8.2, 14, 18],
+    [6.7, 19, 14],
+    [-3.8, 24, 16],
+    [3.65, 29, 14],
+    [-3.19, 33, 13],
+    [4.62, 38, 16],
+    [-2.81, 42.4, 12],
+    [3.35, 47, 12],
+    [-4.54, 51.2, 15],
+    [7.6, 57, 13],
+    [-8.2, 59, 12],
+    [-7.9, 67, 18],
+    [5.3, 70, 14],
+    [-4.29, 74, 15],
+    [4.7, 81, 16],
+    [-3.93, 86, 14],
+    [3.6, 88, 15],
+    [-8.38, 95, 16],
+    [8.5, 98, 15],
+    [-8.02, 103, 13],
+    [3.68, 109, 18],
+    [-3.4, 114, 12],
+    [4.66, 118, 12],
+    [-3.78, 123.6, 16],
+    [3.48, 127, 14],
+    [-3.44, 132, 13],
+    [3.8, 136, 14],
+    [-6.95, 141, 15],
+    [-8.2, 148, 18],
+  ])
+    gum(line(s) + a, s, h);
 }
-function stone(){
- const pieces=scarp(beds,[77.6,121.2,129.1]);
- // One fractured face with the high side extending back under the bank.
- for(const [s,sign,run,depth] of [[77.6,1,6.4,1.41],[85.8,-1,3.4,1.05],[121.2,-1,4.6,1.14],[129.1,1,3.85,1.28]]){
-   const pt=(a,t)=>[line(s+t)+sign*a,s+t];
-   const edge=[pt(1.47,.64),pt(2.91,-1.56),pt(5.9,-2.1),pt(6.43,run),pt(2.13,run-.17),pt(1.35,run*.43)];
-   const seeds=[[1.75,.62,.61],[3.43,.16,.93],[2.3,run*.52,.84],[4.1,run*.67,1.29],[2.95,run,.7],[5.84,run*.24,1.65]]
-    .map(([a,t,h])=>[...pt(a,t),base(s+t)+depth*h,a>3]);
-   pieces.push(...fracture('cut',edge,seeds,Math.round(s*100),-.31*sign,1.8));
- }
- return pieces;
+function stone() {
+  const pieces = scarp(beds, [77.6, 121.2, 129.1]);
+  // One fractured face with the high side extending back under the bank.
+  for (const [s, sign, run, depth] of [
+    [77.6, 1, 6.4, 1.41],
+    [85.8, -1, 3.4, 1.05],
+    [121.2, -1, 4.6, 1.14],
+    [129.1, 1, 3.85, 1.28],
+  ]) {
+    const pt = (a, t) => [line(s + t) + sign * a, s + t];
+    const edge = [
+      pt(1.47, 0.64),
+      pt(2.91, -1.56),
+      pt(5.9, -2.1),
+      pt(6.43, run),
+      pt(2.13, run - 0.17),
+      pt(1.35, run * 0.43),
+    ];
+    const seeds = [
+      [1.75, 0.62, 0.61],
+      [3.43, 0.16, 0.93],
+      [2.3, run * 0.52, 0.84],
+      [4.1, run * 0.67, 1.29],
+      [2.95, run, 0.7],
+      [5.84, run * 0.24, 1.65],
+    ].map(([a, t, h]) => [...pt(a, t), base(s + t) + depth * h, a > 3]);
+    pieces.push(...fracture('cut', edge, seeds, Math.round(s * 100), -0.31 * sign, 1.8));
+  }
+  return pieces;
 }
-export function landscape(scene,sun,plants,stoneMap,evening){
- const g=soil(), mat=new T.MeshLambertMaterial({vertexColors:true,map:stoneMap()});
- const land=new T.Mesh(g,mat);land.name='ford terrain';land.receiveShadow=true;scene.add(land);
- const obstacles=[{terrain:true,points:g.attributes.position.array,indices:g.index.array}];
- const shadeRock=addSandstone(scene,obstacles,g,stone(),scree(beds),true);
- plants(scene,obstacles,forest);
- details()(scene,-16);details()(scene,80);
- evening(scene);const horizon=mountains(scene);
- scene.fog=new T.FogExp2(0xf0d9ba,.009);
- lightRidge(scene,sun);
- sun.position.set(90,130,-189);sun.target.position.set(0,14,-80);
- Object.assign(sun.shadow.camera,{left:-78,right:78,bottom:-89,top:89,near:1,far:350});
- sun.shadow.mapSize.set(3072,3072);
- return {obstacles,shadeRock,water(t,c){horizon(c)}};
+export function landscape(scene, sun, plants, stoneMap, evening) {
+  const g = soil(),
+    mat = new T.MeshLambertMaterial({ vertexColors: true, map: stoneMap() });
+  const land = new T.Mesh(g, mat);
+  land.name = 'ford terrain';
+  land.receiveShadow = true;
+  scene.add(land);
+  const obstacles = [{ terrain: true, points: g.attributes.position.array, indices: g.index.array }];
+  const shadeRock = addSandstone(scene, obstacles, g, stone(), scree(beds), true);
+  plants(scene, obstacles, forest);
+  understorey(scene);
+  details()(scene, -16);
+  details()(scene, 80);
+  evening(scene);
+  const horizon = mountains(scene);
+  scene.fog = new T.FogExp2(0xf0d9ba, 0.009);
+  lightRidge(scene, sun);
+  sun.position.set(123, 134, -157);
+  sun.target.position.set(0, 14, -80);
+  Object.assign(sun.shadow.camera, { left: -78, right: 78, bottom: -89, top: 89, near: 1, far: 350 });
+  sun.shadow.mapSize.set(3072, 3072);
+  scene.children.find((o) => o.isHemisphereLight).intensity = 1.66;
+  sun.intensity = 3.97;
+  return {
+    obstacles,
+    shadeRock,
+    water(t, c) {
+      horizon(c);
+    },
+  };
 }
