@@ -34,7 +34,7 @@ try {
   };
   const current = () => new URL(tv.url()).searchParams.get('room');
   await tv.goto(server.resolvedUrls.local[0] + '?track=glasshouse');
-  await tv.waitForSelector('#crew');
+  await tv.waitForSelector('#drive-mode');
   await tv.waitForTimeout(220);
   assert.equal(current(), null);
   await press(3);
@@ -46,7 +46,7 @@ try {
   await press(2);
   assert.equal(current(), room);
   await tv.reload();
-  await tv.waitForSelector('#crew[aria-pressed="true"]');
+  await tv.waitForSelector('#crew[aria-pressed="true"]', { state: 'attached' });
   await tv.waitForTimeout(220);
   assert.equal(current(), room);
   console.log('TV selects Wi-Fi, online, solo and restores online on reload.');

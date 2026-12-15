@@ -50,7 +50,7 @@ if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const id = await chooseVehicle();
+  const { id, options } = await chooseVehicle();
   $('garage')?.remove();
   $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
@@ -145,7 +145,6 @@ async function play() {
           ? trainingGuide(reset)
           : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
-  const options = new URLSearchParams(location.search);
   sound.setVehicle(id);
   $('rig').textContent = {
     shortie: 'FJ40',
@@ -375,7 +374,7 @@ async function play() {
       }
       challengeNote.textContent = challenge.summary(c, $('rig').textContent);
     }
-    if (paused && padMode) $('resume').focus();
+    if (padMode) $(paused ? 'resume' : 'again').focus();
     releaseInputs();
     mix(c, false, 0, false);
   }
@@ -689,16 +688,20 @@ async function play() {
     };
     if (pad && !document.activeElement.matches('textarea')) {
       if (pad.buttons.some((b) => b.value > 0.1) || axis(0)) padMode = true;
-      if (!active()) {
-        if (edge(0) || edge(9)) reset();
-      } else if (edge(9)) pause();
-      else if (paused) {
+      if (edge(9)) {
+        if (active()) pause();
+        else reset();
+      } else if (paused || !active()) {
         const items = [...$('dialog').querySelectorAll('button')].filter((b) => b.offsetWidth);
         const moveBy = edge(14) || edge(12) ? -1 : edge(15) || edge(13) ? 1 : 0;
         if (moveBy && items.length)
           items[(items.indexOf(document.activeElement) + items.length + moveBy) % items.length].focus();
-        if (edge(0)) items.includes(document.activeElement) ? document.activeElement.click() : pause();
-        if (edge(1)) pause();
+        if (edge(0)) {
+          if (items.includes(document.activeElement)) document.activeElement.click();
+          else if (paused) pause();
+          else reset();
+        }
+        if (edge(1) && paused) pause();
       } else if (menu) {
         if (btn(4) && edge(11)) act('view');
         else if (edge(4) || edge(1)) tools();

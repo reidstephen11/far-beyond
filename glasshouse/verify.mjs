@@ -144,6 +144,8 @@ function drive(mode, route, from) {
       operate(c, 'winch');
       retried = 0;
     }
+    if (c.banned?.winch && slow > 80 && slow % 90 === 0 && c.tools.planks.carried)
+      console.log('Recovery at', c.s.toFixed(1), operate(c, 'boards'));
     if (slow > 205 && c.winch.attached && retried < 3) {
       c.winch.detach();
       const next = targets(c).filter(({ anchor, d }) => d > 4 && anchor.point.y > c.y + 0.35);

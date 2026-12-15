@@ -41,6 +41,7 @@ try {
   await p.keyboard.press('ArrowRight');
   for (const [i, id] of Object.keys(rigs).entries()) {
     if (i === 4) await p.setViewportSize({ width: 390, height: 844 });
+    await p.tap('#vehicle');
     await cards.nth(i).tap();
     await p.locator('#preview').evaluate((img) => img.decode());
     assert.ok((await p.locator('#preview').getAttribute('src')).endsWith(id + '.webp'));

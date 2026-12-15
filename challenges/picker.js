@@ -1,7 +1,8 @@
 import { challenges, explain, requested, unavailable } from './challenge.js';
 
+import { track, finish } from './track.js';
+
 // Each row is a group on the wide layout. Portrait phones get one continuous list.
-import { track, finish, wire } from './track.js';
 const groups = [
   ['Personal bests', 'Time breaks a tie', ['hutrun', 'clean', 'fumes']],
   ['Restrictions', 'Fastest to ' + finish, ['opendiffs', 'barehands', 'highrange']],
@@ -9,6 +10,10 @@ const groups = [
 ];
 
 const paths = {
+  truck:
+    'M2 17V9l3-5h9l3 6 5 1v6h-2m-4 0H8M2 17h2m4 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM2 10h15M10 4v6',
+  track: 'M8 4 15 7l7-3v13l-7 3-7-3-6 3V7ZM8 4v13m7-10v13',
+  group: 'M3 21v-2a6 6 0 0 1 12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 4a3.5 3.5 0 0 1 0 7m1 3q5 0 5 7',
   flag: 'M5 21V4c5-5 9 5 15 0v10c-6 5-10-5-15 0',
   free: 'M4 21 9 3m6 0 5 18M12 4v2m0 4v3m0 4v4',
   hutrun: 'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM10 2h4m-2 0v4m6 2 2-2m-8 8 3-4',
@@ -23,17 +28,10 @@ const paths = {
   alternator: 'M2 7h20v13H2Zm3 0V4h3v3m8 0V4h3v3M5 13h4m6 0h4m-2-2v4',
 };
 
-const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
+export const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
 
 /** The URL holds the committed choice. Looking around the menu never changes a drive. */
-export function challengePicker({ garage, url, tv, legend, vehicle }) {
-  const trigger = document.createElement('button');
-  trigger.id = 'challenge';
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.innerHTML = `${icon('flag')}<span><span>Challenges</span><b></b></span>
-    <kbd>${tv ? 'R1 / RB' : 'C'}</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
-  legend.before(trigger);
-
+export function challengePicker({ garage, url, tv, vehicle, choose }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'challenges';
   dialog.setAttribute('aria-labelledby', 'choose-title');
@@ -67,57 +65,23 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     : '↑ ↓ ← →   Move     Enter   Choose     Esc   Back';
   dialog.append(footer);
   const choices = [...dialog.querySelectorAll('[data-run]')];
-  const drive = garage.querySelector('#start-drive span');
+  for (const button of choices)
+    button.onclick = () => {
+      close();
+      choose(button.dataset.run === 'free' ? null : button.dataset.run);
+    };
 
-  function select(id) {
-    if (id === 'free') url.searchParams.delete('challenge');
-    else url.searchParams.set('challenge', id);
-    refresh();
-    close();
-    garage.querySelector('#start-drive').focus();
-  }
-  for (const button of choices) button.onclick = () => select(button.dataset.run);
-
-  function blocked(def = requested(url.searchParams)) {
-    return !!unavailable({ def, vehicle: vehicle()[0] });
-  }
-  function refresh() {
-    trigger.hidden = url.searchParams.has('room');
-    const params = url.searchParams;
-    const active = trigger.hidden ? null : requested(params);
-    if (!active) params.delete('challenge');
-    if (active) {
-      params.delete('start');
-      if (wire) garage.querySelector('#wire-start').textContent = 'Paperbark Crossing to the hut';
-    }
-    for (const wire of garage.querySelectorAll('.tracks a')) {
-      const link = new URL(wire.href);
-      if (active) link.searchParams.set('challenge', active.id);
-      else link.searchParams.delete('challenge');
-      wire.href = link.href;
-    }
-    history.replaceState(null, '', url);
-    describe();
-  }
-  function describe() {
-    const def = requested(url.searchParams);
-    const conflict = blocked(def);
-    drive.textContent = conflict ? 'Change run' : 'Drive';
-    trigger.classList.toggle('scored', !!def);
-    trigger.querySelector('span span').textContent = conflict ? 'Unavailable' : 'Challenges';
-    trigger.querySelector('b').textContent = def?.name ?? 'Free play';
-  }
   function open() {
-    if (trigger.hidden || dialog.open) return;
+    if (dialog.open) return;
     const [truck, name] = vehicle();
-    const current = requested(url.searchParams)?.id ?? 'free';
+    const current = url.searchParams.has('room') ? null : (requested(url.searchParams)?.id ?? 'free');
     dialog.querySelector('header small').textContent = track + '   /   ' + name;
     for (const button of choices) {
       const id = button.dataset.run;
       const def = challenges[id];
       button.setAttribute('aria-pressed', String(id === current));
       if (!def) continue;
-      button.disabled = blocked(def);
+      button.disabled = !!unavailable({ def, vehicle: truck });
       button.querySelector('small').textContent = button.disabled
         ? 'Unavailable in the ' + name
         : explain(def, truck, 'rule');
@@ -125,7 +89,6 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     dialog.showModal();
     (dialog.querySelector('[aria-pressed="true"]:enabled') ?? choices[0]).focus();
   }
-  trigger.onclick = open;
 
   // Use the actual layout so turning a phone or resizing also changes arrow navigation.
   function move(key) {
@@ -162,5 +125,5 @@ export function challengePicker({ garage, url, tv, legend, vehicle }) {
     else if (action === 'drive') document.activeElement.click();
     else if (action.startsWith('Arrow')) move(action);
   }
-  return { open, refresh, describe, blocked, keys, pad, dialog };
+  return { open, keys, pad, dialog };
 }

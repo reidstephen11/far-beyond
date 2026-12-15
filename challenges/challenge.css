@@ -1,5 +1,5 @@
 /* The garage itself scales as a sheet. The dialog can use the whole viewport. */
-#garage :is(#challenge, #challenges) svg {
+#garage :is(#setup, #modes, #challenges) svg {
   width: 24px;
   flex: none;
   color: var(--butter);
@@ -8,45 +8,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
-}
-#garage #challenge:not([hidden]) {
-  display: flex;
-  align-items: center;
-  padding: 10px 16px;
-  gap: 14px;
-  min-width: 300px;
-  color: var(--butter);
-  background: var(--pill);
-  text-shadow: none;
-  box-shadow: inset 0 0 0 1px #fff6e14d;
-  border-radius: 7px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  text-align: left;
-}
-#garage #challenge b {
-  display: block;
-  font: normal 21px/1.2 var(--serif);
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--cream);
-}
-#garage #challenge kbd {
-  margin-left: auto;
-  font: 700 13px var(--body);
-  border: 1px solid #fff6e166;
-  color: var(--cream);
-  border-radius: 4px;
-  padding: 3px 6px;
-}
-#garage #challenge.scored {
-  box-shadow: inset 0 0 0 2px var(--butter);
-}
-#garage #challenge:hover {
-  background: var(--pill-hover);
-}
-#garage #challenge svg:last-child {
-  width: 19px;
 }
 #challenges {
   width: min(92vw, 68em);
@@ -174,26 +135,8 @@
   text-align: center;
 }
 @media (pointer: coarse) {
-  #garage:not(.tv) #challenge kbd,
   #garage:not(.tv) #challenges footer {
     display: none;
-  }
-  #garage #challenge svg:last-child {
-    margin-left: auto;
-  }
-}
-@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
-  #garage #challenge:not([hidden]) {
-    min-width: 0;
-    width: 100%;
-    gap: 8px;
-    padding: 6px 10px;
-  }
-  #garage #challenge b {
-    font-size: 16px;
-  }
-  #garage #challenge svg {
-    width: 18px;
   }
 }
 @media (max-height: 590px), (max-width: 940px) {
@@ -229,15 +172,6 @@
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  #garage #challenge:not([hidden]) {
-    width: 160px;
-  }
-  #garage #challenge kbd {
-    display: none;
-  }
-  #garage #challenge svg:last-child {
-    margin-left: auto;
-  }
   #garage #challenges section button svg {
     display: none;
   }

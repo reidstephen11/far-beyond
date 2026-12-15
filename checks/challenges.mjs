@@ -50,7 +50,7 @@ try {
   await p.keyboard.press('c');
   await p.click('[data-run=highrange]');
   await p.keyboard.press('ArrowRight');
-  assert.match(await p.textContent('#challenge'), /Unavailable/);
+  assert.match(await p.textContent('#drive-mode'), /Unavailable/);
   await p.click('#start-drive');
   for (const key of ['highrange', 'opendiffs']) assert.ok(await p.isDisabled('[data-run=' + key + ']'));
   await p.click('[data-run=cv]');
@@ -96,6 +96,7 @@ try {
   ]) {
     await touch.setViewportSize({ width, height });
     for (const key of options) {
+      await touch.tap('#drive-mode');
       await touch.tap('#challenge');
       assert.equal(await touch.locator('#challenges [data-run]').count(), options.length);
       assert.equal(
@@ -146,9 +147,9 @@ try {
   assert.ok(await tv.isVisible('#garage'));
   await press(2);
   assert.equal(challenge(tv), null);
-  assert.ok(await tv.isHidden('#challenge'));
+  assert.match(await tv.textContent('#drive-mode'), /Multiplayer/);
   await press(2);
-  assert.ok(await tv.isVisible('#challenge'));
+  assert.match(await tv.textContent('#drive-mode'), /Free play/);
   console.log('Controller select, cancel, return and solo/room switching passed.');
   assert.deepEqual(errors, []);
 } finally {

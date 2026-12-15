@@ -11,12 +11,11 @@ export { splits };
 const riverFuel = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1, jeep: 0.85 };
 
 // Tasmania covers 1.2 km. Glasshouse runs to 505 m, much of it climbing.
-export const rations = Object.fromEntries(
-  Object.entries(riverFuel).map(([id, litres]) => [
-    id,
-    Math.ceil(litres * (tas ? 3 : glass ? 1.3 : 1) * 10) / 10,
-  ]),
-);
+export const rations = wire
+  ? riverFuel
+  : Object.fromEntries(
+      Object.entries(riverFuel).map(([id, litres]) => [id, Math.ceil(litres * (tas ? 3 : 1.3) * 10) / 10]),
+    );
 const leakMinutes = tas ? 25 : 15;
 const fanHeat = tas ? 2 : 3;
 
@@ -81,8 +80,10 @@ export const challenges = {
   opendiffs: {
     id: 'opendiffs',
     name: 'Open diffs',
-    rule: 'Both diff locks are off. You can winch.',
-    tip: 'Both diff locks are off for the whole run. Use the winch if you lose grip.',
+    rule: glass ? 'No diff locks. Try the Patrol on West Spur.' : 'Both diff locks are off. You can winch.',
+    tip: glass
+      ? 'Both diff locks are off. Try West Spur in the Patrol and winch up the ledges.'
+      : 'Both diff locks are off for the whole run. Use the winch if you lose grip.',
     score: 'time',
     trucks: wire ? provedWithWinch : null,
     testWinch: true,
@@ -91,8 +92,10 @@ export const challenges = {
   barehands: {
     id: 'barehands',
     name: 'Bare hands',
-    rule: 'Finish without using the winch.',
-    tip: 'The winch is out of bounds. Use low range and lock the diffs for grip.',
+    rule: glass ? 'No winch. Try the Jeep on Split Rock.' : 'Finish without using the winch.',
+    tip: glass
+      ? 'No winch. Try the Jeep in low range. Take the right fork, then left up Split Rock.'
+      : 'The winch is out of bounds. Use low range and lock the diffs for grip.',
     score: 'time',
     prepare: restrict({ winch: 'Bare hands: no winch' }),
   },
@@ -110,7 +113,7 @@ export const challenges = {
   cv: {
     id: 'cv',
     name: 'Broken CV',
-    rule: 'No drive to the front left wheel.',
+    rule: glass ? 'Front left loses drive. Try the Jeep on Split Rock.' : 'No drive to the front left wheel.',
     tip: 'The front left CV is broken from the start. Lock the front diff to get three-wheel drive.',
     note: (c) => (c.vehicle.differentials.front && c.vehicle.transfer.mode !== '2H' ? '3WD' : 'rear drive'),
     score: 'time',
@@ -146,7 +149,7 @@ export const challenges = {
     id: 'alternator',
     name: 'Dead alternator',
     rule: 'About 40 seconds of hard winching.',
-    tip: 'The alternator is dead from the start. The battery gives you about 40 seconds of hard winching.',
+    tip: 'The alternator is already dead. You have about 40 seconds of hard winching and no recharge.',
     score: 'time',
     prepare(c) {
       c.battery = 1;

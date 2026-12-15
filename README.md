@@ -2,7 +2,7 @@
 
 [Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
-Follow the old line from Paperbark Crossing to the hut on Wire Ridge. Select a vehicle and press **Drive**. Use **Change vehicle** from the pause screen to start a new drive. Left and right arrows change the selection and Enter starts the drive.
+Choose **Drive mode**, **Vehicle** and **Track** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
 
 Direct links skip the title screen. Add `&start=climb` to start that vehicle at Big Red.
 
@@ -14,11 +14,17 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 
 The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The vehicle previews are in-game views from Big Red. Read the [track references and driving tests](ridge/references.md).
 
-## Wire Ridge challenges
+## Challenges
 
-For a solo run, select **Challenges** in the garage, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
+For a solo run on any track, select **Drive mode → Challenges**, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
 
-The four breakdowns are present at the river. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
+All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track and challenge. The timed run changes its name to match your track.
+
+- **Hut run** on Wire Ridge ends at the line hut.
+- **Lookout run** on Glasshouse ends at the first lookout you reach. West Bluff, The Saddle and Fern Hollow have separate records. For Bare hands, try the Jeep on Split Rock. For Open diffs, try the Patrol on West Spur.
+- **Lighthouse run** in Tasmania ends when you stop between the white posts at Breaker Head. The shortcut is allowed.
+
+The four breakdowns are present from the start. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
 
 ## Phone
 
@@ -32,7 +38,9 @@ On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. 
 
 Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. E attaches or releases the winch. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
 
-## Online test
+## Multiplayer
+
+Choose **Drive mode → Multiplayer**. Enter a friend's room code or use the one shown, select **Use room**, then press **Drive**. Everyone needs the same code and track. **Copy invite link** includes both and lets each driver choose a vehicle. To drive solo again, select Free play or a challenge.
 
 Two or more drivers who open the same room drive together: each sees the others' trucks, can bump them and can winch to them. Face a mate's truck within 30 m and press **E** (or **Winch**) to hook its rear recovery point or the front of its bar, then hold **R** to pull. The pull reaches both trucks: the truck being pulled rolls free in its own driver's game.
 
@@ -58,6 +66,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, both new finish screens and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=wire` and `TRACK=tasmania`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
@@ -65,7 +74,7 @@ Pushing to main publishes the game through GitHub Pages. Use a separate branch f
 
 ## Glasshouse playtest
 
-Select **Glasshouse** in the garage or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. All three tracks have separate rooms. Use the same track and room name to drive together.
+Select **Track → Glasshouse** or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. All three tracks have separate rooms. Use the same track and room name to drive together.
 
 The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. You can turn back to help another driver. Your convoy can finish at different places.
 
@@ -79,7 +88,7 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 
 | Job | Keyboard | Controller |
 | --- | --- | --- |
-| Change track or truck | Up/down or left/right | D-pad up/down or left/right |
+| Choose track or truck | ↑/↓ then Enter | D-pad then Cross/A |
 | Drive or reverse | W or S | Right or left trigger |
 | Choose equipment | Q | L1/LB, D-pad and Cross/A |
 | Attach or release | E | R1/RB |
@@ -99,7 +108,7 @@ Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three route
 
 ## Tasmania · Blackwater Track
 
-Use the up and down arrows in the garage to choose Tasmania. The fictional west coast route runs for 1,200 m through eight bog holes, two wet descents and Split Log Creek. The right fork at Windthrow saves 30 m. Stop between the posts at Breaker Head to finish.
+Choose **Track → Tasmania**. The fictional west coast route runs for 1,200 m through eight bog holes, two wet descents and Split Log Creek. The right fork at Windthrow saves 30 m. Stop between the posts at Breaker Head to finish.
 
 Pause for a hint. Backspace retries the current obstacle and keeps the truck settings. Try low range and reduced tyre pressure in the peat. The target selector (Y) lets you aim at a tree, winch post or another truck. Use R to pull in and E to release. Use B to lay boards and G to retrieve them.
 

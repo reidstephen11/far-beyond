@@ -2,7 +2,6 @@
 import { stops, end } from '../ridge/route.js';
 import { tas, stages as bogs, end as coast } from '../tasmania/route.js';
 import { glass, stages as clearings, branch, ends } from '../glasshouse/route.js';
-import { destinations } from '../glasshouse/forks.js';
 
 export const track = tas ? 'Tasmania' : glass ? 'Glasshouse' : 'Wire Ridge';
 export const wire = !tas && !glass;
@@ -24,6 +23,5 @@ export function splitName(i, c) {
   const [s, name] = splits[i];
   if (!glass) return name;
   const path = branch(c.x, c.s);
-  if (i === splits.length - 1) return destinations[path];
   return s === 292 && path === 0 ? 'West Spur' : name;
 }
