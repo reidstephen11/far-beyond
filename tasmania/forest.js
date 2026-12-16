@@ -134,7 +134,7 @@ export function forest(scene, texture, lo, hi, maps) {
   const stem = scatter(
     scene,
     new T.CylinderGeometry(0.86, 1, 1, 8),
-    new T.MeshLambertMaterial({ map: texture, flatShading: true }),
+    new T.MeshLambertMaterial({ name: 'bark', map: texture, flatShading: true }),
     490,
     true,
   );
@@ -269,7 +269,7 @@ export function forest(scene, texture, lo, hi, maps) {
   const log = scatter(
     scene,
     new T.CylinderGeometry(0.84, 1, 1, 10),
-    new T.MeshLambertMaterial({ map: texture, flatShading: true }),
+    new T.MeshLambertMaterial({ name: 'bark', map: texture, flatShading: true }),
     320,
     true,
   );

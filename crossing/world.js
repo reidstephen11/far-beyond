@@ -319,12 +319,13 @@ function plants(scene, obstacles, populate, maps = {}) {
   }
   const wood = batch(
     new T.CylinderGeometry(0.62, 1, 1, 8),
-    new T.MeshLambertMaterial({ map: (maps.bark ??= barkMap()) }),
+    new T.MeshLambertMaterial({ name: 'bark', map: (maps.bark ??= barkMap()) }),
     tas ? 10300 : populate ? 43500 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
     new T.PlaneGeometry(),
     new T.MeshLambertMaterial({
+      name: 'canopy',
       map: (maps.leaf ??= canopy()),
       alphaTest: glass ? 0.31 : 0.46,
       side: T.DoubleSide,
@@ -520,7 +521,7 @@ function plants(scene, obstacles, populate, maps = {}) {
   blade.computeVertexNormals();
   const tuft = batch(
     blade,
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    new T.MeshLambertMaterial({ name: 'grass', vertexColors: true, side: T.DoubleSide }),
     ridge ? 14800 : 10500,
     false,
   );

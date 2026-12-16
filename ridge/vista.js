@@ -212,6 +212,7 @@ function valley(scene) {
     ),
   );
   const tuft = new T.InstancedMesh(new T.ConeGeometry(1, 1, 4), new T.MeshLambertMaterial(), 2300);
+  tuft.material.name = 'grass';
   tuft.count = 0;
   for (let i = 0; i < 260; i++) {
     const s = 406 + rnd() * 22,

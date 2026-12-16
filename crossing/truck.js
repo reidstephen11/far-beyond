@@ -15,7 +15,7 @@ import { quadView } from '../src/render/quadTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
-export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
+export async function truck(scene, cam, shadeRock, renderer, id) {
   if (id === 'shortie') {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
@@ -109,23 +109,11 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       renderer.setRenderTarget(target);
     }
   }
-  // Coffs hides the intervening branches and trunk in the outside views.
-  // Keep the selected viewing distance as the driver swings past a tree.
-  const trees = coffs ? [] : obstacles.filter((o) => o.tree);
+  // Fade foreground plants instead of pulling the camera into the truck.
+  // The chase camera still follows the ground height on steep slopes.
   const chase = new ChaseCamera(
     cam,
-    (from, dir, limit) => {
-      const planar = dir.x ** 2 + dir.z ** 2;
-      if (planar < 0.001) return limit;
-      for (const o of trees) {
-        const dx = o.x - from.x,
-          dz = -o.s - from.z;
-        const a = (dx * dir.x + dz * dir.z) / planar;
-        if (a > 2.6 && a < limit && (dx - dir.x * a) ** 2 + (dz - dir.z * a) ** 2 < (o.r + 0.12) ** 2)
-          limit = a;
-      }
-      return limit;
-    },
+    (_from, _dir, distance) => distance,
     (x, z) => ground(x, -z),
   );
   chase.seat = vehicles[id].cabin;

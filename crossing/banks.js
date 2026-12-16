@@ -138,6 +138,7 @@ export function banks(scene, trees, branch) {
   g.setIndex(idx);
   g.computeVertexNormals();
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  m.material.name = 'bank leaves';
   m.castShadow = m.receiveShadow = true;
   scene.add(m);
 }

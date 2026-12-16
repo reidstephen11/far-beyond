@@ -1,6 +1,6 @@
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
-import { tyreView } from '../coffs/view.js';
+import { tyreView } from './tyreView.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
 import * as island from '../fraser/route.js';
@@ -241,7 +241,7 @@ async function play() {
     sky?.(t, c);
     water(t, c);
   }
-  const clearTyres = coffs ? tyreView(scene) : null;
+  const clearTyres = tyreView(scene);
   const scenery = window.tvConvoy
     ? null
     : sceneryQuality(scene, draw, ridge && !tas && !fraser && !training && !run);
@@ -251,7 +251,7 @@ async function play() {
   const net = room ? online({ room, vehicle: id, scene, server: options.get('server') }) : null;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
-    truck(scene, cam, obstacles, shadeRock, draw, id),
+    truck(scene, cam, shadeRock, draw, id),
     net?.ready,
   ]);
   const updateScenery = scenery ? scenery.update : tvScenery(scene);
@@ -330,8 +330,11 @@ async function play() {
   net?.attach(c, resume);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
-  // For checking challenges in development only: the build leaves this out.
-  if (import.meta.env.DEV) window.farBeyondRun = () => c;
+  // Development checks for challenges and trees obscuring the driving camera.
+  if (import.meta.env.DEV) {
+    window.farBeyondRun = () => c;
+    window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase });
+  }
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
   touch.el.inert = false;
@@ -966,7 +969,7 @@ async function play() {
       }
       if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
-      clearTyres?.(cam, c, chase.preset);
+      clearTyres(cam, c, chase.preset);
       surroundings(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;

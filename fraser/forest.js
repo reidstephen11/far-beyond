@@ -45,10 +45,11 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
   const rnd = stream(32972),
     pick = (items) => items[Math.floor(rnd() * items.length)];
   const treeGeo = new T.CylinderGeometry(0.66, 1, 1, 8);
-  const bark = [treeGeo, new T.MeshLambertMaterial({ map: barkMap() })];
+  const bark = [treeGeo, new T.MeshLambertMaterial({ name: 'bark', map: barkMap() })];
   const crown = [
     new T.PlaneGeometry(),
     new T.MeshLambertMaterial({
+      name: 'canopy',
       map: canopy(),
       alphaTest: 0.32,
       side: T.DoubleSide,

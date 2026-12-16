@@ -112,7 +112,7 @@ function blades() {
 export function details() {
   const grass = blades(),
     rock = new T.DodecahedronGeometry(1, 0),
-    grassMat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
+    grassMat = new T.MeshLambertMaterial({ name: 'grass', side: T.DoubleSide, vertexColors: true });
   const rockMat = new T.MeshLambertMaterial({ flatShading: true });
   return (group, lo, b = 0) => {
     const rnd = stream(1632 + lo),
@@ -220,6 +220,7 @@ export function understorey(scene, lo = -6, hi = 157, b = 0) {
   geo.computeVertexNormals();
   const cover = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   cover.name = 'forest floor';
+  cover.material.name = 'grass';
   cover.receiveShadow = true;
   scene.add(cover);
 }

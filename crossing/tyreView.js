@@ -7,6 +7,8 @@ const visibility = `
 uniform vec4 rearAxleView;
 uniform vec4 frontAxleView;
 uniform vec4 approachView;
+uniform vec4 trailerView;
+uniform vec4 drivingEye;
 float tyreOpening(vec3 ray, float depth, vec4 focus) {
   float along = dot(focus.xyz, ray);
   float gap = length(focus.xyz - along * ray);
@@ -15,13 +17,15 @@ float tyreOpening(vec3 ray, float depth, vec4 focus) {
 }
 `;
 const cutaway = `
-if (rearAxleView.w > 0.0) {
+// Skip distant plants and other cameras (water reflections and winch selection).
+if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) < 0.001) {
   float depth = length(vViewPosition);
   vec3 ray = -vViewPosition / max(depth, 0.001);
   float opening = max(tyreOpening(ray, depth, rearAxleView),
                       tyreOpening(ray, depth, frontAxleView));
   opening = max(opening, tyreOpening(ray, depth, approachView));
-  opening = max(opening, 1.0 - smoothstep(0.65, 1.55, depth));
+  if (trailerView.w > 0.0) opening = max(opening, tyreOpening(ray, depth, trailerView));
+  opening = max(opening, 1.0 - smoothstep(1.1, 2.0, depth));
   // A fixed screen pattern fades the edge without translucent draw ordering.
   float threshold = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.005837))));
   if (opening > threshold) discard;
@@ -29,30 +33,31 @@ if (rearAxleView.w > 0.0) {
 `;
 
 export function tyreView(scene) {
-  const rear = new T.Vector4(0, 0, 0, 0),
+  const rear = new T.Vector4(),
     front = new T.Vector4(),
-    ahead = new T.Vector4();
+    ahead = new T.Vector4(),
+    trailer = new T.Vector4(),
+    eye = new T.Vector4(0, 0, 0, 0);
+  // Wire Ridge bank leaves are one mesh. Island forests are nested in
+  // sections, often with one material shared by dozens of different patches.
+  const plants = new Set(['bark', 'canopy', 'bank leaves', 'grass', 'fern', 'sedge']);
   const materials = new Set();
-  for (const mesh of scene.children) {
-    if (!mesh.isInstancedMesh) continue;
-    if (
-      mesh.geometry.type === 'CylinderGeometry' ||
-      mesh.geometry.type === 'PlaneGeometry' ||
-      mesh.material.name === 'sedge'
-    )
-      materials.add(mesh.material);
-  }
+  scene.traverse(({ material }) => {
+    if (plants.has(material?.name)) materials.add(material);
+  });
   // Only the colour pass changes. Low picture mode reuses these materials
   // when it splits the tree batches. The tree shapes and winch ties stay put.
   for (const material of materials) {
     const original = material.onBeforeCompile;
     const key = material.customProgramCacheKey();
-    material.customProgramCacheKey = () => key + '-coffs-tyres';
+    material.customProgramCacheKey = () => key + '-tyre-view';
     material.onBeforeCompile = function (shader, renderer) {
       original.call(this, shader, renderer);
       shader.uniforms.rearAxleView = { value: rear };
       shader.uniforms.frontAxleView = { value: front };
       shader.uniforms.approachView = { value: ahead };
+      shader.uniforms.trailerView = { value: trailer };
+      shader.uniforms.drivingEye = { value: eye };
       shader.fragmentShader =
         visibility +
         shader.fragmentShader.replace(
@@ -69,7 +74,7 @@ export function tyreView(scene) {
   }
   return (camera, c, preset) => {
     if (preset === 'cockpit' || c.phase === 'finished') {
-      rear.w = 0;
+      eye.w = 0;
       return;
     }
     const wheels = c.tyres;
@@ -81,5 +86,10 @@ export function tyreView(scene) {
     rear.copy(tail.applyMatrix4(view)).w = 1.86;
     front.copy(nose.applyMatrix4(view)).w = 2.04;
     ahead.copy(next.applyMatrix4(view)).w = 1.86;
+    if (c.trailer) {
+      c.trailer.localToWorld(0, 0.48, 0, next);
+      trailer.copy(next.applyMatrix4(view)).w = 1.94;
+    } else trailer.set(0, 0, 0, 0);
+    eye.copy(camera.position).w = 1 + Math.max(-rear.z, -front.z, -ahead.z, -trailer.z);
   };
 }
