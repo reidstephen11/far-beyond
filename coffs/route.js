@@ -1,3 +1,4 @@
+import { bedrock, face, lip } from './ledges.js';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { ramp } from '../playground/course.js';
 
@@ -13,13 +14,13 @@ export const stages = [
     stop: 10,
     name: 'The Dogleg',
     id: 'dogleg',
-    hint: 'Start right of the square rock. Let the back wheels climb before you cross to the left.',
+    hint: 'Watch the back wheel on the square rock. The shelf above it breaks in a different place.',
   },
   {
     stop: 60,
     name: 'High Side',
     id: 'high-side',
-    hint: 'Get both right tyres high on the slab before the left rut deepens. Cross back at the break in the rock.',
+    hint: 'The slabs lean into the left crack. Watch where your downhill rear tyre will land.',
   },
   {
     stop: 113,
@@ -31,7 +32,7 @@ export const stages = [
     stop: 166,
     name: 'The Vice',
     id: 'the-vice',
-    hint: 'Enter left. Leave room for the back of the truck as you turn right around the next shelf.',
+    hint: 'The ribs close in on the bends. Leave room to swing the back axle past the next shoulder.',
   },
   {
     stop: 221,
@@ -43,7 +44,7 @@ export const stages = [
     stop: 278,
     name: 'Last Orders',
     id: 'last-orders',
-    hint: 'Take the first pair on the right. Wait for the rear axle to clear both steps before you turn left.',
+    hint: 'Each pair of steps twists the truck twice. Look for a foothold for the rear tyre before committing the front.',
   },
 ];
 export const end = 344;
@@ -68,12 +69,12 @@ export function line(s) {
 }
 
 const pitches = [
-  [14, 56, 0.238],
-  [64, 109, 0.276],
+  [14, 56, 0.275],
+  [64, 109, 0.315],
   [117, 162, 0.252],
-  [170, 217, 0.282],
+  [170, 217, 0.346],
   [225, 274, 0.279],
-  [282, 336, 0.32],
+  [282, 336, 0.386],
 ];
 export function base(s) {
   let y = 6;
@@ -98,8 +99,8 @@ export function width(s) {
   );
 }
 
-// A hard end runs into one bank. On the other end erosion has cut a sloping
-// ramp through the same stone. s, skew, hard side, height and length in metres.
+// Station, skew, high side, height and length. Each ledge continues into
+// both banks. The breaks in its face are cut independently of the high side.
 export const beds = [
   [21, 0.38, -1, 0.54, 4.8],
   [24.4, 0.25, -1, 0.32, 3.1],
@@ -139,15 +140,9 @@ export function stone(a, s, paint = false) {
   if (s < 14 || s >= end || abs(a) > 5) return 0;
   let total = 0;
   for (const [at, skew, sign, h, len] of nearby[Math.floor(s)]) {
-    const t = s - at - skew * a - 0.09 * sin(at + 3 * a) - 0.035 * cos(6 * a - s);
+    const t = s - face(at, skew, a);
     if (t < -1 || t > len + 0.45) continue;
-    const hard = ramp(-0.09, 0.86, sign * a + 0.08 * sin(4 * a + at));
-    const toe = ramp(-0.12, 0.92 - 0.66 * hard, t);
-    const back = 1 - ramp(0.31 * len, len + 0.33 * cos(a * 3 + at), t);
-    const chip = 0.039 * sin(5 * a + at) + 0.024 * cos(a * 8 - s * 2);
-    total += paint
-      ? ramp(-0.27, 0.1, t) * back
-      : (h * (0.27 + 0.73 * hard) + chip) * toe * back - (0.044 + 0.095 * hard) * bell((t + 0.35) * 2.8);
+    total += paint ? ramp(-0.27, 0.1, t) * (1 - ramp(0.31 * len, len, t)) : lip(at, sign, h, len, a, t);
   }
   return total * (1 - ramp(3, 5, abs(a)));
 }
@@ -158,20 +153,20 @@ export function camber(s) {
     -0.12 * span(s, 20, 26) +
     0.14 * span(s, 33, 38) -
     0.14 * span(s, 44, 50) +
-    0.165 * span(s, 69, 84, 5) -
+    0.22 * span(s, 69, 84, 5) -
     0.18 * span(s, 93, 104) +
     0.155 * span(s, 122, 131) -
     0.18 * span(s, 141, 155) +
-    0.094 * span(s, 175, 180) -
+    0.17 * span(s, 175, 180) -
     0.21 * span(s, 187, 192) +
     0.17 * span(s, 198, 202) -
-    0.098 * span(s, 208, 212) -
+    0.17 * span(s, 208, 212) -
     0.17 * span(s, 230, 235) +
     0.128 * span(s, 251, 259) -
     0.16 * span(s, 267, 270) -
     0.205 * span(s, 288, 294) +
     0.18 * span(s, 301, 306) -
-    0.105 * span(s, 314, 318) +
+    0.18 * span(s, 314, 318) +
     0.16 * span(s, 327, 332)
   );
 }
@@ -182,12 +177,12 @@ export function rut(a, s) {
   const l = bell((ch + 0.83) * 2.43),
     r = bell((ch - 0.8) * 2.52);
   const alternating = sin(s * 0.82);
-  const cut = span(s, 17, 333, 4) * (0.075 + 0.028 * sin(0.27 * s) + deep * 0.16);
+  const cut = span(s, 17, 333, 4) * (0.075 + 0.028 * sin(0.27 * s) + deep * 0.26);
   const left = l * cut * (1.22 + 0.62 * alternating);
   const right = r * cut * (1.2 - 0.63 * alternating);
   const gully = span(s, 69, 84) * 0.49 * bell((a + 1.12 + 0.19 * cos(s * 0.47)) * 1.8);
   const wash =
-    span(s, 246, 254, 3) * 0.41 * bell((a + 0.22 * sin(1.3 * s) + 0.9 * cos((s - 246) * 0.94)) * 2);
+    span(s, 246, 254, 3) * 0.57 * bell((a + 0.22 * sin(1.3 * s) + 0.9 * cos((s - 246) * 0.94)) * 2);
   return (left + right + gully + wash) * ramp(13, 18, s) * (1 - ramp(332, 338, s));
 }
 export function height(x, s) {
@@ -196,13 +191,20 @@ export function height(x, s) {
     edge = d - width(s);
   const noise = 0.022 * sin(x * 3.1 + s * 1.73) + 0.016 * cos(5.2 * x - s * 2.16) + 0.012 * sin(8 * x + s);
   const slope = camber(s) * min(2.6, max(-2.6, a));
+  const rock = bedrock(s) * (1 - ramp(3.1, 4.9, d));
+  // A split down the sloping bench and an undercut across the last pitch.
+  const crack = 0.26 * span(s, 71, 88) * bell((a + 0.4 + 0.39 * sin(s * 0.38)) * 3.1);
+  const cleft = 0.29 * span(s, 306, 326) * bell((a - 0.94 * sin(0.48 * s)) * 2.9);
   const floor =
     base(s) +
     noise +
     slope +
     0.044 * sin(0.73 * s + 0.34 * x) +
     stone(a, s) -
-    rut(a, s) +
+    rut(a, s) -
+    crack -
+    cleft +
+    rock * (0.083 * sin(3.9 * a + 1.7 * s) + 0.067 * cos(5.1 * a - 2.15 * s)) +
     0.06 * bell(2 * a) * sin(s * 0.41) ** 2;
   const ridge = span(s, 67, 86, 6) + span(s, 235, 249, 6) + ramp(311, 335, s);
   const drop = a < 0 ? ridge : ramp(320, 340, s);
@@ -218,12 +220,13 @@ export function height(x, s) {
   );
 }
 export function softness(x, s) {
-  return min(1, rut(x - line(s), s) * 1.9);
+  return (1 - bedrock(s)) * min(1, rut(x - line(s), s) * 1.9);
 }
 export function surface(x, s) {
   const a = x - line(s);
+  if (bedrock(s) > 0.5 && abs(a) <= width(s) + 1.4) return S.Rock;
   if (abs(a) > width(s) + 0.45) return S.Grass;
-  if (stone(a, s, true) > 0.22 || (s > 69 && s < 85 && a > -0.55)) return S.Rock;
+  if (stone(a, s, true) > 0.22) return S.Rock;
   return rut(a, s) > 0.16 ? S.Clay : S.Dirt;
 }
 // A single-file queue would put the last trucks back on a rock step.

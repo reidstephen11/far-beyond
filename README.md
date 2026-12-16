@@ -166,9 +166,9 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 
 ## Coffs Harbour · Sawtooth Spur
 
-[Start at The Dogleg](https://reidstephen11.github.io/far-beyond/?track=coffs) or choose **Track → Coffs Harbour**. This fictional track gains 71 m in six climbs. The number beside the section name tells you how much height is left to gain.
+[Start at The Dogleg](https://reidstephen11.github.io/far-beyond/?track=coffs) or choose **Track → Coffs Harbour**. Four of the six climbs are solid rock from bank to bank. The Dogleg starts with broken plates. High Side tips into a deep crack. The Vice pinches the truck between ribs of rock and Last Orders stacks the steps in pairs. Stitch Up and Cross Grain keep the clay ruts, with full-width rock steps across them.
 
-Look for the low end of each rock shelf. The first shelf is easier on the right. If you turn left as soon as the front wheels clear, the back of the truck can catch the high end. Try low range, both locks and crawl control for the first drive.
+Each shelf breaks in a different place. A front tyre can land on the next slab while the opposite rear tyre is still in the gap below. Look at the second step before committing to the first.
 
 Pause for a hint. Retry takes you back to the clearing at the foot of the current climb. You can choose a tree or rock for the winch, lay boards or drive with friends. The two white and orange posts mark the finish.
 
@@ -180,7 +180,7 @@ Pause for a hint. Retry takes you back to the clearing at the foot of the curren
 | [Cross Grain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=cross-grain) | Both sides of the rock island lead to a pair of sloping steps. |
 | [Last Orders](https://reidstephen11.github.io/far-beyond/?track=coffs&start=last-orders) | The road changes tilt between each pair of ledges. |
 
-The test driver steers using the same controls as a gamepad. The game itself has no steering instructions from the test. These checks cover full drives, retry clearings, recovery equipment, fixed lines, a high-range charge and the right side of the island.
+The original driving script still aims for the lines from the first version of Sawtooth Spur. It can stall or roll on the rebuilt climbs. Leave those attempts intact as a comparison.
 
 ```sh
 RIG=shortie,perentie,triton,rodeo,ranger,gq,jeep node_modules/.bin/vite-node coffs/test.mjs

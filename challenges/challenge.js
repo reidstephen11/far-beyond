@@ -73,7 +73,7 @@ export const challenges = {
             ? 'Beat your time to each lookout.'
             : 'Beat your time from the river to the hut.',
     tip: coffs
-      ? 'Climb Sawtooth Spur to the lookout. Start right of the first rock and cross left above it.'
+      ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
       : fraser
         ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
         : tas

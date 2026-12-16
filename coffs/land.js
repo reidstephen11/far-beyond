@@ -1,3 +1,5 @@
+import { brokenStone } from './blocks.js';
+import { bedrock } from './ledges.js';
 import { undergrowth, markers } from './bush.js';
 import { coast } from './coast.js';
 import * as T from 'three';
@@ -25,7 +27,8 @@ function soil() {
     rnd = stream(322);
   for (let j = 0; j <= rows; j++) {
     const s = 355 - j * 0.15 + max(0, 18 - j) * 2.4;
-    const centre = line(s);
+    const centre = line(s),
+      exposed = bedrock(s);
     for (let k = 0; k <= cols; k++) {
       const u = k - cols / 2;
       const a = u * 0.1 + Math.sign(u) * (max(0, abs(u) - 46) * 0.31 + max(0, abs(u) - 59) ** 2 * 0.21);
@@ -40,7 +43,7 @@ function soil() {
       const edge = abs(a) - width(s) + 0.26 * grain;
       const ditch = rut(a, s);
       const slab = stone(a, s, true);
-      const bench = ramp(67, 70, s) * (1 - ramp(84, 87, s)) * ramp(-0.7, -0.4, a + 0.17 * grain);
+      const bench = exposed * (1 - ramp(0.25, 1.2, edge));
       // The saddle between the two deep channels is pale, scuffed clay.
       const saddle = ramp(128, 133, s) * (1 - ramp(135, 140, s));
       color
@@ -50,7 +53,7 @@ function soil() {
         .lerp(polish, 0.48 * saddle * (1 - ramp(0.025, 0.12, ditch)))
         .lerp(shadow, 0.85 * ramp(0.04, 0.38, ditch))
         .lerp(rock, ramp(0.03, 0.56, max(bench, slab) + 0.11 * grain))
-        .lerp(humus, ramp(-0.3, 0.64, edge) * 0.86)
+        .lerp(humus, ramp(-0.3, 0.64, edge) * 0.86 * (1 - bench))
         .lerp(leaf, ramp(0.28, 2.5, edge + grain) * (0.74 + 0.2 * sin(x + 0.63 * s)))
         .multiplyScalar((1 + 0.22 * grain - 0.26 * ramp(0.01, 0.45, ditch)) * (1 - 0.26 * ramp(1, 6, edge)));
       color.toArray(rgb, 3 * i);
@@ -63,10 +66,9 @@ function soil() {
   return g;
 }
 function outcrops() {
-  const blocks = [],
+  const blocks = brokenStone(),
     rnd = stream(437);
-  // Place the hard end into the bank. Keep the low ramp part of the ground
-  // mesh so the tyre can climb it without meeting a second hidden edge.
+  // Thick remnants above the joints and the outcrops in the clay climbs.
   for (const [s, skew, side, h, len] of beds) {
     const ledge = (lo, hi, t, depth, extra, lean, anchor = false) => {
       const mid = (lo + hi) / 2,
@@ -88,6 +90,10 @@ function outcrops() {
       const cap = (x, z) => y + 0.2 * (z - centre) + lean * (side * (x - line(z)) - mid);
       blocks.push(chunk('spur-' + blocks.length, poly, cap, rnd, { tone: Math.floor(rnd() * 5), anchor }));
     };
+    if (bedrock(s) > 0.5) {
+      ledge(1.54, 3.64, 0.64, 1.91, h + 0.67, 0.4, true);
+      continue;
+    }
     ledge(2, 4.6, 1.07, 2.55, 1.05 + h, 0.48, true);
     ledge(1.87, 3.34, -0.38, 1.19, 0.62, 0.44);
     ledge(1.72, 3.54, len * 0.78, 1.78, 0.54, 0.38);

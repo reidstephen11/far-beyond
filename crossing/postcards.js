@@ -34,7 +34,7 @@ export const courses = {
     name: 'Coffs Harbour',
     slug: 'coffs',
     region: 'NSW · Sawtooth Spur',
-    detail: 'Six off-camber climbs to Pacific Lookout',
+    detail: 'Six climbs · Four full-width rock gardens',
     // Offset offshore with a leader so both Coffs district pins can be tapped.
     pin: [105.5, 65.1],
   },
