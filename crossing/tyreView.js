@@ -12,7 +12,7 @@ uniform vec4 drivingEye;
 float tyreOpening(vec3 ray, float depth, vec4 focus) {
   float along = dot(focus.xyz, ray);
   float gap = length(focus.xyz - along * ray);
-  float cover = 1.0 - smoothstep(focus.w, focus.w + 0.72, gap);
+  float cover = 1.0 - smoothstep(focus.w, focus.w + 1.0, gap);
   return cover * smoothstep(-0.08, 0.45, along - depth);
 }
 `;
@@ -25,7 +25,7 @@ if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) <
                       tyreOpening(ray, depth, frontAxleView));
   opening = max(opening, tyreOpening(ray, depth, approachView));
   if (trailerView.w > 0.0) opening = max(opening, tyreOpening(ray, depth, trailerView));
-  opening = max(opening, 1.0 - smoothstep(1.1, 2.0, depth));
+  opening = max(opening, 1.0 - smoothstep(1.7, 3.0, depth));
   // A fixed screen pattern fades the edge without translucent draw ordering.
   float threshold = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.005837))));
   if (opening > threshold) discard;
@@ -80,15 +80,17 @@ export function tyreView(scene) {
     const wheels = c.tyres;
     axle(nose, wheels[0], wheels[1]);
     axle(tail, wheels[2], wheels[3]);
-    next.subVectors(nose, tail).setLength(2.35).add(nose);
+    next.subVectors(nose, tail).setLength(3.5).add(nose);
     camera.updateMatrixWorld();
     const view = camera.matrixWorldInverse;
-    rear.copy(tail.applyMatrix4(view)).w = 1.86;
-    front.copy(nose.applyMatrix4(view)).w = 2.04;
-    ahead.copy(next.applyMatrix4(view)).w = 1.86;
+    // Clear roughly two metres beyond each tyre so a side view also
+    // shows the shoulder and the next line through the rocks.
+    rear.copy(tail.applyMatrix4(view)).w = 3.0;
+    front.copy(nose.applyMatrix4(view)).w = 3.25;
+    ahead.copy(next.applyMatrix4(view)).w = 3.0;
     if (c.trailer) {
       c.trailer.localToWorld(0, 0.48, 0, next);
-      trailer.copy(next.applyMatrix4(view)).w = 1.94;
+      trailer.copy(next.applyMatrix4(view)).w = 3.1;
     } else trailer.set(0, 0, 0, 0);
     eye.copy(camera.position).w = 1 + Math.max(-rear.z, -front.z, -ahead.z, -trailer.z);
   };
