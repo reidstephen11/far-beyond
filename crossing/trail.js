@@ -94,13 +94,20 @@ export function trail(scene) {
           0,
           Math.atan((ground(u + 0.13, v) - ground(u - 0.13, v)) / 0.26),
         );
-        matrix.rotateY(-c.yaw - (i < 2 ? c.steer : 0));
-        matrix.scale.set(0.22, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
+        // Follow the path of the contact patch. A sliding tyre sweeps a wider
+        // strip across the ground than one rolling in the direction it points.
+        const path = Math.atan2(x - prev.x, s - prev.s);
+        const wheel = c.vehicle.wheels[i];
+        const scrub = Math.abs(Math.sin(path - c.yaw - wheel.steer));
+        matrix.rotateY(-path);
+        matrix.scale.set(0.22 + 0.2 * scrub, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
         matrix.updateMatrix();
         marks.setMatrixAt(index, matrix.matrix);
         marks.setColorAt(
           index,
-          colour.set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427),
+          colour
+            .set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427)
+            .multiplyScalar(1 - 0.35 * wheel.spin),
         );
         marks.count = Math.min(marks.count + 1, max);
         index = (index + 1) % max;
@@ -121,9 +128,10 @@ export function trail(scene) {
       if (!wet && !w.contact) continue;
       const level = fraser ? (island.waterAt(w.x, w.s) ?? w.h) : training ? waterline(w.x, w.s) : 0;
       const clod = mud && w.soft > 0.35;
-      if (!wet && speed < (prints ? 1.05 : 2.3) && !c.spin) continue;
+      const spin = c.vehicle.wheels[i].spin;
+      if (!wet && speed < (prints ? 1.05 : 2.3) && spin < 0.05) continue;
       const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
-        back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * c.spin : 1);
+        back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * spin : 1 + spin);
       particles.push({
         x: w.x,
         y: wet ? level + 0.03 : w.h + 0.14,
@@ -142,7 +150,7 @@ export function trail(scene) {
               ? 0xe2bc83
               : 0xc99562,
         vy: clod
-          ? 0.73 + Math.random() * (1.48 + 2 * c.spin)
+          ? 0.73 + Math.random() * (1.48 + 2 * spin)
           : wet
             ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
             : 0.45 + Math.random() * 0.76,

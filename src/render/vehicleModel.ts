@@ -57,7 +57,6 @@ export class VehicleModel {
   private readonly wheelBaseCol: Float32Array;
   private readonly dirtWeight: Float32Array;
   private lastDirtKey = '';
-  private readonly spinExtra = [0, 0, 0, 0];
   /** Each wheel's own copy of the wheel, squashed at the bottom while its tyre is down (made when first needed). */
   private readonly flatWheels: (THREE.BufferGeometry | null)[] = [null, null, null, null];
 
@@ -422,10 +421,7 @@ export class VehicleModel {
     for (let i = 0; i < 4; i++) {
       const w = v.wheels[i];
       const ww = this.wheels[i];
-      // Extra spin when the wheel is spinning beyond grip.
-      this.spinExtra[i] +=
-        w.spin * dt * 25 * Math.sign(v.throttle > 0 ? (v.drivetrain.gear < 0 ? -1 : 1) : 0);
-      ww.spin.rotation.x = -(w.rotation + this.spinExtra[i]);
+      ww.spin.rotation.x = -w.rotation;
       // A tyre going down squashes flat where it meets the ground and bulges out at the sides.
       const drop = tyreDrop(v.condition, i, w.rotation);
       if (drop > 0.004)

@@ -31,6 +31,12 @@ All scored runs start at the beginning of the track. A retry from a later stop e
 
 The four breakdowns are present from the start. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
 
+## Sliding on loose ground
+
+Try the FJ40 in **4H** on the opening stretch of Fraser Island. Get up to about 20–30 km/h, turn and keep the throttle down. The rear steps out as the wheels spin. Steer into the slide to catch it. Hold that steering input a little longer under power to swing the tail back the other way.
+
+Mud lets go sooner than dirt. **2H** makes it easier to swing the rear out on trucks that offer it. Ease off to straighten up. Use **4L** or crawl control for slow, precise work.
+
 ## Vehicle damage
 
 Every drive uses realistic damage. A scrape takes the paint off. Harder hits fold the panel where you struck it and can crack glass or break lights. A broken headlight leaves less light on the track. Other drivers see the damage too.
@@ -73,6 +79,7 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
+- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all seven trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all seven vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.

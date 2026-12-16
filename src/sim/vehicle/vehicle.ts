@@ -37,6 +37,7 @@ import {
 import { floodPower, updateFlood, type FloodEvent } from './flooding';
 import { sandPressure } from './tyrePressure';
 import { mulberry32 } from '../world/rng';
+import { smoothstep } from '../world/noise';
 import { type Quat, type Vec3, dot, headingToYaw, rotate, v3, yawQuat } from './math';
 import { WALL_SPEED, WallSide, WheelContacts } from './wheelContacts';
 import { axleDriveCapacity } from './differential';
@@ -53,7 +54,7 @@ import {
 /** Sand, dry or under water: low tyre pressures cut its sink and drag. */
 const isSand = (surface: SurfaceId): boolean => surface === SurfaceId.Sand || surface === SurfaceId.SoftBed;
 
-/** How readily each surface lets a stuck wheel spin (visual, dirt and sound only). */
+/** How readily each surface lets a stuck wheel spin. */
 const LOOSENESS: Partial<Record<SurfaceId, number>> = {
   [SurfaceId.Mud]: 1,
   [SurfaceId.BlackSoil]: 1,
@@ -64,6 +65,17 @@ const LOOSENESS: Partial<Record<SurfaceId, number>> = {
   [SurfaceId.Water]: 0.4,
   [SurfaceId.Grass]: 0.35,
   [SurfaceId.Dirt]: 0.25,
+};
+
+/** How freely a powered tyre can move across loose ground while spinning. */
+const SIDE_SLIP: Partial<Record<SurfaceId, number>> = {
+  [SurfaceId.Mud]: 48,
+  [SurfaceId.BlackSoil]: 44,
+  [SurfaceId.Clay]: 25,
+  [SurfaceId.Gravel]: 21,
+  [SurfaceId.Dirt]: 18,
+  [SurfaceId.Sand]: 12,
+  [SurfaceId.Grass]: 10,
 };
 
 /** Rolling back against the selected gear slower than this (m/s), the pedal for that gear is throttle. */
@@ -815,6 +827,13 @@ export class Vehicle {
     // The way the car is driving, for the wheels working a washout's edges.
     const washoutHeading = this.forward();
     const driveSign = this.drivetrain.gear < 0 ? -1 : 1;
+    const looseSpeed =
+      this.precisionCrawl || this.drivetrain.range === 'low' || handbrake || brake > 0
+        ? 0
+        : smoothstep(1.5, 4.2, this.speed);
+    const rearSlide = (this.wheels[2].slide + this.wheels[3].slide) / 2;
+    const sliding = looseSpeed * smoothstep(0.45, 2.5, rearSlide);
+    const oppositeLock = smoothstep(0, 0.55, input.steer * dot(vel, right));
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
       const churn = this.env.churn;
@@ -839,15 +858,16 @@ export class Vehicle {
         tyreGripMultiplier(this.condition, i) *
         (churn && w.contact ? churn.grip(w.contactPoint.x, w.contactPoint.z, w.surface) : 1);
       this.caps[i] = w.contact ? t.longitudinalGrip * grip * w.load : 0;
-      c.setWheelFrictionSlip(i, t.lateralGrip * grip);
+      // A sliding tyre ploughs through loose ground. Ease the peak force as it
+      // regrips so the truck settles back onto its line without tripping over.
+      const peak = t.lateralGrip * grip;
+      const scrub = SIDE_SLIP[w.surface] ? sliding : 0;
+      const slidePeak = Math.min(peak, 0.64) * (t.wheels[i].front ? 0.64 + 0.36 * oppositeLock : 1);
+      c.setWheelFrictionSlip(i, peak + scrub * (slidePeak - peak));
       const deep = Math.min(1, Math.max(0, (w.water - 0.15) / (t.wheelRadius + 0.05)));
       this.sideCreep[i] =
         (1 - waterLift.creep * running * deep * deep * (3 - 2 * deep)) *
         tyreSideGripMultiplier(this.condition, i);
-      c.setWheelSideFrictionStiffness(
-        i,
-        (handbrake && !t.wheels[i].front ? t.handbrakeSideGrip : 1) * this.sideCreep[i],
-      );
     }
 
     // Open axles are limited by the weak tyre; locked axles can use both tyres' grip.
@@ -863,6 +883,12 @@ export class Vehicle {
     // neutral, between gears or with the clutch held in, where it only revs the engine (v2.26).
     const engaged = !this.drivetrain.neutral && this.drivetrain.clutch > 0.05;
     const driving = this.drivetrain.engineRunning && engaged ? throttle : 0;
+    // A tyre needs grip to turn as well as to drive. Estimate the sideways demand
+    // in g from the steering angle and wheelbase, before the front starts to push wide.
+    const wb = Math.abs(t.wheels[0].z - t.wheels[2].z);
+    const turn = Math.abs(Math.tan((this.wheels[0].steer + this.wheels[1].steer) / 2));
+    const corner = (this.speed * this.speed * turn) / (9.81 * wb);
+    const rearDrive = !frontDriven(t, this.transfer);
     for (const [i, j] of [
       [0, 1],
       [2, 3],
@@ -877,11 +903,19 @@ export class Vehicle {
       this.requests[i] = sum > 0 ? (deliver * a) / sum : 0;
       this.requests[j] = sum > 0 ? (deliver * bb) / sum : 0;
       const want = Math.abs(perAxle) / 2;
+      const driveUse = sum > 0 ? Math.max(0, perAxle / sum) : 0;
+      const power = smoothstep(0.04, 0.24, driveUse) * smoothstep(0.45, 1, driving);
       for (const k of [i, j]) {
         const got = Math.abs(this.requests[k]);
         let spin = want > 1 && driving > 0.05 ? Math.max(0, 1 - got / want) : 0;
-        // Bogged down on loose ground with the throttle in: the wheels dig and spin.
         const w = this.wheels[k];
+        if (looseSpeed && power && SIDE_SLIP[w.surface] && w.contact && w.load > 0) {
+          const grip = this.caps[k] / (t.longitudinalGrip * w.load);
+          const available = t.lateralGrip * grip * Math.sqrt(Math.max(0.25, 1 - driveUse * driveUse));
+          const turning = smoothstep(0.4, 1, corner / available);
+          spin = Math.max(spin, 0.55 * power * looseSpeed * turning);
+        }
+        // Bogged down on loose ground with the throttle in: the wheels dig and spin.
         if (
           (i >= 2 || frontDriven(t, this.transfer)) &&
           w.contact &&
@@ -928,6 +962,17 @@ export class Vehicle {
       bf += hold / 4 + (frontDriven(t, this.transfer) ? engineBrake / 4 : front ? 0 : engineBrake / 2);
       const w = this.wheels[i];
       const grounded = w.contact && w.load > 0;
+      let sideGrip = handbrake && !front ? t.handbrakeSideGrip : 1;
+      const loose = SIDE_SLIP[w.surface];
+      if (loose && looseSpeed && grounded && !this.brokenDrive[i] && (!front || !rearDrive)) {
+        // A spinning rear tyre lets the tail swing out. Keep the front responsive
+        // to opposite lock, and let the rear bite again as the slide gets wide.
+        const spin = smoothstep(0.05, 0.45, w.spin);
+        const catchGrip = 1 + 3 * smoothstep(0.25, 0.55, w.slide / this.speed) + 2 * oppositeLock;
+        const bias = front ? 0.08 : rearDrive ? 1.45 : 1;
+        sideGrip /= 1 + (loose * bias * looseSpeed * spin) / catchGrip;
+      }
+      c.setWheelSideFrictionStiffness(i, sideGrip * this.sideCreep[i]);
       const moving = Math.abs(this.speed) > tyreLock.minSpeed;
       // Stopping hard, a load-sensing valve keeps the rear brakes from locking first.
       if (!front && grounded && moving) bf = Math.min(bf, w.load * tyreLock.rearValve);
@@ -976,7 +1021,6 @@ export class Vehicle {
         (1 - this.transfer.windup * 0.22) *
         (this.differentials.front ? t.crawling.frontLockSteering : 1) +
       toe;
-    const wb = Math.abs(t.wheels[0].z - t.wheels[2].z);
     const halfTrack = Math.abs(t.wheels[0].x);
     for (let i = 0; i < 4; i++) {
       if (!t.wheels[i].front) continue;
@@ -1503,7 +1547,12 @@ export class Vehicle {
       const rotation = c.wheelRotation(i) ?? this.rawWheelRotation[i];
       // The controller reports rolling distance even in a skid. Keep tracking its angle
       // while the tyre is locked so it starts rolling again without a jump.
-      this.wheelRotationDelta[i] = w.skid > 0 && this.env.skidGrip ? 0 : rotation - this.rawWheelRotation[i];
+      const rolling = rotation - this.rawWheelRotation[i];
+      // Include powered spin in the angle shared with other drivers, once per
+      // physics step. A locked tyre cannot spin even with the throttle down.
+      const powered = this.throttle > 0 && !this.brokenDrive[i] && !(this.handbrake && !hp.front);
+      const extra = powered ? w.spin * dt * (this.drivetrain.gear < 0 ? -25 : 25) : 0;
+      this.wheelRotationDelta[i] = w.skid > 0 ? 0 : rolling + extra;
       this.rawWheelRotation[i] = rotation;
       w.rotation += this.wheelRotationDelta[i];
       w.load = w.contact ? Math.min(this.tuning.maxSuspensionForce, c.wheelSuspensionForce(i) ?? 0) : 0;
