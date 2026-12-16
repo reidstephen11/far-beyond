@@ -83,6 +83,21 @@ export const challenges = {
             : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
+  quad: {
+    id: 'quad',
+    name: 'Quad Run',
+    rule: 'Tow the quad. Keep the trailer upright.',
+    tip: 'Tow the strapped-down quad to the finish. Take wide turns and brake early. Rolling the trailer ends the run.',
+    score: 'time',
+    prepare: (c) => c.towQuad(),
+    note(c) {
+      const t = c.trailer;
+      if (t.jackknifed) return 'Pull forward to straighten';
+      if (t.tyres.includes(0)) return 'Flat trailer tyre';
+      const tilt = Math.round(t.tiltDeg());
+      return tilt >= 35 ? `Ease off · ${tilt}°` : `Trailer tilt ${tilt}°`;
+    },
+  },
   clean: {
     id: 'clean',
     name: 'Clean sheet',

@@ -25,6 +25,8 @@ import {
   recoveryTools,
 } from './drive.js';
 import { Physics, loadRapier, Groups, groups } from '../src/sim/physics.ts';
+import { Trailer, poseBehind } from '../src/sim/trailer.ts';
+import { quadLoad, quadTrailer } from '../src/data/trailers.ts';
 import { Vehicle } from '../src/sim/vehicle/vehicle.ts';
 import { ChurnMap } from '../src/sim/world/churn.ts';
 import { vehicles } from '../src/data/vehicles.ts';
@@ -227,6 +229,15 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, we
     weather,
     physics,
     vehicle: v,
+    towQuad() {
+      const pose = poseBehind(v, quadTrailer, heightAt, quadLoad.mass);
+      const trailer = new Trailer('quad', physics, quadTrailer, pose, v.env);
+      trailer.setLoad(quadLoad.mass, quadLoad.com, quadLoad.half);
+      trailer.hitch(v);
+      for (const w of trailer.wheels)
+        w.suspension -= (trailer.mass * 9.81) / (2 * quadTrailer.springRate);
+      c.trailer = trailer;
+    },
     anchors,
     tools,
     winch: tools.winch,
@@ -435,8 +446,16 @@ export function step(c, i, dt = 1 / 60, sound) {
   // Set a rolled truck down clear of banks and rocks, not inside them.
   jack.step(v, !!i.jack, dt, physics.R, heightAt, bodyBlockedIn(physics.world, physics.R, v));
   if (jack.state === 'righting') winch.detach();
+  c.trailer?.step(dt);
   physics.step();
   v.postStep(dt);
+  if (c.trailer) {
+    for (const event of c.trailer.postStep(dt)) {
+      if (event.type === 'jackknifed' || event.type === 'tipped') sound?.trailerEvent(event.type, 0);
+      if (event.type === 'tyreCut') sound?.damage('tyre', true);
+    }
+    if (c.trailer.bump) sound?.trailerBump(c.trailer.bump, 0);
+  }
   for (const impact of v.wheelImpacts) if (impact > 0) sound?.wheelImpact(impact);
   if (v.bodyContact.knock > 0) sound?.bodyKnock(v.bodyContact.knock);
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
@@ -461,7 +480,9 @@ export function step(c, i, dt = 1 / 60, sound) {
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
   if (!recoveryTools && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
-  if (v.condition.engine <= 0) c.reason = wreckedBy(v.condition);
+  // A rolled trailer also ends a run on the frame the truck reaches the finish.
+  if (c.trailer?.tipped) c.reason = 'Trailer rolled';
+  else if (v.condition.engine <= 0) c.reason = wreckedBy(v.condition);
   else if (staged) staged.progress(c);
   else if (glass) progress(c);
   else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))

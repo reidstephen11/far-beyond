@@ -511,14 +511,15 @@ export function poseBehind(
   v: Vehicle,
   t: TrailerTuning,
   groundAt: (x: number, z: number) => number,
+  loadMass = 0,
 ): { x: number; y: number; z: number; rotation: Quat } {
   const h = hitchPoint(v.tuning);
   const ball = v.localToWorld(h.x, h.y, h.z);
   const f = v.forward();
   const heading = Math.atan2(f.x, -f.z);
   const reach = t.coupling.z;
-  // Ride height of the springs' mounts over the ground with the trailer standing empty.
-  const ride = t.suspensionRestLength - (t.mass * 9.81) / (t.wheels.length * t.springRate) + t.wheelRadius;
+  // Estimate spring sag with the load already on board.
+  const ride = t.suspensionRestLength - ((t.mass + loadMass) * 9.81) / (t.wheels.length * t.springRate) + t.wheelRadius;
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);
   const ax = ball.x + fx * reach;

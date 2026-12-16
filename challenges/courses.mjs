@@ -21,6 +21,9 @@ const atStart = () => ({
   x: 0,
   retryAt: 10,
   jack: {},
+  towQuad() {
+    this.trailer = { tyres: [1, 1], tiltDeg: () => 0 };
+  },
   vehicle: {
     condition: { engine: 1, tyres: [1, 1, 1, 1] },
     transfer: { mode: '4H' },
@@ -42,7 +45,7 @@ assert.equal(
           : 'Paperbark Crossing',
 );
 assert.equal(splits.length, points.length);
-assert.equal(Object.keys(challenges).length, 10);
+assert.equal(Object.keys(challenges).length, 11);
 assert.equal(
   challenges.hutrun.name,
   coffs ? 'Spur run' : fraser ? 'Beach run' : tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run',
@@ -61,6 +64,12 @@ for (const def of Object.values(challenges)) {
       run.update(c);
       assert.ok(run.hud(c).tip);
       // The fault must be active while the explanation is visible, before any driving input.
+      if (def.id === 'quad') {
+        assert.match(run.hud(c).note, /Trailer tilt 0°/);
+        c.trailer.jackknifed = true;
+        assert.match(run.hud(c).note, /Pull forward/);
+        c.trailer.jackknifed = false;
+      }
       if (def.id === 'cv') assert.deepEqual(c.vehicle.brokenDrive, [true, false, false, false]);
       if (def.id === 'leak')
         assert.deepEqual(c.leak, { wheel: 1, seconds: (longTrack ? 25 : shortClimb ? 15 : 11) * 60 });

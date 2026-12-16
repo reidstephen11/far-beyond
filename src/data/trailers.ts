@@ -5,7 +5,7 @@ import type { VehicleTuning } from './vehicle';
  * (the drawbar points to -z). The origin is on the axle line at the springs' top mounts.
  */
 export interface TrailerTuning {
-  id: 'box6x4' | 'no5';
+  id: 'box6x4' | 'no5' | 'quad';
   name: string;
   /**
    * How it couples: a ball coupling goes on a tow ball (or, for now, a pintle hook); a
@@ -139,8 +139,32 @@ export const no5Trailer: TrailerTuning = {
   spare: { x: 0, y: 0.53, z: -1.34 },
 };
 
+// Open off-road tray with a little nose weight. The quad stays lashed to the tray,
+// so its collision shapes move with it. Trailer.setLoad supplies its mass just once.
+export const quadTrailer: TrailerTuning = {
+  ...boxTrailer,
+  id: 'quad',
+  name: 'Quad trailer',
+  wheelRadius: 0.36,
+  wheelWidth: 0.22,
+  wheels: [{ x: -0.82, y: 0, z: 0 }, { x: 0.82, y: 0, z: 0 }],
+  coupling: { x: 0, y: 0.06, z: -2.58 },
+  bed: { y: 0.17, hx: 0.67, hz: 1.12, cz: -0.19, sides: 0.055 },
+  boxes: [
+    { cx: 0, cy: 0.11, cz: -0.19, hx: 0.67, hy: 0.06, hz: 1.12 },
+    { cx: 0, cy: 0.06, cz: -1.72, hx: 0.19, hy: 0.04, hz: 0.42 },
+    { cx: 0, cy: 0.62, cz: -0.19, hx: 0.56, hy: 0.45, hz: 0.94 },
+    { cx: 0, cy: 1.21, cz: -0.52, hx: 0.43, hy: 0.14, hz: 0.09 },
+  ],
+};
+export const quadLoad = {
+  mass: 285,
+  com: { x: 0, y: quadTrailer.bed.y + 0.46, z: quadTrailer.bed.cz },
+  half: { x: 0.56, y: 0.5, z: 0.94 },
+};
+
 /** The trailers by id. */
-export const trailers: Record<TrailerTuning['id'], TrailerTuning> = { box6x4: boxTrailer, no5: no5Trailer };
+export const trailers: Record<TrailerTuning['id'], TrailerTuning> = { box6x4: boxTrailer, no5: no5Trailer, quad: quadTrailer };
 
 export const trailerTuning = {
   /** The coupling hitches when it is this close to the tow ball (m): near enough to wheel it on by hand. */

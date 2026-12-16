@@ -19,6 +19,7 @@ const options = [
   'hutrun',
   'clean',
   'fumes',
+  'quad',
   'opendiffs',
   'barehands',
   'highrange',
