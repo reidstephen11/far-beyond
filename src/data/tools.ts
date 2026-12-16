@@ -130,13 +130,19 @@ export const floodTuning = {
 };
 
 export const wearTuning = {
-  /** A glancing slide scuffs paint. A harder blow pushes in metal (speeds in m/s). */
+  /**
+   * A glancing slide scuffs paint. A harder blow pushes in metal (speeds in m/s): `dentPerMs`
+   * metres for each m/s over `dentThreshold` (plus 0.8). Dents were 0.023 m per m/s and at most
+   * 0.245 m deep, too shallow to see from behind the truck; the depths at which glass and lights
+   * break (`lensDepth` here, the rest in bodyDamage.ts) were raised with them, so those still
+   * break at the same blows as before.
+   */
   scrapeSpeed: 0.45,
   dentThreshold: 1.65,
-  dentPerMs: 0.023,
-  dentMaxDepth: 0.245,
+  dentPerMs: 0.039,
+  dentMaxDepth: 0.34,
   /** A crease this deep can break an exterior light. Keep it for the drive. */
-  lensDepth: 0.055,
+  lensDepth: 0.093,
   maxDents: 28,
   /** Water washes dirt off at this rate per metre of depth (per second), down to `washFloor`. */
   washRate: 0.08,

@@ -82,6 +82,8 @@ const STEER_SIGN = -1;
  * drawn flicker from 330 bursts to 6, and kept the drawn wheel within 0.3 mm of the physics
  * on average.
  */
+/** The most `panelLever` may multiply a blow by. */
+const PANEL_LEVER_MAX = 4;
 const SHOWN_SPEED = 3;
 const SHOWN_JUMP = 0.035;
 const SHOWN_HOLD = 4;
@@ -242,6 +244,10 @@ export class Vehicle {
     // Strongest contact on a body panel this step, in the car's own coordinates.
     point: v3(),
     inward: v3(),
+    /**
+     * How hard that panel was hit, as the impulse (N·s) that would change the whole body's
+     * speed by as much as the blow changed the panel's (see `panelLever`).
+     */
     impulse: 0,
     rub: 0,
     /** Touching another driver's truck this step (online). */
@@ -1326,8 +1332,8 @@ export class Vehicle {
           const p = m.solverContactPoint(0);
           if (!p) return;
           const peer = this.softBodies.has(other.parent()?.handle ?? -1);
-          // The share of this contact that may fold a panel.
-          let jPanel = j;
+          // The most of this contact's impulse that may fold a panel (another truck's shove is capped below).
+          let jCap = Infinity;
           if (peer) {
             bc.peer = true;
             peerImpulse += j;
@@ -1338,7 +1344,7 @@ export class Vehicle {
             const closing =
               (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
             // A truck that follows the network shoves like a wall: dent by the speed they met at.
-            jPanel = Math.min(j, Math.abs(closing) * this.mass);
+            jCap = Math.abs(closing) * this.mass;
             if (Math.abs(closing) > bc.peerClosing) {
               bc.peerClosing = Math.abs(closing);
               const k = closing > 0 ? -1 : 1;
@@ -1362,24 +1368,25 @@ export class Vehicle {
           // The chassis boxes are translated, never rotated relative to the car.
           // Weight by impulse so a square hit spans the bumper and a glancing
           // strike stays on the corner. Exclude the underside and frame rails.
-          if (jPanel > bc.impulse) {
-            const b = this.tuning.bodyBoxes[k];
-            const out = flipped ? m.localNormal2() : m.localNormal1();
-            if (out.y > -0.65 && b.cy + b.hy > 0.13) {
-              let x = 0,
-                y = 0,
-                z = 0;
-              for (let i = 0; i < m.numContacts(); i++) {
-                const pt = flipped ? m.localContactPoint2(i) : m.localContactPoint1(i);
-                if (!pt) continue;
-                const share = m.contactImpulse(i) / j;
-                x += pt.x * share;
-                y += pt.y * share;
-                z += pt.z * share;
-              }
-              bc.point.x = x + b.cx;
-              bc.point.y = y + b.cy;
-              bc.point.z = z + b.cz;
+          const b = this.tuning.bodyBoxes[k];
+          const out = flipped ? m.localNormal2() : m.localNormal1();
+          if (out.y > -0.65 && b.cy + b.hy > 0.13 && Math.min(j * PANEL_LEVER_MAX, jCap) > bc.impulse) {
+            let x = b.cx,
+              y = b.cy,
+              z = b.cz;
+            for (let i = 0; i < m.numContacts(); i++) {
+              const pt = flipped ? m.localContactPoint2(i) : m.localContactPoint1(i);
+              if (!pt) continue;
+              const share = m.contactImpulse(i) / j;
+              x += pt.x * share;
+              y += pt.y * share;
+              z += pt.z * share;
+            }
+            const jPanel = Math.min(j * this.panelLever(x, y, z, out.x, out.y, out.z), jCap);
+            if (jPanel > bc.impulse) {
+              bc.point.x = x;
+              bc.point.y = y;
+              bc.point.z = z;
               bc.inward.x = -out.x;
               bc.inward.y = -out.y;
               bc.inward.z = -out.z;
@@ -1408,7 +1415,8 @@ export class Vehicle {
           const out = flipped ? m.localNormal2() : m.localNormal1();
           const lateral = Math.hypot(out.x, out.z);
           if (out.y < 0 || lateral < 0.6) return;
-          const push = m.contactImpulse(0) * lateral;
+          const push =
+            m.contactImpulse(0) * lateral * this.panelLever(w.x, bc.point.y, w.z, out.x / lateral, 0, out.z / lateral);
           if (push <= bc.impulse) return;
           bc.impulse = push;
           bc.point.x = w.x;
@@ -1424,6 +1432,24 @@ export class Vehicle {
     // Another driver's truck pressing on this one is not a knock on the sump.
     const hard = impulse - peerImpulse;
     bc.knock = !wasTouching && hard > this.tuning.bodyKnockImpulse ? hard : 0;
+  }
+
+  /**
+   * How much harder a blow lands on a body panel than its impulse alone says: the speed it
+   * knocks off that point of the body (spin included) over the speed it knocks off the whole
+   * body. 1 through the centre of mass; 2 to 3 on a roof rail or door top landing in a roll or
+   * a tip-over, where the body is mostly turning. Point and outward normal in the car's frame.
+   */
+  private panelLever(px: number, py: number, pz: number, nx: number, ny: number, nz: number): number {
+    const t = this.tuning;
+    const rx = px - t.com.x,
+      ry = py - t.com.y,
+      rz = pz - t.com.z;
+    const cx = ry * nz - rz * ny,
+      cy = rz * nx - rx * nz,
+      cz = rx * ny - ry * nx;
+    const lever = 1 + t.mass * ((cx * cx) / t.inertia.x + (cy * cy) / t.inertia.y + (cz * cz) / t.inertia.z);
+    return Math.min(PANEL_LEVER_MAX, lever);
   }
 
   /** Read back wheel state after the physics step. */

@@ -7,13 +7,14 @@ import { VehicleMaterial as M } from './vehicleGeometry';
 import { addDamageMarks } from './damageMarks';
 
 const d2 = (a: Vec3, b: Vec3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+// Depths and reaches here go with wearTuning.dentPerMs (see there).
 const broken = (d: Dent, p: Vec3) =>
-  d.depth >= wearTuning.lensDepth && d2(p, d) < (0.28 + d.depth * 2.1) ** 2;
+  d.depth >= wearTuning.lensDepth && d2(p, d) < (0.28 + d.depth * 1.24) ** 2;
 
 /** Find the nearest piece of actual glazing. On a roll the roof hits first;
  * in a heavy frontal crash the windscreen can crack from the frame twisting. */
 function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent) {
-  if (d.depth < 0.065) return;
+  if (d.depth < 0.11) return;
   const glass = g.groups.find((group) => group.materialIndex === M.Glass);
   if (!glass) return;
   const aim = new T.Vector3(d.x, T.MathUtils.clamp(d.y, 0.95, 1.12), d.z);
@@ -43,13 +44,13 @@ function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent) {
     best = dist;
     centre.copy(point);
   }
-  const flex = front && d.depth > 0.18;
-  if (!Number.isFinite(best) || (!flex && d2(d, centre) > (0.28 + d.depth * 3.2) ** 2)) return;
+  const flex = front && d.depth > 0.305;
+  if (!Number.isFinite(best) || (!flex && d2(d, centre) > (0.28 + d.depth * 1.89) ** 2)) return;
   // Keep the centre of a windscreen crack clear of the bottom seal.
   if (front) centre.y += 0.085;
   // A windscreen is laminated. Side glass can lose its centre.
-  const hole = d.depth > 0.123 && (side || centre.z > 0.6);
-  return { centre, side, hole, width: 0.44 + d.depth * 2.45 };
+  const hole = d.depth > 0.209 && (side || centre.z > 0.6);
+  return { centre, side, hole, width: 0.44 + d.depth * 1.45 };
 }
 
 /** Body positions, normals and marks are rebuilt only on a hit or a retry.
