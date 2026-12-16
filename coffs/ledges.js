@@ -63,12 +63,19 @@ export function face(at, skew, a) {
   return at + skew * a + 0.13 * sin(at + 3 * a) + 0.065 * cos(6 * a - at);
 }
 
+// Water has worn a radius into some of the underlying shelves as well.
+// Leave the next face of a pair square and retain the full height of both.
+const wornLips = new Set([
+  21, 33, 48, 71, 93, 103, 139, 154, 179.3, 199, 209, 231, 258.5, 289, 305, 315, 331,
+]);
+
 export function lip(at, side, h, len, a, t) {
   const [centre, half, rise, run] = breaks[at];
   const worn = 1 - ramp(half - 0.28, half + 0.37, abs(a - centre + 0.11 * sin(5 * a + at)));
   const edge = max(rise + 0.19, h * 1.08) + 0.18 * ramp(0, 1.55, side * a);
   const crown = edge + (rise - edge) * worn + 0.05 * sin(5 * a + at) + 0.026 * cos(9 * a - t);
-  const up = ramp(-0.06, 0.11 + worn * run, t);
+  const radius = wornLips.has(at) ? 0.12 + 0.045 * cos(3 * a + at) : 0;
+  const up = ramp(-0.06 - radius, 0.11 + radius + worn * run, t);
   const down = 1 - ramp(len * 0.26, len + 0.35 * cos(3 * a + at), t);
   const hollow = (0.075 + 0.084 * (1 - worn)) * Math.exp(-(((t + 0.36) * 3.1) ** 2));
   return crown * up * down - hollow;

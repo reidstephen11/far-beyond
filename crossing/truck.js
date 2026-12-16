@@ -102,7 +102,9 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       renderer.setRenderTarget(target);
     }
   }
-  const trees = obstacles.filter((o) => o.tree);
+  // Coffs hides the intervening branches and trunk in the outside views.
+  // Keep the selected viewing distance as the driver swings past a tree.
+  const trees = coffs ? [] : obstacles.filter((o) => o.tree);
   const chase = new ChaseCamera(
     cam,
     (from, dir, limit) => {

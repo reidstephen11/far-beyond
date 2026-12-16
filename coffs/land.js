@@ -1,3 +1,4 @@
+import { weatherEdges } from './weathering.js';
 import { brokenStone } from './blocks.js';
 import { bedrock } from './ledges.js';
 import { undergrowth, markers } from './bush.js';
@@ -119,7 +120,7 @@ function outcrops() {
       }),
     );
   }
-  return blocks;
+  return weatherEdges(blocks);
 }
 function forest(gum, rnd) {
   const add = (a, s, h) => gum(line(s) + a, s, h);

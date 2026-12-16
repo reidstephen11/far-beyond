@@ -1,3 +1,4 @@
+import { tyreView } from '../coffs/view.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
 import * as island from '../fraser/route.js';
@@ -230,6 +231,7 @@ async function play() {
       resize();
     });
   const { water, obstacles, shadeRock } = world(scene);
+  const clearTyres = coffs ? tyreView(scene) : null;
   const scenery = window.tvConvoy
     ? null
     : sceneryQuality(scene, draw, ridge && !tas && !fraser && !training && !run);
@@ -961,6 +963,7 @@ async function play() {
       }
       if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
+      clearTyres?.(cam, c, chase.preset);
       water(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
