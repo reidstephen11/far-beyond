@@ -158,6 +158,9 @@ body.touch-mode
   color: #101714;
   border-color: var(--amber);
 }
+body.touch-mode #ui .touch-controls .touch-btn[aria-disabled='true'] {
+  opacity: 0.35;
+}
 body.touch-mode #ui .touch-top svg {
   width: 20px;
   height: 20px;
@@ -278,6 +281,9 @@ body #hud #kit {
 #hud #kit #options button[aria-pressed='true'] {
   box-shadow: inset 3px 0 var(--gold);
   color: #ffcc82;
+}
+#hud #kit #options button[aria-disabled='true'] {
+  opacity: 0.45;
 }
 #kit kbd {
   font: 700 0.88em var(--display);

@@ -274,6 +274,26 @@ function read(c) {
   });
   c.peak = Math.max(c.peak, c.depth);
 }
+/** What hurt the engine, as the driver would put it: for a hit as it happens, and for the wreck. */
+export const engineHurt = {
+  crash: 'Front-end crash',
+  knock: 'Sump knocked on a rock',
+  inverted: 'Upside down: the engine is losing oil',
+  overheat: 'Overheating',
+  water: 'Water drawn into the engine',
+};
+const wreckText = {
+  crash: 'Engine wrecked in a crash',
+  knock: 'Sump holed on the rocks',
+  inverted: 'Engine ran dry upside down',
+  overheat: 'Engine cooked',
+  water: 'Water in the engine',
+};
+/** The title of a run that ended with the engine wrecked: by whatever did the most harm. */
+function wreckedBy(condition) {
+  const lost = Object.entries(condition.engineLoss ?? {}).sort((a, b) => b[1] - a[1]);
+  return wreckText[lost[0]?.[0]] ?? 'Engine wrecked';
+}
 export function operate(c, key, sound) {
   const v = c.vehicle,
     w = c.winch;
@@ -397,7 +417,11 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
   // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
   c.hits = updateDamage(v, dt);
-  for (const event of c.hits) sound?.damage(event.part, event.health <= 0);
+  for (const event of c.hits) {
+    sound?.damage(event.part, event.health <= 0);
+    // The game shows what hurt the engine (crossing/game.js).
+    if (event.part === 'engine') c.engineNews = event;
+  }
   // A slow leak (a breakdown challenge): that tyre goes down to its rim over `seconds`.
   if (c.leak) {
     const tyres = v.condition.tyres;
@@ -407,18 +431,20 @@ export function step(c, i, dt = 1 / 60, sound) {
   const idle = c.idleFree && v.drivetrain.engineRunning ? v.tuning.engine.fuel.idleLitresPerHour / 3600 : 0;
   v.condition.fuel = Math.max(0, v.condition.fuel - Math.max(0, v.drivetrain.fuelRate - idle) * dt);
   read(c);
+  if (v.swept > 0 || v.afloat > 0.25) c.wetAt = c.time;
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
   if (!fraser && !tas && !glass && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
-  if (v.condition.engine <= 0) c.reason = 'Engine damaged';
+  if (v.condition.engine <= 0) c.reason = wreckedBy(v.condition);
   else if (fraser) island.progress(c);
   else if (tas) bogland.progress(c);
   else if (glass) progress(c);
   else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))
     c.reason = 'Outside the training ground';
   else if (ridge && (Math.abs(c.x - road(c.s)) > 21 || c.s < -10 || c.s > finish + 9))
-    c.reason = 'Off the ridge';
+    // The creek carried it off, or it drove off.
+    c.reason = c.time - (c.wetAt ?? -99) < 5 ? 'Washed downstream' : 'Off the ridge';
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';

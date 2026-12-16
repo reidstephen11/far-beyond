@@ -62,9 +62,11 @@ export function guide(reset) {
         get('again').textContent = 'Drive again';
         return;
       }
-      const goal = c.s < 164 ? 'Three finishes' : b !== 0 && c.s < 306 ? 'Two finishes' : destinations[b];
+      // Where the run is headed: before a fork, how many lookouts are still open to it.
+      const goal =
+        c.s < 164 ? 'Three lookouts ahead' : b !== 0 && c.s < 306 ? 'Two lookouts ahead' : 'To ' + destinations[b];
       get('dialog').querySelector('small').textContent =
-        'Glasshouse   /   ' + metres(c.s, b) + ' m   /   ' + goal;
+        'Glasshouse   /   ' + metres(c.s, b) + ' m in   /   ' + goal;
       get('title').textContent = paused
         ? c.lookout
           ? destinations[b]

@@ -115,6 +115,10 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
   const hurt = (loss: number, cause: DamageEvent['cause'], quiet = false) => {
     const before = c.engine;
     c.engine = Math.max(E.floor, before - loss);
+    if (c.engine < before) {
+      const lost = (c.engineLoss ??= {});
+      lost[cause] = (lost[cause] ?? 0) + before - c.engine;
+    }
     if (c.engine < before && !quiet) events.push({ part: 'engine', wheel: -1, health: c.engine, cause });
   };
   // Running into something on the nose: the body's sudden change of speed points back.

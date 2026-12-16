@@ -25,6 +25,8 @@ export interface TouchControlsState {
   lightsOn: boolean;
   winchAttached: boolean;
   jackAvailable: boolean;
+  /** Buttons (their data-tap names) a challenge has switched off: shown dimmed. */
+  banned?: readonly string[];
 }
 
 /**
@@ -223,6 +225,9 @@ export class TouchControls {
     this.el.classList.toggle('tool-mode', tool);
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-state]'))
       b.setAttribute('aria-pressed', String(s[b.dataset.state as keyof TouchControlsState] === true));
+    for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap]'))
+      if (s.banned?.includes(b.dataset.tap!)) b.setAttribute('aria-disabled', 'true');
+      else b.removeAttribute('aria-disabled');
     // With the pile closed, the 4WD button's letters show which of its settings are on.
     for (const m of this.el.querySelectorAll<HTMLElement>('[data-mark]'))
       m.classList.toggle('on', s[m.dataset.mark as keyof TouchControlsState] === true);

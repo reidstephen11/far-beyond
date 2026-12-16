@@ -123,6 +123,20 @@ export class AudioSystem {
     else void ctx.resume().catch(() => undefined);
   };
 
+  /**
+   * Build the sound while the loading screen is up. The context waits, suspended, for the
+   * first gesture, which then only has to resume it: building it there froze the picture for
+   * up to a second on the first press of the throttle.
+   */
+  prepare(): void {
+    if (this.g || this.failed) return;
+    try {
+      this.g = this.build();
+    } catch {
+      // Left for start() to try again, and to report, on the first gesture.
+    }
+  }
+
   /** Create (or resume) the audio context. Call from a user gesture. */
   start(): void {
     if (this.failed) return;

@@ -63,6 +63,8 @@ export interface VehicleCondition {
   flood: FloodState;
   /** Engine temperature: 0 cold, about 0.5 normal running, over 1 overheating (src/sim/vehicle/damage.ts). */
   engineHeat: number;
+  /** Engine health lost to each cause this drive (src/sim/vehicle/damage.ts), so a wreck can say why. */
+  engineLoss?: Partial<Record<string, number>>;
   /** Tyres let down for grip off the gravel: more grip, but they cut more easily. */
   lowPressure: boolean;
   /** Selected pressure; absent on legacy conditions using the road/trail flag. */

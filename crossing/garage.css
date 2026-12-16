@@ -167,9 +167,25 @@
 #garage .sheet :is(button, a):hover {
   background: var(--pill-hover);
 }
+/* The chosen row: warm, outlined and ticked, so a row under the mouse never looks chosen too. */
 #garage .sheet :is(button, a):is([aria-pressed='true'], [aria-current]) {
   box-shadow: inset 0 0 0 2px var(--butter);
-  background: #1c2d25eb;
+  background: #3a3522eb;
+}
+#garage .sheet :is(#fleet, .tracks) :is(button, a):hover:not([aria-pressed='true'], [aria-current]) {
+  background: #1f302ae6;
+  box-shadow: inset 0 0 0 1px #fff6e18c;
+}
+#fleet [aria-pressed='true']::after,
+.tracks [aria-current]::after {
+  content: '';
+  flex: none;
+  width: 15px;
+  height: 8px;
+  border-left: 2px solid var(--butter);
+  border-bottom: 2px solid var(--butter);
+  transform: rotate(-45deg);
+  margin: 0 5px 4px 0;
 }
 #garage .sheet :is(button, a):focus:not([aria-pressed='true'], [aria-current]) {
   outline: 3px solid var(--butter);

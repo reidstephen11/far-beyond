@@ -103,7 +103,8 @@ export const stages = [
     'Follow the firmer sand beside the surf. Drive between the two orange flags.',
   ],
 ].map(([m, name, hint]) => ({ m, name, hint, stop: at(m), id: name.toLowerCase().replaceAll(' ', '-') }));
-export const stageAt = (s) => stages.findLast((h) => h.stop <= s) ?? stages[0];
+// A truck placed on a stop settles back a little: it is still at that stop.
+export const stageAt = (s) => stages.findLast((h) => h.stop <= s + 0.6) ?? stages[0];
 export const creeks = [
   { s: at(208), level: 2.4, width: 4.6, angle: 0.18, shelf: -0.45, depth: 0.32 },
   { s: at(474), level: 3.2, width: 6.5, angle: -0.24, shelf: 0.55, depth: 0.45 },

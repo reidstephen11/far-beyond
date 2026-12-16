@@ -12,7 +12,8 @@ import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
 import './drive.css';
-import { ridge } from '../ridge/route.js';
+import { ridge, at as ridgeStop } from '../ridge/route.js';
+import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
 import { requested, unavailable, tracker } from '../challenges/challenge.js';
 import { training } from '../training/route.js';
@@ -26,7 +27,7 @@ import { truck } from './truck.js';
 import { clamp, start } from './drive.js';
 import { online } from './online.js';
 import { takeUpdates, holdUpdatesWhile } from './update.js';
-import { init, create, operate, step } from './simulation.js';
+import { init, create, operate, step, engineHurt } from './simulation.js';
 import { sound, mix } from './sound.js';
 import { Hud } from '../src/ui/hud.ts';
 import { buildHudState } from '../src/core/hudState.ts';
@@ -250,7 +251,25 @@ async function play() {
       : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
-  let c = create(R, obstacles, id, ...(resume ? [resume.s, resume.side] : home));
+  // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
+  const trackId = fraser ? 'fraser' : tas ? 'tasmania' : glass ? 'glasshouse' : 'wire-ridge';
+  const ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
+  const saved = ownProgress ? savedStop(trackId, id) : null;
+  const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
+  const stopName = (s) =>
+    fraser ? island.stageAt(s).name : tas ? tasStop(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1];
+  let c = create(
+    R,
+    obstacles,
+    id,
+    ...(resume
+      ? [resume.s, resume.side]
+      : carryOn
+        ? glass
+          ? grid(carryOn.at, 0, carryOn.branch)
+          : [carryOn.at, 0]
+        : home),
+  );
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass) c.retryAt = start;
   if (resume)
@@ -262,6 +281,22 @@ async function play() {
           ? stages[stageAt(resume.s)][0]
           : home[0];
   if (glass) c.retryBranch = branch(c.x, c.s);
+  if (carryOn) {
+    c.retryAt = carryOn.at;
+    if (glass) c.retryBranch = carryOn.branch;
+    c.retries = carryOn.retries;
+  }
+  /** Keep the solo run's last stop on the device; forget it at the finish or back at the start. */
+  let kept = carryOn ? carryOn.at + ':' + carryOn.retries : '';
+  function keepProgress() {
+    if (!ownProgress) return;
+    const passed = c.phase !== 'finished' && c.retryAt > home[0] + 0.5;
+    const now = passed ? c.retryAt + ':' + (c.retries || 0) + ':' + (c.retryBranch ?? 0) : '';
+    if (now === kept) return;
+    kept = now;
+    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0);
+    else forgetStop();
+  }
   net?.attach(c);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
@@ -290,10 +325,13 @@ async function play() {
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free play', 5000);
+  else if (carryOn) hud.toast('Carrying on from ' + stopName(carryOn.at) + ' · Pause to start again', 5000);
   const challengeNote = document.createElement('p');
   challengeNote.id = 'challenge-note';
   challengeNote.hidden = true;
   $('summary').after(challengeNote);
+  // A restriction challenge's banned controls (challenges/challenge.js), by touch button.
+  const touchName = { front: 'frontDiff', rear: 'rearDiff' };
   function updateTouch() {
     const v = c.vehicle;
     touch.update({
@@ -308,6 +346,7 @@ async function play() {
       lightsOn: v.lights !== 'off',
       winchAttached: c.winch.attached,
       jackAvailable: c.jack.state === 'available',
+      banned: Object.keys(c.banned ?? {}).map((k) => touchName[k] ?? k),
     });
   }
   const active = () => c.phase === 'ready' || c.phase === 'driving';
@@ -315,6 +354,12 @@ async function play() {
   function info() {
     const v = c.vehicle;
     updateTouch();
+    keepProgress();
+    // Say what just hurt the engine, while the driver can still change what they're doing.
+    const hurt = c.engineNews;
+    c.engineNews = null;
+    if (hurt && hurt.health > 0)
+      hud.toast(`${engineHurt[hurt.cause] ?? 'Engine damaged'} · engine ${Math.round(hurt.health * 100)}%`, 2600);
     const device = padMode
       ? 'gamepad'
       : document.body.classList.contains('touch-mode')
@@ -334,7 +379,9 @@ async function play() {
       discovered,
       supplies: true,
       anchorInReach:
-        c.phase === 'driving' && ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
+        c.phase === 'driving' &&
+        !c.banned?.winch &&
+        ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
         title: fraser
           ? 'Fraser Island'
@@ -397,6 +444,9 @@ async function play() {
     releaseInputs();
     mix(c, false, 0, false);
   }
+  // Online, two drivers retrying from the same stop mustn't start inside each other:
+  // the first spot near it with no other truck on it.
+  const clearOf = (s) => (net ? ([0, -7, 7, -14, 14].map((d) => s + d).find((t) => !net.crowded(t)) ?? s) : s);
   function reset(beach = false) {
     if (tas || fraser) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
@@ -417,13 +467,15 @@ async function play() {
       ...(glass && retry
         ? grid(old.retryAt, seat, old.retryBranch)
         : retry && old.retryAt > Math.max(back[0], start)
-          ? [old.retryAt, 0]
+          ? [clearOf(old.retryAt), 0]
           : back),
     );
     if (glass && retry) {
       c.retryAt = old.retryAt;
       c.retryBranch = old.retryBranch;
     }
+    // Moved along to clear another truck: it is still that stop's retry.
+    else if (retry && c.retryAt < old.retryAt) c.retryAt = old.retryAt;
     net?.attach(c);
     if (retry) {
       if (tas && old.shortcut && tasStop(old.retryAt).m >= 830) c.shortcut = old.shortcut;
@@ -485,7 +537,13 @@ async function play() {
       ...actions.map((k, i) => {
         const b = document.createElement('button');
         const [shortcut, label] = labels[i].split(' · ');
-        b.textContent = label;
+        // Switched off by a restriction challenge: say so instead of the setting.
+        const off = c.banned?.[k === 'target' ? 'winch' : k];
+        b.textContent = off ? label.split('  ')[0] + ' · off' : label;
+        if (off) {
+          b.setAttribute('aria-disabled', 'true');
+          b.title = off;
+        }
         if (!touch.visible && !padMode && !window.tvConvoy) {
           const key = document.createElement('kbd');
           key.textContent = shortcut;
@@ -862,6 +920,7 @@ async function play() {
     requestAnimationFrame(frame);
   }
   $('perf').hidden = !location.hash.includes('fps');
+  sound.prepare();
   requestAnimationFrame(frame);
 }
 play().catch((error) => {
