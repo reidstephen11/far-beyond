@@ -415,7 +415,7 @@ async function play() {
               : 'Pass between the flags',
         clock: '',
         deadline: '',
-        urgent: false,
+        urgent: !!guide?.approachTip?.(c),
       },
     });
     if ((fraser || tas) && c.phase === 'ready' && device === 'keyboard')
@@ -464,7 +464,10 @@ async function play() {
         if (recoveryTools) $('title').textContent = 'Paused';
       }
       challengeNote.textContent = challenge.summary(c, $('rig').textContent);
-      if (paused && nearCreek()) challengeNote.textContent += ' ' + crossingTip;
+      if (paused) {
+        const tip = nearCreek() ? crossingTip : guide?.approachTip?.(c);
+        if (tip) challengeNote.textContent += ' ' + tip;
+      }
       if (c.retryAt > start && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
     }
     if (padMode) $(paused ? 'resume' : 'again').focus();

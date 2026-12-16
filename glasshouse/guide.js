@@ -1,6 +1,10 @@
+import { climbingLine } from './lines.js';
 import { branch, ends, metres, stageAt, stages } from './route.js';
 import { destinations, names } from './forks.js';
 
+function approach(c) {
+  if (!c.lookout && Math.cos(c.yaw) > 0) return climbingLine(c.s, branch(c.x, c.s));
+}
 function turn(s, b) {
   if (s >= 139 && s < 164) return '↖ West Spur    ·    Clay Wash ↗';
   if (b !== 0 && s >= 279 && s < 306) return '↖ Split Rock    ·    Red Gully ↗';
@@ -41,6 +45,7 @@ export function guide(reset) {
   get('again').after(back);
   get('retry').title = 'Retry from last stop';
   return {
+    approachTip: (c) => approach(c)?.advice,
     mission(c, net) {
       const b = branch(c.x, c.s);
       if (c.lookout) {
@@ -48,7 +53,7 @@ export function guide(reset) {
         const [done, total] = net.convoy();
         return destinations[b] + ' · ' + done + '/' + total + ' home';
       }
-      return turn(c.s, b) ?? locationName(c.s, b) + ' · ' + metres(c.s, b) + ' m';
+      return approach(c)?.cue ?? turn(c.s, b) ?? locationName(c.s, b) + ' · ' + metres(c.s, b) + ' m';
     },
     dialog(c, paused) {
       const b = branch(c.x, c.s);
@@ -64,7 +69,11 @@ export function guide(reset) {
       }
       // Where the run is headed: before a fork, how many lookouts are still open to it.
       const goal =
-        c.s < 164 ? 'Three lookouts ahead' : b !== 0 && c.s < 306 ? 'Two lookouts ahead' : 'To ' + destinations[b];
+        c.s < 164
+          ? 'Three lookouts ahead'
+          : b !== 0 && c.s < 306
+            ? 'Two lookouts ahead'
+            : 'To ' + destinations[b];
       get('dialog').querySelector('small').textContent =
         'Glasshouse   /   ' + metres(c.s, b) + ' m in   /   ' + goal;
       get('title').textContent = paused
@@ -74,7 +83,7 @@ export function guide(reset) {
         : c.reason;
       get('summary').textContent = c.lookout
         ? 'You made it. Turn back for another driver or head down to try the other fork.'
-        : advice(c.s, b);
+        : (approach(c)?.advice ?? advice(c.s, b));
       get('again').textContent =
         'Retry · ' + (c.retryAt === 292 && c.retryBranch === 0 ? 'West Spur' : stages[stageAt(c.retryAt)][1]);
     },

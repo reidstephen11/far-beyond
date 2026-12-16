@@ -1,3 +1,4 @@
+import { climbingLine } from './lines.js';
 import { junctions } from './signs.js';
 import * as T from 'three';
 import { height, line, width, beds, seam, wash, band, base, branch, ends, offset } from './route.js';
@@ -97,6 +98,12 @@ function soil() {
         (1 + 0.19 * grain + 0.06 * cos(x * 4 + s) - 0.28 * ramp(0.01, 0.75, wear)) *
           (1 - 0.29 * ramp(1, 7, edge)),
       );
+      // Worn clay in the existing ground colours. No extra meshes or collision changes.
+      const path = climbingLine(s, b);
+      if (path && d < 2.7) {
+        const tyre = abs(abs(a - path.offset(s)) - 0.78);
+        c.lerp(dust, path.fade(s) * (1 - ramp(0.1, 0.27, tyre)) * (0.85 + 0.12 * grain));
+      }
       c.toArray(rgb, 3 * i);
       p.setXYZ(i, x, y, -s);
       uv.setXY(i, x / 5.5, s / 5.5);
