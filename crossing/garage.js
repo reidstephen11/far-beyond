@@ -6,6 +6,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
+import { trackPicker, courses } from './postcards.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
 import { requested, unavailable, explain } from '../challenges/challenge.js';
@@ -15,7 +16,6 @@ import '../challenges/challenge.css';
 
 const photos = import.meta.glob('../fraser/garage/*.jpg', { eager: true, query: '?url', import: 'default' });
 export const offline = blackwater || import.meta.env.MODE === 'fraser';
-const trackIds = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser' };
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
   ['perentie', 'Perentie', 'Land Rover Perentie', '3.9 L diesel', 'Manual'],
@@ -66,7 +66,12 @@ export async function chooseVehicle() {
   const drive = get('start-drive');
   const back = get('back');
   const info = get('join-info');
-  const titles = { modes: 'Drive mode', fleet: 'Vehicle', tracks: 'Track', rooms: 'Multiplayer' };
+  const titles = {
+    modes: 'Drive mode',
+    fleet: 'Vehicle',
+    tracks: offline ? 'Track' : 'Choose a track',
+    rooms: 'Multiplayer',
+  };
   const panels = {
     setup: get('setup'),
     modes: get('modes'),
@@ -152,14 +157,16 @@ export async function chooseVehicle() {
     get('fleet').append(b);
     return b;
   });
-  function photo(i) {
+  function imageSource(course, i = index) {
     const [id] = fleet[i];
+    if (course === 'fraser') return photos['../fraser/garage/' + id + '.jpg'];
+    if (course === 'tas') return imageFor(id);
+    if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
+    return './garage/' + id + '.webp';
+  }
+  function photo(i, course = route) {
     const img = get('preview');
-    const src = fraser
-      ? photos['../fraser/garage/' + id + '.jpg']
-      : tas
-        ? imageFor(id)
-        : './garage/' + id + '.webp';
+    const src = imageSource(course, i);
     if (img.getAttribute('src') === src) return;
     img.src = src;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -181,6 +188,7 @@ export async function chooseVehicle() {
   }
 
   // A track determines the landscape at page load. Keep the truck, mode and room across that load.
+  let postcards;
   if (blackwater) logbook();
   else if (offline) {
     tracks.setAttribute('aria-label', 'Fraser Island');
@@ -189,13 +197,29 @@ export async function chooseVehicle() {
       <p>Lake McKenzie to Seventy Five Mile Beach</p>
       <p>Cross two creeks in the rainforest. Follow the poles over the dunes to the surf.</p>`;
     garage.classList.add('island');
-  } else
-    for (const link of tracks.querySelectorAll('a')) {
-      if (link.id === route) link.setAttribute('aria-current', 'page');
-      link.onclick = () => {
+  } else {
+    postcards = trackPicker(
+      tracks,
+      imageSource,
+      (id) => photo(index, id),
+      (id) => {
+        if (switching) return;
+        if (id === route) {
+          params.delete('start');
+          refresh();
+          panel('setup', drive);
+          return;
+        }
         saveTruck();
-      };
-    }
+        const target = new URL(url);
+        target.searchParams.delete('start');
+        if (courses[id].slug) target.searchParams.set('track', courses[id].slug);
+        else target.searchParams.delete('track');
+        target.searchParams.set('rig', fleet[index][0]);
+        location.assign(target.href);
+      },
+    );
+  }
   function refresh() {
     const room = params.get('room');
     const def = requested(params);
@@ -220,7 +244,7 @@ export async function chooseVehicle() {
         ? 'Lake McKenzie to the beach · 1.2 km'
         : offline
           ? 'Blackwater Track · 1.2 km'
-          : get(route).querySelector('small').textContent;
+          : courses[route].detail;
     describe(
       course,
       track,
@@ -235,13 +259,6 @@ export async function chooseVehicle() {
       get('crew').setAttribute('aria-pressed', String(!!room && room === tv.crew));
     }
     if (offline) return;
-    for (const link of tracks.querySelectorAll('a')) {
-      const target = new URL(url);
-      target.searchParams.delete('start');
-      if (link.id === 'wire') target.searchParams.delete('track');
-      else target.searchParams.set('track', trackIds[link.id]);
-      link.href = target.href;
-    }
     history.replaceState(null, '', url);
   }
 
@@ -252,7 +269,7 @@ export async function chooseVehicle() {
     invite = '';
     try {
       if (tv && room === 'convoy') {
-        const link = await tv.host(trackIds[route] ?? 'ridge');
+        const link = await tv.host(courses[route].slug ?? 'ridge');
         if (!link) throw Error();
         invite = 'Join on Wi-Fi · ' + link;
       } else if (tv && params.get('room') === 'convoy') await tv.host(null);
@@ -313,8 +330,11 @@ export async function chooseVehicle() {
   }
 
   function panel(next, focus) {
+    const wasMap = garage.classList.contains('postcards');
     page = next;
     sheet.dataset.page = page;
+    const mapOpen = page === 'tracks' && !!postcards;
+    garage.classList.toggle('postcards', mapOpen);
     for (const [key, el] of Object.entries(panels)) el.hidden = key !== page;
     const home = page === 'setup';
     drive.hidden = !home;
@@ -329,6 +349,13 @@ export async function chooseVehicle() {
       : home
         ? '↑ ↓   Choose     Enter   Select     C   Challenges'
         : '↑ ↓   Choose     Enter   Select     Esc   Back';
+    if (mapOpen) {
+      legend.textContent = tv
+        ? '← →   Preview     ✕ / A   Select     ○ / B   Back'
+        : '← →   Preview     Enter   Select     Esc   Back';
+      focus = postcards.open(route);
+    }
+    if (wasMap && !mapOpen) fit();
     if (home) photo(index);
     if (page === 'rooms' && !tv) {
       get('copy-room').textContent = 'Copy invite link';
@@ -356,6 +383,7 @@ export async function chooseVehicle() {
   get('load').hidden = true;
   garage.hidden = false;
   function fit() {
+    if (garage.classList.contains('postcards')) return;
     garage.style.setProperty(
       '--z',
       String(Math.min(innerWidth / sheet.offsetWidth, innerHeight / sheet.offsetHeight)),
@@ -379,6 +407,9 @@ export async function chooseVehicle() {
       if (picker.dialog.open) return picker.pad(key);
       const main = page === 'setup';
       if (key === 'back') goBack();
+      else if (page === 'tracks' && postcards && key.startsWith('Arrow')) postcards.move(key);
+      else if (page === 'tracks' && postcards && key === 'drive' && document.activeElement !== back)
+        get('select-track').click();
       else if (key === 'challenge') picker.open();
       else if (key === 'crew') toggleRoom(tv.crew);
       else if (key === 'host') toggleRoom('convoy');
@@ -398,6 +429,11 @@ export async function chooseVehicle() {
       if (picker.keys(e)) return;
       if (e.key === 'Escape') {
         goBack();
+        return;
+      }
+      if (page === 'tracks' && postcards && e.key === 'Enter') {
+        e.preventDefault();
+        action('drive');
         return;
       }
       if (e.target.matches('input')) {

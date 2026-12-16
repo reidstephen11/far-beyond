@@ -168,16 +168,15 @@
   background: var(--pill-hover);
 }
 /* The chosen row: warm, outlined and ticked, so a row under the mouse never looks chosen too. */
-#garage .sheet :is(button, a):is([aria-pressed='true'], [aria-current]) {
+#garage .sheet :is(button, a)[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--butter);
   background: #3a3522eb;
 }
-#garage .sheet :is(#fleet, .tracks) :is(button, a):hover:not([aria-pressed='true'], [aria-current]) {
+#garage .sheet #fleet :is(button, a):hover:not([aria-pressed='true']) {
   background: #1f302ae6;
   box-shadow: inset 0 0 0 1px #fff6e18c;
 }
-#fleet [aria-pressed='true']::after,
-.tracks [aria-current]::after {
+#fleet [aria-pressed='true']::after {
   content: '';
   flex: none;
   width: 15px;
@@ -187,7 +186,7 @@
   transform: rotate(-45deg);
   margin: 0 5px 4px 0;
 }
-#garage .sheet :is(button, a):focus:not([aria-pressed='true'], [aria-current]) {
+#garage .sheet :is(button, a):focus:not([aria-pressed='true']) {
   outline: 3px solid var(--butter);
   outline-offset: 2px;
 }
@@ -202,7 +201,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-#garage .sheet :is(strong, .tracks a b) {
+#garage .sheet strong {
   display: block;
   font: normal 26px/1.15 var(--serif);
   letter-spacing: -0.025em;
@@ -309,32 +308,6 @@
   width: 80px;
   color: var(--butter);
 }
-#garage .sheet .tracks a {
-  display: grid;
-  padding: 4px 16px;
-  grid-template-columns: 1fr 86px;
-  grid-template-areas: 'name map' 'sub map';
-  gap: 0 16px;
-  grid-template-rows: max-content max-content;
-  align-content: center;
-}
-.tracks .no {
-  display: none;
-}
-.tracks a b {
-  grid-area: name;
-}
-.tracks a small {
-  grid-area: sub;
-}
-.tracks a svg {
-  grid-area: map;
-  stroke: var(--butter);
-  stroke-width: 2;
-  fill: none;
-  width: 100%;
-  height: 28px;
-}
 #rooms {
   grid-auto-rows: auto;
   align-content: start;
@@ -414,13 +387,6 @@
     display: none;
   }
 }
-@media (orientation: landscape) and (max-height: 550px), (max-aspect-ratio: 9/8) {
-  #garage .sheet .tracks a {
-    grid-template-columns: 1fr 66px;
-    padding: 4px 12px;
-    gap: 0 10px;
-  }
-}
 @media (orientation: landscape) and (max-height: 550px) {
   #garage .sheet {
     width: 844px;
@@ -454,7 +420,7 @@
     gap: 10px;
     padding: 6px 12px;
   }
-  #garage .sheet :is(strong, .tracks a b) {
+  #garage .sheet strong {
     font-size: 19px;
   }
   #garage .sheet button b:not(:empty) {
@@ -556,7 +522,7 @@
   #pad-legend {
     display: none;
   }
-  #garage .sheet :is(strong, .tracks a b) {
+  #garage .sheet strong {
     font-size: 21px;
   }
   #garage .sheet :is(button, a) small {
@@ -591,14 +557,14 @@
   }
 }
 
-#garage .sheet :is(button, a):focus:is([aria-pressed='true'], [aria-current]) {
+#garage .sheet :is(button, a):focus[aria-pressed='true'] {
   outline: none;
   background: #31453b;
 }
 #garage .sheet :is(button, a):focus:not(:focus-visible) {
   outline: none;
 }
-#garage.pad .sheet :is(button, a):focus:not([aria-pressed='true'], [aria-current]) {
+#garage.pad .sheet :is(button, a):focus:not([aria-pressed='true']) {
   outline: 3px solid var(--butter);
   outline-offset: 1px;
 }

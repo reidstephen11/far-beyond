@@ -18,6 +18,7 @@ const params = (p) => new URL(p.url()).searchParams;
 async function pickTrack(p, id, name) {
   await p.click('#track');
   await p.click('#' + id);
+  await p.click('#select-track');
   await p.locator('#track strong').filter({ hasText: name }).waitFor();
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.equal(params(p).get('challenge'), 'hutrun');

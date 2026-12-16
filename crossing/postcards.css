@@ -1,0 +1,376 @@
+/* The photograph and map share one full screen. Keep the garage's other pages
+   and both single-track editions on their own scaled layouts. */
+#garage.postcards {
+  --gold: #ffc45e;
+  --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --top: max(3.5vh, env(safe-area-inset-top));
+  --bottom: max(6.5vh, env(safe-area-inset-bottom));
+  --cards: 18vh;
+  --above: calc(var(--bottom) + var(--cards) + 4vh);
+  --logo: min(8.4vw, 15vh);
+  --map: min(36vw, 54vh);
+  --pin: clamp(5px, calc(var(--map) * 0.026), 16px);
+  background: #0d211c;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#garage.postcards .sheet {
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  padding: 0;
+}
+#garage.postcards #game-version,
+#garage.postcards #join-info {
+  display: none;
+}
+#garage.postcards .print {
+  height: 100%;
+}
+#garage.postcards .photo {
+  inset: 0 0 10% 19%;
+}
+/* West Bluff looks straight over the truck. Keep its roof and the peaks above the title. */
+#garage.postcards:has(#glass[aria-pressed='true']) .photo {
+  inset: 0 0 27% 37%;
+  mask-image: linear-gradient(90deg, transparent, black 32%);
+}
+#garage.postcards:has(#glass[aria-pressed='true']) #preview {
+  object-position: 32% 63%;
+}
+#garage.postcards .print::after {
+  background:
+    linear-gradient(0deg, #0c1916 2%, #0d211c 27%, #0b171570 40%, transparent 57%),
+    linear-gradient(90deg, #0d211c 19%, #0e261ec7 34%, #13231c16 62%, transparent 80%),
+    linear-gradient(#08150e4a, transparent 24%);
+}
+#garage.postcards .sheet .trail-title {
+  display: block;
+  position: absolute;
+  top: var(--top);
+  left: var(--edge);
+}
+#garage.postcards .trail-title svg {
+  width: var(--logo);
+  height: auto;
+}
+#garage.postcards #menu-title {
+  position: absolute;
+  top: calc(var(--top) + var(--logo) * 0.35);
+  transform: translateY(-50%);
+  left: calc(var(--edge) + var(--logo) + 1.8vw);
+  font-size: min(2.75vw, 5vh);
+}
+#garage.postcards #back {
+  position: absolute;
+  right: var(--edge);
+  top: var(--top);
+  min-height: 44px;
+  height: 6.4vh;
+  font-size: clamp(16px, 1.55vw, 32px);
+  padding: 0 1.6vw;
+  gap: 1vw;
+}
+#garage.postcards #controls {
+  position: absolute;
+  right: var(--edge);
+  bottom: 1.7vh;
+  font-size: min(1.12vw, 2vh);
+}
+#garage.postcards .tracks {
+  display: block;
+}
+#garage.postcards .track-map {
+  position: absolute;
+  width: var(--map);
+  aspect-ratio: 1000 / 937;
+  left: var(--edge);
+  top: 44%;
+  transform: translateY(-50%);
+  background: center/contain no-repeat;
+  filter: drop-shadow(0 3px 9px #0615116b);
+  touch-action: manipulation;
+}
+.track-map i {
+  position: absolute;
+  width: var(--pin);
+  height: var(--pin);
+  transform: translate(-50%, -50%);
+  background: var(--cream);
+  border: clamp(1px, 0.14vw, 3px) solid #10251e;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.track-map i::before,
+.track-map i.selected::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.track-map i.selected {
+  background: var(--gold);
+  z-index: 1;
+  box-shadow: 0 0 0 1px #13261d;
+}
+.track-map i.selected::after {
+  width: calc(var(--pin) * 2.05);
+  height: calc(var(--pin) * 2.05);
+  border: clamp(1.5px, 0.16vw, 4px) solid var(--gold);
+  box-shadow:
+    0 0 0 1px #10231fbd,
+    inset 0 0 0 1px #10231fbd,
+    0 0 0 calc(var(--pin) * 0.45) #ffc45e4d;
+}
+.track-caption {
+  position: absolute;
+  left: 42%;
+  bottom: var(--above);
+  max-width: 36%;
+  text-shadow:
+    0 2px 9px #0c1815,
+    0 1px 3px #0c1815;
+}
+.track-caption span {
+  display: block;
+  color: var(--butter);
+  font: 700 min(1.65vw, 3vh)/1.15 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.track-caption h3 {
+  margin: 0.8vh 0;
+  font: italic 800 min(5.65vw, 9.8vh)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+.track-caption p {
+  text-wrap: balance;
+  font-size: min(1.55vw, 2.7vh);
+  margin: 0;
+}
+#garage.postcards #select-track {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--above);
+  width: 16.5vw;
+  height: 8vh;
+  min-height: 44px;
+  padding: 0 1.8vw;
+  font: 700 clamp(18px, 2.2vw, 50px)/1 var(--display);
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 0.65vw;
+}
+#garage.postcards #select-track:hover {
+  background: var(--butter);
+}
+#select-track svg {
+  width: 3vw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+.postcard-row {
+  position: absolute;
+  inset: auto var(--edge) var(--bottom);
+  display: grid;
+  height: var(--cards);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5vw;
+}
+#garage.postcards .postcard-row button {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  isolation: isolate;
+  background: #142721;
+  box-shadow: 0 5px 12px #08120c66;
+  border-radius: 0.65vw;
+}
+.postcard-row button img,
+.postcard-row button::after,
+.postcard-row button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.postcard-row button img {
+  object-fit: cover;
+  object-position: 58% 42%;
+  z-index: -2;
+}
+.postcard-row button::before {
+  background: linear-gradient(0deg, #08130ff5, #0b171396 38%, #0b181326 83%);
+  z-index: -1;
+}
+.postcard-row button::after {
+  box-shadow: inset 0 0 0 1px #fff6e157;
+}
+.postcard-row button:hover::after {
+  box-shadow: inset 0 0 0 2px var(--cream);
+}
+.postcard-row button[aria-pressed='true']::after {
+  box-shadow: inset 0 0 0 clamp(3px, 0.32vw, 7px) var(--gold);
+}
+#garage.postcards .postcard-row button[aria-pressed='true'] {
+  transform: translateY(-1vh);
+  color: var(--gold);
+}
+#garage.postcards .postcard-row button b {
+  position: absolute;
+  left: 7%;
+  bottom: 12%;
+  font: normal min(2.35vw, 4.2vh)/1.1 var(--serif);
+  color: inherit;
+  text-transform: none;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 4px #000;
+}
+.postcard-row button span {
+  position: absolute;
+  top: 11%;
+  left: 7%;
+  font: 700 min(1.6vw, 3vh)/1.1 var(--display);
+  padding: 0.15em 0.34em;
+  background: #0b221ddb;
+  border-radius: 0.25em;
+}
+.postcard-row button[aria-pressed='true'] span {
+  color: var(--ink);
+  background: var(--gold);
+}
+@media (min-aspect-ratio: 9/8) and (max-height: 550px) {
+  #garage.postcards {
+    --bottom: max(4vh, env(safe-area-inset-bottom));
+    --cards: 20vh;
+    --logo: 14vh;
+  }
+  #garage.postcards #menu-title {
+    font-size: 5.6vh;
+  }
+  #garage.postcards #back {
+    min-width: 84px;
+    justify-content: center;
+  }
+  .track-caption span {
+    font-size: clamp(11px, 3.1vh, 16px);
+  }
+  .track-caption p {
+    font-size: clamp(12px, 3vh, 16px);
+  }
+  #garage.postcards .postcard-row button b {
+    font-size: min(2.78vw, 5vh);
+  }
+  .postcard-row button span {
+    font-size: clamp(11px, 3vh, 16px);
+  }
+}
+@media (max-aspect-ratio: 9/8) {
+  #garage.postcards {
+    --edge: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --top: max(2.8vh, env(safe-area-inset-top));
+    --bottom: max(3vh, env(safe-area-inset-bottom));
+    --logo: min(15vw, 10vh);
+    --cards: 26vh;
+    --above: calc(var(--cards) + var(--bottom) + 4vh);
+    --map: min(37vw, 28vh);
+  }
+  #garage.postcards .photo {
+    inset: 0 0 39%;
+  }
+  #garage.postcards:has(#glass[aria-pressed='true']) .photo {
+    inset: 0 0 47%;
+    mask-image: linear-gradient(black 76%, transparent);
+  }
+  #garage.postcards:has(#glass[aria-pressed='true']) #preview {
+    object-position: 50% 50%;
+  }
+  #garage.postcards:has(#fraser[aria-pressed='true']) .photo {
+    inset: 0 0 45%;
+    mask-image: linear-gradient(black 78%, transparent);
+  }
+  #garage.postcards:has(#fraser[aria-pressed='true']) #preview {
+    object-position: 73% 50%;
+  }
+  #garage.postcards:has(#wire[aria-pressed='true']) #preview {
+    object-position: 76% 50%;
+  }
+  #garage.postcards:has(#tas[aria-pressed='true']) #preview {
+    object-position: 54% 50%;
+  }
+  #garage.postcards .print::after {
+    background: linear-gradient(#0b211ced, transparent 22%, transparent 34%, #0d211c 61%);
+  }
+  #garage.postcards #menu-title {
+    font-size: min(5.8vw, 4.4vh);
+    left: calc(var(--edge) + var(--logo) + 3vw);
+  }
+  #garage.postcards #back {
+    padding: 0 3vw;
+    gap: 1.8vw;
+    font-size: clamp(14px, 4vw, 20px);
+  }
+  #garage.postcards #back svg {
+    width: 4.7vw;
+  }
+  #garage.postcards .track-map {
+    top: auto;
+    bottom: var(--above);
+    transform: none;
+    left: calc(23% - var(--map) * 0.5);
+  }
+  .track-caption {
+    left: 46%;
+    bottom: calc(var(--above) + max(44px, 6vh) + 1.4vh);
+    max-width: 50%;
+  }
+  .track-caption span {
+    font-size: clamp(11px, 3.2vw, 2vh);
+    letter-spacing: 0.055em;
+  }
+  .track-caption h3 {
+    font-size: min(8.4vw, 6.7vh);
+    margin: 0.45vh 0;
+  }
+  .track-caption p {
+    font-size: clamp(12px, 3.35vw, 2.2vh);
+  }
+  #garage.postcards #select-track {
+    left: 46%;
+    width: auto;
+    height: 6vh;
+    padding: 0 4vw;
+    border-radius: 6px;
+    font-size: clamp(18px, 4.8vw, 3vh);
+  }
+  #select-track svg {
+    width: 6.5vw;
+  }
+  .postcard-row {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1.4vh 2.4vw;
+  }
+  #garage.postcards .postcard-row button {
+    border-radius: 7px;
+  }
+  #garage.postcards .postcard-row button[aria-pressed='true'] {
+    transform: translateY(-0.35vh);
+  }
+  #garage.postcards .postcard-row button b {
+    font-size: min(5vw, 3.9vh);
+  }
+  .postcard-row button span {
+    font-size: clamp(12px, 3.35vw, 2.2vh);
+  }
+}

@@ -205,29 +205,18 @@
       <div id="modes" role="group" aria-label="Choose a drive mode" hidden></div>
       <div id="fleet" role="group" aria-label="Choose a vehicle" hidden></div>
       <div id="rooms" hidden></div>
-      <nav class="tracks" aria-label="Choose a track">
-        <a id="wire" href="?"
-          ><span class="no">01</span><b>Wire Ridge</b><small id="wire-start">Paperbark Crossing to the hut</small
-          ><svg viewBox="0 0 105 32" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M1 28 18 26 29 28 38 22 49 23 61 14 65 15 74 7 81 10 91 4 95 6 104 2" /></svg
-        ></a>
-        <a id="glass" href="?track=glasshouse"
-          ><span class="no">02</span><b>Glasshouse</b><small>Two forks · Three finishes</small
-          ><svg viewBox="0 0 105 32" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              d="M1 28 15 26 28 20 36 21 42 14 52 17 63 12 74 15 83 7 95 9 104 3M63 12 78 20 87 21 103 16M36 21 56 26 70 23 87 27 104 26"
-            /></svg
-        ></a>
-        <a id="tas" href="?track=tasmania"
-          ><span class="no">03</span><b>Tasmania</b><small>Blackwater Track · 1.2 km</small
-          ><svg viewBox="0 0 105 32" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M1 10 9 11 15 9 23 26 28 25 32 27 36 27 43 14 46 14 49 5 56 6 63 4 69 2 74 5 79 15 82 16 86 28 93 27 99 29 104 23M61 5 68 9 74 5"/></svg
-        ></a>
-        <a id="fraser" href="?track=fraser"
-          ><span class="no">04</span><b>Fraser Island</b><small>Lake McKenzie to the beach · 1.2 km</small
-          ><svg viewBox="0 0 105 32" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M1 26 8 21 16 24 24 20 32 23 41 26 50 22 60 9 66 17 79 2 87 22 94 28 104 28"/></svg
-        ></a>
+      <nav class="tracks" aria-label="Choose a track" hidden>
+        <div class="track-map" role="img" aria-label="Australian track locations"></div>
+        <div class="track-caption" aria-live="polite" aria-atomic="true">
+          <span></span>
+          <h3></h3>
+          <p></p>
+        </div>
+        <div class="postcard-row"></div>
+        <button id="select-track">
+          <span>Select</span>
+          <svg viewBox="0 0 46 24" aria-hidden="true"><path d="M0 12H43M32 1L43 12 32 23" /></svg>
+        </button>
       </nav>
       <button id="back" hidden>
         <svg viewBox="0 0 46 24" aria-hidden="true"><path d="M46 12H3M14 1L3 12 14 23" /></svg> Back

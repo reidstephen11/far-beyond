@@ -4,6 +4,10 @@
 
 Choose **Drive mode**, **Vehicle** and **Track** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
 
+**Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. The two Queensland pins are close together on a phone, so each has its own photo button.
+
+The pins show the regions behind the fictional routes. Wire Ridge draws on [Mt Coramba](https://www.exploroz.com/places/17664/nsw%2Bmount-coramba). Glasshouse uses the [lookout viewpoint](glasshouse/references.md), Tasmania uses the west coast near [Trial Harbour](https://en.wikipedia.org/wiki/Trial_Harbour), and Fraser Island uses [Lake McKenzie on K’gari](https://en.wikipedia.org/wiki/Lake_McKenzie). The map combines [Natural Earth boundaries](https://www.naturalearthdata.com/) and shading adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 16 December 2026. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Global elevation data from NASA, NGA and USGS.
+
 **Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
 
 Free play remembers the last checkpoint for each truck and track for a week on this device. Returning to the start or finishing clears that drive. In a challenge, retrying from a later checkpoint continues as practice. Go back to the beginning for a fresh score.
@@ -16,7 +20,7 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Holden Rodeo LX](https://reidstephen11.github.io/far-beyond/?vehicle=rodeo)
 - [Ford Ranger Wildtrak](https://reidstephen11.github.io/far-beyond/?vehicle=ranger)
 
-The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The vehicle previews are in-game views from Big Red. Read the [track references and driving tests](ridge/references.md).
+The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all four tracks. Read the [track references and driving tests](ridge/references.md).
 
 ## Challenges
 
@@ -85,6 +89,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
+- Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
 - With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
