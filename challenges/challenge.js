@@ -8,9 +8,18 @@ export { splits };
 /**
  * On fumes rations, litres above idle. About three and a half times what the test driver burns
  * in crawl from the river to the hut (FJ40 0.29, Perentie 0.12, Triton 0.14, Rodeo 0.11,
- * Wildtrak 0.19, GQ 0.27, Jeep 0.17), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
+ * Wildtrak 0.19, GQ 0.27, Jeep 0.17, Sooty 0.28), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
  */
-const riverFuel = { shortie: 1, perentie: 0.5, triton: 0.5, rodeo: 0.4, ranger: 0.7, gq: 1, jeep: 0.85 };
+const riverFuel = {
+  shortie: 1,
+  perentie: 0.5,
+  triton: 0.5,
+  rodeo: 0.4,
+  ranger: 0.7,
+  gq: 1,
+  jeep: 0.85,
+  sooty80: 1,
+};
 
 // Fraser Island and Tasmania each cover 1.2 km. Glasshouse runs to 505 m, much of it climbing.
 const longTrack = tas || fraser;
@@ -25,7 +34,16 @@ export const rations = wire
 const leakMinutes = wire ? 11 : longTrack ? 25 : 15;
 // Full-throttle low-range tests on Wire Ridge put these trucks close to the
 // Perentie (94% peak). Keep the existing settings on the three other climbs.
-const wireHeat = { shortie: 3.45, perentie: 3, jeep: 4.6, rodeo: 4, triton: 4.1, gq: 4, ranger: 4.3 };
+const wireHeat = {
+  shortie: 3.45,
+  perentie: 3,
+  jeep: 4.6,
+  rodeo: 4,
+  triton: 4.1,
+  gq: 4,
+  ranger: 4.3,
+  sooty80: 4,
+};
 const fanHeat = (vehicle) => (wire ? (wireHeat[vehicle] ?? 3) : longTrack ? 2 : 3);
 const batteryMinutes = wire ? 7 : coffs || glass ? 9 : 0;
 
@@ -49,6 +67,7 @@ const provedWithWinch = {
   ranger: 'Wildtrak',
   gq: 'GQ Patrol',
   jeep: 'Wrangler TJ',
+  sooty80: 'Sooty',
 };
 
 export const challenges = {

@@ -247,7 +247,7 @@ challenges.barehands.prepare(bare);
 assert.equal(operate(bare, 'winch'), 'Bare hands: no winch');
 assert.equal(
   unavailable({ def: challenges.highrange, vehicle: 'perentie' }),
-  'High range only is for the FJ40, PPM Triton, Rodeo, Wildtrak, GQ Patrol or Wrangler TJ',
+  'High range only is for the FJ40, PPM Triton, Rodeo, Wildtrak, GQ Patrol, Wrangler TJ or Sooty',
 );
 assert.equal(unavailable({ def: challenges.highrange, vehicle: 'ranger' }), '');
 for (const [name, check] of [

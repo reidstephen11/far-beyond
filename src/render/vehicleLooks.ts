@@ -72,14 +72,14 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     body: buildSooty80Body,
     wheel: buildSooty80Wheel,
     plank: buildSooty80Plank,
-    paint: { roughness: 0.68, metalness: 0.06, clearcoat: 0.08, clearcoatRoughness: 0.7 },
+    paint: { roughness: 0.53, metalness: 0.12, clearcoat: 0.22, clearcoatRoughness: 0.47 },
     springs: 'coil',
     suspension: { coilInboard: 0.42, radiusArmAxleX: 0.36, radiusArmChassisX: 0.4, rearDamperOffset: -0.1 },
     lamps: {
-      head: [-0.6, 0.6].map((x) => ({ x, y: 0.455, z: -2.09 })),
+      head: [-0.6, 0.6].map((x) => ({ x, y: 0.474, z: -2.115 })),
       roof: [
-        ...[-0.225, 0.225].map((x) => ({ x, y: 0.545, z: -2.33 })),
-        ...[-0.5, 0, 0.5].map((x) => ({ x, y: 1.535, z: -0.27 })),
+        ...[-0.139, 0.139].map((x) => ({ x, y: 0.514, z: -2.249 })),
+        ...[-0.5, 0, 0.5].map((x) => ({ x, y: 1.455, z: -0.34 })),
       ],
     },
   },

@@ -6,7 +6,7 @@ import type { CabinLayout } from './vehicles';
  * Sooty MkII-inspired 80 Series. The recovered model's 2.85 m wheelbase, 35-inch
  * tyres and three-inch lift now have their own simulation and collision envelope.
  * Engine output and loaded mass are game estimates, not Sooty's measured dyno data.
- * Australian factory fuel capacity: 95 L main + 50 L sub-tank. Sources in reference/.
+ * Australian factory fuel capacity: 95 L main + 50 L sub-tank. Build links in README.md.
  */
 export const sooty80Tuning: VehicleTuning = {
   ...patrolTuning,
@@ -35,7 +35,7 @@ export const sooty80Tuning: VehicleTuning = {
     { cx: 0, cy: 1.02, cz: 0.8, hx: 0.8, hy: 0.28, hz: 1.2 },
     { cx: 0, cy: 0.35, cz: -2.23, hx: 1.01, hy: 0.25, hz: 0.1 },
     { cx: 0, cy: 0.17, cz: 2.4, hx: 0.94, hy: 0.08, hz: 0.1 },
-    { cx: 0.43, cy: 0.75, cz: 2.69, hx: 0.4445, hy: 0.4445, hz: 0.17 },
+    { cx: 0.37, cy: 0.753, cz: 2.639, hx: 0.4445, hy: 0.4445, hz: 0.18 },
   ],
   engine: {
     ...patrolTuning.engine,
@@ -73,9 +73,9 @@ export const sooty80Tuning: VehicleTuning = {
   holdBrakeForce: 23000,
   dragArea: 2.2,
   steering: { ...patrolTuning.steering, maxAngleDeg: 34 },
-  intakeHeight: 2.0585,
-  intake: { x: 0.955, y: 1.418, z: -0.256 },
-  winchMount: { x: 0, y: 0.22, z: -2.3 },
+  intakeHeight: 2.0085,
+  intake: { x: 0.936, y: 1.368, z: -0.159 },
+  winchMount: { x: 0, y: 0.164, z: -2.35 },
   towPoint: { x: 0, y: 0.1, z: 2.55 },
 };
 

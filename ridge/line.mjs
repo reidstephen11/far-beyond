@@ -19,6 +19,14 @@ export function steering(c, id, mode = 'main') {
       // Wildtrak hung up there on the old line too and got off in just under the 4 s
       // stuck limit; since a tyre on a boulder's edge stopped flicking, it no longer does.)
       if ((id === 'gq' || id === 'jeep' || id === 'ranger') && mode === 'main') goal += offset(325, 332, 0.5);
+      // Sooty clears the widest ledge on the right. With less drive or a soft
+      // front tyre the test driver takes the lower approach to the Staircase.
+      if (id === 'sooty80' && mode === 'main') {
+        const broken = c.vehicle.brokenDrive[0];
+        const lower = broken || c.leak || c.banned?.front || c.banned?.range;
+        goal += offset(325, 332, c.banned?.range ? 1.1 : 1.4) + offset(362, 370, lower ? -0.55 : 0.45);
+        if (broken) goal += offset(83, 96, 0.8);
+      }
       goal += Number.isFinite(+mode)
         ? +mode
         : offset(87, 95, -0.55) +

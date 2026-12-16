@@ -1,5 +1,12 @@
 // Body outlines drawn in one scale. Each truck keeps its own wheelbase and load.
 const bodies = {
+  sooty80: [
+    27,
+    93,
+    'M7 32V25L12 19Q14 17 44 16L55 6Q59 4 68 4H105Q110 4 112 9L118 20V33H8Z',
+    'M48 17L57 7H67V17Z M70 7H86V17H70Z M89 7H108L113 17H89Z',
+    'M53 2H109M50 4L39 15L28 18 M8 25L10 14H17L21 22 M45 18V34M68 6V34 M87 6V28 M118 28H123V24M120 13H126V30H120Z',
+  ],
   jeep: [
     39,
     93,

@@ -58,11 +58,16 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     cabinLight(model);
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
-  if (canopyUte || id === 'gq' || id === 'jeep') {
+  const wagon = id === 'sooty80' || id === 'gq';
+  if (canopyUte || wagon || id === 'jeep') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
+  }
+  if (id === 'sooty80') {
+    Object.assign(model.bodyMaterial, { envMapIntensity: 0.52 });
+    Object.assign(model.body.material[M.Glass], { opacity: 0.79, envMapIntensity: 1.1, metalness: 0.28 });
   }
   if (id === 'gq' || id === 'jeep') {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.76 });
@@ -160,7 +165,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     }
     const v = c.vehicle;
     // Keep long vehicles clear of the instruments.
-    if (canopyUte || id === 'gq') {
+    if (canopyUte || wagon) {
       const close = chase.preset === 'rear',
         side = chase.preset === 'frontLeft' || chase.preset === 'frontRight';
       if (close && id === 'ranger') chase.scale = cam.aspect < 1 ? 1.65 : 1.34;

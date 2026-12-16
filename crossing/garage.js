@@ -26,6 +26,7 @@ const fleet = [
   ['ranger', 'Wildtrak', 'Ford Ranger Wildtrak', '3.0 L V6 turbo diesel', 'Automatic'],
   ['gq', 'Patrol', 'Nissan Patrol GQ', '4.2 L petrol six', 'Manual'],
   ['jeep', 'Jeep', 'Jeep Wrangler TJ', '4.0 L petrol six', '5-speed manual'],
+  ['sooty80', 'Sooty', 'Sooty MkII · 80 Series', '4.2 L turbo diesel six', '5-speed manual'],
 ];
 
 const get = (id) => document.getElementById(id);

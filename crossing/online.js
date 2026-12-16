@@ -31,6 +31,7 @@ const NAMES = {
   triton: 'Triton',
   gq: 'Patrol',
   jeep: 'Jeep',
+  sooty80: 'Sooty',
 };
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';
 const SEND_EVERY = 1000 / 15;

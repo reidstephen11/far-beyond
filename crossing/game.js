@@ -171,6 +171,7 @@ async function play() {
     triton: 'PPM Triton',
     gq: 'GQ Patrol',
     jeep: 'Wrangler TJ',
+    sooty80: 'Sooty MkII',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

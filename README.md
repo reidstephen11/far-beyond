@@ -23,6 +23,9 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [PPM Mitsubishi Triton](https://reidstephen11.github.io/far-beyond/?vehicle=triton)
 - [Holden Rodeo LX](https://reidstephen11.github.io/far-beyond/?vehicle=rodeo)
 - [Ford Ranger Wildtrak](https://reidstephen11.github.io/far-beyond/?vehicle=ranger)
+- [Sooty MkII · 80 Series](https://reidstephen11.github.io/far-beyond/?vehicle=sooty80)
+
+Sooty is based on Shaun Whale’s rebuilt 80 Series wagon. The [4WD 24/7 reveal](https://www.youtube.com/watch?v=mWAhbmkO-Fw) and [RAPTOR workshop photos](https://raptorcoatings.com/au/product/sooty-mkii/) show the Toyota 181 blue-silver paint, black bar work, snorkel and beadlock wheels. [Repco’s build notes](https://www.repco.com.au/know-how/ex31-sooty-mkii-4wd-rig-rundown) cover the 3-inch lift, 35-inch tyres and touring gear. The SOOTY plates, engine output and loaded weight are game choices.
 
 The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all five tracks. Read the [track references and driving tests](ridge/references.md).
 
@@ -90,8 +93,8 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
-- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all seven trucks, plus opposite lock, 2H, low range and rock grip.
-- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all seven vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all eight trucks, plus opposite lock, 2H, low range and rock grip.
+- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all eight vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
