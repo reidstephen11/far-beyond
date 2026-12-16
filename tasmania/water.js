@@ -62,6 +62,7 @@ export function pools(scene) {
       ...Reflector.ReflectorShader.uniforms,
       time: { value: 0 },
       current: { value: 0 },
+      rainAmount: { value: scene.userData.weather?.rain ?? 1 },
       boils: { value: rocks.map(([x, m]) => new T.Vector2(line(at(m)) + x, -at(m))) },
       hubs: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
       truck: { value: new T.Vector4() },
@@ -104,6 +105,7 @@ export function pools(scene) {
       }`,
     fragmentShader: `
       uniform sampler2D tDiffuse;
+      uniform float rainAmount;
       uniform float time;
       uniform vec4 truck;
       uniform vec2 fwd;
@@ -140,7 +142,7 @@ export function pools(scene) {
         float wash=(bow+roll)*truck.z;
         vec2 drift=p-current*time*vec2(1.27,-.13);
         float chop=noise(drift*6.3+time*.91)+noise(drift*14.2-time*1.32)*.54;
-        float ripple=drop(p*1.21)+drop(p*1.53+.67);
+        float ripple=rainAmount*(drop(p*1.21)+drop(p*1.53+.67));
         float w=sin(p.y*27.+2.8*noise(p*3.6)+time*1.45)+.49*cos(47.*p.y-6.*p.x-time*1.8);
         vec2 uv=mirror.xy/mirror.w;
         float distort=.0018*w+.003*(chop-.71)+.010*ripple+wash*.024*sin(22.*wake+chop);
@@ -210,8 +212,45 @@ export function pools(scene) {
   };
   scene.add(lake);
   const u = lake.material.uniforms;
+  const weather = scene.userData.weather;
+  const rain = weather ? null : showers(scene);
+  return (t, c) => {
+    const m = station(c.s);
+    const area = ranges.find((r) => m >= r.lo - 64 && m <= r.hi + 64);
+    if (area !== wetArea) last = 0;
+    wetArea = area;
+    lake.visible = !!wetArea;
+    if (wetArea) {
+      lake.position.y = wetArea.y;
+      u.current.value = wetArea.creek ? 1 : 0;
+    }
+    const squall = 0.5 + 0.32 * Math.sin(t * 0.66) + 0.18 * Math.sin(t * 1.68 + 0.3);
+    const wind = 0.21 + 0.42 * squall + 0.46 * band(m, 520, 690, 32) + 0.23 * band(m, 955, 1185, 50);
+    gust.value.set(t, wind * (weather ? 0.16 + 0.46 * weather.rain : 0.62));
+    if (!weather)
+      scene.fog.density =
+        0.026 + 0.008 * squall + 0.008 * band(m, 864, 955, 32) + 0.004 * band(m, 967, 1150, 25);
+    rain?.(t, c, wind, squall);
+    u.time.value = t;
+    const speed = Math.abs(c.v),
+      wet = Math.min(1, c.depth * 9);
+    u.truck.value.set(c.x, -c.s, wet * Math.min(1, speed * 0.32 + 0.34 * c.spin), wet);
+    const dir = c.v < -0.1 ? -1 : 1;
+    u.fwd.value.set(dir * Math.sin(c.yaw), -dir * Math.cos(c.yaw));
+    c.tyres.forEach((w, i) => {
+      const strength = Math.min(1, w.depth * 5) * Math.min(1, speed * 0.18 + 0.21 * c.spin);
+      const leads = dir > 0 ? i < 2 : i >= 2;
+      u.hubs.value[i].set(w.x, -w.s, strength * (leads ? 1 : 0.61), dir * (i % 2 ? 1 : -1));
+    });
+  };
+}
+
+// Share the same pool of wind-driven streaks on any route. Only the number
+// of drops and their opacity vary between steady rain and a squall.
+export function showers(scene, amount = 1) {
+  const mobile = globalThis.matchMedia?.('(pointer: coarse)').matches;
   const rainGeo = new T.BufferGeometry(),
-    rainCount = mobile ? 1060 : 2840,
+    rainCount = Math.round((mobile ? 1060 : 2840) * amount),
     coords = new Float32Array(rainCount * 6),
     rnd = stream(894);
   // Each streak has two copies of a fixed seed. The sign selects its end.
@@ -257,33 +296,8 @@ export function pools(scene) {
   const rain = new T.LineSegments(rainGeo, material);
   rain.frustumCulled = false;
   scene.add(rain);
-  return (t, c) => {
-    const m = station(c.s);
-    const area = ranges.find((r) => m >= r.lo - 64 && m <= r.hi + 64);
-    if (area !== wetArea) last = 0;
-    wetArea = area;
-    lake.visible = !!wetArea;
-    if (wetArea) {
-      lake.position.y = wetArea.y;
-      u.current.value = wetArea.creek ? 1 : 0;
-    }
-    const squall = 0.5 + 0.32 * Math.sin(t * 0.66) + 0.18 * Math.sin(t * 1.68 + 0.3);
-    const wind = 0.21 + 0.42 * squall + 0.46 * band(m, 520, 690, 32) + 0.23 * band(m, 955, 1185, 50);
-    gust.value.set(t, wind * 0.62);
-    scene.fog.density =
-      0.026 + 0.008 * squall + 0.008 * band(m, 864, 955, 32) + 0.004 * band(m, 967, 1150, 25);
-    rain.material.opacity = 0.22 + 0.12 * squall;
-    u.time.value = t;
-    const speed = Math.abs(c.v),
-      wet = Math.min(1, c.depth * 9);
-    u.truck.value.set(c.x, -c.s, wet * Math.min(1, speed * 0.32 + 0.34 * c.spin), wet);
-    const dir = c.v < -0.1 ? -1 : 1;
-    u.fwd.value.set(dir * Math.sin(c.yaw), -dir * Math.cos(c.yaw));
-    c.tyres.forEach((w, i) => {
-      const strength = Math.min(1, w.depth * 5) * Math.min(1, speed * 0.18 + 0.21 * c.spin);
-      const leads = dir > 0 ? i < 2 : i >= 2;
-      u.hubs.value[i].set(w.x, -w.s, strength * (leads ? 1 : 0.61), dir * (i % 2 ? 1 : -1));
-    });
+  return (t, c, wind, squall) => {
+    rain.material.opacity = (0.22 + 0.12 * squall) * (0.55 + 0.45 * amount);
     weather.set(t, wind);
     centre.set(c.x, c.y, -c.s);
   };

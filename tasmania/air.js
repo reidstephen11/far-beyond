@@ -5,9 +5,16 @@ import { grain } from './grain.js';
 
 // An overcast sky and wisps at track height share a single drifting noise tile.
 // In the gullies the camera can go through the fog as well as look down on it.
-export function atmosphere(scene, sun, sky) {
+export function atmosphere(scene, sun, sky, mistBanks) {
+  const weather = scene.userData.weather;
+  const storm = !weather || weather.id === 'storm';
+  const clear = weather?.id === 'clear';
+  const direct = weather ? sun.intensity : 2.23;
+  const diffuse = weather ? sky.intensity : 2.23;
   const uniforms = {
     grain: { value: grain() },
+    sunDirection: { value: new T.Vector3().subVectors(sun.position, sun.target.position).normalize() },
+    brightness: { value: weather ? 1.44 - 0.68 * weather.rain : 1 },
     stormTime: { value: 0 },
     flash: { value: 0 },
     haze: { value: scene.fog.color },
@@ -16,6 +23,7 @@ export function atmosphere(scene, sun, sky) {
     new T.SphereGeometry(280, 24, 12),
     new T.ShaderMaterial({
       uniforms,
+      defines: clear ? { CLEAR_DAY: 1 } : {},
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 ray;
@@ -23,10 +31,17 @@ export function atmosphere(scene, sun, sky) {
       fragmentShader: `
    uniform sampler2D grain;
    uniform float stormTime, flash;
-   uniform vec3 haze;
+   uniform vec3 haze, sunDirection;
+   uniform float brightness;
    varying vec3 ray;
    void main(){
      vec3 dir=normalize(ray);
+     #ifdef CLEAR_DAY
+     float sun=max(0.,dot(dir,sunDirection));
+     vec3 blue=mix(haze,vec3(.075,.32,.70),smoothstep(-.02,.6,dir.y));
+     blue+=vec3(1.,.91,.76)*(.26*pow(sun,14.)+.64*pow(sun,132.)+2.1*smoothstep(.9997,.99983,sun));
+     gl_FragColor=vec4(blue,1.);
+     #else
      vec2 wind=vec2(-.0038,.0008)*stormTime;
      vec2 p=dir.xz*.21/(max(0.,dir.y)+.16);
      vec3 front=texture2D(grain,p+wind).rgb;
@@ -34,9 +49,10 @@ export function atmosphere(scene, sun, sky) {
      float light=smoothstep(.23,.83,.74*front.r+.24*scud.r+.13*(front.g-.5));
      vec3 overcast=mix(vec3(.096,.134,.168),vec3(.49,.56,.59),light);
      overcast*=1.-.27*smoothstep(.47,.74,scud.r+.12*(scud.g-.5));
-     vec3 cloud=mix(haze,overcast,smoothstep(-.026,.19,dir.y));
+     vec3 cloud=mix(haze,overcast*brightness,smoothstep(-.026,.19,dir.y));
      vec3 glow=vec3(.5,.62,.76)*flash*(.47+light*.68);
      gl_FragColor=vec4(cloud+glow,1.);
+     #endif
      #include <colorspace_fragment>
    }`,
     }),
@@ -51,11 +67,14 @@ export function atmosphere(scene, sun, sky) {
   geo.setAttribute('position', quad.attributes.position);
   const banks = [],
     rand = stream(9142);
-  for (let s = -40; s < end + 52; s += 6.5) {
-    const x = line(s) + (rand() - 0.5) * 34;
-    const y = Math.max(height(x, s), waterAt(x, s) ?? -80);
-    banks.push(x, y + 1.8 + rand() * 3.5, -s, rand());
-  }
+  if (mistBanks) {
+    if (weather.rain || weather.id === 'fog') mistBanks(banks, rand);
+  } else
+    for (let s = -40; s < end + 52; s += 6.5) {
+      const x = line(s) + (rand() - 0.5) * 34;
+      const y = Math.max(height(x, s), waterAt(x, s) ?? -80);
+      banks.push(x, y + 1.8 + rand() * 3.5, -s, rand());
+    }
   const anchors = new T.InstancedBufferAttribute(new Float32Array(banks), 4);
   geo.setAttribute('bank', anchors);
   geo.instanceCount = anchors.count;
@@ -98,19 +117,20 @@ export function atmosphere(scene, sun, sky) {
   mist.frustumCulled = false;
   // The mist sits beyond the immediate spray and behind the rain.
   mist.renderOrder = -1;
-  scene.add(mist);
+  if (banks.length) scene.add(mist);
   const normal = scene.fog.color.clone(),
     reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   return (t, c) => {
     dome.position.set(c.x, c.y, -c.s);
     // One soft flash, visible before the delayed thunder. No rapid flicker.
     const delta = c.time - (c.thunder ?? 6) + 1.12;
-    const flash = (reduced ? 0.1 : 1) * Math.exp((-delta * delta) / (delta < 0 ? 0.009 : 0.09));
+    const flash = storm ? (reduced ? 0.1 : 1) * Math.exp((-delta * delta) / (delta < 0 ? 0.009 : 0.09)) : 0;
+    if (clear) uniforms.sunDirection.value.subVectors(sun.position, sun.target.position).normalize();
     uniforms.stormTime.value = t;
     uniforms.flash.value = flash;
     scene.fog.color.copy(normal).multiplyScalar(1 + 0.32 * flash);
     scene.background.copy(scene.fog.color);
-    sun.intensity = 2.23 + flash * 1.82;
-    sky.intensity = 2.23 + flash * 1.23;
+    sun.intensity = direct + flash * 1.82;
+    sky.intensity = diffuse + flash * 1.23;
   };
 }

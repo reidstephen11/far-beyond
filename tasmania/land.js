@@ -249,7 +249,7 @@ export function landscape(scene, sun, plants, stoneMap) {
     forest(group, texture, lo, hi, maps);
     splitForest(group, lo, hi, scene, sections, grass, ferns);
   }
-  fernDrops(scene, ferns);
+  if (scene.userData.weather?.rain ?? true) fernDrops(scene, ferns);
   const posts = signs(scene, obstacles),
     road = roadView(land);
   const animate = landmarks(scene, obstacles);
@@ -266,14 +266,14 @@ export function landscape(scene, sun, plants, stoneMap) {
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 46, bottom: -46, near: 1, far: 178 });
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.00018;
-  const skyWeather = atmosphere(scene, sun, sky);
+  const skyWeather = scene.userData.weather ? null : atmosphere(scene, sun, sky);
   const water = pools(scene);
   return {
     obstacles,
     shadeRock: wetEarth(land.material),
     water(t, c) {
       grass.press(t, c);
-      skyWeather(t, c);
+      skyWeather?.(t, c);
       water(t, c);
       // Keep the chase camera, shadows and scenery beyond 99% fog cover.
       const reach = min(91, 12 + 2.25 / scene.fog.density);

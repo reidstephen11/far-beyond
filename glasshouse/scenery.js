@@ -51,7 +51,7 @@ export function mountains(scene) {
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const mesh = new T.Mesh(
       geo,
-      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: !!scene.userData.weather }),
     );
     mesh.material.onBeforeCompile = (shader) => {
       shader.vertexShader =

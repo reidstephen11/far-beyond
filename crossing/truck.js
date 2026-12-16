@@ -21,7 +21,8 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   }
   const kit = recoveryTools ? boards(scene, id) : null;
   const buildModel = () => new VehicleModel(vehicles[id].tuning);
-  const model = tas ? withMovingWipers(buildModel) : buildModel();
+  const rain = scene.userData.weather?.rain ?? (tas ? 1 : 0);
+  const model = rain ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
   if (creek) creek.visible = false;
   const swamp = scene.getObjectByName('Glasshouse swamp');
@@ -67,8 +68,8 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     Object.assign(model.body.material[M.Glass], { opacity: 0.8, envMapIntensity: 1.45, metalness: 0.38 });
   }
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
-  if (tas && globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
-  const coat = tas ? panels(model) : null;
+  if ((tas || rain) && globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
+  const coat = tas || rain ? panels(model, rain, tas) : null;
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
   model.root.traverse((m) => {
@@ -78,7 +79,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     }
   });
   scene.add(model.root);
-  const wipe = tas ? windscreen(model, id) : null;
+  const wipe = rain ? windscreen(model, id, rain) : null;
   // From the cab the reflection first sees the truck halfway into the creek.
   // Some drivers defer compiling until the first draw. Warm that path offscreen
   // while loading, using the same lights and target as the actual reflection.

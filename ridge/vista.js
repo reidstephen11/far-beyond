@@ -6,6 +6,7 @@ import { ground, road } from '../crossing/drive.js';
 import { hut } from './hut.js';
 const { sin, cos, abs } = Math;
 export function evening(scene) {
+  if (scene.userData.weather) return;
   const sky = new T.Mesh(
     new T.SphereGeometry(400, 42, 24),
     new T.ShaderMaterial({
@@ -77,7 +78,10 @@ function valley(scene) {
       colors.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }));
+    const m = new T.Mesh(
+      g,
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: !!scene.userData.weather }),
+    );
     m.material.onBeforeCompile = (shader) => {
       shader.vertexShader =
         'varying vec3 peak;\n' +
@@ -125,7 +129,7 @@ function valley(scene) {
     cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
-  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false })));
+  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: !!scene.userData.weather })));
   const trees = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 1),
     new T.MeshLambertMaterial({ fog: true }),

@@ -9,7 +9,9 @@ export function water(scene, sun) {
   const uniforms = {
     clock: { value: 0 },
     grainMap: { value: grain() },
-    source: { value: sunward },
+    source: {
+      value: scene.userData.weather && scene.userData.weather.id !== 'clear' ? new T.Vector3() : sunward,
+    },
     truck: { value: new T.Vector3() },
     viewFog: { value: scene.fog.color },
     sunDepth: { value: null },

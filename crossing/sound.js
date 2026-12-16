@@ -1,6 +1,6 @@
 import { coffs } from '../coffs/route.js';
 import { fraser, forest, metres, coast } from '../fraser/route.js';
-import { storm } from '../tasmania/storm.js';
+import { storm, rollThunder } from '../tasmania/storm.js';
 import { tas } from '../tasmania/route.js';
 import { AudioSystem } from '../src/audio/audioSystem.ts';
 import { buildAudioFrame } from '../src/audio/frame.ts';
@@ -31,5 +31,14 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
     frame.ambience.altitude = 30 + 47 * (1 - forest(m));
     if (m > 990) frame.ambience.creekDistance = Math.max(0, coast(c.s) - c.x + 2 * Math.sin(1.37 * c.time));
   } else if (ridge) frame.ambience.altitude = air(c.s);
+  if (c.weather) {
+    const a = frame.ambience;
+    a.rain = c.weather.rain * (0.9 + 0.095 * Math.sin(c.time * 0.66));
+    if (tas) a.altitude = 34;
+    if (c.weather.id === 'storm') {
+      a.altitude = Math.max(a.altitude, 100 + 17 * Math.sin(c.time * 0.63));
+      rollThunder(c, sound, enabled);
+    }
+  }
   sound.update(frame);
 }

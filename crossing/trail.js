@@ -126,6 +126,8 @@ export function trail(scene) {
       if (!wet && !w.contact) continue;
       const level = fraser ? (island.waterAt(w.x, w.s) ?? w.h) : training ? waterline(w.x, w.s) : 0;
       const clod = mud && w.soft > 0.35;
+      // Wet hard ground throws no dry dust. Keep mud clods and creek spray.
+      if (c.weather?.rain && !wet && !clod) continue;
       const spin = c.vehicle.wheels[i].spin;
       if (!wet && speed < (prints ? 1.05 : 2.3) && spin < 0.05) continue;
       const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),

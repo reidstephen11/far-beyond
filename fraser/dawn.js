@@ -11,11 +11,13 @@ const amber = new T.Color(0xffdea3),
 // The same shadow map lights the sand, so a trunk cuts into both the shaft and
 // its pool of light. No camera-facing planes pass through the cab.
 export function dawn(scene, sun) {
+  const custom = !!scene.userData.weather;
   const canopy = { value: 0 },
     source = { value: sunward };
   const phone = globalThis.matchMedia?.('(pointer: coarse)').matches;
   const taps = phone ? 12 : 32;
   function light(material) {
+    if (custom) return;
     const prev = material.onBeforeCompile,
       key = material.customProgramCacheKey();
     material.customProgramCacheKey = () => key + '-island-light';
@@ -91,7 +93,7 @@ export function dawn(scene, sun) {
     }),
   );
   sky.renderOrder = 5;
-  scene.add(sky);
+  if (!custom) scene.add(sky);
   const fill = scene.children.find((o) => o.isHemisphereLight);
   fill.color.copy(blue);
   fill.groundColor.set(0xe1b085);
@@ -107,14 +109,16 @@ export function dawn(scene, sun) {
   return {
     light,
     update(c) {
-      const m = metres(c.s),
-        f = forest(m);
-      canopy.value = f;
-      fill.intensity = 1.63 - 0.65 * f;
-      sun.intensity = 3.68 + 2.46 * f;
-      sky.position.set(c.x, c.y, -c.s);
-      scene.fog.color.copy(clear).lerp(mist, f);
-      scene.fog.density = 0.0076 + 0.0165 * f + 0.0065 * (1 - ramp(22, 62, m));
+      if (!custom) {
+        const m = metres(c.s),
+          f = forest(m);
+        canopy.value = f;
+        fill.intensity = 1.63 - 0.65 * f;
+        sun.intensity = 3.68 + 2.46 * f;
+        sky.position.set(c.x, c.y, -c.s);
+        scene.fog.color.copy(clear).lerp(mist, f);
+        scene.fog.density = 0.0076 + 0.0165 * f + 0.0065 * (1 - ramp(22, 62, m));
+      }
       if (Math.abs(c.s - last) > 12 || Math.abs(c.x - sun.target.position.x) > 14) {
         last = c.s;
         sun.target.position.set(c.x, c.y, -c.s - 7);

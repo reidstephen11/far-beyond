@@ -274,13 +274,14 @@ export function beats(def, a, b) {
 }
 
 // Separate changed rules without deleting older scores or moving unaffected records.
-const key = (def, vehicle, path) =>
-  `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}`;
+const key = (def, vehicle, path, weather) =>
+  `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}` +
+  (weather ? '-' + weather : '');
 
-export function loadBest(def, vehicle, store, path = course()) {
+export function loadBest(def, vehicle, store, path = course(), weather) {
   if (!path) return null;
   try {
-    const b = JSON.parse(store?.getItem(key(def, vehicle, path)) ?? 'null');
+    const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather)) ?? 'null');
     if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
       return null;
     // Hut run bests from before stage 2 hold only times.
@@ -300,16 +301,16 @@ const sameHit = 0.5;
  * (a retry) is not counted. Righting a rollover or getting stuck also ends the attempt.
  * Bests are kept per challenge and truck in `store` (localStorage in the game).
  */
-export function tracker(def, vehicle, store) {
+export function tracker(def, vehicle, store, weather) {
   const k = scoring(def);
   const tip = explain(def, vehicle);
   let path = course();
-  let best = loadBest(def, vehicle, store, path);
+  let best = loadBest(def, vehicle, store, path, weather);
   function compare(c) {
     const next = course(c);
     if (next !== path) {
       path = next;
-      best = loadBest(def, vehicle, store, path);
+      best = loadBest(def, vehicle, store, path, weather);
     }
   }
   let run = null,
@@ -365,7 +366,7 @@ export function tracker(def, vehicle, store) {
         date: new Date().toISOString(),
       };
       try {
-        store?.setItem(key(def, vehicle, path), JSON.stringify(best));
+        store?.setItem(key(def, vehicle, path, weather), JSON.stringify(best));
       } catch {}
     }
     return { kind: 'finish', ...a.result };

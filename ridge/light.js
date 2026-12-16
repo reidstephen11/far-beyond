@@ -101,6 +101,8 @@ export function lightRidge(scene, sun) {
   terrain.castShadow = true;
   terrain.material.shadowSide = T.DoubleSide;
   occlude(terrain.geometry, terrain.userData.wide);
+  // The low golden shafts belong to the original sunset.
+  if (scene.userData.weather) return;
   for (const o of scene.children) {
     if (!o.receiveShadow || !o.material?.isMeshLambertMaterial) continue;
     forestLight(o.material, o.isInstancedMesh && o.material.side === T.DoubleSide, mobile);

@@ -1,3 +1,4 @@
+import { wetness } from './weather.js';
 import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
@@ -80,7 +81,7 @@ const terrain = {
 };
 export const init = loadRapier;
 /** `side`: metres to the right of the track's centre line, for trucks starting side by side. */
-export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
+export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, weather) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
@@ -214,7 +215,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
             : 14,
     },
     {
-      wetness: run?.wetness ?? 0.25,
+      wetness: wetness(run?.wetness ?? 0.25, weather?.rain ?? 0),
       waterLevelOffset: 0,
       churn: new ChurnMap(),
       skidGrip: tas ? bogland.skidGrip : undefined,
@@ -223,6 +224,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
   const rates = v.tuning.steering;
   const tools = new VehicleTools();
   const c = {
+    weather,
     physics,
     vehicle: v,
     anchors,
@@ -415,6 +417,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
   else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
   if (training) v.env.wetness = 0.19 + 0.69 * Math.max(clay(c.s), peat(c.s));
+  if (c.weather?.rain) v.env.wetness = wetness(v.env.wetness, c.weather.rain);
   v.step(input, dt);
   if (v.startedByPedal) sound?.engineEvent('starting');
   if (v.floodEvent) sound?.engineEvent(v.floodEvent);

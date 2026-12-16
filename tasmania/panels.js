@@ -4,7 +4,7 @@ import { grain } from './grain.js';
 
 // Track dirt at each guard separately. A wheel on the gravel lip of a hole
 // shouldn't paint the same splash as the wheel buried in the rut.
-export function weathering() {
+export function weathering(blackwater = true) {
   const coat = new T.Vector4(0, 0, 0, 0),
     rinse = new T.Vector4(0, 0, 0, 0);
   let run;
@@ -17,8 +17,8 @@ export function weathering() {
         coat.set(0, 0, 0, 0);
         rinse.set(0, 0, 0, 0);
       }
-      const m = station(c.s),
-        creek = m > 296 && m < 352;
+      const m = blackwater ? station(c.s) : 0,
+        creek = blackwater ? m > 296 && m < 352 : c.depth > 0.08;
       for (let i = 0; i < 4; i++) {
         const tyre = c.tyres[i],
           wheel = c.vehicle.wheels[i];
@@ -42,8 +42,8 @@ export function weathering() {
   };
 }
 
-export function panels(model) {
-  const state = weathering();
+export function panels(model, rain = 1, blackwater = true) {
+  const state = weathering(blackwater);
   const axles = new T.Vector2(model.wheels[0].pivot.position.z, model.wheels[2].pivot.position.z);
   const paint = model.bodyMaterial,
     previous = paint.onBeforeCompile,
@@ -96,7 +96,7 @@ export function panels(model) {
        vec3 mud=mix(vec3(.047,.019,.009),vec3(.22,.099,.039),fleck.g+.36*(grit.b-.5));
        vec2 runUV=vec2(st.x*4.+.025*fleck.r,st.y*.26+panelClock*.043);
        vec3 runs=texture2D(panelGrain,runUV).rgb;
-       panelRain=outside*(1.-panelMud)*smoothstep(.59,.78,runs.g+.15*(runs.b-.5));
+       panelRain=${rain.toFixed(2)}*outside*(1.-panelMud)*smoothstep(.59,.78,runs.g+.15*(runs.b-.5));
        diffuseColor.rgb=mix(diffuseColor.rgb,mud,.92*panelMud);
        diffuseColor.rgb*=1.-.22*panelRain;
        roughnessFactor=mix(mix(roughnessFactor,.12,panelRain),.69,panelMud);

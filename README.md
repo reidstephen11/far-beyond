@@ -2,11 +2,15 @@
 
 [Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
-Choose **Drive mode**, **Vehicle** and **Track** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
+Choose **Drive mode**, **Vehicle**, **Track** and **Weather** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
 
 **Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. Wire Ridge and Coffs Harbour are close together. The dot linked to the NSW coast selects Coffs Harbour.
 
 The pins show the regions behind the fictional routes. Wire Ridge draws on [Mt Coramba](https://www.exploroz.com/places/17664/nsw%2Bmount-coramba). Glasshouse uses the [lookout viewpoint](glasshouse/references.md), Tasmania uses the west coast near [Trial Harbour](https://en.wikipedia.org/wiki/Trial_Harbour), and Fraser Island uses [Lake McKenzie on K’gari](https://en.wikipedia.org/wiki/Lake_McKenzie). The map combines [Natural Earth boundaries](https://www.naturalearthdata.com/) and shading adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 16 December 2026. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Global elevation data from NASA, NGA and USGS.
+
+**Weather** starts on **Track default**. Choose Clear, Overcast, Fog, Rain or Thunderstorm on any track. Rain makes rock and clay slippery. Thunderstorms cut grip further and bring lightning and thunder. From the cab, the wipers clear the screen. Changing the sky leaves the creeks and bogs in place.
+
+Try [High Side in the rain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=high-side&weather=rain). The weather stays selected when you switch trucks, change tracks or retry. **Track default** restores the usual conditions. You can share your choice in a link with `weather=clear`, `overcast`, `fog`, `rain` or `storm`.
 
 **Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
 
@@ -26,7 +30,7 @@ The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-
 
 For a solo run on any track, select **Drive mode → Challenges**, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
 
-All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track and challenge. The timed run changes its name to match your track.
+All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track, challenge and weather choice. The timed run changes its name to match your track.
 
 - **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
@@ -62,7 +66,7 @@ Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for
 
 ## Multiplayer
 
-Choose **Drive mode → Multiplayer**. Enter a friend's room code or use the one shown, select **Use room**, then press **Drive**. Everyone needs the same code and track. **Copy invite link** includes both and lets each driver choose a vehicle. To drive solo again, select Free play or a challenge.
+Choose **Drive mode → Multiplayer**. Enter a friend's room code or use the one shown, select **Use room**, then press **Drive**. Everyone needs the same code and track. **Copy invite link** includes both and the chosen weather. Drivers joining by room code can choose their own weather. To drive solo again, select Free play or a challenge.
 
 Two or more drivers who open the same room drive together: each sees the others' trucks, can bump them and can winch to them. Face a mate's truck within 30 m and press **E** (or **Winch**) to hook its rear recovery point or the front of its bar, then hold **R** to pull. The pull reaches both trucks: the truck being pulled rolls free in its own driver's game.
 

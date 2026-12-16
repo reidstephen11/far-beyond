@@ -14,9 +14,22 @@ export function coast(scene) {
     new T.RingGeometry(19, 362, 148, 4, 0, Math.PI).rotateX(-Math.PI / 2),
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      vertexShader: `varying vec3 v;
-      void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 v;
+      uniforms: {
+        custom: { value: !!scene.userData.weather },
+        horizon: { value: scene.fog.color },
+        density: { value: scene.fog.density },
+      },
+      vertexShader: `varying vec3 v, eye;
+      void main(){
+        v=position;
+        vec4 point=modelViewMatrix*vec4(position,1.);
+        eye=point.xyz;
+        gl_Position=projectionMatrix*point;
+      }`,
+      fragmentShader: `varying vec3 v, eye;
+      uniform bool custom;
+      uniform vec3 horizon;
+      uniform float density;
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){
         float r=length(v.xz);
@@ -24,9 +37,14 @@ export function coast(scene) {
         float ripple=.65*hash(floor(cell))+.35*hash(floor(cell*.47));
         float sun=dot(normalize(v.xz),normalize(vec2(.48,-1.)));
         vec3 col=mix(vec3(.025,.23,.29),vec3(.54,.59,.64),smoothstep(34.,341.,r));
-        col=mix(col,vec3(.93,.55,.32),smoothstep(265.,365.,r)*.62);
-        col*=.86+.25*ripple;
-        col+=vec3(1.,.48,.16)*(.39*pow(max(0.,sun),19.)+2.3*smoothstep(.93,1.,sun-.11*ripple));
+        if(custom){
+          float d=length(eye)*density;
+          col=mix(col*(.86+.25*ripple),horizon,1.-exp(-d*d));
+        }else{
+          col=mix(col,vec3(.93,.55,.32),smoothstep(265.,365.,r)*.62);
+          col*=.86+.25*ripple;
+          col+=vec3(1.,.48,.16)*(.39*pow(max(0.,sun),19.)+2.3*smoothstep(.93,1.,sun-.11*ripple));
+        }
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`,
@@ -52,7 +70,12 @@ export function coast(scene) {
       rgb.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    group.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide })));
+    group.add(
+      new T.Mesh(
+        g,
+        new T.MeshBasicMaterial({ vertexColors: true, fog: !!scene.userData.weather, side: T.DoubleSide }),
+      ),
+    );
   }
   ridge(-1.62, 1.97, 227, 24, 0x738795, 0xbfaaa2);
   ridge(0.76, 1, 178, 15, 0x59697c, 0xa79c89);
@@ -63,6 +86,10 @@ export function coast(scene) {
   ridge(0.65, 0.051, 162, 2.2, 0x616c71, 0x998878);
   group.visible = false;
   return (s) => {
+    if (scene.userData.weather) {
+      ocean.material.uniforms.horizon.value = scene.fog.color;
+      ocean.material.uniforms.density.value = scene.fog.density;
+    }
     group.visible = s > 284;
   };
 }

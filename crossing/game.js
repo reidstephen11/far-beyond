@@ -1,3 +1,5 @@
+import { forecast } from './weather.js';
+import { weatherView } from './sky.js';
 import { tyreView } from '../coffs/view.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
@@ -60,6 +62,7 @@ async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
   const { id, options } = await chooseVehicle();
+  const weather = forecast(options);
   $('garage')?.remove();
   $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
@@ -230,7 +233,13 @@ async function play() {
       scenery?.set(preferences.low);
       resize();
     });
+  scene.userData.weather = weather;
   const { water, obstacles, shadeRock } = world(scene);
+  const sky = weatherView(scene);
+  function surroundings(t, c) {
+    sky?.(t, c);
+    water(t, c);
+  }
   const clearTyres = coffs ? tyreView(scene) : null;
   const scenery = window.tvConvoy
     ? null
@@ -279,17 +288,15 @@ async function play() {
   const saved = ownProgress ? savedStop(trackId, id) : null;
   const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
   const stopName = (s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]);
-  let c = create(
-    R,
-    obstacles,
-    id,
-    ...(resume
+  const spawn = ([at, side]) => create(R, obstacles, id, at, side, weather);
+  let c = spawn(
+    resume
       ? [resume.s, resume.side]
       : carryOn
         ? glass
           ? grid(carryOn.at, 0, carryOn.branch)
           : [carryOn.at, 0]
-        : home),
+        : home,
   );
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (glass || (coffs && net)) c.retryAt = start;
@@ -343,7 +350,7 @@ async function play() {
   try {
     store = localStorage;
   } catch {}
-  const challenge = wanted && !blocked ? tracker(wanted, id, store) : null;
+  const challenge = wanted && !blocked ? tracker(wanted, id, store, weather?.id) : null;
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free play', 5000);
@@ -537,12 +544,7 @@ async function play() {
       return;
     }
     old.physics.free();
-    c = create(
-      R,
-      obstacles,
-      id,
-      ...(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? spot : back),
-    );
+    c = spawn(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? spot : back);
     if (glass && retry) {
       c.retryAt = old.retryAt;
       c.retryBranch = old.retryBranch;
@@ -939,7 +941,7 @@ async function play() {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
       lastVista = now;
-      water(clock, c);
+      surroundings(clock, c);
       finishView(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
       mix(c, audio && focused && (staged || $('dialog').classList.contains('quiet')), gap, false, true);
@@ -964,7 +966,7 @@ async function play() {
       if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       clearTyres?.(cam, c, chase.preset);
-      water(clock, c);
+      surroundings(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (ridge && !glass && c.phase === 'finished') {

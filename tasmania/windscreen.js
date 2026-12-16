@@ -12,14 +12,14 @@ const screens = {
   gq: [0.825, -0.775, 1.206, -0.529, 1.505, [-0.518, 0.139]],
   triton: [0.764, -1.021, 1.245, -0.463, 1.414, [-0.49, 0.12]],
 };
-export function windscreen(model, id) {
+export function windscreen(model, id, rain = 1) {
   const [y, z, top, back, width, pivots] = screens[id];
   const h = Math.hypot(top - y, back - z);
   // Keep the original wiper coordinates. Send short strokes to the GPU instead
   // of repainting and uploading an entire transparent windscreen every frame.
   const w = 960,
     d = Math.round((w * h) / width),
-    count = 1670;
+    count = Math.round(1670 * rain);
   const blades = [
     [0, 0.61, 5, 2],
     [0.09, 1, 9, 3],
@@ -118,7 +118,7 @@ export function windscreen(model, id) {
     pane.visible = visible;
     if (!visible) return;
     time += dt;
-    const angle = 0.18 + 0.93 * (1 - Math.cos(5.12 * time));
+    const angle = 0.18 + 0.93 * (1 - Math.cos((2 + 3.12 * rain) * time));
     let index = 0;
     const low = Math.min(angle, prev) - 0.019,
       high = Math.max(angle, prev) + 0.019;

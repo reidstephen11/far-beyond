@@ -20,3 +20,9 @@ export function trackWeather(route) {
   }[route];
   return { id: 'default', name: 'Track default', detail };
 }
+
+// Fill a fraction of the remaining dry ground. The tyre model then applies
+// each wheel's own wet-grip loss (clay 55%, rock 40%, sand 0% at saturation).
+export function wetness(local, rain) {
+  return local + (1 - local) * 0.94 * rain;
+}
