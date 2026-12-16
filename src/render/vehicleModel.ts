@@ -416,7 +416,7 @@ export class VehicleModel {
     followBody(this.root, v, alpha);
     const t = this.tuning;
     this.poseWheels(
-      v.wheels.map((w, i) => t.wheels[i].y - w.suspension),
+      v.wheels.map((w, i) => t.wheels[i].y - w.shown),
       v.wheels.map((w) => w.steer),
     );
     for (let i = 0; i < 4; i++) {

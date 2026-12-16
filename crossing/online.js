@@ -392,7 +392,7 @@ export function online({ room, vehicle, scene, server }) {
       v: vehicle,
       p: [r3(p.x), r3(p.y), r3(p.z)],
       q: [r3(q.x), r3(q.y), r3(q.z), r3(q.w)],
-      s: v.wheels.map((x) => r3(x.suspension)),
+      s: v.wheels.map((x) => r3(x.shown)),
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
