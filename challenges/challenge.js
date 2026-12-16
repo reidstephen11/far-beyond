@@ -21,8 +21,12 @@ export const rations = wire
         Math.ceil(litres * (longTrack ? 3 : 1.3) * 10) / 10,
       ]),
     );
-const leakMinutes = longTrack ? 25 : 15;
-const fanHeat = longTrack ? 2 : 3;
+const leakMinutes = wire ? 11 : longTrack ? 25 : 15;
+// Full-throttle low-range tests on Wire Ridge put these trucks close to the
+// Perentie (94% peak). Keep the existing settings on the three other climbs.
+const wireHeat = { shortie: 3.45, perentie: 3, jeep: 4.6, rodeo: 4, triton: 4.1, gq: 4, ranger: 4.3 };
+const fanHeat = (vehicle) => (wire ? (wireHeat[vehicle] ?? 3) : longTrack ? 2 : 3);
+const batteryMinutes = wire ? 7 : glass ? 9 : 0;
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
@@ -133,38 +137,51 @@ export const challenges = {
     id: 'leak',
     name: 'Slow leak',
     rule: `Front right tyre flat in ${leakMinutes} minutes.`,
-    tip: `The front right tyre leaks from the start. Finish before it goes flat in ${leakMinutes} minutes.`,
+    tip: wire
+      ? `The front right tyre goes flat in ${leakMinutes} minutes. Winch early if you get stuck in Split Gully.`
+      : `The front right tyre leaks from the start. Finish before it goes flat in ${leakMinutes} minutes.`,
+    // The Wildtrak cleared the ledge in Split Gully with one pull.
+    testWinch: wire,
     score: 'time',
-    // Faster leaks stop the test driver on The Staircase once the tyre is half down.
+    // Keep more than half the tyre through The Staircase at a steady crawl.
+    revised: () => wire,
     prepare: (c) => (c.leak = { wheel: 1, seconds: leakMinutes * 60 }),
     over: (c) => (c.vehicle.condition.tyres[c.leak.wheel] <= 0 ? 'on the rim' : ''),
-    note: (c) => 'tyre ' + Math.round(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
+    note: (c) => 'tyre ' + Math.ceil(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
   },
   fan: {
     id: 'fan',
     name: 'Failing fan',
-    rule: 'The engine heats up faster under load.',
-    tip: 'The fan is faulty from the start. Ease off if the engine runs hot. Boiling ends the run.',
+    rule: 'Ease off when hot. Boiling ends the run.',
+    revised: (vehicle) => wire && fanHeat(vehicle) !== 3,
+    tip: 'Ease off when the temperature climbs. Let the engine cool before the next ledge. Boiling ends the run.',
     score: 'time',
-    // A steady crawl gets the hottest truck (the Perentie) to about 0.95 of boiling; wheelspin boils it.
-    prepare: (c) => (c.vehicle.condition.heatGain = fanHeat),
+    prepare: (c, vehicle) => (c.vehicle.condition.heatGain = fanHeat(vehicle)),
     over: (c) => (c.vehicle.condition.engineHeat > 1 ? 'boiled the engine' : ''),
     note: (c) => {
       const h = c.vehicle.condition.engineHeat;
-      return h < 0.75 ? 'temp normal' : h < 0.85 ? 'running hot' : 'near boiling';
+      if (h < 0.75) return 'temp normal';
+      return Math.floor(h * 100) + '% · ' + (h < 0.85 ? 'hot' : 'ease off');
     },
   },
   alternator: {
     id: 'alternator',
     name: 'Dead alternator',
-    rule: 'About 40 seconds of hard winching.',
-    tip: 'The alternator is already dead. You have about 40 seconds of hard winching and no recharge.',
+    rule: batteryMinutes
+      ? `${batteryMinutes} min of charge. Winching drains it faster.`
+      : 'About 40 seconds of hard winching.',
+    tip: batteryMinutes
+      ? `You have ${batteryMinutes} minutes. Each second at full winch load costs another ${(batteryMinutes * 60) / 40} seconds. A flat battery ends the run.`
+      : 'The alternator is already dead. You have about 40 seconds of hard winching and no recharge.',
     score: 'time',
+    revised: () => !!batteryMinutes,
+    over: (c) => (batteryMinutes && c.battery <= 0 ? 'flat battery' : ''),
     prepare(c) {
       c.battery = 1;
       c.batterySeconds = 40;
+      c.batteryLife = batteryMinutes * 60;
     },
-    note: (c) => 'battery ' + Math.round(c.battery * 100) + '%',
+    note: (c) => 'battery ' + Math.ceil(c.battery * 100) + '%',
   },
 };
 /** Show the same fuel allowance in the garage and at the start. */
@@ -243,9 +260,9 @@ export function beats(def, a, b) {
   return a.time < b.time;
 }
 
-// Retain the original Wire Ridge keys so existing scores still load.
+// Separate changed rules without deleting older scores or moving unaffected records.
 const key = (def, vehicle, path) =>
-  `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}`;
+  `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}`;
 
 export function loadBest(def, vehicle, store, path = course()) {
   if (!path) return null;
@@ -435,9 +452,13 @@ export function tracker(def, vehicle, store) {
           ? `${def.name} not counted: ${a.over}. Drive again for a counted run.`
           : `${def.name} not counted: ${a.over}. ${restart} starts a new run.`;
       const head = headline(k.value(a, c), c.time);
-      return c.retryAt <= points[0][0]
-        ? `${head} so far. A retry starts a new run.`
-        : `${head} so far. A retry from a stop isn't counted. ${restart} starts a new run.`;
+      const retry =
+        c.retryAt <= points[0][0]
+          ? 'A retry starts a new run.'
+          : `A retry from a stop isn't counted. ${restart} starts a new run.`;
+      const earlier = def.revised?.(vehicle) && loadBest({ ...def, revised: null }, vehicle, store, path);
+      const oldTime = earlier ? ` Earlier rules · ${formatTime(earlier.time)} (kept separately).` : '';
+      return `${head} so far. ${retry}${oldTime}`;
     },
   };
 }

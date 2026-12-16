@@ -406,9 +406,12 @@ export function step(c, i, dt = 1 / 60, sound) {
   // it is flat. Reeling in against a full pull drains it fastest.
   const flat = c.battery !== undefined && c.battery <= 0;
   winch.step(v, !!i.winchIn && !flat, !!i.winchOut && !flat, dt);
-  if (c.battery !== undefined && winch.motor !== 0) {
+  if (c.battery !== undefined && !flat) {
     const load = winch.motor > 0 ? Math.min(1, winch.tension / (1.5 * v.tuning.mass * 9.81)) : 0;
-    c.battery = Math.max(0, c.battery - ((0.3 + 0.7 * load) * dt) / c.batterySeconds);
+    const draw = winch.motor !== 0 ? (0.3 + 0.7 * load) / c.batterySeconds : 0;
+    // Only driving steps reach here. Waiting on the grid or in Pause costs nothing.
+    const remaining = c.battery - dt * (draw + (c.batteryLife ? 1 / c.batteryLife : 0));
+    c.battery = remaining < 1e-10 ? 0 : remaining;
   }
   jack.step(v, !!i.jack, dt, physics.R, heightAt);
   if (jack.state === 'righting') winch.detach();

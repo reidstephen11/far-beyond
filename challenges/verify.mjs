@@ -218,10 +218,11 @@ console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
 // Restriction and breakdown runs: the banned control refuses or the fault is in place, and the
 // test driver still reaches the hut.
 {
-  // Breakdowns that end a run: on the rim, a boiled engine.
+  // Breakdowns that end a run: on the rim, a boiled engine or a flat battery.
   for (const [name, set, reason] of [
     ['leak', (c) => (c.vehicle.condition.tyres[1] = 0), /on the rim/],
     ['fan', (c) => (c.vehicle.condition.engineHeat = 1.01), /boiled the engine/],
+    ['alternator', (c) => (c.battery = 0), /flat battery/],
   ]) {
     const t = tracker(challenges[name], 'shortie', memory());
     const c = {
@@ -234,7 +235,7 @@ console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
       vehicle: { condition: { engine: 1, fuel: 70, tyres: [1, 1, 1, 1], engineHeat: 0.5 } },
     };
     t.update(c);
-    assert.equal(t.hud(c).note, name === 'leak' ? 'tyre 100%' : 'temp normal');
+    assert.equal(t.hud(c).note, { leak: 'tyre 100%', fan: 'temp normal', alternator: 'battery 100%' }[name]);
     set(c);
     t.update(c);
     assert.equal(t.hud(c).note, 'not counted');
@@ -254,9 +255,9 @@ for (const [name, check] of [
   ['barehands', (c) => !c.winch.attached],
   ['highrange', (c) => c.vehicle.transfer.mode !== '4L'],
   ['cv', (c) => c.vehicle.brokenDrive[0] && !c.vehicle.brokenDrive.slice(1).some(Boolean)],
-  ['leak', (c) => c.leak.wheel === 1 && c.vehicle.condition.tyres[1] < 0.75],
-  ['fan', (c) => c.vehicle.condition.heatGain === 3 && c.vehicle.condition.engineHeat > 0.7],
-  ['alternator', (c) => c.battery === 1],
+  ['leak', (c) => c.leak.wheel === 1 && c.leak.seconds === 660 && c.vehicle.condition.tyres[1] < 0.6],
+  ['fan', (c) => c.vehicle.condition.heatGain >= 3 && c.vehicle.condition.engineHeat > 0.85],
+  ['alternator', (c) => c.battery > 0 && Math.abs(c.battery - (1 - c.time / 420)) < 1e-8],
 ]) {
   if (unavailable({ def: challenges[name], vehicle: id })) continue;
   const def = challenges[name];
@@ -286,6 +287,8 @@ for (const [name, check] of [
     else run.physics.free();
   }
   assert.ok(c, 'Dead alternator: no anchor to test the winch on');
+  for (let i = 0; i < 60; i++) step(c, { drive: 0, axis: 0 });
+  assert.equal(c.battery, 1, 'Waiting to start should not consume charge');
   for (let i = 0; i < 180; i++) step(c, { drive: 0, axis: 0, winchIn: true });
   const used = 1 - c.battery;
   assert.ok(used > 0.02 && used < 0.08, `Dead alternator: 3 s of winching used ${used}`);

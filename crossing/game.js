@@ -430,7 +430,7 @@ async function play() {
       state.run = challenge.hud(c);
       if (state.run.tip && device === 'touch' && compact.matches) {
         // There is room for one short line above the cab. Restore the stage as soon as we move.
-        state.run.tip = nearCreek() ? 'Follow the pale gravel upstream.' : smallTip;
+        state.run.tip = nearCreek() && wanted.id === 'hutrun' ? 'Follow the pale gravel upstream.' : smallTip;
         state.episode = null;
       }
       if (challenge.counting(c) && c.jack.state === 'available') {

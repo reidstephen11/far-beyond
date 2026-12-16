@@ -51,9 +51,13 @@ for (const def of Object.values(challenges)) {
       assert.ok(run.hud(c).tip);
       // The fault must be active while the explanation is visible, before any driving input.
       if (def.id === 'cv') assert.deepEqual(c.vehicle.brokenDrive, [true, false, false, false]);
-      if (def.id === 'leak') assert.deepEqual(c.leak, { wheel: 1, seconds: (longTrack ? 25 : 15) * 60 });
-      if (def.id === 'fan') assert.equal(c.vehicle.condition.heatGain, longTrack ? 2 : 3);
-      if (def.id === 'alternator') assert.equal(c.batterySeconds, 40);
+      if (def.id === 'leak')
+        assert.deepEqual(c.leak, { wheel: 1, seconds: (longTrack ? 25 : glass ? 15 : 11) * 60 });
+      if (def.id === 'fan') assert.equal(c.vehicle.condition.heatGain, longTrack ? 2 : glass ? 3 : 3.45);
+      if (def.id === 'alternator') {
+        assert.equal(c.batterySeconds, 40);
+        assert.equal(c.batteryLife, longTrack ? 0 : glass ? 540 : 420);
+      }
       if (def.id === 'barehands') assert.ok(c.banned.winch);
       if (def.id === 'highrange') assert.ok(c.banned.range);
       if (def.id === 'opendiffs') assert.ok(c.banned.front && c.banned.rear);
@@ -95,3 +99,61 @@ assert.ok(
   ),
 );
 console.log(track, memory.size, 'separate records, splits, retries, and repeat attempts passed');
+
+// A revised challenge never compares a run with the old rules. Old times
+// stay available in Pause, even after a first best under the new rules.
+for (const id of ['fan', 'leak', 'alternator']) {
+  const def = challenges[id];
+  const path = glass ? 'glasshouse-1-' : tas ? 'tasmania-' : fraser ? 'fraser-' : '';
+  const old = 'far-beyond-challenge-' + path + id + '-shortie';
+  const record = JSON.stringify({ time: 123, splits: splits.map((_, i) => i) });
+  const records = new Map([[old, record]]);
+  const run = tracker(def, 'shortie', {
+    getItem: (k) => records.get(k),
+    setItem: (k, v) => records.set(k, v),
+  });
+  const c = atStart();
+  run.hud(c);
+  c.s = glass ? 340 : 50;
+  if (glass) c.x = line(c.s, 1);
+  c.phase = 'driving';
+  c.time = 150;
+  run.update(c);
+  const changed = !longTrack && (!glass || id === 'alternator');
+  assert.equal(run.best?.time, changed ? undefined : 123);
+  if (changed) assert.match(run.summary(c, 'FJ40'), /2:03.0 .*separately/);
+  c.phase = 'finished';
+  run.update(c);
+  assert.equal(records.get(old), record);
+  assert.equal(records.size, changed ? 2 : 1);
+}
+
+// The Perentie keeps its original fan calibration and best time on Wire Ridge.
+if (!glass && !longTrack) {
+  const key = 'far-beyond-challenge-fan-perentie';
+  const record = JSON.stringify({ time: 296, splits: splits.map((_, i) => i) });
+  const run = tracker(challenges.fan, 'perentie', { getItem: (k) => (k === key ? record : null) });
+  const c = atStart();
+  run.hud(c);
+  assert.equal(c.vehicle.condition.heatGain, 3);
+  assert.equal(run.best.time, 296);
+}
+
+// Running out at the finish must not award a score on timed battery courses.
+// On the longer routes a flat battery still only disables the winch.
+{
+  const run = tracker(challenges.alternator, 'shortie', null);
+  const c = atStart();
+  run.hud(c);
+  c.phase = 'finished';
+  c.time = 540;
+  c.battery = 0;
+  const result = run.update(c);
+  if (longTrack) assert.equal(result.kind, 'finish');
+  else {
+    assert.equal(result, null);
+    assert.equal(run.best, null);
+    assert.match(run.summary(c, 'FJ40'), /flat battery/);
+  }
+}
+console.log(track, 'previous scores and battery rules passed');
