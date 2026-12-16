@@ -12,6 +12,8 @@ import { CockpitHeadMotion } from './cockpitHeadMotion';
 
 export interface ChaseTarget {
   position: THREE.Vector3;
+  trailer?: THREE.Vector3;
+  ready?: boolean;
   forward: THREE.Vector3;
   /** Signed speed along the heading (m/s). */
   speed: number;
@@ -46,6 +48,7 @@ export class ChaseCamera {
   /** A trailer on the back: the outside views stand further back and higher to show it. */
   towing = false;
   private towBlend = 0;
+  private trailerPreview = 0;
   private toolBlend = 0;
   private yaw = 0;
   private orbitYaw = 0;
@@ -134,6 +137,7 @@ export class ChaseCamera {
     }
     this.orbitYaw = this.orbitPitch = 0;
     this.manualView = false;
+    this.trailerPreview = 0;
   }
 
   selectPreset(preset: CameraPreset): void {
@@ -178,6 +182,9 @@ export class ChaseCamera {
     const targetYaw = flat > 0.15 ? Math.atan2(fx, fz) : this.yaw;
     if (!this.initialised) {
       this.yaw = targetYaw;
+      this.towBlend = this.towing ? 1 : 0;
+      // Start with the rig in three-quarter view. Ease in line as the driver sets off.
+      this.trailerPreview = t.trailer && t.ready && this.preset === 'follow' ? 1 : 0;
       this.slopeSmoothed = t.slopeDeg;
       this.speedSmoothed = Math.abs(t.speed);
       this.targetY = t.position.y;
@@ -197,7 +204,11 @@ export class ChaseCamera {
 
     this.toolBlend += ((this.toolView ? 1 : 0) - this.toolBlend) * Math.min(1, dt * 3);
     this.towBlend += ((this.towing ? 1 : 0) - this.towBlend) * Math.min(1, dt * 2);
-    const scale = this.scale * (1 + C.towScale * this.towBlend);
+    if (!t.ready || this.preset !== 'follow') this.trailerPreview *= Math.max(0, 1 - dt * 3);
+    const closeTow = this.preset === 'rear' && t.trailer;
+    const scale = closeTow
+      ? 1.22
+      : this.scale * (1 + C.towScale * this.towBlend - 0.42 * this.trailerPreview);
     const speedF = Math.min(1, this.speedSmoothed / C.speedRef);
     let dist = this.distance * scale * (1 + C.speedPullback * speedF);
     if (this.speedSmoothed < C.crawlSpeed)
@@ -215,7 +226,8 @@ export class ChaseCamera {
       C.maxElevation,
     );
     const radius = Math.hypot(dist, height);
-    const back = this.tmp.set(-Math.sin(this.yaw + this.viewYaw), 0, -Math.cos(this.yaw + this.viewYaw));
+    const yaw = this.yaw + this.viewYaw + this.trailerPreview * 0.57;
+    const back = this.tmp.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     // Orbit around the vehicle itself so side/front views keep the wheels in frame.
     this.look
       .copy(t.position)
@@ -229,6 +241,11 @@ export class ChaseCamera {
     // Never let the smoothed target fall far behind (big drops, jack, teleports).
     this.targetY = THREE.MathUtils.clamp(this.targetY, t.position.y - 0.6, t.position.y + 0.6);
     this.look.y = this.targetY + profile.targetHeight * scale;
+    // A close rear view from the truck would put the camera inside the quad.
+    if (closeTow) this.look.copy(closeTow).addScaledVector(this.camera.up, 0.78);
+    else if (t.trailer && this.preset === 'follow') {
+      this.look.addScaledVector(t.forward, -(1.35 + this.trailerPreview * 1.65) * (1 - this.toolBlend));
+    }
     const desired = this.desired.copy(this.look).addScaledVector(back, radius * Math.cos(elevation));
     desired.y += radius * Math.sin(elevation);
 

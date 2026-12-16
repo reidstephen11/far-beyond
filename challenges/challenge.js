@@ -87,7 +87,7 @@ export const challenges = {
     id: 'quad',
     name: 'Quad Run',
     rule: 'Tow the quad. Keep the trailer upright.',
-    tip: 'Tow the strapped-down quad to the finish. Take wide turns and brake early. Rolling the trailer ends the run.',
+    tip: 'Tow the quad to the finish. Swing wide and brake early. Roll the trailer and the run ends.',
     score: 'time',
     prepare: (c) => c.towQuad(),
     note(c) {

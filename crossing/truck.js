@@ -11,6 +11,7 @@ import { ground, recoveryTools } from './drive.js';
 
 import { VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
+import { quadView } from '../src/render/quadTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
@@ -147,7 +148,16 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       rotation: q.copy(v.rotation),
     });
   }
+  let tow;
   function pose(c, dt, alpha) {
+    if (c.trailer) {
+      if (!tow) {
+        tow = quadView(reflection);
+        scene.add(tow.root);
+        chase.towing = true;
+      }
+      tow.update(c.trailer, alpha);
+    }
     const v = c.vehicle;
     // Keep long vehicles clear of the instruments.
     if (canopyUte || id === 'gq') {
@@ -172,6 +182,8 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     forward.set(0, 0, -1).applyQuaternion(model.root.quaternion);
     chase.update(dt, {
       position: model.root.position,
+      trailer: tow?.root.position,
+      ready: c.phase === 'ready',
       rotation: model.root.quaternion,
       alpha,
       forward,
@@ -188,7 +200,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
       cable.scale.y = a.distanceTo(b);
       cable.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
     }
-    cast();
+    cast(tow?.root);
     shadeRock(c);
   }
   return { pose, chase, head };

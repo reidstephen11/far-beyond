@@ -7,7 +7,7 @@ import { glass, bog, line } from '../glasshouse/route.js';
 import { ridge, wet } from '../ridge/route.js';
 import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
-import { ground, clamp, recoveryTools } from './drive.js';
+import { ground, clamp, recoveryTools, softness } from './drive.js';
 
 // The newest tracks replace the oldest. Spray and dust share a small fixed pool.
 export function trail(scene) {
@@ -26,6 +26,8 @@ export function trail(scene) {
       }),
       max,
     );
+  // Keep the trailer marks independent of the four tyres used by the driving controls.
+  const patches = [{}, {}];
   const splash = tas ? spray(scene) : null;
   const n = 320,
     particles = [];
@@ -70,9 +72,22 @@ export function trail(scene) {
       cs = Math.cos(c.yaw);
     prints?.(c);
 
+    const tyreCount = c.trailer ? 6 : 4;
+    if (c.trailer) {
+      for (let i = 0; i < 2; i++) {
+        const wheel = c.trailer.wheels[i],
+          w = patches[i];
+        w.contact = wheel.contact;
+        w.x = wheel.contactPoint.x;
+        w.s = -wheel.contactPoint.z;
+        w.h = wheel.contactPoint.y;
+        w.depth = Math.max(0, (c.physics.ground.waterSurfaceAt(w.x, -w.s) ?? w.h) - w.h);
+        w.soft = softness(w.x, w.s);
+      }
+    }
     if (!prints)
-      for (let i = 0; i < 4; i++) {
-        const w = c.tyres[i],
+      for (let i = 0; i < tyreCount; i++) {
+        const w = i < 4 ? c.tyres[i] : patches[i - 4],
           x = w.x,
           s = w.s;
         if (!w.contact) {
@@ -96,7 +111,7 @@ export function trail(scene) {
         // strip across the ground than one rolling in the direction it points.
         const path = Math.atan2(x - prev.x, s - prev.s);
         const wheel = c.vehicle.wheels[i];
-        const scrub = Math.abs(Math.sin(path - c.yaw - wheel.steer));
+        const scrub = wheel ? Math.abs(Math.sin(path - c.yaw - wheel.steer)) : 0;
         matrix.rotateY(-path);
         matrix.scale.set(0.22 + 0.2 * scrub, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
         matrix.updateMatrix();
@@ -105,7 +120,7 @@ export function trail(scene) {
           index,
           colour
             .set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427)
-            .multiplyScalar(1 - 0.35 * wheel.spin),
+            .multiplyScalar(1 - 0.35 * (wheel?.spin ?? 0)),
         );
         marks.count = Math.min(marks.count + 1, max);
         index = (index + 1) % max;
@@ -120,15 +135,15 @@ export function trail(scene) {
         emit = 0;
         break;
       }
-      const i = Math.floor(Math.random() * 4),
-        w = c.tyres[i],
+      const i = Math.floor(Math.random() * tyreCount),
+        w = i < 4 ? c.tyres[i] : patches[i - 4],
         wet = w.depth > 0.015;
       if (!wet && !w.contact) continue;
       const level = fraser ? (island.waterAt(w.x, w.s) ?? w.h) : training ? waterline(w.x, w.s) : 0;
       const clod = mud && w.soft > 0.35;
       // Wet hard ground throws no dry dust. Keep mud clods and creek spray.
       if (c.weather?.rain && !wet && !clod) continue;
-      const spin = c.vehicle.wheels[i].spin;
+      const spin = c.vehicle.wheels[i]?.spin ?? 0;
       if (!wet && speed < (prints ? 1.05 : 2.3) && spin < 0.05) continue;
       const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
         back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * spin : 1 + spin);

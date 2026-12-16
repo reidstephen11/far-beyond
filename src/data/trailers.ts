@@ -147,7 +147,10 @@ export const quadTrailer: TrailerTuning = {
   name: 'Quad trailer',
   wheelRadius: 0.36,
   wheelWidth: 0.22,
-  wheels: [{ x: -0.82, y: 0, z: 0 }, { x: 0.82, y: 0, z: 0 }],
+  wheels: [
+    { x: -0.82, y: 0, z: 0 },
+    { x: 0.82, y: 0, z: 0 },
+  ],
   coupling: { x: 0, y: 0.06, z: -2.58 },
   bed: { y: 0.17, hx: 0.67, hz: 1.12, cz: -0.19, sides: 0.055 },
   boxes: [
@@ -164,7 +167,11 @@ export const quadLoad = {
 };
 
 /** The trailers by id. */
-export const trailers: Record<TrailerTuning['id'], TrailerTuning> = { box6x4: boxTrailer, no5: no5Trailer, quad: quadTrailer };
+export const trailers: Record<TrailerTuning['id'], TrailerTuning> = {
+  box6x4: boxTrailer,
+  no5: no5Trailer,
+  quad: quadTrailer,
+};
 
 export const trailerTuning = {
   /** The coupling hitches when it is this close to the tow ball (m): near enough to wheel it on by hand. */

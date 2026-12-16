@@ -131,15 +131,37 @@ export function vehicleLight(renderer, scene, model) {
   for (const o of scene.children)
     if (o.name === 'ford terrain' || o.name === 'playground stone' || o.name.startsWith('sandstone approach'))
       shade(o.material, true);
-  return () => {
+  // Include the moving trailer in the truck shadow pass. The landscape keeps
+  // its baked shadows. Share geometry and update only the transforms after a retry.
+  const trailerParts = [];
+  return (trailer) => {
+    if (trailer) {
+      if (!trailerParts.length) {
+        trailer.traverse((part) => {
+          if (!part.isMesh) return;
+          const shadow = new T.Mesh(part.geometry, depth);
+          shadow.matrixAutoUpdate = false;
+          casters.add(shadow);
+          trailerParts.push({ part, shadow });
+        });
+        Object.assign(light, { left: -5.4, right: 5.4, top: 5.4, bottom: -5.4, far: Math.max(16, light.far) });
+        light.updateProjectionMatrix();
+      }
+      trailer.updateMatrixWorld(true);
+      for (const { part, shadow } of trailerParts) {
+        shadow.matrix.copy(part.matrixWorld);
+        shadow.matrixWorldNeedsUpdate = true;
+      }
+    }
     model.root.updateMatrixWorld(true);
     body.matrix.copy(model.body.matrixWorld);
     body.matrixWorldNeedsUpdate = true;
     for (let i = 0; i < 4; i++) wheels.setMatrixAt(i, model.wheels[i].mesh.matrixWorld);
     wheels.instanceMatrix.needsUpdate = true;
     centre.copy(model.root.position);
+    if (trailer) centre.lerp(trailer.position, 0.4);
     centre.y += 0.6;
-    light.position.copy(centre).addScaledVector(dir, 5);
+    light.position.copy(centre).addScaledVector(dir, trailer ? 8 : 5);
     light.lookAt(centre);
     light.updateMatrixWorld();
     transform.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse);

@@ -38,6 +38,8 @@ All scored runs start at the beginning of the track. A retry from a later stop e
 - **Lighthouse run** in Tasmania ends when you stop between the white posts at Breaker Head. The shortcut is allowed.
 - **Beach run** on Fraser Island ends between the orange flags on Seventy Five Mile Beach.
 
+[**Quad Run**](https://reidstephen11.github.io/far-beyond/?challenge=quad&vehicle=shortie) starts with a 285 kg quad strapped to a 240 kg trailer. Race to the usual finish on any of the five tracks. Take corners wide, brake early and watch the trailer tilt beside the clock. If it folds against the truck, pull forward to straighten it. Rolling the trailer ends the run. Choose **Rear close** to watch the load.
+
 The four breakdowns are present from the start. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
 
 ## Sliding on loose ground

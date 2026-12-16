@@ -519,7 +519,8 @@ export function poseBehind(
   const heading = Math.atan2(f.x, -f.z);
   const reach = t.coupling.z;
   // Estimate spring sag with the load already on board.
-  const ride = t.suspensionRestLength - ((t.mass + loadMass) * 9.81) / (t.wheels.length * t.springRate) + t.wheelRadius;
+  const ride =
+    t.suspensionRestLength - ((t.mass + loadMass) * 9.81) / (t.wheels.length * t.springRate) + t.wheelRadius;
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);
   const ax = ball.x + fx * reach;
