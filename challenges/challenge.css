@@ -302,3 +302,19 @@
     font-size: 14px;
   }
 }
+
+/* On short portrait phones, keep the start card above the cab.
+   Pause always shows the full challenge instructions. */
+@media (orientation: portrait) and (max-height: 700px) {
+  body.touch-mode #ui[data-hud='dash'] .hud .crawl-run:has(.run-tip:not(:empty)) {
+    top: calc(max(8px, env(safe-area-inset-top)) + 165px);
+    width: min(96vw, 390px);
+    padding: 4px 7px;
+    row-gap: 2px;
+    column-gap: 8px;
+  }
+  body.touch-mode #ui .run-tip {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+}

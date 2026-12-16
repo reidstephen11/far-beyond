@@ -69,8 +69,8 @@ export const challenges = {
   clean: {
     id: 'clean',
     name: 'Clean sheet',
-    rule: 'Finish with the fewest hits.',
-    tip: 'Take as few hits as you can along the track. A faster time breaks a tie.',
+    rule: 'Finish with the fewest damaging hits.',
+    tip: 'Minimise hits to the engine, tyres and suspension. Dents alone don’t count. Time breaks a tie.',
     score: 'hits',
   },
   fumes: {
@@ -391,6 +391,10 @@ export function tracker(def, vehicle, store) {
             ? 'First run in this truck'
             : k.delta(split.delta) + ' on your best',
       ];
+    },
+    counting(c) {
+      const a = follow(c);
+      return !a.over && !a.result;
     },
     /** The HUD's run panel: name, clock and a short note. */
     hud(c) {

@@ -359,11 +359,13 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (
     c.phase === 'ready' &&
     !i.drive &&
-    !i.winchIn &&
-    !i.horn &&
+    !(i.winchIn && winch.attached) &&
     !((fraser || tas || glass) && c.tools.planks.placed.length)
-  )
+  ) {
+    // The horn should sound before setting off without starting a timed drive.
+    v.horn = !!i.horn;
     return;
+  }
   if (
     (fraser || tas || glass) &&
     c.tools.planks.placed.length &&

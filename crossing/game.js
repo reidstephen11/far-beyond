@@ -15,7 +15,7 @@ import './drive.css';
 import { ridge, at as ridgeStop } from '../ridge/route.js';
 import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
-import { requested, unavailable, tracker } from '../challenges/challenge.js';
+import { requested, unavailable, tracker, explain } from '../challenges/challenge.js';
 import { training } from '../training/route.js';
 import { trainingGuide } from '../training/guide.js';
 import { run } from '../playground/sections.js';
@@ -351,6 +351,10 @@ async function play() {
   }
   const active = () => c.phase === 'ready' || c.phase === 'driving';
   const discovered = new Set();
+  const compact = matchMedia('(orientation: portrait) and (max-height: 700px)');
+  const smallTip = challenge ? explain(wanted, id, 'rule') : '';
+  const crossingTip = 'Follow the pale gravel upstream. Use low range, both locks and crawl.';
+  const nearCreek = () => !recoveryTools && !training && ridge && c.retryAt === start && c.s < 60;
   function info() {
     const v = c.vehicle;
     updateTouch();
@@ -409,7 +413,17 @@ async function play() {
     });
     if ((fraser || tas) && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
-    if (challenge) state.run = challenge.hud(c);
+    if (challenge) {
+      state.run = challenge.hud(c);
+      if (state.run.tip && device === 'touch' && compact.matches) {
+        // There is room for one short line above the cab. Restore the stage as soon as we move.
+        state.run.tip = nearCreek() ? 'Follow the pale gravel upstream.' : smallTip;
+        state.episode = null;
+      }
+      if (challenge.counting(c) && c.jack.state === 'available') {
+        state.run.note = 'Righting ends this attempt';
+      }
+    }
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
     if (recoveryTools)
@@ -442,10 +456,23 @@ async function play() {
         if (recoveryTools) $('title').textContent = 'Paused';
       }
       challengeNote.textContent = challenge.summary(c, $('rig').textContent);
+      if (paused && nearCreek()) challengeNote.textContent += ' ' + crossingTip;
+      if (c.retryAt > start && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
     }
     if (padMode) $(paused ? 'resume' : 'again').focus();
     releaseInputs();
     mix(c, false, 0, false);
+  }
+  // A quick retry from a later stop would silently end the scored attempt.
+  // Use the same choice as Pause, leaving the player free to resume.
+  function quickRetry() {
+    if (challenge?.counting(c) && c.retryAt > start && active()) {
+      if (menu) tools();
+      if (!paused) pause();
+      $('again').focus();
+      return;
+    }
+    reset();
   }
   function drySpot(s) {
     const x = road(s);
@@ -662,7 +689,7 @@ async function play() {
   for (const [id, fn] of Object.entries({
     pause,
     resume: pause,
-    retry: reset,
+    retry: quickRetry,
     again: reset,
     sound: mute,
     camera: () => act('view'),
@@ -683,7 +710,7 @@ async function play() {
     },
     KeyQ: tools,
     Escape: pause,
-    Backspace: reset,
+    Backspace: quickRetry,
     KeyV: () => chase.recenter(),
     Numpad5: () => chase.recenter(),
   };

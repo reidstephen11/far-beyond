@@ -37,7 +37,8 @@ export function story(reset) {
   get('retry').setAttribute('aria-label', 'Retry from last stop');
   return {
     mission(c) {
-      return c.s < 27 ? 'Reach the line hut' : at(c.retryAt)[1];
+      if (c.retryAt === 10 && c.s < 52) return 'Follow the pale gravel upstream';
+      return at(c.retryAt)[1];
     },
     dialog(c, paused) {
       const won = c.phase === 'finished';
@@ -54,7 +55,7 @@ export function story(reset) {
       get('summary').textContent = won
         ? 'You drove the old line from Paperbark Crossing to the hut.'
         : 'Follow the old line to the hut on Wire Ridge. ' +
-          (c.retryAt === 10 ? 'The pale bar bends upstream.' : '') +
+          (c.retryAt === 10 ? 'Follow the pale gravel upstream. Try low range, both locks and crawl.' : '') +
           (document.body.classList.contains('touch-mode') ? ' Retry from ' : ' Backspace retries from ') +
           at(c.retryAt)[1] +
           '.';
