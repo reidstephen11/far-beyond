@@ -289,7 +289,12 @@ async function play() {
   const saved = ownProgress ? savedStop(trackId, id) : null;
   const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
   const stopName = (s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]);
-  const spawn = ([at, side]) => create(R, obstacles, id, at, side, weather);
+  const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
+  const spawn = ([at, side]) => {
+    const drive = create(R, obstacles, id, at, side, weather);
+    if (freeTow) drive.towQuad();
+    return drive;
+  };
   let c = spawn(
     resume
       ? [resume.s, resume.side]
@@ -459,6 +464,15 @@ async function play() {
         state.run.note = 'Righting ends this attempt';
       }
     }
+    if (freeTow) {
+      // Show each warning once, without putting a timer on the screen.
+      const t = c.trailer;
+      const warning = t.jackknifed ? 'Pull forward to straighten the trailer'
+        : t.tiltDeg() >= 35 ? 'Trailer tipping · ease off'
+        : t.tyres.includes(0) ? 'Flat trailer tyre' : '';
+      if (warning && warning !== c.towWarning) hud.toast(warning, 2400);
+      c.towWarning = warning;
+    }
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
     if (recoveryTools)
@@ -485,6 +499,8 @@ async function play() {
         : 'Try the pale gravel on the upstream side.';
     $('again').textContent = end ? 'Drive again' : 'Restart';
     sectionDialog?.(c, paused);
+    if (freeTow && c.trailer.tipped)
+      $('summary').textContent = 'Retry to put the trailer upright at your last stop.';
     challengeNote.hidden = !challenge;
     if (challenge) {
       if (paused) {

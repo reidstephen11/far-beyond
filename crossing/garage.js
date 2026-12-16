@@ -56,6 +56,8 @@ export async function chooseVehicle() {
   if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
+  // Trailer free play, challenges and rooms are mutually exclusive, even in a shared link.
+  if (params.get('trailer') !== 'quad' || params.get('room') || requested(params)) params.delete('trailer');
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
   if (direct) return { id: direct[0], options: params };
   params.delete('vehicle');
@@ -130,6 +132,7 @@ export async function chooseVehicle() {
     return { f, button };
   });
   const free = row('modes', 'free-play', 'free', '', 'Free play', 'Explore at your own pace');
+  const tow = row('modes', 'free-tow', 'quad', '', 'Free play + trailer', 'Tow the quad without a timer');
   const challenge = row(
     'modes',
     'challenge',
@@ -160,6 +163,7 @@ export async function chooseVehicle() {
   course.onclick = () => panel('tracks');
   weather.onclick = () => panel('forecasts');
   free.onclick = () => setMode(null, null);
+  tow.onclick = () => setMode(null, null, true);
   challenge.onclick = picker.open;
   multiplayer.onclick = () => panel('rooms');
   back.onclick = goBack;
@@ -245,19 +249,19 @@ export async function chooseVehicle() {
     const room = params.get('room');
     const def = requested(params);
     const conflict = unavailable({ def, vehicle: fleet[index][0] });
-    const active = room ? multiplayer : def ? challenge : free;
-    for (const b of [free, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
+    const active = room ? multiplayer : def ? challenge : params.has('trailer') ? tow : free;
+    for (const b of [free, tow, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
     drive.querySelector('span').textContent = conflict ? 'Change challenge' : 'Drive';
     describe(
       mode,
-      room ? 'Multiplayer' : (def?.name ?? 'Free play'),
+      room ? 'Multiplayer' : (def?.name ?? active.querySelector('strong').textContent),
       room
         ? invite || 'Room · ' + room
         : conflict
           ? 'Unavailable in the ' + fleet[index][1]
           : def
             ? explain(def, fleet[index][0], 'rule')
-            : 'Explore at your own pace',
+            : active.querySelector('small').textContent,
     );
     const selected = forecast(params) ?? localWeather;
     describe(weather, selected.name, selected.detail);
@@ -290,7 +294,7 @@ export async function chooseVehicle() {
     history.replaceState(null, '', url);
   }
 
-  async function setMode(id, room) {
+  async function setMode(id, room, trailer = false) {
     if (switching) return;
     switching = true;
     info.textContent = '';
@@ -307,6 +311,8 @@ export async function chooseVehicle() {
     }
     if (room) params.set('room', room);
     else params.delete('room');
+    if (trailer) params.set('trailer', 'quad');
+    else params.delete('trailer');
     if (id) params.set('challenge', id);
     else params.delete('challenge');
     if (id || room) params.delete('start');
@@ -341,7 +347,7 @@ export async function chooseVehicle() {
     copy.onclick = async () => {
       if (!input.reportValidity()) return;
       const link = new URL(url);
-      for (const k of ['start', 'vehicle', 'challenge']) link.searchParams.delete(k);
+      for (const k of ['start', 'vehicle', 'challenge', 'trailer']) link.searchParams.delete(k);
       link.searchParams.set('room', input.value);
       try {
         await navigator.clipboard.writeText(link.href);

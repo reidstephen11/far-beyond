@@ -13,6 +13,10 @@ export interface TrailerWheel {
   suspension: number;
   /** Accumulated spin (rad). */
   rotation: number;
+  /** Poses for drawing between physics ticks. Ground forces use the raw suspension. */
+  prevSpin: number;
+  shown: number;
+  prevShown: number;
   /** Normal load (N). */
   load: number;
   contactPoint: Vec3;
@@ -134,6 +138,9 @@ export class Trailer {
       surface: SurfaceId.Dirt,
       suspension: t.suspensionRestLength,
       rotation: 0,
+      prevSpin: 0,
+      shown: t.suspensionRestLength,
+      prevShown: t.suspensionRestLength,
       load: 0,
       contactPoint: v3(),
       compression: 0,
@@ -289,6 +296,10 @@ export class Trailer {
 
   /** Remember the pose before a physics step (for render interpolation). */
   snapshot(): void {
+    for (const wheel of this.wheels) {
+      wheel.prevSpin = wheel.rotation;
+      wheel.prevShown = wheel.shown;
+    }
     const p = this.body.translation();
     const q = this.body.rotation();
     Object.assign(this.prevPosition, { x: p.x, y: p.y, z: p.z });
@@ -432,6 +443,13 @@ export class Trailer {
     const events: TrailerEvent[] = [];
     const velocity = this.body.linvel();
     const speed = Math.hypot(velocity.x, velocity.z);
+    // On a rock edge one tyre can find two different heights on alternate
+    // ticks. Limit the visible spring speed at a crawl, allowing full travel
+    // on fast impacts. Leave tyre damage, load and the hitch untouched.
+    const maxTravel = (1.4 + 0.6 * speed) * dt;
+    for (const w of this.wheels) {
+      w.shown += Math.max(-maxTravel, Math.min(maxTravel, w.suspension - w.shown));
+    }
     if (speed > 6) {
       for (let i = 0; i < this.wheels.length; i++) {
         const w = this.wheels[i];

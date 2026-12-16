@@ -230,12 +230,18 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, we
     physics,
     vehicle: v,
     towQuad() {
+      // If a collision interrupts a step, advance the truck and trailer together
+      // through the time left. Otherwise the hitch can stretch, then snap back.
+      physics.world.maxCcdSubsteps = 4;
       const pose = poseBehind(v, quadTrailer, heightAt, quadLoad.mass);
       const trailer = new Trailer('quad', physics, quadTrailer, pose, v.env);
       trailer.setLoad(quadLoad.mass, quadLoad.com, quadLoad.half);
       trailer.hitch(v);
-      for (const w of trailer.wheels)
+      for (const w of trailer.wheels) {
         w.suspension -= (trailer.mass * 9.81) / (2 * quadTrailer.springRate);
+        w.shown = w.suspension;
+      }
+      trailer.snapshot();
       c.trailer = trailer;
     },
     anchors,

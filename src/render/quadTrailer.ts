@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { quadTrailer as spec } from '../data/trailers';
+import { hitchPoint, quadTrailer as spec } from '../data/trailers';
 import type { VehicleTuning } from '../data/vehicle';
 import type { Trailer } from '../sim/trailer';
 import { followBody } from './followBody';
@@ -363,17 +363,30 @@ export function quadView(reflection: T.Texture) {
   );
   const forward = p(0, 0, 1),
     hub = p(0, 0, 0);
+  const socket = p(0, 0, 0).copy(spec.coupling),
+    offset = p(0, 0, 0);
   const up = p(0, 1, 0),
     axis = p(0, 0, 0);
   return {
     root,
-    update(trailer: Trailer, alpha: number) {
+    update(trailer: Trailer, alpha: number, truck: T.Object3D) {
       followBody(root, trailer, alpha);
+      // Use the truck's drawn pose, not its next physics position. The joint
+      // can then pivot freely without ever drawing a gap at the tow ball.
+      if (trailer.hitchedTo) {
+        offset.copy(socket).applyQuaternion(root.quaternion);
+        root.position
+          .copy(hitchPoint(trailer.hitchedTo.tuning))
+          .applyQuaternion(truck.quaternion)
+          .add(truck.position)
+          .sub(offset);
+      }
       brakeLights.color.setHex((trailer.hitchedTo?.brake ?? 0) > 0.1 ? 0xff4132 : 0x9e100c);
       for (const [i, { pivot, m }] of wheels.entries()) {
-        pivot.position.y = -trailer.wheels[i].suspension;
+        const w = trailer.wheels[i];
+        pivot.position.y = -T.MathUtils.lerp(w.prevShown, w.shown, alpha);
         pivot.scale.y = trailer.tyres[i] ? 1 : 0.65;
-        m.rotation.x = -trailer.wheels[i].rotation;
+        m.rotation.x = -T.MathUtils.lerp(w.prevSpin, w.rotation, alpha);
       }
       const left = wheels[0].pivot.position,
         right = wheels[1].pivot.position;

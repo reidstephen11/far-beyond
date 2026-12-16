@@ -14,6 +14,8 @@ Try [High Side in the rain](https://reidstephen11.github.io/far-beyond/?track=co
 
 **Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
 
+Select **Drive mode → Free play + trailer** to [tow the quad without a timer](https://reidstephen11.github.io/far-beyond/?vehicle=shortie&trailer=quad). You can use any truck or track. Retry puts the trailer upright at the last stop. Choose **Free play** to leave the trailer behind. Both options share your usual stops.
+
 Free play remembers the last checkpoint for each truck and track for a week on this device. Returning to the start or finishing clears that drive. In a challenge, retrying from a later checkpoint continues as practice. Go back to the beginning for a fresh score.
 
 Direct links skip the title screen. Add `&start=climb` to start that vehicle at Big Red.

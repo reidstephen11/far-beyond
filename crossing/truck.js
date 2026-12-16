@@ -149,7 +149,6 @@ export async function truck(scene, cam, shadeRock, renderer, id) {
         scene.add(tow.root);
         chase.towing = true;
       }
-      tow.update(c.trailer, alpha);
     }
     const v = c.vehicle;
     // Keep long vehicles clear of the instruments.
@@ -165,6 +164,7 @@ export async function truck(scene, cam, shadeRock, renderer, id) {
     model.setCockpitView(chase.preset === 'cockpit');
     wipe?.(dt, chase.preset === 'cockpit', c);
     model.update(v, alpha, dt);
+    tow?.update(c.trailer, alpha, model.root);
     if (kit) {
       kit.local(c.tools.planks);
       model.setPlanksOnRack(c.tools.planks.carried);
