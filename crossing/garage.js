@@ -8,6 +8,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
 import { trackPicker, courses } from './postcards.js';
+import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
 import { requested, unavailable, explain } from '../challenges/challenge.js';
@@ -49,6 +50,7 @@ export async function chooseVehicle() {
   const url = new URL(location.href);
   const params = url.searchParams;
   const tv = window.tvConvoy;
+  if (!forecast(params)) params.delete('weather');
   if (coffs) document.title = 'Far Beyond Driven · Coffs Harbour | Sawtooth Spur';
   if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
@@ -73,6 +75,7 @@ export async function chooseVehicle() {
     fleet: 'Vehicle',
     tracks: offline ? 'Track' : 'Choose a track',
     rooms: 'Multiplayer',
+    forecasts: 'Weather',
   };
   const panels = {
     setup: get('setup'),
@@ -80,6 +83,7 @@ export async function chooseVehicle() {
     tracks,
     fleet: get('fleet'),
     rooms: get('rooms'),
+    forecasts: get('forecasts'),
   };
   let index = 0,
     page = 'setup',
@@ -112,6 +116,18 @@ export async function chooseVehicle() {
   const mode = row('setup', 'drive-mode', 'flag', 'Drive mode', '', '');
   const vehicle = row('setup', 'vehicle', 'truck', 'Vehicle', '', '');
   const course = row('setup', 'track', 'track', 'Track', track, '');
+  const localWeather = trackWeather(route);
+  const weather = row('setup', 'weather', 'default', 'Weather', '', '');
+  const choices = [localWeather, ...forecasts].map((f) => {
+    const button = row('forecasts', 'weather-' + f.id, f.id, '', f.name, f.detail);
+    button.onclick = () => {
+      if (f === localWeather) params.delete('weather');
+      else params.set('weather', f.id);
+      refresh();
+      panel('setup', drive);
+    };
+    return { f, button };
+  });
   const free = row('modes', 'free-play', 'free', '', 'Free play', 'Explore at your own pace');
   const challenge = row(
     'modes',
@@ -141,6 +157,7 @@ export async function chooseVehicle() {
   mode.onclick = () => panel('modes');
   vehicle.onclick = () => panel('fleet');
   course.onclick = () => panel('tracks');
+  weather.onclick = () => panel('forecasts');
   free.onclick = () => setMode(null, null);
   challenge.onclick = picker.open;
   multiplayer.onclick = () => panel('rooms');
@@ -241,6 +258,13 @@ export async function chooseVehicle() {
             ? explain(def, fleet[index][0], 'rule')
             : 'Explore at your own pace',
     );
+    const selected = forecast(params) ?? localWeather;
+    describe(weather, selected.name, selected.detail);
+    for (const { f, button } of choices) {
+      button.setAttribute('aria-pressed', String(f === selected));
+      if (f === selected)
+        weather.querySelector('svg').replaceWith(button.querySelector('svg').cloneNode(true));
+    }
     const start = params.get('start');
     const description =
       offline && fraser
@@ -370,7 +394,8 @@ export async function chooseVehicle() {
   }
   function goBack() {
     if (page === 'rooms') panel('modes', multiplayer);
-    else if (page !== 'setup') panel('setup', { modes: mode, tracks: course, fleet: vehicle }[page]);
+    else if (page !== 'setup')
+      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather }[page]);
   }
   function items() {
     return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);

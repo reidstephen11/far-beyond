@@ -147,6 +147,7 @@
 #setup,
 #modes,
 #fleet,
+#forecasts,
 .tracks,
 #rooms {
   grid-area: setup;
@@ -176,7 +177,7 @@
   background: #1f302ae6;
   box-shadow: inset 0 0 0 1px #fff6e18c;
 }
-#fleet [aria-pressed='true']::after {
+:is(#fleet, #forecasts) [aria-pressed='true']::after {
   content: '';
   flex: none;
   width: 15px;
@@ -206,8 +207,32 @@
   font: normal 26px/1.15 var(--serif);
   letter-spacing: -0.025em;
 }
-#setup strong {
-  margin-top: 6px;
+#garage #setup button {
+  padding-block: 4px;
+}
+#garage #setup strong {
+  margin-top: 2px;
+  font-size: 24px;
+}
+#garage #setup button small {
+  margin-top: 1px;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#forecasts {
+  gap: 7px;
+}
+#garage #forecasts button {
+  padding-block: 2px;
+}
+#garage #forecasts strong {
+  font-size: 22px;
+}
+#garage #forecasts button small {
+  margin-top: 1px;
+  font-size: 15px;
 }
 #garage .sheet :is(button, a) small {
   display: block;
@@ -288,11 +313,11 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-#garage .sheet[data-page='fleet'] {
+#garage .sheet:is([data-page='fleet'], [data-page='forecasts']) {
   gap: 14px;
   grid-template-rows: 84px auto minmax(0, 1fr) 48px;
 }
-#garage [data-page='fleet'] .trail-title svg {
+#garage :is([data-page='fleet'], [data-page='forecasts']) .trail-title svg {
   width: 115px;
   height: 81px;
 }
@@ -426,8 +451,23 @@
   #garage .sheet button b:not(:empty) {
     font-size: 10px;
   }
-  #setup strong {
-    margin-top: 2px;
+  #garage #setup button {
+    padding-block: 1px;
+  }
+  #garage #setup strong {
+    margin-top: 0;
+    font-size: 18px;
+  }
+  #garage #setup button small,
+  #garage #forecasts button small {
+    margin: 0;
+    font-size: 12px;
+  }
+  #forecasts {
+    gap: 4px;
+  }
+  #garage #forecasts strong {
+    font-size: 17px;
   }
   #garage .sheet :is(button, a) small {
     font-size: 13px;
@@ -489,7 +529,7 @@
     width: 390px;
     height: 844px;
     grid-template-columns: 1fr;
-    grid-template-rows: 75px 1fr 304px 56px;
+    grid-template-rows: 75px 1fr 326px 56px;
     grid-template-areas: 'logo' '.' 'setup' 'drive';
     padding: 34px 20px;
     gap: 16px;
@@ -498,7 +538,7 @@
     grid-template-rows: 75px 1fr auto 295px 48px;
     grid-template-areas: 'logo' '.' 'caption' 'setup' 'drive';
   }
-  #garage .sheet[data-page='fleet'] {
+  #garage .sheet:is([data-page='fleet'], [data-page='forecasts']) {
     grid-template-rows: 75px 1fr auto 365px 48px;
   }
   #garage .sheet[data-page='rooms'] {
@@ -522,9 +562,13 @@
   #pad-legend {
     display: none;
   }
+  #garage #setup strong,
+  #garage #forecasts strong,
   #garage .sheet strong {
     font-size: 21px;
   }
+  #garage #setup button small,
+  #garage #forecasts button small,
   #garage .sheet :is(button, a) small {
     font-size: 14px;
   }
