@@ -23,8 +23,9 @@ export function steering(c, id, mode = 'main') {
       // front tyre the test driver takes the lower approach to the Staircase.
       if (id === 'sooty80' && mode === 'main') {
         const broken = c.vehicle.brokenDrive[0];
-        const lower = broken || c.leak || c.banned?.front || c.banned?.range;
-        goal += offset(325, 332, c.banned?.range ? 1.1 : 1.4) + offset(362, 370, lower ? -0.55 : 0.45);
+        const lower = c.trailer || broken || c.leak || c.banned?.front || c.banned?.range;
+        const split = c.trailer ? 1.85 : c.banned?.range ? 1.1 : 1.4;
+        goal += offset(325, 332, split) + offset(362, 370, lower ? -0.55 : 0.45);
         if (broken) goal += offset(83, 96, 0.8);
       }
       goal += Number.isFinite(+mode)

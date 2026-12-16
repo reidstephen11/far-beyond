@@ -3,7 +3,12 @@ import { movingWipers } from './wipers';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleTuning } from '../data/vehicle';
 import { sooty80Cabin } from '../data/sooty80';
-import { VehicleBuilder, BodyZone as Z, VehicleMaterial as M } from './vehicleGeometry';
+import {
+  VehicleBuilder,
+  BodyZone as Z,
+  VehicleMaterial as M,
+  type VehicleMaterialId,
+} from './vehicleGeometry';
 import { Stow, StowMarks } from './stowedBoards';
 import { extrudeX, extrudeZ, sideShape, rounded, inset, cornerWrap, type Vtx } from './bodyShapes';
 import { cleanGeometry, continuousTube, ROUND_BEND } from './bodyRefinement';
@@ -57,7 +62,7 @@ const tube = (
   r: number,
   c = black,
   zone: number = Z.Trim,
-  slot: typeof b.slot = M.Metal,
+  slot: VehicleMaterialId = M.Metal,
 ) =>
   continuousTube(
     b,
@@ -74,7 +79,7 @@ const line = (
   r: number,
   c: THREE.Color,
   zone: number,
-  slot: typeof b.slot = M.Rubber,
+  slot: VehicleMaterialId = M.Rubber,
   sides = 5,
 ) => {
   const curve = new THREE.CatmullRomCurve3(
@@ -154,7 +159,7 @@ function patch(
   b: VehicleBuilder,
   rows: THREE.Vector3[][],
   color: THREE.Color,
-  slot: typeof b.slot,
+  slot: VehicleMaterialId,
   zone: number,
   flip = false,
 ) {
@@ -206,6 +211,7 @@ function skinRows() {
   for (const a of [-WB, WB])
     for (const d of [-1, 1]) zs.push(a + d * Math.sqrt(ARCH * ARCH - (SILL - ACY) ** 2));
   zs.push(AFOOT, -1.875, -1.874, 1.9, 1.901);
+  for (const d of [0.004, 0.014, 0.032, 0.056, 0.086, 0.12]) zs.push(F + d, TAIL - d);
   for (let k = 0; k <= 6; k++) zs.push(zRear(RAKE + ((WAIST - RAKE) * k) / 6));
   return [...new Set(zs.map((z) => Math.round(z * 1e5) / 1e5))].sort((a, b) => a - b);
 }
@@ -225,7 +231,8 @@ function roofPoint(u: number, s: number) {
 function wingPoint(side: number, z: number, t: number) {
   const top = topAt(z),
     out = widthAt(top, z);
-  return v(side * (0.64 + (out - 0.64) * t), edgeAt(z) - (edgeAt(z) - top) * t * t, z);
+  const roll = (Math.PI * t) / 2;
+  return v(side * (0.64 + (out - 0.64) * Math.sin(roll)), top + (edgeAt(z) - top) * Math.cos(roll), z);
 }
 function lowerBody(b: VehicleBuilder) {
   const zs = skinRows();
@@ -484,7 +491,7 @@ function sidePanel(
   verts: Vtx[],
   holes: Vtx[][],
   c: THREE.Color,
-  slot: typeof b.slot,
+  slot: VehicleMaterialId,
   zone: number,
   offset = 0,
 ) {
@@ -696,9 +703,13 @@ function windscreen(b: VehicleBuilder) {
     shell(b, rows, v(0, 0, 1), 0.02, paint, Z.Front, side < 0);
   }
   // The narrow green top strip stays above the driver's sight line.
-  b.push().translate(0, 1.165, -0.27).rotate(0.84, 0, 0);
-  b.block(0, 0, 0, 0.565, 0.063, 0.005, new THREE.Color('#068468'), M.Paint, Z.Front);
-  b.block(0, 0, -0.003, 0.272, 0.052, 0.004, lens, M.Paint, Z.Front);
+  b.push().translate(0, 1.182, -0.248).rotate(0.84, 0, 0).scale(0.87, 0.83, 1);
+  b.slot = M.Paint;
+  b.tag = Z.Front;
+  // Dark backing at the header hides the reversed type from inside the cab.
+  b.geometry(new THREE.PlaneGeometry(0.565, 0.063).translate(0, 0, 0.001), black);
+  b.geometry(new THREE.PlaneGeometry(0.565, 0.063).rotateY(Math.PI), new THREE.Color('#068468'));
+  b.geometry(new THREE.PlaneGeometry(0.272, 0.052).rotateY(Math.PI).translate(0, 0, -0.002), lens);
   strokeText(b, 'CASTROL', {
     x: 0.109,
     y: -0.017,
@@ -805,7 +816,16 @@ function frontEnd(b: VehicleBuilder) {
       0.009,
     );
     b.block((side * (0.79 + cx)) / 2, 0.475, F - 0.023, cx - 0.79, 0.155, 0.012, lens, M.Headlamp, Z.Front);
-    cornerWrap(b, side, side * cx, F + 0.105, 0.076, 0.133, 0.475, 0.16, lens, M.Headlamp, Z.Front);
+    // Rubber gasket around the curved corner lens and the two stepped reflectors.
+    const wrap = (y: number, height: number, out: number, c: THREE.Color, slot: VehicleMaterialId) =>
+      cornerWrap(b, side, side * cx, F + 0.105, 0.077 + out, 0.134 + out, y, height, c, slot, Z.Front);
+    wrap(0.475, 0.183, -0.003, black, M.Rubber);
+    wrap(0.475, 0.153, 0, lens, M.Headlamp);
+    for (const y of [0.422, 0.514]) {
+      wrap(y, 0.008, 0.002, steel, M.Metal);
+      b.block((side * (0.789 + cx)) / 2, y, F - 0.031, cx - 0.789, 0.008, 0.005, steel, M.Metal, Z.Front);
+    }
+    b.block(side * (cx + 0.076), 0.475, F + 0.107, 0.008, 0.178, 0.012, black, M.Rubber, Z.Front);
     b.block(side * 0.595, 0.578, F - 0.008, 0.395, 0.009, 0.014, black, M.Rubber, Z.Front);
   }
 }
@@ -855,7 +875,7 @@ function rearEnd(b: VehicleBuilder) {
     out: number,
     holes: [number, number][][],
     c: THREE.Color,
-    slot: typeof b.slot,
+    slot: VehicleMaterialId,
   ) => {
     const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
     for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
@@ -958,7 +978,13 @@ function rearEnd(b: VehicleBuilder) {
         Z.Rear,
         0.004,
       );
-      cornerWrap(b, side, side * cx, TAIL - 0.12, 0.076, 0.126, y, y1 - y0 - 0.004, c, slot, Z.Rear, 0, 0.6);
+      // The shared lens points forward. Turn it around the rear corner.
+      b.push()
+        .translate(0, 0, TAIL - 0.116)
+        .rotate(0, Math.PI, 0);
+      cornerWrap(b, -side, -side * cx, 0, 0.078, 0.142, y, y1 - y0 - 0.004, c, slot, Z.Rear);
+      b.pop();
+      b.block(side * (cx + 0.075), y, TAIL - 0.117, 0.01, y1 - y0 - 0.004, 0.017, black, M.Rubber, Z.Rear);
     }
   }
 }
