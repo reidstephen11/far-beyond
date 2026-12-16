@@ -76,6 +76,10 @@ const pitches = [
   [225, 274, 0.279],
   [282, 336, 0.386],
 ];
+// Steepen the shelf beside the crack, the inside of the Vice and the
+// middle pair of the final steps. Each extra rise ends before the next pad.
+export const extraRise = (s) => 1.35 * ramp(74, 86, s) + 1.55 * ramp(182, 194, s) + 1.85 * ramp(310, 323, s);
+
 export function base(s) {
   let y = 6;
   for (const [a, b, slope] of pitches) {
@@ -84,7 +88,7 @@ export function base(s) {
       t = min(s - a, n);
     y += slope * (t < 4 ? (t * t) / 8 : t > n - 4 ? n - 4 - (n - t) ** 2 / 8 : t - 2);
   }
-  return y;
+  return y + extraRise(s);
 }
 export const rise = Math.round(base(end) - base(10));
 export function width(s) {

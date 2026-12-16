@@ -170,7 +170,7 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 
 ## Coffs Harbour · Sawtooth Spur
 
-[Start at The Dogleg](https://reidstephen11.github.io/far-beyond/?track=coffs) or choose **Track → Coffs Harbour**. Four of the six climbs are solid rock from bank to bank. The Dogleg starts with broken plates. High Side tips into a deep crack. The Vice pinches the truck between ribs of rock and Last Orders stacks the steps in pairs. Stitch Up and Cross Grain keep the clay ruts, with full-width rock steps across them.
+[Start at The Dogleg](https://reidstephen11.github.io/far-beyond/?track=coffs) or choose **Track → Coffs Harbour**. Four of the six climbs are solid rock from bank to bank. The Dogleg starts with broken plates. High Side steepens beside the crack. The Vice climbs sharply between ribs of rock, and the steepest part of Last Orders runs through a pair of steps. Stitch Up and Cross Grain keep the clay ruts, with full-width rock steps across them.
 
 Each shelf breaks in a different place. A front tyre can land on the next slab while the opposite rear tyre is still in the gap below. Look at the second step before committing to the first.
 

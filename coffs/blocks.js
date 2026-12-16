@@ -1,6 +1,6 @@
 import { chunk, stream } from '../crossing/fracture.js';
 import { ramp } from '../playground/course.js';
-import { base, beds, camber, height, line } from './route.js';
+import { base, beds, camber, extraRise, height, line } from './route.js';
 import { fields, face, breaks } from './ledges.js';
 
 const { abs, cos, sin, max, min, ceil } = Math;
@@ -43,7 +43,9 @@ export function brokenStone() {
         point(r - 0.26 * (r - l), back(r - 0.26 * (r - l)) - 0.03),
         point(l + 0.03, back(l) - 0.12 * rng()),
       ];
-      const sample = (a, t) => height(line(t) + a, t);
+      // Tilt the entire broken slab with the steeper ground. The cap on
+      // the small local tilt should not bury its uphill edge in the hill.
+      const sample = (a, t) => height(line(t) + a, t) - extraRise(t);
       const tilt = limit((sample(mid + 0.42, s) - sample(mid - 0.42, s)) / 0.84, 0.32);
       const pitch = limit((sample(mid, s + 0.48) - sample(mid, s - 0.48)) / 0.96, 0.39);
       const top = sample(mid, s) + 0.095 + relief * (0.12 + 0.88 * rng()) + (step ? 0.09 - 0.12 * frac : 0);
@@ -53,7 +55,7 @@ export function brokenStone() {
         chunk(
           'slab-' + pieces.length,
           outline,
-          (x, t) => top + rake * (t - s) + dip * (x - line(t) - mid),
+          (x, t) => top + extraRise(t) + rake * (t - s) + dip * (x - line(t) - mid),
           rng,
           { tone: Math.floor(rng() * 8) },
         ),
