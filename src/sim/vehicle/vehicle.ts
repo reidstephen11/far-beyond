@@ -228,7 +228,18 @@ export class Vehicle {
     inward: v3(),
     impulse: 0,
     rub: 0,
+    /** Touching another driver's truck this step (online). */
+    peer: false,
+    /** Closing speed (m/s) along the contact with another driver's truck, and the way it pushes. */
+    peerClosing: 0,
+    peerPush: v3(),
   };
+  /**
+   * Rigid bodies of other drivers' trucks (online). They follow the network and push
+   * like a wall, so a nudge from one is neither a crash nor a knock, and the push it
+   * gives this truck is limited (postStep).
+   */
+  readonly softBodies = new Set<number>();
   /** Compression speed of each wheel that hit hard this step (0 = no hit). */
   readonly wheelImpacts = [0, 0, 0, 0];
   /**
@@ -259,6 +270,7 @@ export class Vehicle {
   lastImpact = 0;
   readonly lastImpactDir = v3();
   private readonly lastVel = v3();
+  private readonly lastAng = v3();
   private readonly tmpFwd = v3();
   private readonly tmpUp = v3();
   private readonly tmpRight = v3();
@@ -597,6 +609,7 @@ export class Vehicle {
     this.drivetrain.gear = 0;
     this.body.setBodyType(this.physics.R.RigidBodyType.Dynamic, true);
     this.lastVel.x = this.lastVel.y = this.lastVel.z = 0;
+    this.lastAng.x = this.lastAng.y = this.lastAng.z = 0;
     this.snapshot();
   }
 
@@ -1268,7 +1281,10 @@ export class Vehicle {
     const bc = this.bodyContact;
     const wasTouching = bc.force > 0;
     let impulse = 0;
+    let peerImpulse = 0;
     bc.impulse = 0;
+    bc.peer = false;
+    bc.peerClosing = 0;
     let panelObstacle: RAPIER.Collider | undefined;
     let slideSum = 0;
     let surface: SurfaceId = bc.surface;
@@ -1286,6 +1302,28 @@ export class Vehicle {
           if (j <= 0) return;
           const p = m.solverContactPoint(0);
           if (!p) return;
+          const peer = this.softBodies.has(other.parent()?.handle ?? -1);
+          // The share of this contact that may fold a panel.
+          let jPanel = j;
+          if (peer) {
+            bc.peer = true;
+            peerImpulse += j;
+            // How fast the two trucks met, from this truck's speed before the step and the
+            // other's speed along its path. A crash is judged on this, not on the shove.
+            const n = m.normal();
+            const pv = other.parent()!.linvel();
+            const closing =
+              (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
+            // A truck that follows the network shoves like a wall: dent by the speed they met at.
+            jPanel = Math.min(j, Math.abs(closing) * this.mass);
+            if (Math.abs(closing) > bc.peerClosing) {
+              bc.peerClosing = Math.abs(closing);
+              const k = closing > 0 ? -1 : 1;
+              bc.peerPush.x = n.x * k;
+              bc.peerPush.y = n.y * k;
+              bc.peerPush.z = n.z * k;
+            }
+          }
           const normal = m.normal();
           // Chassis velocity at the contact, minus its component along the normal.
           const rx = p.x - com.x;
@@ -1301,7 +1339,7 @@ export class Vehicle {
           // The chassis boxes are translated, never rotated relative to the car.
           // Weight by impulse so a square hit spans the bumper and a glancing
           // strike stays on the corner. Exclude the underside and frame rails.
-          if (j > bc.impulse) {
+          if (jPanel > bc.impulse) {
             const b = this.tuning.bodyBoxes[k];
             const out = flipped ? m.localNormal2() : m.localNormal1();
             if (out.y > -0.65 && b.cy + b.hy > 0.13) {
@@ -1322,7 +1360,7 @@ export class Vehicle {
               bc.inward.x = -out.x;
               bc.inward.y = -out.y;
               bc.inward.z = -out.z;
-              bc.impulse = j;
+              bc.impulse = jPanel;
               bc.rub = slide;
               panelObstacle = other;
             }
@@ -1360,7 +1398,9 @@ export class Vehicle {
     bc.force = impulse / dt;
     bc.slide = impulse > 0 ? slideSum / impulse : 0;
     bc.surface = surface;
-    bc.knock = !wasTouching && impulse > this.tuning.bodyKnockImpulse ? impulse : 0;
+    // Another driver's truck pressing on this one is not a knock on the sump.
+    const hard = impulse - peerImpulse;
+    bc.knock = !wasTouching && hard > this.tuning.bodyKnockImpulse ? hard : 0;
   }
 
   /** Read back wheel state after the physics step. */
@@ -1450,6 +1490,7 @@ export class Vehicle {
       b.rotation += delta - this.wheelRotationDelta[j];
     }
     this.senseBodyContact(dt, vel, ang, com);
+    if (this.bodyContact.peer) this.softenPeerPush(vel, ang);
     const hx = vel.x - this.lastVel.x,
       hz = vel.z - this.lastVel.z;
     if (
@@ -1478,9 +1519,44 @@ export class Vehicle {
       this.lastImpactDir.y = dvy / dv;
       this.lastImpactDir.z = dvz / dv;
     }
+    // Meeting another driver's truck: the impact is the speed the two met at.
+    const bc = this.bodyContact;
+    if (bc.peer && bc.peerClosing > this.lastImpact) {
+      this.lastImpact = bc.peerClosing;
+      this.lastImpactDir.x = bc.peerPush.x;
+      this.lastImpactDir.y = bc.peerPush.y;
+      this.lastImpactDir.z = bc.peerPush.z;
+    }
     this.lastVel.x = after.x;
     this.lastVel.y = after.y;
     this.lastVel.z = after.z;
+    const spin = this.body.angvel();
+    this.lastAng.x = spin.x;
+    this.lastAng.y = spin.y;
+    this.lastAng.z = spin.z;
+  }
+
+  /**
+   * Another driver's truck is a body that follows the network, not a mass the contact
+   * solver can move, so it can shove this truck out at many times the closing speed.
+   * Keep at most `peerDeltaV` of this step's change in speed and `peerDeltaSpin` of its
+   * change in spin: a bump stays a bump and doesn't roll the truck or wreck its engine.
+   */
+  private softenPeerPush(vel: Vec3, ang: Vec3): void {
+    const limit = (now: Vec3, before: Vec3, max: number) => {
+      const dx = now.x - before.x,
+        dy = now.y - before.y,
+        dz = now.z - before.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d <= max) return false;
+      const k = max / d;
+      now.x = before.x + dx * k;
+      now.y = before.y + dy * k;
+      now.z = before.z + dz * k;
+      return true;
+    };
+    if (limit(vel, this.lastVel, crashTuning.peerDeltaV)) this.body.setLinvel(vel, true);
+    if (limit(ang, this.lastAng, crashTuning.peerDeltaSpin)) this.body.setAngvel(ang, true);
   }
 }
 

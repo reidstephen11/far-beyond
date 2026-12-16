@@ -356,6 +356,8 @@ export function online({ room, vehicle, scene, server }) {
     }));
     for (const a of anchors) anchorPoint(a, a.point);
     c.anchors.push(...anchors);
+    // Its contacts are bumps, not crashes (src/sim/vehicle/vehicle.ts softenPeerPush).
+    c.vehicle.softBodies.add(body.handle);
     p.proxy = { world, body, anchors };
   }
 
@@ -364,6 +366,7 @@ export function online({ room, vehicle, scene, server }) {
     if (c && p.proxy.world === c.physics.world) {
       if (p.proxy.anchors.includes(c.winch.anchor)) c.winch.detach();
       c.anchors = c.anchors.filter((a) => !p.proxy.anchors.includes(a));
+      c.vehicle.softBodies.delete(p.proxy.body.handle);
       c.physics.world.removeRigidBody(p.proxy.body);
     }
     p.proxy = null;
@@ -430,6 +433,7 @@ export function online({ room, vehicle, scene, server }) {
     attach(next) {
       c = next;
       safeAt = null;
+      c.vehicle.softBodies.clear();
       for (const p of peers.values()) {
         p.proxy = null;
         addProxy(p);
@@ -553,6 +557,12 @@ export function online({ room, vehicle, scene, server }) {
         dents: p.dents?.length ?? 0,
       }));
     },
+    /** Is another driver's truck within `r` m of this distance along the track (a retry spot)? */
+    crowded(s, r = 6.5) {
+      return [...peers.values()].some(
+        (p) => !p.away && p.model?.root.visible && Math.abs(-p.model.root.position.z - s) < r,
+      );
+    },
     /** Another truck close enough to show the winch prompt. */
     inReach() {
       if (!c) return false;
@@ -581,9 +591,15 @@ function tag(text) {
   g.textBaseline = 'middle';
   g.fillText(text, 256, 50);
   const sprite = new T.Sprite(
-    new T.SpriteMaterial({ map: new T.CanvasTexture(canvas), depthTest: false, transparent: true }),
+    new T.SpriteMaterial({
+      map: new T.CanvasTexture(canvas),
+      depthTest: false,
+      transparent: true,
+      // The same size on screen near or far, so a truck alongside isn't hidden behind its name.
+      sizeAttenuation: false,
+    }),
   );
-  sprite.scale.set(2.6, 0.49, 1);
+  sprite.scale.set(0.31, 0.058, 1);
   sprite.renderOrder = 10;
   return sprite;
 }

@@ -365,4 +365,7 @@ export const crashTuning = {
   keepSpeed: 0.12,
   /** Share of the spin kept after the crash. */
   keepSpin: 0.2,
+  /** Most change in speed (m/s) and spin (rad/s) one step of contact with another driver's truck may give. */
+  peerDeltaV: 0.6,
+  peerDeltaSpin: 0.5,
 };
