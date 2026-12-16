@@ -1,7 +1,7 @@
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { guide as islandGuide, beachView } from '../fraser/guide.js';
-import { tas, stages as tasStops, stageAt as tasStop } from '../tasmania/route.js';
+import { tas, stages as tasStops, stageAt as tasStop, waterAt as tasWater } from '../tasmania/route.js';
 import { phoneFrames } from '../tasmania/pacing.js';
 import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
@@ -24,7 +24,7 @@ import * as T from 'three';
 import { trail } from './trail.js';
 import { world } from './world.js';
 import { truck } from './truck.js';
-import { clamp, start } from './drive.js';
+import { clamp, start, ground, road } from './drive.js';
 import { online } from './online.js';
 import { takeUpdates, holdUpdatesWhile } from './update.js';
 import { init, create, operate, step, engineHurt } from './simulation.js';
@@ -62,6 +62,7 @@ async function play() {
     const url = new URL(location.href);
     if (offline && !url.searchParams.has('vehicle')) return location.reload();
     url.searchParams.delete('vehicle');
+    url.searchParams.set('rig', id);
     location.assign(url);
   };
   const keys = new Set();
@@ -244,16 +245,12 @@ async function play() {
       : tas &&
         !net &&
         tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
-  const home = section
-    ? [section.stop, 0]
-    : climbStart === undefined
-      ? beachSpot
-      : [climbStart + 9 * seat, 0];
+  let home = section ? [section.stop, 0] : climbStart === undefined ? beachSpot : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
   // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
   const trackId = fraser ? 'fraser' : tas ? 'tasmania' : glass ? 'glasshouse' : 'wire-ridge';
-  const ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
+  let ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
   const saved = ownProgress ? savedStop(trackId, id) : null;
   const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
   const stopName = (s) =>
@@ -279,25 +276,28 @@ async function play() {
         ? tasStop(resume.s).stop
         : glass
           ? stages[stageAt(resume.s)][0]
-          : home[0];
+          : ridgeStop(resume.s)[0];
+  if (resume?.retryAt != null) c.retryAt = resume.retryAt;
   if (glass) c.retryBranch = branch(c.x, c.s);
   if (carryOn) {
     c.retryAt = carryOn.at;
     if (glass) c.retryBranch = carryOn.branch;
     c.retries = carryOn.retries;
+    if (tas && carryOn.shortcut) c.shortcut = true;
   }
   /** Keep the solo run's last stop on the device; forget it at the finish or back at the start. */
-  let kept = carryOn ? carryOn.at + ':' + carryOn.retries : '';
+  const progressKey = () => [c.retryAt, c.retries || 0, c.retryBranch ?? 0, !!c.shortcut].join(':');
+  let kept = carryOn ? progressKey() : '';
   function keepProgress() {
     if (!ownProgress) return;
     const passed = c.phase !== 'finished' && c.retryAt > home[0] + 0.5;
-    const now = passed ? c.retryAt + ':' + (c.retries || 0) + ':' + (c.retryBranch ?? 0) : '';
+    const now = passed ? progressKey() : '';
     if (now === kept) return;
     kept = now;
-    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0);
-    else forgetStop();
+    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0, !!c.shortcut);
+    else forgetStop(trackId, id);
   }
-  net?.attach(c);
+  net?.attach(c, resume);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
   // For checking challenges in development only: the build leaves this out.
@@ -359,7 +359,10 @@ async function play() {
     const hurt = c.engineNews;
     c.engineNews = null;
     if (hurt && hurt.health > 0)
-      hud.toast(`${engineHurt[hurt.cause] ?? 'Engine damaged'} · engine ${Math.round(hurt.health * 100)}%`, 2600);
+      hud.toast(
+        `${engineHurt[hurt.cause] ?? 'Engine damaged'} · engine ${Math.round(hurt.health * 100)}%`,
+        2600,
+      );
     const device = padMode
       ? 'gamepad'
       : document.body.classList.contains('touch-mode')
@@ -444,12 +447,23 @@ async function play() {
     releaseInputs();
     mix(c, false, 0, false);
   }
-  // Online, two drivers retrying from the same stop mustn't start inside each other:
-  // the first spot near it with no other truck on it.
-  const clearOf = (s) => (net ? ([0, -7, 7, -14, 14].map((d) => s + d).find((t) => !net.crowded(t)) ?? s) : s);
+  function drySpot(s) {
+    const x = road(s);
+    const water = fraser ? island.waterAt(x, s) : tas ? tasWater(x, s) : 0;
+    return water == null || ground(x, s) >= water;
+  }
   function reset(beach = false) {
     if (tas || fraser) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
+    if ((beach || c.phase === 'finished') && (climbStart !== undefined || section) && home !== beachSpot) {
+      home = beachSpot;
+      options.delete('start');
+      const url = new URL(location.href);
+      url.searchParams.delete('start');
+      history.replaceState(history.state, '', url);
+      ownProgress = !net && !training && !wanted;
+      if (ownProgress) forgetStop(trackId, id);
+    }
     const old = c,
       v = old.vehicle;
     const psi = pressurePsi(v.condition);
@@ -457,26 +471,33 @@ async function play() {
       front = v.differentials.front,
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
-    old.physics.free();
-    // Retry goes back to the last stop passed; before the first one, to this driver's own spot.
+    // Pick a place before freeing the old run. A full stop may have no safe spot yet.
     const back = beach || tas || fraser ? beachSpot : home;
+    const later = retry && !glass && old.retryAt > Math.max(back[0], start);
+    const spot = later && net ? net.retrySpot(old.retryAt, drySpot) : old.retryAt;
+    if (spot == null) {
+      const message = 'The stop is full. Retry when a truck moves clear.';
+      if (paused || !active()) $('summary').textContent = message;
+      else tell(message);
+      return;
+    }
+    old.physics.free();
     c = create(
       R,
       obstacles,
       id,
-      ...(glass && retry
-        ? grid(old.retryAt, seat, old.retryBranch)
-        : retry && old.retryAt > Math.max(back[0], start)
-          ? [clearOf(old.retryAt), 0]
-          : back),
+      ...(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? [spot, 0] : back),
     );
     if (glass && retry) {
       c.retryAt = old.retryAt;
       c.retryBranch = old.retryBranch;
     }
     // Moved along to clear another truck: it is still that stop's retry.
-    else if (retry && c.retryAt < old.retryAt) c.retryAt = old.retryAt;
-    net?.attach(c);
+    else if (later) c.retryAt = old.retryAt;
+    net?.attach(
+      c,
+      retry && old.retryAt > start && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null,
+    );
     if (retry) {
       if (tas && old.shortcut && tasStop(old.retryAt).m >= 830) c.shortcut = old.shortcut;
       c.retries = (old.retries || 0) + 1;
@@ -486,6 +507,7 @@ async function play() {
       if (crawl) operate(c, 'crawl');
       for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
     }
+    keepProgress();
     challenge?.update(c);
     chase.reset();
     if (fraser) chase.orbit(0, -0.098);

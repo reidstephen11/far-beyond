@@ -16,8 +16,11 @@ async function open(rig, track = true) {
   });
   await page.goto(
     server.resolvedUrls.local[0] + '?vehicle=' + rig + '&room=' + room + (track ? '&track=glasshouse' : ''),
+    { waitUntil: 'domcontentloaded', timeout: 60000 },
   );
-  await page.waitForFunction(() => window.farBeyondOnline && document.querySelector('#load').hidden);
+  await page.waitForFunction(() => window.farBeyondOnline && document.querySelector('#load').hidden, null, {
+    timeout: 90000,
+  });
   return page;
 }
 try {

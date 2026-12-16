@@ -20,6 +20,7 @@ import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road } from './drive.js';
+import { retrySpot } from './retry.js';
 
 const NAMES = {
   shortie: 'FJ40',
@@ -70,6 +71,7 @@ export function online({ room, vehicle, scene, server }) {
     typeof saved.at === 'number'
       ? {
           s: saved.at,
+          retryAt: Number.isFinite(saved.retryAt) ? saved.retryAt : null,
           side: typeof saved.side === 'number' ? saved.side : 0,
         }
       : null;
@@ -430,9 +432,11 @@ export function online({ room, vehicle, scene, server }) {
       ws?.close();
     },
     /** A new run (start, restart, retry) has a new physics world: put the other trucks in it. */
-    attach(next) {
+    attach(next, spot = null) {
       c = next;
-      safeAt = null;
+      // A second reload before the first pedal press must keep the previous safe spot.
+      safeAt = spot && { ...spot, retryAt: next.retryAt };
+      remember({ at: spot?.s ?? null, side: spot?.side ?? 0, retryAt: spot ? next.retryAt : null });
       c.vehicle.softBodies.clear();
       for (const p of peers.values()) {
         p.proxy = null;
@@ -494,12 +498,13 @@ export function online({ room, vehicle, scene, server }) {
         c.depth < 0.02 &&
         Math.abs(glass ? offset(c.x, c.s) : c.x - road(c.s)) < 3
       )
-        safeAt = { s: c.s, side: c.x - road(c.s) };
+        safeAt = { s: c.s, side: c.x - road(c.s), retryAt: c.retryAt };
       if (now - lastSaved > 2000 && c) {
         lastSaved = now;
         const spot = c.phase === 'finished' ? null : safeAt;
         remember({
           at: spot?.s ?? null,
+          retryAt: spot?.retryAt ?? null,
           side: spot?.side ?? 0,
         });
       }
@@ -557,11 +562,13 @@ export function online({ room, vehicle, scene, server }) {
         dents: p.dents?.length ?? 0,
       }));
     },
-    /** Is another driver's truck within `r` m of this distance along the track (a retry spot)? */
-    crowded(s, r = 6.5) {
-      return [...peers.values()].some(
-        (p) => !p.away && p.model?.root.visible && Math.abs(-p.model.root.position.z - s) < r,
-      );
+    retrySpot(stop, dry) {
+      const occupied = [...peers.values()].map((p) => ({
+        seat: p.seat,
+        away: p.away,
+        s: -p.poses.at(-1)?.p[2],
+      }));
+      return retrySpot(stop, seat, occupied, dry);
     },
     /** Another truck close enough to show the winch prompt. */
     inReach() {

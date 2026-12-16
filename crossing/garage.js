@@ -84,6 +84,13 @@ export async function chooseVehicle() {
       fleet.findIndex(([id]) => id === saved),
     );
   } catch {}
+  // Returning to the menu should show the truck just driven, even from a shared link.
+  const returning = fleet.findIndex(([id]) => id === params.get('rig'));
+  if (returning >= 0) index = returning;
+  if (params.has('rig')) {
+    params.delete('rig');
+    history.replaceState(history.state, '', url);
+  }
   const saveTruck = () => {
     try {
       localStorage.setItem('far-beyond-rig', fleet[index][0]);
