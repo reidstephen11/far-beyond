@@ -16,6 +16,7 @@ import { ChurnMap } from '../src/sim/world/churn.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { VehicleTools } from '../src/sim/tools/tools.ts';
+import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
@@ -413,7 +414,8 @@ export function step(c, i, dt = 1 / 60, sound) {
     const remaining = c.battery - dt * (draw + (c.batteryLife ? 1 / c.batteryLife : 0));
     c.battery = remaining < 1e-10 ? 0 : remaining;
   }
-  jack.step(v, !!i.jack, dt, physics.R, heightAt);
+  // Set a rolled truck down clear of banks and rocks, not inside them.
+  jack.step(v, !!i.jack, dt, physics.R, heightAt, bodyBlockedIn(physics.world, physics.R, v));
   if (jack.state === 'righting') winch.detach();
   physics.step();
   v.postStep(dt);

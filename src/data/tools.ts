@@ -101,6 +101,10 @@ export const jackTuning = {
   animTime: 1.2,
   /** How far sideways the car ends up (m). */
   sideOffset: 1.0,
+  /** Most the ground may rise and fall under the wheels where it is set down (m). */
+  maxSpread: 0.5,
+  /** Most it is lifted to clear a wall when nowhere nearby is clear (m). */
+  maxLift: 3,
 };
 
 export const floodTuning = {

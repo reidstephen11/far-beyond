@@ -20,6 +20,7 @@ import { riseShare } from './world/flood';
 import { scatterTuning } from '../data/vegetation';
 import { winchTuning } from '../data/tools';
 import { VehicleTools, type RepairKind, type ToolEvent } from './tools/tools';
+import { bodyBlockedIn } from './tools/jack';
 import { anchorPoint, type Anchor } from './tools/anchors';
 import type { GroundProbe } from './tools/planks';
 import { updateWear } from './vehicle/wear';
@@ -870,7 +871,14 @@ export class Simulation {
         this.toolEvent(id, { type: 'winchDetached' });
         this.events.emit('rescued', { id: pulled.def.id });
       }
-      tools.jack.step(v, input.jack, dt, this.R, (x, z) => this.world.terrain.heightAt(x, z));
+      tools.jack.step(
+        v,
+        input.jack,
+        dt,
+        this.R,
+        (x, z) => this.world.terrain.heightAt(x, z),
+        bodyBlockedIn(this.physics.world, this.R, v),
+      );
     }
     if (this.surprises)
       for (const e of this.surprises.update(this.vehicles.values().next().value, dt))
