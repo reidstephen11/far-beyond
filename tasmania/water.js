@@ -203,7 +203,8 @@ export function pools(scene) {
     }
     geometry.setDrawRange(start, end - start);
     const now = performance.now();
-    if (last && now - last < (mobile ? 77 : 34)) return;
+    // On Low, space out the second full render under the water. Ripples still move every frame.
+    if (last && now - last < (lake.userData.lowDetail ? 130 : mobile ? 77 : 34)) return;
     reflect.call(this, renderer, sc, cam);
     last = now;
   };

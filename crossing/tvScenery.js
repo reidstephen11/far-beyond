@@ -3,10 +3,10 @@ import * as T from 'three';
 // Static plant batches span the whole route. Give each patch its own bounds so
 // Three can reject it independently for the driver's camera and the sun camera.
 // Keep the original transforms and materials. Only distant branches use fewer sides.
-export function tvScenery(scene) {
+export function tvScenery(scene, landscape = [...scene.children]) {
   const patches = [];
   const distantWood = new T.CylinderGeometry(0.62, 1, 1, 5, 1, true);
-  for (const mesh of [...scene.children]) {
+  for (const mesh of landscape) {
     if (mesh.name.startsWith('sandstone approach') || mesh.name === 'forest floor') {
       splitSurface(scene, mesh, patches);
       continue;
@@ -46,13 +46,13 @@ export function tvScenery(scene) {
     mesh.dispose();
   }
   const updateRoad = roadBands(scene);
-  return (camera) => {
-    updateRoad(camera.position.z);
+  return (camera, reduced = true) => {
+    updateRoad(camera.position.z, reduced);
     for (const { tile, wood, range, sphere } of patches) {
       const bounds = sphere ?? tile.boundingSphere;
       const distance = bounds.center.distanceTo(camera.position);
-      if (wood) tile.geometry = distance > bounds.radius + 44 ? distantWood : wood;
-      tile.visible = distance < range;
+      if (wood) tile.geometry = reduced && distance > bounds.radius + 44 ? distantWood : wood;
+      tile.visible = !reduced || distance < range;
     }
   };
 }
@@ -82,6 +82,7 @@ function roadBands(scene) {
     }
   }
   const sparse = new T.BufferAttribute(indices, 1);
+  const bands = [];
   function band(index) {
     const g = new T.BufferGeometry();
     for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, attr);
@@ -89,6 +90,7 @@ function roadBands(scene) {
     const mesh = new T.Mesh(g, road.material);
     mesh.receiveShadow = mesh.castShadow = true;
     mesh.frustumCulled = false;
+    bands.push(mesh);
     scene.add(mesh);
     return g;
   }
@@ -108,7 +110,10 @@ function roadBands(scene) {
     }
     return lo;
   }
-  return (z) => {
+  return (z, reduced) => {
+    road.visible = !reduced;
+    for (const mesh of bands) mesh.visible = reduced;
+    if (!reduced) return;
     const a = Math.max(0, row(z - 46) - 1),
       b = row(z + 46);
     const first = row(z - 175),

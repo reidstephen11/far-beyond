@@ -38,6 +38,7 @@ import { applyHudStyle } from '../src/data/hudStyles.ts';
 import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
+import { sceneryQuality } from './sceneryQuality.js';
 import { tvScenery } from './tvScenery.js';
 const $ = (id) => document.getElementById(id);
 /** Online starting spots on Wire Ridge, by seat: [distance up the track, metres right of centre]. */
@@ -221,9 +222,14 @@ async function play() {
     preferences.show(() => {
       scale = 1;
       frames = elapsed = 0;
+      scenery?.set(preferences.low);
       resize();
     });
   const { water, obstacles, shadeRock } = world(scene);
+  const scenery = window.tvConvoy
+    ? null
+    : sceneryQuality(scene, draw, ridge && !tas && !fraser && !training && !run);
+  scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
   const net = room ? online({ room, vehicle: id, scene, server: options.get('server') }) : null;
@@ -232,7 +238,7 @@ async function play() {
     truck(scene, cam, obstacles, shadeRock, draw, id),
     net?.ready,
   ]);
-  const updateScenery = window.tvConvoy ? tvScenery(scene) : null;
+  const updateScenery = scenery ? scenery.update : tvScenery(scene);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].

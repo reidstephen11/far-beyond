@@ -13,7 +13,7 @@ const phone = isTouchDevice();
 const levels = offeredQualities(phone);
 const labels = { low: 'Low', medium: 'Auto', high: 'High' };
 const captions = {
-  low: 'Draw fewer pixels for smoother driving.',
+  low: 'Simpler shadows and less distant detail for smoother driving.',
   medium: 'Adjust the picture automatically as you drive.',
   high: 'Draw a sharper picture on a fast computer.',
 };
@@ -142,6 +142,9 @@ panel.oncancel = (e) => {
 panel.onkeydown = (e) => e.stopPropagation();
 render();
 export const preferences = {
+  get low() {
+    return options.picture === 'low';
+  },
   get open() {
     return panel.open;
   },
