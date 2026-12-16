@@ -8,6 +8,7 @@ import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
 import { chooseVehicle, offline } from './garage.js';
+import { preferences, pictureRatio } from './preferences.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
@@ -210,12 +211,18 @@ async function play() {
         tas && !phone ? Math.max(1.4, devicePixelRatio) : devicePixelRatio,
         Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight)),
       ) * scale;
-    draw.setPixelRatio(ratio);
+    draw.setPixelRatio(pictureRatio(ratio, innerWidth, innerHeight));
     // Keep the displayed size in window pixels even when Retina or the frame rate changes the render size.
     draw.setSize(innerWidth, innerHeight);
   }
   resize();
   window.addEventListener('resize', resize);
+  $('pause-settings').onclick = () =>
+    preferences.show(() => {
+      scale = 1;
+      frames = elapsed = 0;
+      resize();
+    });
   const { water, obstacles, shadeRock } = world(scene);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
@@ -440,6 +447,7 @@ async function play() {
     $('hud').hidden = paused || end;
     hud.setVisible(!paused && !end);
     $('resume').hidden = end;
+    $('pause-settings').hidden = !paused;
     if (!paused && !end) return;
     $('title').textContent = paused ? 'Paused' : c.phase === 'finished' ? 'Across the creek' : c.reason;
     $('summary').textContent = paused
@@ -735,6 +743,7 @@ async function play() {
     $('options').children[selection]?.scrollIntoView({ block: 'nearest' });
   }
   window.addEventListener('keydown', (e) => {
+    if (preferences.open) return;
     if (choosing) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return;
       e.preventDefault();
@@ -815,7 +824,19 @@ async function play() {
     };
     if (pad && !document.activeElement.matches('textarea')) {
       if (pad.buttons.some((b) => b.value > 0.1) || axis(0)) padMode = true;
-      if (edge(9)) {
+      if (preferences.open) {
+        if (edge(1) || edge(9)) preferences.pad('back');
+        else if (edge(0)) preferences.pad('drive');
+        else
+          for (const [k, action] of [
+            [12, 'ArrowUp'],
+            [13, 'ArrowDown'],
+            [14, 'ArrowLeft'],
+            [15, 'ArrowRight'],
+          ]) {
+            if (edge(k)) preferences.pad(action);
+          }
+      } else if (edge(9)) {
         if (active()) pause();
         else reset();
       } else if (paused || !active()) {

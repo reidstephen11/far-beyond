@@ -1,0 +1,252 @@
+#garage #garage-settings {
+  position: absolute;
+  top: 40px;
+  right: 56px;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  padding: 0 17px;
+  min-height: 44px;
+  background: #12211ded;
+  border: 1px solid #fff6e166;
+  border-radius: 9px;
+  font: 600 17px/1 var(--body);
+  color: #fff6e1;
+}
+#garage #garage-settings[hidden],
+#preferences [hidden],
+#dialog #pause-settings[hidden] {
+  display: none;
+}
+#garage #garage-settings:hover {
+  background: var(--pill-hover);
+}
+#garage-settings svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #ffda91;
+  stroke-width: 1.8;
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #garage #garage-settings {
+    top: 34px;
+    right: 40px;
+    font-size: 16px;
+    min-height: 47px;
+  }
+}
+@media (orientation: portrait) {
+  #garage #garage-settings {
+    top: 66px;
+    right: 20px;
+    min-height: 56px;
+    font-size: 18px;
+  }
+}
+#preferences {
+  box-sizing: border-box;
+  width: min(490px, 94vw);
+  max-height: min(94dvh, 760px);
+  padding: 0 26px 20px;
+  overscroll-behavior: contain;
+  color: #fff6e1;
+  background: #12241f;
+  color-scheme: dark;
+  border: 1px solid #96a99790;
+  border-radius: 18px;
+  box-shadow: 0 16px 60px #0009;
+  font: 600 16px/1.35 var(--body);
+}
+#preferences::backdrop {
+  background: #07110fd9;
+  backdrop-filter: blur(5px);
+}
+#preferences header,
+#preferences footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#preferences header {
+  position: sticky;
+  top: 0;
+  background: #12241f;
+  z-index: 1;
+  padding: 18px 0 12px;
+  border-bottom: 1px solid #fff6e12b;
+}
+#preferences :is(h2, h3, p) {
+  margin: 0;
+}
+#preferences h2 {
+  font:
+    normal 33px/1.14 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  margin-top: 3px;
+}
+#preferences :is(legend, small, h3) {
+  padding: 0;
+  font: 700 12px/1.25 var(--body);
+  color: #ffca79;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+#preferences fieldset {
+  min-width: 0;
+  border: none;
+  margin: 19px 0 0;
+  padding: 6px 0 0;
+}
+#preferences label {
+  display: grid;
+  grid-template-columns: 110px 1fr 47px;
+  gap: 11px;
+  align-items: center;
+  min-height: 44px;
+}
+#preferences input {
+  accent-color: #ffda91;
+  cursor: pointer;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+}
+#preferences output {
+  color: #ffda91;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#preferences button {
+  color: inherit;
+  background: #223a32;
+  border: 1px solid #fff6e144;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 16px;
+  touch-action: manipulation;
+}
+#preferences button:hover {
+  background: #324c43;
+}
+#preferences :focus-visible {
+  outline: 2px solid #ffecc1;
+  outline-offset: 2px;
+}
+#preferences button[aria-pressed='true'],
+#preferences #preferences-done {
+  color: #1e261a;
+  background: #ffda91;
+}
+#preferences .qualities {
+  display: flex;
+  gap: 7px;
+  margin: 6px 0 8px;
+}
+#preferences .qualities button {
+  flex: 1;
+}
+#preferences p {
+  color: #d8e3d8;
+  font-size: 15px;
+  line-height: 1.42;
+}
+#preferences footer {
+  border-top: 1px solid #fff6e12b;
+  margin-top: 18px;
+  padding-top: 14px;
+}
+#preferences footer button {
+  padding: 8px 10px;
+  font-size: 15px;
+}
+#preferences #defaults {
+  background: none;
+  border: 0;
+  color: #d8e3d8;
+}
+#preferences-about :is(h3, p) {
+  margin-top: 13px;
+}
+#preferences-about a {
+  color: #ffda91;
+}
+#preferences details {
+  margin: 7px 0 0;
+}
+#preferences summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #ffda91;
+}
+#preferences pre {
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 13px;
+}
+@media (max-width: 410px) {
+  #preferences {
+    padding: 0 14px 12px;
+    font-size: 15px;
+  }
+  #preferences h2 {
+    font-size: 25px;
+  }
+  #preferences label {
+    grid-template-columns: 95px 1fr 42px;
+    gap: 6px;
+  }
+  #preferences footer button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  #preferences {
+    width: min(720px, 94vw);
+    padding: 0 18px 10px;
+    font-size: 14px;
+  }
+  #preferences header {
+    padding: 7px 0;
+  }
+  #preferences h2 {
+    font-size: 24px;
+    margin: 0;
+  }
+  #preferences-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+  }
+  #preferences fieldset {
+    margin-top: 10px;
+  }
+  #preferences label {
+    grid-template-columns: 86px 1fr 35px;
+    gap: 4px;
+  }
+  #preferences footer {
+    grid-column: 1/-1;
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  #preferences .qualities button {
+    padding: 5px 3px;
+  }
+}
+#garage #garage-settings,
+#preferences button {
+  -webkit-tap-highlight-color: transparent;
+}
+#garage #garage-settings:active,
+#preferences button:active {
+  border-color: #ffda91;
+}

@@ -4,6 +4,10 @@
 
 Choose **Drive mode**, **Vehicle** and **Track** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
 
+**Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
+
+Free play remembers the last checkpoint for each truck and track for a week on this device. Returning to the start or finishing clears that drive. In a challenge, retrying from a later checkpoint continues as practice. Go back to the beginning for a fresh score.
+
 Direct links skip the title screen. Add `&start=climb` to start that vehicle at Big Red.
 
 - [Toyota Land Cruiser FJ40](https://reidstephen11.github.io/far-beyond/?vehicle=shortie)

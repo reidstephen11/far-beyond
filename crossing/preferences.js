@@ -1,0 +1,169 @@
+import { offeredQualities, qualityFor, shownQuality } from '../src/data/quality.ts';
+import { isTouchDevice } from '../src/ui/touchControls.ts';
+import { setVolumes } from './sound.js';
+import three from '../node_modules/three/LICENSE?raw';
+import rapier from '../node_modules/@dimforge/rapier3d-compat/LICENSE?raw';
+import barlow from '../node_modules/@fontsource/barlow/LICENSE?raw';
+import condensed from '../node_modules/@fontsource/barlow-condensed/LICENSE?raw';
+import './preferences.css';
+
+const KEY = 'far-beyond-settings';
+const defaults = { masterVolume: 80, engineVolume: 80, ambienceVolume: 70, picture: 'medium' };
+const phone = isTouchDevice();
+const levels = offeredQualities(phone);
+const labels = { low: 'Low', medium: 'Auto', high: 'High' };
+const captions = {
+  low: 'Draw fewer pixels for smoother driving.',
+  medium: 'Adjust the picture automatically as you drive.',
+  high: 'Draw a sharper picture on a fast computer.',
+};
+const volumes = { masterVolume: 'Master', engineVolume: 'Engine', ambienceVolume: 'Surroundings' };
+const options = { ...defaults };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  for (const k of Object.keys(volumes)) {
+    if (Number.isInteger(saved[k]) && saved[k] >= 0 && saved[k] <= 100) options[k] = saved[k];
+  }
+  if (Object.hasOwn(labels, saved.picture)) options.picture = shownQuality(saved.picture, phone);
+} catch {}
+
+// Auto keeps each track's original pixel budget. Only the 3D scene changes resolution.
+export function pictureRatio(normal, width, height) {
+  const preset = qualityFor(options.picture, phone);
+  if (options.picture === 'low')
+    return Math.min(
+      normal * 0.78,
+      preset.pixelRatio,
+      Math.sqrt((phone ? 320000 : 950000) / (width * height)),
+    );
+  if (options.picture === 'high')
+    return Math.max(normal, Math.min(preset.pixelRatio, normal * 1.3, Math.sqrt(3200000 / (width * height))));
+  return normal;
+}
+
+const panel = document.createElement('dialog');
+panel.id = 'preferences';
+panel.setAttribute('aria-labelledby', 'preferences-title');
+panel.innerHTML = `
+  <header><div><small>Far Beyond Driven</small><h2 id="preferences-title">Settings</h2></div>
+    <button type="button" id="preferences-done">Done</button></header>
+  <section id="preferences-main">
+    <fieldset><legend>Sound</legend>
+      ${Object.entries(volumes)
+        .map(
+          ([k, label]) => `<label for="${k}"><span>${label}</span>
+      <input type="range" id="${k}" min="0" max="100" step="5"><output for="${k}"></output></label>`,
+        )
+        .join('')}
+    </fieldset>
+    <fieldset><legend>Picture quality</legend>
+      <div class="qualities">${levels.map((k) => `<button type="button" data-level="${k}">${labels[k]}</button>`).join('')}</div>
+      <p id="picture-caption"></p>
+    </fieldset>
+    <footer><button type="button" id="about-game">About &amp; credits</button><button type="button" id="defaults">Restore defaults</button></footer>
+    <p class="save-warning" role="status" hidden></p>
+  </section>
+  <section id="preferences-about" hidden>
+    <p class="version">Far Beyond Driven · ${__GAME_VERSION__}<br>${__BUILD_LABEL__}</p>
+    <p>Four Australian off-road drives. The routes and challenges are fictional.</p>
+    <h3>Glasshouse skyline</h3>
+    <p>Adapted from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Global elevation data from NASA, NGA and USGS.</p>
+    <h3>Software and type</h3>
+    <p>Three.js draws the world. Rapier simulates the trucks and terrain. The Barlow Project supplied Barlow and Barlow Condensed.</p>
+  </section>`;
+document.body.append(panel);
+const find = (selector) => panel.querySelector(selector);
+const main = find('#preferences-main'),
+  about = find('#preferences-about'),
+  done = find('#preferences-done');
+for (const [label, text] of [
+  ['Three.js · MIT', three],
+  ['Rapier · Apache 2.0', rapier],
+  ['Barlow · SIL Open Font Licence', barlow],
+  ['Barlow Condensed · SIL Open Font Licence', condensed],
+]) {
+  const row = document.createElement('details'),
+    title = document.createElement('summary'),
+    body = document.createElement('pre');
+  title.textContent = label;
+  body.textContent = text;
+  row.append(title, body);
+  about.append(row);
+}
+let onPicture;
+function render() {
+  for (const name of Object.keys(volumes)) {
+    find('#' + name).value = options[name];
+    find('output[for=' + name + ']').value = options[name] + '%';
+    find('#' + name).setAttribute('aria-valuetext', options[name] + '%');
+  }
+  for (const b of panel.querySelectorAll('[data-level]'))
+    b.setAttribute('aria-pressed', String(b.dataset.level === options.picture));
+  find('#picture-caption').textContent = captions[options.picture];
+  setVolumes(options.masterVolume / 100, options.engineVolume / 100, options.ambienceVolume / 100);
+}
+function change(values) {
+  const old = options.picture;
+  Object.assign(options, values);
+  render();
+  if (old !== options.picture) onPicture?.();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(options));
+  } catch {
+    const warning = find('.save-warning');
+    warning.textContent = 'These settings will last until you close this page.';
+    warning.hidden = false;
+  }
+}
+for (const k of Object.keys(volumes))
+  find('#' + k).oninput = (e) => change({ [k]: e.currentTarget.valueAsNumber });
+for (const b of panel.querySelectorAll('[data-level]'))
+  b.onclick = () => change({ picture: b.dataset.level });
+find('#defaults').onclick = () => change(defaults);
+function showCredits(show) {
+  main.hidden = show;
+  about.hidden = !show;
+  find('h2').textContent = show ? 'About & credits' : 'Settings';
+  done.textContent = show ? 'Back' : 'Done';
+  panel.scrollTop = 0;
+  if (panel.open) (show ? done : find('#about-game')).focus({ preventScroll: true });
+}
+function back() {
+  if (about.hidden) panel.close();
+  else showCredits(false);
+}
+done.onclick = back;
+find('#about-game').onclick = () => showCredits(true);
+panel.oncancel = (e) => {
+  e.preventDefault();
+  back();
+};
+// Leave arrow keys on the sliders. Keep game and garage shortcuts out of the dialog.
+panel.onkeydown = (e) => e.stopPropagation();
+render();
+export const preferences = {
+  get open() {
+    return panel.open;
+  },
+  show(resize) {
+    onPicture = resize;
+    showCredits(false);
+    panel.showModal();
+    panel.scrollTop = 0;
+  },
+  pad(action) {
+    const focus = document.activeElement;
+    if (action === 'back') return back();
+    if (action === 'drive') return focus?.click();
+    if (!action.startsWith('Arrow')) return;
+    const dir = action === 'ArrowUp' || action === 'ArrowLeft' ? -1 : 1;
+    if (focus?.type === 'range' && (action === 'ArrowLeft' || action === 'ArrowRight')) {
+      if (dir > 0) focus.stepUp();
+      else focus.stepDown();
+      focus.dispatchEvent(new Event('input'));
+      return;
+    }
+    const items = [...panel.querySelectorAll('button,input,summary,a')].filter((el) => el.offsetWidth);
+    items[(items.indexOf(focus) + dir + items.length) % items.length]?.focus();
+  },
+};

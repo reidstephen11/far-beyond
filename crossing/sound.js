@@ -10,6 +10,10 @@ const settings = { masterVolume: 0.8, engineVolume: 0.8, ambienceVolume: 0.7 };
 export const sound = new AudioSystem(settings);
 const habitat = { terrain: { index: () => 0 }, features: { creekDistance: [0] }, pois: [] };
 let playing = true;
+export function setVolumes(masterVolume, engineVolume, ambienceVolume) {
+  Object.assign(settings, { masterVolume, engineVolume, ambienceVolume });
+  sound.setSettings({ ...settings, masterVolume: playing ? masterVolume : 0 });
+}
 // `still` silences the truck and tools but keeps the surroundings (Wire Ridge lookout).
 export function mix(c, enabled, dt, cockpit, still = !enabled) {
   if (playing !== enabled) {

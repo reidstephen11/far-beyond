@@ -6,6 +6,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/barlow/latin-600.css';
 import './garage.css';
+import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
 import { requested, unavailable, explain } from '../challenges/challenge.js';
 import { track } from '../challenges/track.js';
@@ -129,6 +130,7 @@ export async function chooseVehicle() {
     vehicle: () => fleet[index],
     choose: (id) => setMode(id, null),
   });
+  get('garage-settings').onclick = () => preferences.show();
   mode.onclick = () => panel('modes');
   vehicle.onclick = () => panel('fleet');
   course.onclick = () => panel('tracks');
@@ -316,6 +318,7 @@ export async function chooseVehicle() {
     for (const [key, el] of Object.entries(panels)) el.hidden = key !== page;
     const home = page === 'setup';
     drive.hidden = !home;
+    get('garage-settings').hidden = !home;
     back.hidden = home;
     get('menu-title').hidden = home;
     get('menu-title').textContent = titles[page] ?? '';
@@ -362,7 +365,7 @@ export async function chooseVehicle() {
   window.addEventListener('resize', fit);
   await new Promise((resolve) => {
     function start() {
-      if (switching || picker.dialog.open || page !== 'setup') return;
+      if (switching || picker.dialog.open || preferences.open || page !== 'setup') return;
       if (unavailable({ def: requested(params), vehicle: fleet[index][0] })) return picker.open();
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
@@ -372,6 +375,7 @@ export async function chooseVehicle() {
     drive.onclick = start;
     function action(key) {
       if (switching) return;
+      if (preferences.open) return preferences.pad(key);
       if (picker.dialog.open) return picker.pad(key);
       const main = page === 'setup';
       if (key === 'back') goBack();
@@ -386,7 +390,7 @@ export async function chooseVehicle() {
       else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
     }
     function keys(e) {
-      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (preferences.open || e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.repeat && e.key === 'Enter') {
         e.preventDefault();
         return;
