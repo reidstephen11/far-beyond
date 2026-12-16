@@ -1,13 +1,13 @@
+import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { panels } from '../tasmania/panels.js';
 import { withMovingWipers } from '../src/render/wipers.ts';
 import { windscreen } from '../tasmania/windscreen.js';
 import { tas } from '../tasmania/route.js';
-import { glass } from '../glasshouse/route.js';
 import { boards } from '../glasshouse/recovery.js';
 import * as T from 'three';
 import { cabinLight, creekLight, vehicleLight } from './fj40Light.js';
-import { ground } from './drive.js';
+import { ground, recoveryTools } from './drive.js';
 
 import { VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
@@ -19,7 +19,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
   }
-  const kit = glass || tas || fraser ? boards(scene, id) : null;
+  const kit = recoveryTools ? boards(scene, id) : null;
   const buildModel = () => new VehicleModel(vehicles[id].tuning);
   const model = tas ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
@@ -122,6 +122,7 @@ export async function truck(scene, cam, obstacles, shadeRock, renderer, id) {
   chase.seat = vehicles[id].cabin;
   chase.zoom(fraser ? 0.55 : tas ? 0.35 : 1.5);
   if (fraser) chase.orbit(0, -0.098);
+  if (coffs) chase.orbit(0, 0.075);
   if (tas) chase.orbit(0, 0.085);
   const forward = new T.Vector3(),
     q = new T.Quaternion();

@@ -6,8 +6,8 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser'];
-const names = ['Wire Ridge', 'Glasshouse', 'Tasmania', 'Fraser Island'];
+const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs'];
+const names = ['Wire Ridge', 'Glasshouse', 'Tasmania', 'Fraser Island', 'Coffs Harbour'];
 const args = (p) => new URL(p.url()).searchParams;
 const create = async (touch) => {
   const p = await browser.newPage({ hasTouch: touch, isMobile: touch });
@@ -29,7 +29,10 @@ async function expectSetup(p, id) {
     .locator('#track strong')
     .filter({ hasText: names[ids.indexOf(id)] })
     .waitFor();
-  assert.equal(args(p).get('track'), { glass: 'glasshouse', tas: 'tasmania', fraser: 'fraser' }[id] ?? null);
+  assert.equal(
+    args(p).get('track'),
+    { glass: 'glasshouse', tas: 'tasmania', fraser: 'fraser', coffs: 'coffs' }[id] ?? null,
+  );
   assert.equal(args(p).get('rig'), null);
   assert.equal(args(p).get('vehicle'), null);
 }
@@ -56,7 +59,7 @@ try {
     [568, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    for (const id of ['tas', 'glass', 'fraser', 'wire']) {
+    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'wire']) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
       await p.touchscreen.tap(pin.x + pin.width / 2, pin.y + pin.height / 2);
       await expectCard(p, id);
@@ -94,7 +97,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 24 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 30 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
@@ -131,6 +134,10 @@ try {
   await expectSetup(keys, 'glass');
   await keys.click('#track');
   await press(14);
+  await expectCard(keys, 'wire');
+  await press(14);
+  await expectCard(keys, 'coffs');
+  await press(15);
   await expectCard(keys, 'wire');
   await press(0);
   await expectSetup(keys, 'wire');

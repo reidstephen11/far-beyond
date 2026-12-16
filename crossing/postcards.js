@@ -30,6 +30,14 @@ export const courses = {
     detail: 'Lake McKenzie to the beach · 1.2 km',
     pin: [99.06, 48.48], // Lake McKenzie, 153.057 E, 25.4459 S
   },
+  coffs: {
+    name: 'Coffs Harbour',
+    slug: 'coffs',
+    region: 'NSW · Sawtooth Spur',
+    detail: 'Six off-camber climbs to Pacific Lookout',
+    // Offset offshore with a leader so both Coffs district pins can be tapped.
+    pin: [105.5, 65.1],
+  },
 };
 
 export function trackPicker(panel, imageSource, showPhoto, select) {
@@ -73,7 +81,7 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
   confirm.onclick = () => select(current);
 
   // Resolve overlapping hit areas by distance. The large cards below always offer
-  // the same four choices, including the two nearby Queensland pins.
+  // all five choices, including both NSW drives.
   map.onclick = (event) => {
     let nearest,
       distance = 24;

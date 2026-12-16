@@ -1,3 +1,4 @@
+import { coffs, clearing } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { boards, pack } from '../glasshouse/recovery.js';
@@ -19,8 +20,8 @@ import { Groups, groups } from '../src/sim/physics.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
-import { road } from './drive.js';
-import { retrySpot } from './retry.js';
+import { road, recoveryTools } from './drive.js';
+import { retrySpot, reservePlace } from './retry.js';
 
 const NAMES = {
   shortie: 'FJ40',
@@ -49,7 +50,15 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const channel = fraser ? 'fraser:' + room : tas ? 'tas:' + room : glass ? 'forks:' + room : room;
+  const channel = coffs
+    ? 'coffs:' + room
+    : fraser
+      ? 'fraser:' + room
+      : tas
+        ? 'tas:' + room
+        : glass
+          ? 'forks:' + room
+          : room;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
@@ -261,7 +270,7 @@ export function online({ room, vehicle, scene, server }) {
         );
       p.model?.applyBodyDamage(p.dents);
     }
-    if (glass || tas || fraser) {
+    if (recoveryTools) {
       p.complete = !!m.done;
       p.gear = Array.isArray(m.boards) ? m.boards.slice(0, 4) : [];
       if (c && p.boards) p.boards.receive(c.physics, p.gear);
@@ -281,7 +290,7 @@ export function online({ room, vehicle, scene, server }) {
     scene.add(model.root);
     p.model = model;
     if (p.dents) model.applyBodyDamage(p.dents);
-    if (glass || tas || fraser) p.boards = boards(scene, id);
+    if (recoveryTools) p.boards = boards(scene, id);
     p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
     p.cable = new T.Mesh(
@@ -401,8 +410,8 @@ export function online({ room, vehicle, scene, server }) {
       sentDents = dents.slice();
       m.dents = dents.map((d) => [d.x, d.y, d.z, d.nx, d.ny, d.nz, d.depth, d.radius].map(r3));
     }
-    if (glass || tas || fraser) {
-      m.done = tas || fraser ? c.phase === 'finished' : c.lookout;
+    if (recoveryTools) {
+      m.done = glass ? c.lookout : c.phase === 'finished';
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
     }
     if (w.attached)
@@ -527,7 +536,7 @@ export function online({ room, vehicle, scene, server }) {
           s.st,
         );
         s.r.forEach((r, i) => (p.model.wheels[i].spin.rotation.x = -r));
-        if (glass || tas || fraser) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
+        if (recoveryTools) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
         p.tag.position.copy(root.position).y += 2.7;
         const w = p.winch;
         p.cable.visible = !!w;
@@ -567,8 +576,18 @@ export function online({ room, vehicle, scene, server }) {
         seat: p.seat,
         away: p.away,
         s: -p.poses.at(-1)?.p[2],
+        x: p.poses.at(-1)?.p[0],
       }));
-      return retrySpot(stop, seat, occupied, dry);
+      if (coffs) {
+        const free = (spot) =>
+          spot &&
+          !occupied.some(
+            (p) => Math.abs(spot[0] - p.s) < 6.5 && Math.abs(road(spot[0]) + spot[1] - p.x) < 2.65,
+          );
+        return reservePlace(clearing(stop), seat, occupied, free);
+      }
+      const s = retrySpot(stop, seat, occupied, dry);
+      return s == null ? null : [s, 0];
     },
     /** Another truck close enough to show the winch prompt. */
     inReach() {

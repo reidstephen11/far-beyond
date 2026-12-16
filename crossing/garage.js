@@ -1,3 +1,4 @@
+import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas, offline as blackwater } from '../tasmania/route.js';
 import { logbook, imageFor } from '../tasmania/menu.js';
@@ -48,6 +49,7 @@ export async function chooseVehicle() {
   const url = new URL(location.href);
   const params = url.searchParams;
   const tv = window.tvConvoy;
+  if (coffs) document.title = 'Far Beyond Driven · Coffs Harbour | Sawtooth Spur';
   if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
@@ -61,7 +63,7 @@ export async function chooseVehicle() {
   const garage = get('garage');
   const sheet = garage.querySelector('.sheet');
   const tracks = garage.querySelector('.tracks');
-  const route = fraser ? 'fraser' : tas ? 'tas' : glass ? 'glass' : 'wire';
+  const route = coffs ? 'coffs' : fraser ? 'fraser' : tas ? 'tas' : glass ? 'glass' : 'wire';
   const legend = get('pad-legend');
   const drive = get('start-drive');
   const back = get('back');
@@ -159,6 +161,7 @@ export async function chooseVehicle() {
   });
   function imageSource(course, i = index) {
     const [id] = fleet[i];
+    if (course === 'coffs') return './garage/coffs/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.jpg'];
     if (course === 'tas') return imageFor(id);
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
@@ -248,7 +251,7 @@ export async function chooseVehicle() {
     describe(
       course,
       track,
-      start && (tas || fraser)
+      start && (coffs || tas || fraser)
         ? 'From ' + start.replaceAll('-', ' ')
         : start === 'climb' && route === 'wire'
           ? 'From Big Red'

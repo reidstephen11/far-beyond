@@ -1,3 +1,4 @@
+import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import * as bogland from '../tasmania/route.js';
@@ -9,7 +10,19 @@ import { ridge, at, wet, surface as ridgeSurface } from '../ridge/route.js';
 import { training, waterline, surface, clay, peat, stageAt } from '../training/route.js';
 import { run } from '../playground/sections.js';
 import { materialAt } from '../playground/course.js';
-import { ground, road, river, bar, clamp, start, finish, softness, smooth } from './drive.js';
+import {
+  ground,
+  road,
+  river,
+  bar,
+  clamp,
+  start,
+  finish,
+  softness,
+  smooth,
+  staged,
+  recoveryTools,
+} from './drive.js';
 import { Physics, loadRapier, Groups, groups } from '../src/sim/physics.ts';
 import { Vehicle } from '../src/sim/vehicle/vehicle.ts';
 import { ChurnMap } from '../src/sim/world/churn.ts';
@@ -52,8 +65,7 @@ const terrain = {
     return out;
   },
   surfaceAt(x, z) {
-    if (fraser) return island.surface(x, -z);
-    if (tas) return bogland.surface(x, -z);
+    if (staged) return staged.surface(x, -z);
     if (glass) return glassSurface(x, -z);
     if (ridge && -z > 75) return ridgeSurface(x, -z, x - road(-z));
     if (training) return surface(x, -z);
@@ -126,13 +138,15 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
       continue;
     }
     if (
-      fraser
-        ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
-        : tas
-          ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
-          : glass
-            ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
-            : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+      coffs
+        ? s < -35 || s > finish + 14 || Math.abs(x - road(s)) > 16
+        : fraser
+          ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
+          : tas
+            ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
+            : glass
+              ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
+              : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
     const y = ground(x, s);
@@ -193,7 +207,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0) {
           ) *
             180) /
           Math.PI
-        : fraser || tas || training || (ridge && spawn > 10)
+        : staged || training || (ridge && spawn > 10)
           ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
           : run
             ? 0
@@ -300,7 +314,7 @@ export function operate(c, key, sound) {
     w = c.winch;
   // A restriction challenge switches a control off (challenges/challenge.js).
   if (c.banned?.[key]) return c.banned[key];
-  if ((fraser || tas || glass) && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
+  if (recoveryTools && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
   if (key === 'range') {
     const why = v.rangeShiftReason();
     if (why) return why;
@@ -361,14 +375,14 @@ export function step(c, i, dt = 1 / 60, sound) {
     c.phase === 'ready' &&
     !i.drive &&
     !(i.winchIn && winch.attached) &&
-    !((fraser || tas || glass) && c.tools.planks.placed.length)
+    !(recoveryTools && c.tools.planks.placed.length)
   ) {
     // The horn should sound before setting off without starting a timed drive.
     v.horn = !!i.horn;
     return;
   }
   if (
-    (fraser || tas || glass) &&
+    recoveryTools &&
     c.tools.planks.placed.length &&
     c.tools.planks.placed.every(({ body }) => {
       const p = body.translation();
@@ -395,7 +409,8 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (fraser) v.env.wetness = c.depth > 0 ? 0.76 : 0.14;
+  if (coffs) v.env.wetness = 0.19 + 0.56 * softness(c.x, c.s);
+  else if (fraser) v.env.wetness = c.depth > 0 ? 0.76 : 0.14;
   else if (tas) v.env.wetness = 0.46 + 0.51 * softness(c.x, c.s);
   else if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
   else if (ridge) v.env.wetness = 0.25 + 0.68 * wet(c.s);
@@ -441,11 +456,10 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (v.swept > 0 || v.afloat > 0.25) c.wetAt = c.time;
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
-  if (!fraser && !tas && !glass && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
+  if (!recoveryTools && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
   if (v.condition.engine <= 0) c.reason = wreckedBy(v.condition);
-  else if (fraser) island.progress(c);
-  else if (tas) bogland.progress(c);
+  else if (staged) staged.progress(c);
   else if (glass) progress(c);
   else if (training && (Math.abs(c.x - road(c.s)) > 20 || c.s < -6 || c.s > finish + 9))
     c.reason = 'Outside the training ground';
@@ -455,6 +469,6 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';
-  else if (!fraser && !tas && !glass && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
+  else if (!recoveryTools && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
     c.phase = 'finished';
 }

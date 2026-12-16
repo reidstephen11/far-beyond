@@ -1,3 +1,4 @@
+import { coffs } from '../coffs/route.js';
 import { fraser, forest, metres, coast } from '../fraser/route.js';
 import { storm } from '../tasmania/storm.js';
 import { tas } from '../tasmania/route.js';
@@ -23,7 +24,8 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
   const edge = Math.max(0, Math.abs(river(c.x, c.s)) - 9);
   habitat.features.creekDistance[0] = ridge ? water(edge) : edge;
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit);
-  if (tas) storm(c, frame, sound, enabled);
+  if (coffs) frame.ambience.altitude = 28 + c.y;
+  else if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {
     const m = metres(c.s);
     frame.ambience.altitude = 30 + 47 * (1 - forest(m));

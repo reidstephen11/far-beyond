@@ -1,7 +1,9 @@
+import { coffs } from '../coffs/route.js';
+import { guide as spurGuide, lookout } from '../coffs/guide.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { guide as islandGuide, beachView } from '../fraser/guide.js';
-import { tas, stages as tasStops, stageAt as tasStop, waterAt as tasWater } from '../tasmania/route.js';
+import { tas, stageAt as tasStop, waterAt as tasWater } from '../tasmania/route.js';
 import { phoneFrames } from '../tasmania/pacing.js';
 import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
@@ -25,7 +27,7 @@ import * as T from 'three';
 import { trail } from './trail.js';
 import { world } from './world.js';
 import { truck } from './truck.js';
-import { clamp, start, ground, road } from './drive.js';
+import { clamp, start, ground, road, staged, recoveryTools } from './drive.js';
 import { online } from './online.js';
 import { takeUpdates, holdUpdatesWhile } from './update.js';
 import { init, create, operate, step, engineHurt } from './simulation.js';
@@ -51,7 +53,7 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
-const recoveryTools = glass || tas || fraser;
+const finishView = coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
 if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
@@ -142,17 +144,19 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = fraser
-    ? islandGuide(reset)
-    : tas
-      ? tasGuide(reset)
-      : glass
-        ? glassGuide(reset)
-        : ridge
-          ? story(reset)
-          : training
-            ? trainingGuide(reset)
-            : null;
+  const guide = coffs
+    ? spurGuide(reset)
+    : fraser
+      ? islandGuide(reset)
+      : tas
+        ? tasGuide(reset)
+        : glass
+          ? glassGuide(reset)
+          : ridge
+            ? story(reset)
+            : training
+              ? trainingGuide(reset)
+              : null;
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
   $('rig').textContent = {
@@ -243,31 +247,36 @@ async function play() {
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot =
-    fraser || tas
-      ? [start - 6.4 * seat, 0]
-      : glass
-        ? grid(start, seat)
-        : net && ridge
-          ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
-            GRID[seat % GRID.length]
-          : [start + 9 * seat, 0];
+  const beachSpot = staged
+    ? [start - 6.4 * seat, 0]
+    : glass
+      ? grid(start, seat)
+      : net && ridge
+        ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
+          GRID[seat % GRID.length]
+        : [start + 9 * seat, 0];
   const section =
-    fraser && !net
-      ? island.stages.find((h) => h.id === options.get('start'))
-      : tas &&
-        !net &&
-        tasStops.find((h) => h.name.toLowerCase().replaceAll(' ', '-') === options.get('start'));
+    !net &&
+    staged?.stages.find(
+      (h) => (tas ? h.name.toLowerCase().replaceAll(' ', '-') : h.id) === options.get('start'),
+    );
   let home = section ? [section.stop, 0] : climbStart === undefined ? beachSpot : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
   // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
-  const trackId = fraser ? 'fraser' : tas ? 'tasmania' : glass ? 'glasshouse' : 'wire-ridge';
+  const trackId = coffs
+    ? 'coffs'
+    : fraser
+      ? 'fraser'
+      : tas
+        ? 'tasmania'
+        : glass
+          ? 'glasshouse'
+          : 'wire-ridge';
   let ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
   const saved = ownProgress ? savedStop(trackId, id) : null;
   const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
-  const stopName = (s) =>
-    fraser ? island.stageAt(s).name : tas ? tasStop(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1];
+  const stopName = (s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]);
   let c = create(
     R,
     obstacles,
@@ -281,15 +290,13 @@ async function play() {
         : home),
   );
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
-  if (glass) c.retryAt = start;
+  if (glass || (coffs && net)) c.retryAt = start;
   if (resume)
-    c.retryAt = fraser
-      ? island.stageAt(resume.s).stop
-      : tas
-        ? tasStop(resume.s).stop
-        : glass
-          ? stages[stageAt(resume.s)][0]
-          : ridgeStop(resume.s)[0];
+    c.retryAt = staged
+      ? staged.stageAt(resume.s).stop
+      : glass
+        ? stages[stageAt(resume.s)][0]
+        : ridgeStop(resume.s)[0];
   if (resume?.retryAt != null) c.retryAt = resume.retryAt;
   if (glass) c.retryBranch = branch(c.x, c.s);
   if (carryOn) {
@@ -401,17 +408,19 @@ async function play() {
       anchorInReach:
         c.phase === 'driving' &&
         !c.banned?.winch &&
-        ((tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
+        (coffs || (tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
-        title: fraser
-          ? 'Fraser Island'
-          : tas
-            ? 'Tasmania  /  Blackwater Track'
-            : glass
-              ? 'Glasshouse'
-              : ridge
-                ? 'Wire Ridge'
-                : (run?.name ?? 'River crossing'),
+        title: coffs
+          ? 'Coffs Harbour  /  Sawtooth Spur'
+          : fraser
+            ? 'Fraser Island'
+            : tas
+              ? 'Tasmania  /  Blackwater Track'
+              : glass
+                ? 'Glasshouse'
+                : ridge
+                  ? 'Wire Ridge'
+                  : (run?.name ?? 'River crossing'),
         mission: guide
           ? guide.mission(c, net)
           : run
@@ -424,7 +433,7 @@ async function play() {
         urgent: !!guide?.approachTip?.(c),
       },
     });
-    if ((fraser || tas) && c.phase === 'ready' && device === 'keyboard')
+    if (staged && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
     if (challenge) {
       state.run = challenge.hud(c);
@@ -497,7 +506,7 @@ async function play() {
     return water == null || ground(x, s) >= water;
   }
   function reset(beach = false) {
-    if (tas || fraser) beach = beach === true || c.phase === 'finished';
+    if (staged) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
     if ((beach || c.phase === 'finished') && (climbStart !== undefined || section) && home !== beachSpot) {
       home = beachSpot;
@@ -516,9 +525,9 @@ async function play() {
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
     // Pick a place before freeing the old run. A full stop may have no safe spot yet.
-    const back = beach || tas || fraser ? beachSpot : home;
+    const back = beach || staged ? beachSpot : home;
     const later = retry && !glass && old.retryAt > Math.max(back[0], start);
-    const spot = later && net ? net.retrySpot(old.retryAt, drySpot) : old.retryAt;
+    const spot = later && net ? net.retrySpot(old.retryAt, drySpot) : [old.retryAt, 0];
     if (spot == null) {
       const message = 'The stop is full. Retry when a truck moves clear.';
       if (paused || !active()) $('summary').textContent = message;
@@ -530,7 +539,7 @@ async function play() {
       R,
       obstacles,
       id,
-      ...(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? [spot, 0] : back),
+      ...(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? spot : back),
     );
     if (glass && retry) {
       c.retryAt = old.retryAt;
@@ -555,6 +564,7 @@ async function play() {
     challenge?.update(c);
     chase.reset();
     if (fraser) chase.orbit(0, -0.098);
+    if (coffs) chase.orbit(0, 0.075);
     if (tas) chase.orbit(0, 0.085);
     if ((ridge || training) && options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
     paused = false;
@@ -928,17 +938,9 @@ async function play() {
       clock += gap;
       lastVista = now;
       water(clock, c);
-      if (fraser) beachView(cam, c);
-      else if (tas) headland(cam, c);
-      else overlook(cam, c);
+      finishView(cam, c);
       // Take in the view keeps a little wind; the truck and tools stay silent.
-      mix(
-        c,
-        audio && focused && (fraser || tas || $('dialog').classList.contains('quiet')),
-        gap,
-        false,
-        true,
-      );
+      mix(c, audio && focused && (staged || $('dialog').classList.contains('quiet')), gap, false, true);
       updateScenery?.(cam);
       draw.render(scene, cam);
     }
@@ -963,9 +965,7 @@ async function play() {
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (ridge && !glass && c.phase === 'finished') {
-        if (fraser) beachView(cam, c);
-        else if (tas) headland(cam, c);
-        else overlook(cam, c);
+        finishView(cam, c);
       }
       tracks(c, delta);
       info();

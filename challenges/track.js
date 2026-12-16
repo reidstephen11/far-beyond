@@ -1,23 +1,46 @@
+import * as spur from '../coffs/route.js';
+const { coffs } = spur;
 // Like the landscape, the course for a scored run is fixed when the page loads.
 import { fraser, stages as island, end as beach } from '../fraser/route.js';
 import { stops, end } from '../ridge/route.js';
 import { tas, stages as bogs, end as coast } from '../tasmania/route.js';
 import { glass, stages as clearings, branch, ends } from '../glasshouse/route.js';
 
-export const track = fraser ? 'Fraser Island' : tas ? 'Tasmania' : glass ? 'Glasshouse' : 'Wire Ridge';
-export const wire = !tas && !glass && !fraser;
+export const track = coffs
+  ? 'Coffs Harbour'
+  : fraser
+    ? 'Fraser Island'
+    : tas
+      ? 'Tasmania'
+      : glass
+        ? 'Glasshouse'
+        : 'Wire Ridge';
+export const wire = !coffs && !tas && !glass && !fraser;
 export const restart = fraser ? 'Back to the lake' : wire ? 'Back to the river' : 'Back to the start';
-export const finish = fraser ? 'the beach' : tas ? 'Breaker Head' : glass ? 'any lookout' : 'the hut';
+export const finish = coffs
+  ? 'Pacific Lookout'
+  : fraser
+    ? 'the beach'
+    : tas
+      ? 'Breaker Head'
+      : glass
+        ? 'any lookout'
+        : 'the hut';
 export const points =
-  fraser || tas ? (fraser ? island : bogs).map(({ stop, name }) => [stop, name]) : glass ? clearings : stops;
+  coffs || fraser || tas
+    ? (coffs ? spur.stages : fraser ? island : bogs).map(({ stop, name }) => [stop, name])
+    : glass
+      ? clearings
+      : stops;
 export const splits = [
   ...points.slice(1),
-  [fraser ? beach : tas ? coast : glass ? Math.max(...ends) : end, finish],
+  [coffs ? spur.end : fraser ? beach : tas ? coast : glass ? Math.max(...ends) : end, finish],
 ];
 
 // Don't compare runs on the shared approach with a best from an arbitrary fork.
 // The last fork is at 292 m. At the finish the actual lookout always decides.
 export function course(c) {
+  if (coffs) return 'coffs';
   if (fraser) return 'fraser';
   if (tas) return 'tasmania';
   if (!glass) return 'wire';

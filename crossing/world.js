@@ -1,3 +1,5 @@
+import { coffs } from '../coffs/route.js';
+import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
 import { landscape as islandLandscape } from '../fraser/land.js';
 import * as bogland from '../tasmania/route.js';
@@ -27,6 +29,7 @@ let seed = run ? 117 + run.index * 73 : 523;
 const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const { sin, cos, abs, max, min, PI } = Math;
 const tau = PI * 2;
+const fineLeaves = coffs || fraser || tas || glass;
 function canvas(n, fn) {
   const a = document.createElement('canvas');
   a.width = a.height = n;
@@ -251,7 +254,7 @@ function canopy() {
         ctx.ellipse(
           u,
           v,
-          fraser || tas || glass ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
+          fineLeaves ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
           4 + rnd() * 7,
           rnd() * 2 - 1,
           0,
@@ -263,7 +266,7 @@ function canopy() {
   });
 }
 function barkMap() {
-  const a = canvas(fraser || tas || glass ? 768 : 256, (ctx, n) => {
+  const a = canvas(fineLeaves ? 768 : 256, (ctx, n) => {
     ctx.fillStyle = '#e1dcd4';
     ctx.fillRect(0, 0, n, n);
     // Streaks of peeling paperbark. Use a separate sequence for scenery textures.
@@ -278,7 +281,7 @@ function barkMap() {
       ctx.ellipse(x, y, r, r * (1.5 + rand() * 4), rand() * 0.37 - 0.18, 0, tau);
       ctx.fill();
     }
-    if (fraser || tas || glass) {
+    if (fineLeaves) {
       for (let i = 0; i < 10500; i++) {
         const x = n * rand(),
           y = n * rand(),
@@ -355,7 +358,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     const fork = foot
       .clone()
       .add(new T.Vector3((rnd() - 0.5) * h * 0.13, h * (0.42 + 0.1 * sin(x * 32)), (rnd() - 0.5) * h * 0.16));
-    if (!tas && s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
+    if (!coffs && !tas && s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
       fork.x += (road(s) - x) * 0.4;
       fork.z -= 1.06;
     }
@@ -634,6 +637,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);
   if (glass) return landscape(scene, sun, plants, stoneMap, evening);

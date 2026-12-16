@@ -1,14 +1,17 @@
 // Fast checks for the scoreboard on each track, including all three Glasshouse finishes.
-// Run with TRACK=glasshouse (or fraser, tasmania or wire) node_modules/.bin/vite-node challenges/courses.mjs.
+// Run with TRACK=glasshouse (or coffs, fraser, tasmania or wire) node_modules/.bin/vite-node challenges/courses.mjs.
 import assert from 'node:assert/strict';
 globalThis.location = { pathname: '/', search: '?track=' + process.env.TRACK };
 const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
-const { points, track } = await import('./track.js');
+const { points, track, wire } = await import('./track.js');
 const { glass, ends, line } = await import('../glasshouse/route.js');
 const { progress } = await import('../glasshouse/course.js');
 const { tas } = await import('../tasmania/route.js');
 const { fraser } = await import('../fraser/route.js');
+const { coffs } = await import('../coffs/route.js');
 const longTrack = tas || fraser;
+const shortClimb = glass || coffs;
+
 const memory = new Map();
 const store = { getItem: (k) => memory.get(k), setItem: (k, v) => memory.set(k, v) };
 const atStart = () => ({
@@ -28,20 +31,28 @@ const atStart = () => ({
 assert.equal(points[0][0], 10);
 assert.equal(
   points[0][1],
-  fraser ? 'Lake McKenzie' : tas ? 'Tea Tree Dip' : glass ? 'The cutting' : 'Paperbark Crossing',
+  coffs
+    ? 'The Dogleg'
+    : fraser
+      ? 'Lake McKenzie'
+      : tas
+        ? 'Tea Tree Dip'
+        : glass
+          ? 'The cutting'
+          : 'Paperbark Crossing',
 );
 assert.equal(splits.length, points.length);
 assert.equal(Object.keys(challenges).length, 10);
 assert.equal(
   challenges.hutrun.name,
-  fraser ? 'Beach run' : tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run',
+  coffs ? 'Spur run' : fraser ? 'Beach run' : tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run',
 );
-assert.equal(rations.jeep, longTrack ? 2.6 : glass ? 1.2 : 0.85);
+assert.equal(rations.jeep, longTrack ? 2.6 : shortClimb ? 1.2 : 0.85);
 for (const def of Object.values(challenges)) {
   assert.equal(unavailable({ def, vehicle: 'shortie' }), '');
   assert.equal(
     Boolean(unavailable({ def, vehicle: 'perentie' })),
-    !longTrack && !glass && ['highrange', 'opendiffs'].includes(def.id),
+    wire && ['highrange', 'opendiffs'].includes(def.id),
   );
   const run = tracker(def, 'shortie', store);
   for (const repeat of [false, true]) {
@@ -52,11 +63,11 @@ for (const def of Object.values(challenges)) {
       // The fault must be active while the explanation is visible, before any driving input.
       if (def.id === 'cv') assert.deepEqual(c.vehicle.brokenDrive, [true, false, false, false]);
       if (def.id === 'leak')
-        assert.deepEqual(c.leak, { wheel: 1, seconds: (longTrack ? 25 : glass ? 15 : 11) * 60 });
-      if (def.id === 'fan') assert.equal(c.vehicle.condition.heatGain, longTrack ? 2 : glass ? 3 : 3.45);
+        assert.deepEqual(c.leak, { wheel: 1, seconds: (longTrack ? 25 : shortClimb ? 15 : 11) * 60 });
+      if (def.id === 'fan') assert.equal(c.vehicle.condition.heatGain, longTrack ? 2 : shortClimb ? 3 : 3.45);
       if (def.id === 'alternator') {
         assert.equal(c.batterySeconds, 40);
-        assert.equal(c.batteryLife, longTrack ? 0 : glass ? 540 : 420);
+        assert.equal(c.batteryLife, longTrack ? 0 : shortClimb ? 540 : 420);
       }
       if (def.id === 'barehands') assert.ok(c.banned.winch);
       if (def.id === 'highrange') assert.ok(c.banned.range);
@@ -94,7 +105,7 @@ assert.equal(memory.size, Object.keys(challenges).length * (glass ? 3 : 1));
 assert.ok(
   memory.has(
     'far-beyond-challenge-' +
-      (fraser ? 'fraser-' : tas ? 'tasmania-' : glass ? 'glasshouse-0-' : '') +
+      (coffs ? 'coffs-' : fraser ? 'fraser-' : tas ? 'tasmania-' : glass ? 'glasshouse-0-' : '') +
       'hutrun-shortie',
   ),
 );
@@ -104,7 +115,7 @@ console.log(track, memory.size, 'separate records, splits, retries, and repeat a
 // stay available in Pause, even after a first best under the new rules.
 for (const id of ['fan', 'leak', 'alternator']) {
   const def = challenges[id];
-  const path = glass ? 'glasshouse-1-' : tas ? 'tasmania-' : fraser ? 'fraser-' : '';
+  const path = coffs ? 'coffs-' : glass ? 'glasshouse-1-' : tas ? 'tasmania-' : fraser ? 'fraser-' : '';
   const old = 'far-beyond-challenge-' + path + id + '-shortie';
   const record = JSON.stringify({ time: 123, splits: splits.map((_, i) => i) });
   const records = new Map([[old, record]]);
@@ -119,7 +130,7 @@ for (const id of ['fan', 'leak', 'alternator']) {
   c.phase = 'driving';
   c.time = 150;
   run.update(c);
-  const changed = !longTrack && (!glass || id === 'alternator');
+  const changed = !longTrack && (wire || id === 'alternator');
   assert.equal(run.best?.time, changed ? undefined : 123);
   if (changed) assert.match(run.summary(c, 'FJ40'), /2:03.0 .*separately/);
   c.phase = 'finished';
@@ -129,7 +140,7 @@ for (const id of ['fan', 'leak', 'alternator']) {
 }
 
 // The Perentie keeps its original fan calibration and best time on Wire Ridge.
-if (!glass && !longTrack) {
+if (wire) {
   const key = 'far-beyond-challenge-fan-perentie';
   const record = JSON.stringify({ time: 296, splits: splits.map((_, i) => i) });
   const run = tracker(challenges.fan, 'perentie', { getItem: (k) => (k === key ? record : null) });

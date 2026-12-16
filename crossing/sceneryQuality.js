@@ -29,7 +29,7 @@ function foliage(scene) {
 }
 
 // Capture just the landscape, before any trucks, boards or other drivers are added.
-// Only Wire Ridge and Glasshouse have the continuous road grid used by tvScenery.
+// Wire Ridge, Glasshouse and Coffs Harbour have the continuous road grid used by tvScenery.
 export function sceneryQuality(scene, renderer, continuous) {
   const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
   const original = shadow.mapSize.clone();

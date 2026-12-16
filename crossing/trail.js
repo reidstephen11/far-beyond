@@ -1,3 +1,4 @@
+import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { spray } from '../tasmania/spray.js';
@@ -6,7 +7,7 @@ import { glass, bog, line } from '../glasshouse/route.js';
 import { ridge, wet } from '../ridge/route.js';
 import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
-import { ground, clamp } from './drive.js';
+import { ground, clamp, recoveryTools } from './drive.js';
 
 // The newest tracks replace the oldest. Spray and dust share a small fixed pool.
 export function trail(scene) {
@@ -53,15 +54,17 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = fraser
-      ? false
-      : glass
-        ? bog(c.x - line(c.s), c.s) > 0.15
-        : ridge
-          ? wet(c.s) > 0.21
-          : training
-            ? Math.max(peat(c.s), clay(c.s)) > 0.2
-            : pools;
+    const mud = coffs
+      ? c.tyres.some((t) => t.soft > 0.38)
+      : fraser
+        ? false
+        : glass
+          ? bog(c.x - line(c.s), c.s) > 0.15
+          : ridge
+            ? wet(c.s) > 0.21
+            : training
+              ? Math.max(peat(c.s), clay(c.s)) > 0.2
+              : pools;
     const speed = Math.abs(c.v),
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);
@@ -79,12 +82,7 @@ export function trail(scene) {
         const prev = last[i];
         if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
         last[i] = { x, s };
-        if (
-          !prev ||
-          w.depth > 0.05 ||
-          (!fraser && !tas && !glass && s > 51 && s < 61) ||
-          w.h - ground(x, s) > 0.09
-        )
+        if (!prev || w.depth > 0.05 || (!recoveryTools && s > 51 && s < 61) || w.h - ground(x, s) > 0.09)
           continue;
         const u = (x + prev.x) / 2,
           v = (s + prev.s) / 2;

@@ -1,10 +1,10 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 Choose **Drive mode**, **Vehicle** and **Track** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
 
-**Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. The two Queensland pins are close together on a phone, so each has its own photo button.
+**Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. Wire Ridge and Coffs Harbour are close together. The dot linked to the NSW coast selects Coffs Harbour.
 
 The pins show the regions behind the fictional routes. Wire Ridge draws on [Mt Coramba](https://www.exploroz.com/places/17664/nsw%2Bmount-coramba). Glasshouse uses the [lookout viewpoint](glasshouse/references.md), Tasmania uses the west coast near [Trial Harbour](https://en.wikipedia.org/wiki/Trial_Harbour), and Fraser Island uses [Lake McKenzie on K’gari](https://en.wikipedia.org/wiki/Lake_McKenzie). The map combines [Natural Earth boundaries](https://www.naturalearthdata.com/) and shading adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 16 December 2026. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Global elevation data from NASA, NGA and USGS.
 
@@ -20,7 +20,7 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Holden Rodeo LX](https://reidstephen11.github.io/far-beyond/?vehicle=rodeo)
 - [Ford Ranger Wildtrak](https://reidstephen11.github.io/far-beyond/?vehicle=ranger)
 
-The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all four tracks. Read the [track references and driving tests](ridge/references.md).
+The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all five tracks. Read the [track references and driving tests](ridge/references.md).
 
 ## Challenges
 
@@ -28,6 +28,7 @@ For a solo run on any track, select **Drive mode → Challenges**, press **C**, 
 
 All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track and challenge. The timed run changes its name to match your track.
 
+- **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
 - **Lookout run** on Glasshouse ends at the first lookout you reach. West Bluff, The Saddle and Fern Hollow have separate records. For Bare hands, try the Jeep on Split Rock. For Open diffs, try the Patrol on West Spur.
 - **Lighthouse run** in Tasmania ends when you stop between the white posts at Breaker Head. The shortcut is allowed.
@@ -51,7 +52,7 @@ Tyres can go flat and the engine can fail. Water washes off mud, but the body st
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
 
-Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points on Glasshouse or attaches directly on Wire Ridge. Tap it again to release. **View** changes camera.
+Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points on Coffs Harbour and Glasshouse or attaches directly on Wire Ridge. Tap it again to release. **View** changes camera.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 
@@ -90,7 +91,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
-- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
@@ -161,4 +162,30 @@ For solo practice, add `&start=rainforest`, `&start=fern-creek`, `&start=palm-cr
 ```sh
 RIG=shortie,perentie,triton,rodeo,ranger,gq,jeep node_modules/.bin/vite-node fraser/test.mjs
 node tasmania/build.mjs --fraser dist/Fraser-Island.html
+```
+
+## Coffs Harbour · Sawtooth Spur
+
+[Start at The Dogleg](https://reidstephen11.github.io/far-beyond/?track=coffs) or choose **Track → Coffs Harbour**. This fictional track gains 71 m in six climbs. The number beside the section name tells you how much height is left to gain.
+
+Look for the low end of each rock shelf. The first shelf is easier on the right. If you turn left as soon as the front wheels clear, the back of the truck can catch the high end. Try low range, both locks and crawl control for the first drive.
+
+Pause for a hint. Retry takes you back to the clearing at the foot of the current climb. You can choose a tree or rock for the winch, lay boards or drive with friends. The two white and orange posts mark the finish.
+
+| Solo practice | What changes |
+| --- | --- |
+| [High Side](https://reidstephen11.github.io/far-beyond/?track=coffs&start=high-side) | A long slab leans into a deep rut. |
+| [Stitch Up](https://reidstephen11.github.io/far-beyond/?track=coffs&start=stitch-up) | The ruts cross your line and deepen under opposite wheels. |
+| [The Vice](https://reidstephen11.github.io/far-beyond/?track=coffs&start=the-vice) | Two tight bends put the rear wheels close to the rock faces. |
+| [Cross Grain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=cross-grain) | Both sides of the rock island lead to a pair of sloping steps. |
+| [Last Orders](https://reidstephen11.github.io/far-beyond/?track=coffs&start=last-orders) | The road changes tilt between each pair of ledges. |
+
+The test driver steers using the same controls as a gamepad. The game itself has no steering instructions from the test. These checks cover full drives, retry clearings, recovery equipment, fixed lines, a high-range charge and the right side of the island.
+
+```sh
+RIG=shortie,perentie,triton,rodeo,ranger,gq,jeep node_modules/.bin/vite-node coffs/test.mjs
+SPLIT=1 TOOLS=1 node_modules/.bin/vite-node coffs/test.mjs
+GRID=1 RIG=ranger node_modules/.bin/vite-node coffs/test.mjs
+SPLIT=1 CHECK=1 PROBE=0,-1.1,1.1,rush node_modules/.bin/vite-node coffs/test.mjs
+START=221 UNTIL=278 PROBE=right RIG=shortie,perentie,ranger node_modules/.bin/vite-node coffs/test.mjs
 ```

@@ -1,3 +1,4 @@
+import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
@@ -18,6 +19,7 @@ export function creekLight(renderer, scene) {
   });
   const eye = new T.CubeCamera(0.08, 430, cube);
   eye.position.set(3.4, 1.45, -36);
+  if (coffs) eye.position.set(0, 8.1, -13);
   if (fraser) eye.position.set(0, 2.6, -21);
   if (tas) eye.position.set(0, 1.6, -21);
   if (glass) eye.position.set(0, 3.65, -12);
