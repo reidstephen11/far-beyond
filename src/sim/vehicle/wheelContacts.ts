@@ -27,6 +27,14 @@ export const WALL_STEP_HANGING = 0.3;
 export const WALL_FLOOR_STEP = 2;
 /** Walls are only looked for at a crawl, below this speed (m/s), so a wheel in the air off a bump at speed never meets one. */
 export const WALL_SPEED = 3;
+/**
+ * A tyre standing on its footprint only loses it to a drop under the hub when the ground
+ * there is more than this many tyre radii beyond the suspension's reach. A hanging
+ * tyre still needs ground within reach. Without the gap, ground under the hub right at the
+ * reach's edge (a tyre resting on a boulder's shoulder) flipped the wheel between resting
+ * and hanging every other step as the body rose and settled a millimetre or two.
+ */
+export const DROP_MARGIN = 0.05;
 /** The sides of a tyre a wall can stand on (bits). */
 export const WallSide = { Ahead: 1, Behind: 2, Right: 4, Left: 8 } as const;
 
@@ -113,6 +121,8 @@ export class WheelContacts {
       // the footprint onto the ledge it is climbing.
       const wallFrom = controller.wheelSuspensionLength(i) ?? t.suspensionRestLength;
       const wallStep = (grounded[i] === false ? WALL_STEP_HANGING : WALL_STEP) * t.wheelRadius;
+      // The hub's own ray looks a little further for a standing tyre (DROP_MARGIN).
+      const hubReach = reach + (grounded[i] === false ? 0 : DROP_MARGIN * t.wheelRadius);
       for (const sample of this.samples) {
         rotate(
           q,
@@ -126,7 +136,7 @@ export class WheelContacts {
         this.ray.origin.z += p.z;
         const hit = this.physics.world.castRayAndGetNormal(
           this.ray,
-          reach,
+          sample.offset === 0 ? hubReach : reach,
           true,
           this.physics.R.QueryFilterFlags.EXCLUDE_SENSORS,
           filter,
@@ -136,6 +146,8 @@ export class WheelContacts {
         // Extend a grounded wheel's contact patch; a hub over a deep drop must still
         // lose support rather than reaching sideways across the void to the far lip.
         if (sample.offset === 0 && !hit) break;
+        // Ground under the hub just beyond reach is no drop, but it carries nothing either.
+        if (hit && hit.timeOfImpact > reach) continue;
         // Near-vertical faces belong to the solid bump stops, not suspension support.
         if (!hit || dot(hit.normal, this.ray.dir) > -0.65) continue;
         const length = hit.timeOfImpact - t.wheelRadius;

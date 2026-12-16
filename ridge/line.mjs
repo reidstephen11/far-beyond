@@ -14,9 +14,11 @@ export function steering(c, id, mode = 'main') {
     goal = (1 - turn) * goal + turn * (shallows * (1 - sweep) + aim * sweep);
     if (s > 75) {
       const offset = (a, b, x, f = 4) => x * smooth(a - f, a, s) * (1 - smooth(b, b + f, s));
-      // Give both petrol rigs half a metre more room to clear the
-      // left edge of the 328.5 m ledge. Steering for the test driver only.
-      if ((id === 'gq' || id === 'jeep') && mode === 'main') goal += offset(325, 332, 0.5);
+      // Give both petrol rigs and the Wildtrak half a metre more room to clear the
+      // left edge of the 328.5 m ledge. Steering for the test driver only. (The
+      // Wildtrak hung up there on the old line too and got off in just under the 4 s
+      // stuck limit; since a tyre on a boulder's edge stopped flicking, it no longer does.)
+      if ((id === 'gq' || id === 'jeep' || id === 'ranger') && mode === 'main') goal += offset(325, 332, 0.5);
       goal += Number.isFinite(+mode)
         ? +mode
         : offset(87, 95, -0.55) +
