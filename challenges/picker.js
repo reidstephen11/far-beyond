@@ -1,5 +1,6 @@
 import { challenges, explain, requested, unavailable } from './challenge.js';
 
+import { returnTrip } from '../crossing/return.js';
 import { track, finish } from './track.js';
 
 // Each row is a group on the wide layout. Portrait phones get one continuous list.
@@ -20,6 +21,7 @@ const paths = {
   storm: 'M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11.5.4A4 4 0 1 1 19 14M13 10l-4 6h5l-4 7M5 18l-1 2m15-2-1 2',
   truck:
     'M2 17V9l3-5h9l3 6 5 1v6h-2m-4 0H8M2 17h2m4 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM2 10h15M10 4v6',
+  direction: 'M3 7h18l-5-5m5 15H3l5 5',
   track: 'M8 4 15 7l7-3v13l-7 3-7-3-6 3V7ZM8 4v13m7-10v13',
   group: 'M3 21v-2a6 6 0 0 1 12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 4a3.5 3.5 0 0 1 0 7m1 3q5 0 5 7',
   flag: 'M5 21V4c5-5 9 5 15 0v10c-6 5-10-5-15 0',
@@ -84,12 +86,16 @@ export function challengePicker({ garage, url, tv, vehicle, choose }) {
     if (dialog.open) return;
     const [truck, name] = vehicle();
     const current = url.searchParams.has('room') ? null : (requested(url.searchParams)?.id ?? 'free');
-    dialog.querySelector('header small').textContent = track + '   /   ' + name;
+    const trip = returnTrip(url.searchParams);
+    dialog.querySelector('header small').textContent =
+      track + '   /   ' + name + (trip ? '   /   Reverse' : '');
+    dialog.querySelectorAll('section h3 span')[1].textContent = 'Fastest to ' + (trip?.to ?? finish);
     for (const button of choices) {
       const id = button.dataset.run;
-      const def = challenges[id];
+      const def = requested(url.searchParams, id);
       button.setAttribute('aria-pressed', String(id === current));
       if (!def) continue;
+      button.querySelector('b').textContent = def.name;
       button.disabled = !!unavailable({ def, vehicle: truck });
       button.querySelector('small').textContent = button.disabled
         ? 'Unavailable in the ' + name

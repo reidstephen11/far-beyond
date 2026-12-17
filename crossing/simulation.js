@@ -83,7 +83,7 @@ const terrain = {
 };
 export const init = loadRapier;
 /** `side`: metres to the right of the track's centre line, for trucks starting side by side. */
-export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, weather) {
+export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, weather, trip) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
@@ -202,19 +202,21 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, we
       x: road(spawn) + side,
       y: ground(road(spawn) + side, spawn) + 0.74,
       z: -spawn,
-      headingDeg: glass
-        ? (Math.atan2(
-            line(spawn + 3, branch(road(spawn) + side, spawn)) -
-              line(spawn, branch(road(spawn) + side, spawn)),
-            3,
-          ) *
-            180) /
-          Math.PI
-        : staged || training || (ridge && spawn > 10)
-          ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
-          : run
-            ? 0
-            : 14,
+      headingDeg: trip
+        ? trip.heading(spawn)
+        : glass
+          ? (Math.atan2(
+              line(spawn + 3, branch(road(spawn) + side, spawn)) -
+                line(spawn, branch(road(spawn) + side, spawn)),
+              3,
+            ) *
+              180) /
+            Math.PI
+          : staged || training || (ridge && spawn > 10)
+            ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
+            : run
+              ? 0
+              : 14,
     },
     {
       wetness: wetness(run?.wetness ?? 0.25, weather?.rain ?? 0),
@@ -227,6 +229,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, we
   const tools = new VehicleTools();
   const c = {
     weather,
+    trip,
     physics,
     vehicle: v,
     towQuad() {
@@ -484,7 +487,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (v.swept > 0 || v.afloat > 0.25) c.wetAt = c.time;
   if (training && Math.abs(c.x - road(c.s)) < 3.4 && v.up().y > 0.79)
     c.retryAt = Math.max(c.retryAt, stageAt(c.s).s);
-  if (!recoveryTools && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
+  if (!c.trip && !recoveryTools && ridge && Math.abs(c.x - road(c.s)) < 3.25 && v.up().y > 0.84)
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
   // A rolled trailer also ends a run on the frame the truck reaches the finish.
   if (c.trailer?.tipped) c.reason = 'Trailer rolled';
@@ -496,9 +499,10 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (ridge && (Math.abs(c.x - road(c.s)) > 21 || c.s < -10 || c.s > finish + 9))
     // The creek carried it off, or it drove off.
     c.reason = c.time - (c.wetAt ?? -99) < 5 ? 'Washed downstream' : 'Off the ridge';
+  else if (c.trip) c.trip.progress(c);
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';
-  else if (!recoveryTools && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
+  else if (!c.trip && !recoveryTools && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
     c.phase = 'finished';
 }

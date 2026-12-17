@@ -62,11 +62,11 @@
   box-sizing: border-box;
   width: 1280px;
   height: 720px;
-  padding: 55px 65px 65px;
+  padding: 36px 65px 46px;
   display: grid;
   grid-template-columns: 440px minmax(0, 1fr);
   grid-template-rows: 134px minmax(0, 1fr) 62px;
-  gap: 24px;
+  gap: 16px;
   grid-template-areas: 'logo .' 'setup .' 'drive foot';
   transform: translate(-50%, -50%) scale(var(--z, 1));
 }
@@ -147,6 +147,8 @@
 #setup,
 #modes,
 #fleet,
+#directions,
+#lookouts,
 #forecasts,
 .tracks,
 #rooms {
@@ -177,7 +179,7 @@
   background: #1f302ae6;
   box-shadow: inset 0 0 0 1px #fff6e18c;
 }
-:is(#fleet, #forecasts) [aria-pressed='true']::after {
+:is(#fleet, #forecasts, #directions, #lookouts) [aria-pressed='true']::after {
   content: '';
   flex: none;
   width: 15px;
@@ -416,9 +418,9 @@
   #garage .sheet {
     width: 844px;
     height: 390px;
-    padding: 16px 40px;
+    padding: 10px 40px;
     grid-template-columns: 330px minmax(0, 1fr);
-    grid-template-rows: 64px minmax(0, 1fr) 44px;
+    grid-template-rows: 54px minmax(0, 1fr) 42px;
     gap: 10px;
   }
   #garage .sheet:not([data-page='setup']) {
@@ -430,8 +432,8 @@
     display: none;
   }
   .trail-title svg {
-    width: 90px;
-    height: 64px;
+    width: 78px;
+    height: 54px;
   }
   #menu-title {
     font-size: 28px;
@@ -439,7 +441,7 @@
   #setup,
   #modes,
   .tracks {
-    gap: 7px;
+    gap: 5px;
   }
   #garage .sheet :is(button, a) {
     gap: 10px;
@@ -456,7 +458,7 @@
   }
   #garage #setup strong {
     margin-top: 0;
-    font-size: 18px;
+    font-size: 17px;
   }
   #garage #setup button small,
   #garage #forecasts button small {
@@ -529,7 +531,7 @@
     width: 390px;
     height: 844px;
     grid-template-columns: 1fr;
-    grid-template-rows: 75px 1fr 326px 56px;
+    grid-template-rows: 75px 1fr 375px 56px;
     grid-template-areas: 'logo' '.' 'setup' 'drive';
     padding: 34px 20px;
     gap: 16px;

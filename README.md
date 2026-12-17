@@ -2,7 +2,9 @@
 
 [Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
-Choose **Drive mode**, **Vehicle**, **Track** and **Weather** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
+Choose **Drive mode**, **Vehicle**, **Track**, **Weather** and **Direction** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. From Pause, choose **Main menu** to change the setup.
+
+**Direction** starts on **Forward**. Choose [Reverse](https://reidstephen11.github.io/far-beyond/?direction=reverse) to start at the far end and drive forwards to the original start. On Glasshouse, leave from [West Bluff](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=west-bluff), [The Saddle](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=the-saddle) or [Fern Hollow](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=fern-hollow). Each direction and starting lookout keeps its own solo stops and challenge records.
 
 **Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. Wire Ridge and Coffs Harbour are close together. The dot linked to the NSW coast selects Coffs Harbour.
 
@@ -73,7 +75,7 @@ Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for
 
 ## Multiplayer
 
-Choose **Drive mode → Multiplayer**. Enter a friend's room code or use the one shown, select **Use room**, then press **Drive**. Everyone needs the same code and track. **Copy invite link** includes both and the chosen weather. Drivers joining by room code can choose their own weather. To drive solo again, select Free play or a challenge.
+Choose **Drive mode → Multiplayer**. Enter a friend's room code or use the one shown, select **Use room**, then press **Drive**. Match the room code, track, direction and starting lookout. **Copy invite link** includes all four and the chosen weather. Drivers joining by room code can choose their own weather. To drive solo again, select Free play or a challenge.
 
 Two or more drivers who open the same room drive together: each sees the others' trucks, can bump them and can winch to them. Face a mate's truck within 30 m and press **E** (or **Winch**) to hook its rear recovery point or the front of its bar, then hold **R** to pull. The pull reaches both trucks: the truck being pulled rolls free in its own driver's game.
 

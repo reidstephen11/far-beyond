@@ -12,7 +12,8 @@ import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
 import { requested, unavailable, explain } from '../challenges/challenge.js';
-import { track } from '../challenges/track.js';
+import { returnTrip, lookouts, returnDescription } from './return.js';
+import { track, finish } from '../challenges/track.js';
 import { challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
@@ -58,6 +59,11 @@ export async function chooseVehicle() {
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
   // Trailer free play, challenges and rooms are mutually exclusive, even in a shared link.
   if (params.get('trailer') !== 'quad' || params.get('room') || requested(params)) params.delete('trailer');
+  const trip = returnTrip(params);
+  if (trip) params.delete('start');
+  else params.delete('direction');
+  if (glass && trip) params.set('lookout', lookouts[trip.branch].id);
+  else params.delete('lookout');
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
   if (direct) return { id: direct[0], options: params };
   params.delete('vehicle');
@@ -78,6 +84,8 @@ export async function chooseVehicle() {
     fleet: 'Vehicle',
     tracks: offline ? 'Track' : 'Choose a track',
     rooms: 'Multiplayer',
+    directions: 'Direction',
+    lookouts: 'Starting lookout',
     forecasts: 'Weather',
   };
   const panels = {
@@ -86,6 +94,8 @@ export async function chooseVehicle() {
     tracks,
     fleet: get('fleet'),
     rooms: get('rooms'),
+    directions: get('directions'),
+    lookouts: get('lookouts'),
     forecasts: get('forecasts'),
   };
   let index = 0,
@@ -121,6 +131,28 @@ export async function chooseVehicle() {
   const course = row('setup', 'track', 'track', 'Track', track, '');
   const localWeather = trackWeather(route);
   const weather = row('setup', 'weather', 'default', 'Weather', '', '');
+  const direction = row('setup', 'direction', 'direction', 'Direction', '', '');
+  const forward = row('directions', 'forward', 'direction', '', 'Forward', courses[route].detail);
+  const reverse = row('directions', 'reverse', 'direction', '', 'Reverse', returnDescription);
+  direction.onclick = () => panel('directions');
+  forward.onclick = () => selectDirection(false);
+  reverse.onclick = () => (glass ? panel('lookouts') : selectDirection(true));
+  const starts = glass
+    ? lookouts.map(({ id, name }) => {
+        const button = row('lookouts', id, 'track', '', name, 'Drive back to The cutting');
+        button.onclick = () => selectDirection(true, id);
+        return button;
+      })
+    : [];
+  function selectDirection(reverse, lookout) {
+    if (lookout) params.set('lookout', lookout);
+    else params.delete('lookout');
+    if (reverse) params.set('direction', 'reverse');
+    else params.delete('direction');
+    params.delete('start');
+    refresh();
+    panel('setup', drive);
+  }
   const choices = [localWeather, ...forecasts].map((f) => {
     const button = row('forecasts', 'weather-' + f.id, f.id, '', f.name, f.detail);
     button.onclick = () => {
@@ -246,6 +278,11 @@ export async function chooseVehicle() {
     );
   }
   function refresh() {
+    const trip = returnTrip(params);
+    starts.forEach((button, b) => button.setAttribute('aria-pressed', String(trip?.branch === b)));
+    forward.setAttribute('aria-pressed', String(!trip));
+    reverse.setAttribute('aria-pressed', String(!!trip));
+    describe(direction, trip ? 'Reverse' : 'Forward', trip ? trip.from + ' → ' + trip.to : 'To ' + finish);
     const room = params.get('room');
     const def = requested(params);
     const conflict = unavailable({ def, vehicle: fleet[index][0] });
@@ -280,11 +317,13 @@ export async function chooseVehicle() {
     describe(
       course,
       track,
-      start && (coffs || tas || fraser)
-        ? 'From ' + start.replaceAll('-', ' ')
-        : start === 'climb' && route === 'wire'
-          ? 'From Big Red'
-          : description,
+      trip
+        ? courses[route].region
+        : start && (coffs || tas || fraser)
+          ? 'From ' + start.replaceAll('-', ' ')
+          : start === 'climb' && route === 'wire'
+            ? 'From Big Red'
+            : description,
     );
     if (tv) {
       get('convoy').setAttribute('aria-pressed', String(room === 'convoy'));
@@ -333,7 +372,7 @@ export async function chooseVehicle() {
     get('rooms').innerHTML = `<form id="room-form">
       <label for="room-name">Room code</label>
       <input id="room-name" maxlength="32" pattern="[A-Za-z0-9_\\-]{1,32}" required autocomplete="off" autocapitalize="none" spellcheck="false" title="Use letters, numbers, dashes or underscores">
-      <p>Share this code or enter a friend's. Everyone needs the same track.</p>
+      <p>Share this code or enter a friend's. Match the track, direction and starting point.</p>
       <div><button type="button" id="new-code">New code</button><button type="button" id="copy-room">Copy invite link</button></div>
       <button id="use-room">Use room</button></form>`;
     const input = get('room-name');
@@ -400,9 +439,13 @@ export async function chooseVehicle() {
     focus?.focus({ preventScroll: true });
   }
   function goBack() {
-    if (page === 'rooms') panel('modes', multiplayer);
+    if (page === 'lookouts') panel('directions', reverse);
+    else if (page === 'rooms') panel('modes', multiplayer);
     else if (page !== 'setup')
-      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather }[page]);
+      panel(
+        'setup',
+        { modes: mode, tracks: course, fleet: vehicle, forecasts: weather, directions: direction }[page],
+      );
   }
   function items() {
     return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);

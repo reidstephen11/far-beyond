@@ -240,6 +240,7 @@ export function clearing(stop) {
 export function progress(c) {
   const d = abs(c.x - line(c.s));
   if (c.s < -33 || c.s > end + 7 || d > 12) c.reason = 'Off the spur';
+  if (c.trip) return c.trip.progress(c);
   if (d > 3.5 || c.vehicle.up().y < 0.82) return;
   c.retryAt = max(c.retryAt, stageAt(c.s).stop);
   if (c.s >= end) c.phase = 'finished';

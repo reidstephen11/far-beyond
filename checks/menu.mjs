@@ -37,7 +37,13 @@ try {
   );
   await a.goto(base);
   await a.waitForSelector('#setup');
-  assert.deepEqual(await a.locator('#setup b').allTextContents(), ['Drive mode', 'Vehicle', 'Track']);
+  assert.deepEqual(await a.locator('#setup b').allTextContents(), [
+    'Drive mode',
+    'Vehicle',
+    'Track',
+    'Weather',
+    'Direction',
+  ]);
   await a.click('#vehicle');
   await a.click('#fleet button[aria-label="Jeep Wrangler TJ"]');
   await a.click('#drive-mode');

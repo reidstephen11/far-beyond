@@ -412,6 +412,7 @@ export function progress(c) {
   if (c.s < -33 || m > 1211 || a > (m > 298 && m < 356 ? 15 : 9.5)) c.reason = 'Off the track';
   if (c.vehicle.up().y < 0.73) return;
   if (m > 742 && m < 793) c.shortcut = abs(c.x - splitX) < abs(c.x - line(c.s));
+  if (c.trip) return c.trip.progress(c);
   const stage = stageAt(c.s);
   if (c.s >= stage.stop - 0.04 && a < 4.6 && c.depth < 0.04) c.retryAt = max(c.retryAt, stage.stop);
   if (m >= 1198 && m <= 1208 && a < 2.14 && abs(c.v) < 0.58) {

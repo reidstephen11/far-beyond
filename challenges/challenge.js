@@ -1,3 +1,4 @@
+import { returnTrip } from '../crossing/return.js';
 import { coffs } from '../coffs/route.js';
 // Shared by the browser and the driving tests.
 import { fraser } from '../fraser/route.js';
@@ -236,9 +237,28 @@ export const explain = (def, vehicle, field = 'tip') =>
   def[field].replace('{fuel}', String(rations[vehicle] ?? 0.5));
 
 /** The challenge a link asks for (?challenge=), or null. */
-export function requested(params) {
-  const id = params.get('challenge');
-  return Object.hasOwn(challenges, id) ? challenges[id] : null;
+export function requested(params, id = params.get('challenge')) {
+  if (!Object.hasOwn(challenges, id)) return null;
+  const def = challenges[id];
+  const trip = returnTrip(params);
+  if (!trip) return def;
+  // The fixed lookout is known from the start, including on the shared trail.
+  const back = { ...def, trip, revised: null };
+  if (id === 'hutrun') {
+    back.name = 'Return run';
+    back.rule = 'Race back to ' + trip.to + '.';
+    back.tip = trip.from + ' to ' + trip.to + '. Beat your time on the return trip.';
+  }
+  if (glass && id === 'opendiffs') {
+    back.rule = 'Both diff locks are off. You can winch.';
+    back.tip = 'Both diff locks are off. Use the winch if you lose grip.';
+  }
+  if (glass && id === 'barehands') {
+    back.rule = 'Finish without using the winch.';
+    back.tip = 'Use low range and both locks. Lay boards over the deep ruts.';
+  }
+  if (glass && id === 'cv') back.rule = 'No drive to the front left wheel.';
+  return back;
 }
 
 /** Why a challenge can't run on this drive, or '' when it can. */
@@ -312,7 +332,11 @@ const key = (def, vehicle, path, weather) =>
   `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}` +
   (weather ? '-' + weather : '');
 
-export function loadBest(def, vehicle, store, path = course(), weather) {
+function recordCourse(def, c) {
+  return def.trip ? (glass ? 'glasshouse' : course()) + '-' + def.trip.key : course(c);
+}
+
+export function loadBest(def, vehicle, store, path = recordCourse(def), weather) {
   if (!path) return null;
   try {
     const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather)) ?? 'null');
@@ -338,10 +362,14 @@ const sameHit = 0.5;
 export function tracker(def, vehicle, store, weather) {
   const k = scoring(def);
   const tip = explain(def, vehicle);
-  let path = course();
+  const trip = def.trip;
+  const gates = trip ? trip.points.slice(1) : splits.slice(0, -1);
+  const again = trip ? 'Back to the start' : restart;
+  const atStart = (c) => (trip ? c.retryAt === trip.origin : c.retryAt <= points[0][0]);
+  let path = recordCourse(def);
   let best = loadBest(def, vehicle, store, path, weather);
   function compare(c) {
-    const next = course(c);
+    const next = recordCourse(def, c);
     if (next !== path) {
       path = next;
       best = loadBest(def, vehicle, store, path, weather);
@@ -351,10 +379,10 @@ export function tracker(def, vehicle, store, weather) {
     attempt = null;
   function begin(c) {
     run = c;
-    if (glass) c.stopAtLookout = true;
+    if (glass && !trip) c.stopAtLookout = true;
     compare(c);
     def.prepare?.(c, vehicle);
-    const fromStart = !c.retries || c.retryAt <= points[0][0];
+    const fromStart = !c.retries || atStart(c);
     attempt = {
       times: [],
       marks: [],
@@ -429,7 +457,7 @@ export function tracker(def, vehicle, store, weather) {
       }
       const i = a.times.length;
       // Only the game can mark the finish, including stopping between the posts in Tasmania.
-      if (i >= splits.length - 1 || c.s < splits[i][0]) return null;
+      if (i >= gates.length || (trip ? c.retryAt > gates[i][0] : c.s < gates[i][0])) return null;
       const value = k.value(a, c);
       a.times.push(c.time);
       a.marks.push(value);
@@ -437,7 +465,7 @@ export function tracker(def, vehicle, store, weather) {
       const before = best?.marks[i];
       a.last = {
         kind: 'split',
-        name: splitName(i, c),
+        name: trip ? gates[i][1] : splitName(i, c),
         time: c.time,
         value,
         delta: before == null ? null : value - before,
@@ -498,12 +526,11 @@ export function tracker(def, vehicle, store, weather) {
       if (a.over)
         return c.phase === 'finished'
           ? `${def.name} not counted: ${a.over}. Drive again for a counted run.`
-          : `${def.name} not counted: ${a.over}. ${restart} starts a new run.`;
+          : `${def.name} not counted: ${a.over}. ${again} starts a new run.`;
       const head = headline(k.value(a, c), c.time);
-      const retry =
-        c.retryAt <= points[0][0]
-          ? 'A retry starts a new run.'
-          : `A retry from a stop isn't counted. ${restart} starts a new run.`;
+      const retry = atStart(c)
+        ? 'A retry starts a new run.'
+        : `A retry from a stop isn't counted. ${again} starts a new run.`;
       const earlier = def.revised?.(vehicle) && loadBest({ ...def, revised: null }, vehicle, store, path);
       const oldTime = earlier ? ` Earlier rules · ${formatTime(earlier.time)} (kept separately).` : '';
       return `${head} so far. ${retry}${oldTime}`;

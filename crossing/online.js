@@ -42,7 +42,7 @@ const DELAY = 140;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
-export function online({ room, vehicle, scene, server }) {
+export function online({ room, vehicle, scene, server, trip }) {
   // The published game uses the Cloudflare relay (cloud/relay.js); a local server has its own.
   const origin = server
     ? server.replace(/\/$/, '')
@@ -51,7 +51,7 @@ export function online({ room, vehicle, scene, server }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const channel = coffs
+  const forward = coffs
     ? 'coffs:' + room
     : fraser
       ? 'fraser:' + room
@@ -60,6 +60,10 @@ export function online({ room, vehicle, scene, server }) {
         : glass
           ? 'forks:' + room
           : room;
+  // Relay names are capped at 40 characters. Even a 32-character code
+  // must fit in full, with a separate room for each returning lookout.
+  const route = glass && trip ? 'g' + trip.branch : coffs ? 'c' : fraser ? 'f' : tas ? 't' : 'w';
+  const channel = trip ? 'rev-' + route + ':' + room : forward;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
@@ -411,8 +415,8 @@ export function online({ room, vehicle, scene, server }) {
       sentDents = dents.slice();
       m.dents = dents.map((d) => [d.x, d.y, d.z, d.nx, d.ny, d.nz, d.depth, d.radius].map(r3));
     }
-    if (recoveryTools) {
-      m.done = glass ? c.lookout : c.phase === 'finished';
+    if (recoveryTools || trip) {
+      m.done = glass && !trip ? c.lookout : c.phase === 'finished';
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
     }
     if (w.attached)
@@ -579,13 +583,18 @@ export function online({ room, vehicle, scene, server }) {
         s: -p.poses.at(-1)?.p[2],
         x: p.poses.at(-1)?.p[0],
       }));
-      if (coffs) {
+      if (trip || coffs) {
+        const places = trip
+          ? Array.from({ length: 6 }, (_, i) => trip.spot(stop, i)).filter(([s]) => glass || dry(s))
+          : clearing(stop);
         const free = (spot) =>
           spot &&
           !occupied.some(
-            (p) => Math.abs(spot[0] - p.s) < 6.5 && Math.abs(road(spot[0]) + spot[1] - p.x) < 2.65,
+            (p) =>
+              Math.abs(spot[0] - p.s) < 6.5 &&
+              Math.abs(road(spot[0]) + spot[1] - p.x) < (trip && coffs && stop === trip.origin ? 2.35 : 2.65),
           );
-        return reservePlace(clearing(stop), seat, occupied, free);
+        return reservePlace(places, seat, occupied, free);
       }
       const s = retrySpot(stop, seat, occupied, dry);
       return s == null ? null : [s, 0];

@@ -19,6 +19,8 @@ import { throttleBrakeFromStick } from '../src/data/touch.ts';
 import './phone.css';
 import './drive.css';
 import { ridge, at as ridgeStop } from '../ridge/route.js';
+import { returnTrip } from './return.js';
+import { returnGuide } from './returnGuide.js';
 import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
 import { requested, unavailable, tracker, explain } from '../challenges/challenge.js';
@@ -63,6 +65,8 @@ async function play() {
   if (window.tvConvoy) sound.start();
   const { id, options } = await chooseVehicle();
   const weather = forecast(options);
+  const trip = returnTrip(options);
+  const pastStart = (c) => (trip ? c.retryAt < trip.origin : c.retryAt > start);
   $('garage')?.remove();
   $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
@@ -148,19 +152,20 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const guide = coffs
-    ? spurGuide(reset)
+  const forwardGuide = coffs
+    ? spurGuide
     : fraser
-      ? islandGuide(reset)
+      ? islandGuide
       : tas
-        ? tasGuide(reset)
+        ? tasGuide
         : glass
-          ? glassGuide(reset)
+          ? glassGuide
           : ridge
-            ? story(reset)
+            ? story
             : training
-              ? trainingGuide(reset)
+              ? trainingGuide
               : null;
+  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset);
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
   $('rig').textContent = {
@@ -248,7 +253,7 @@ async function play() {
   scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
-  const net = room ? online({ room, vehicle: id, scene, server: options.get('server') }) : null;
+  const net = room ? online({ room, trip, vehicle: id, scene, server: options.get('server') }) : null;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
     truck(scene, cam, shadeRock, draw, id),
@@ -272,11 +277,17 @@ async function play() {
     staged?.stages.find(
       (h) => (tas ? h.name.toLowerCase().replaceAll(' ', '-') : h.id) === options.get('start'),
     );
-  let home = section ? [section.stop, 0] : climbStart === undefined ? beachSpot : [climbStart + 9 * seat, 0];
+  let home = trip
+    ? trip.spot(trip.origin, seat)
+    : section
+      ? [section.stop, 0]
+      : climbStart === undefined
+        ? beachSpot
+        : [climbStart + 9 * seat, 0];
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
   // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
-  const trackId = coffs
+  const trackName = coffs
     ? 'coffs'
     : fraser
       ? 'fraser'
@@ -285,38 +296,41 @@ async function play() {
         : glass
           ? 'glasshouse'
           : 'wire-ridge';
+  const trackId = trip ? trackName + ':' + trip.key : trackName;
   let ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
   const saved = ownProgress ? savedStop(trackId, id) : null;
-  const carryOn = saved && saved.at > home[0] + 0.5 ? saved : null;
-  const stopName = (s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]);
+  const carryOn =
+    saved && (trip ? trip.points.slice(1).some(([s]) => s === saved.at) : saved.at > home[0] + 0.5)
+      ? saved
+      : null;
+  const stopName =
+    trip?.name ??
+    ((s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]));
   const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
   const spawn = ([at, side]) => {
-    const drive = create(R, obstacles, id, at, side, weather);
+    const drive = create(R, obstacles, id, at, side, weather, trip);
     if (freeTow) drive.towQuad();
     return drive;
   };
-  let c = spawn(
-    resume
-      ? [resume.s, resume.side]
-      : carryOn
-        ? glass
-          ? grid(carryOn.at, 0, carryOn.branch)
-          : [carryOn.at, 0]
-        : home,
-  );
+  let initial = home;
+  if (resume) initial = [resume.s, resume.side];
+  else if (carryOn)
+    initial = trip ? trip.spot(carryOn.at) : glass ? grid(carryOn.at, 0, carryOn.branch) : [carryOn.at, 0];
+  let c = spawn(initial);
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
-  if (glass || (coffs && net)) c.retryAt = start;
-  if (resume)
+  if (trip) c.retryAt = trip.origin;
+  else if (glass || (coffs && net)) c.retryAt = start;
+  if (resume && !trip)
     c.retryAt = staged
       ? staged.stageAt(resume.s).stop
       : glass
         ? stages[stageAt(resume.s)][0]
         : ridgeStop(resume.s)[0];
   if (resume?.retryAt != null) c.retryAt = resume.retryAt;
-  if (glass) c.retryBranch = branch(c.x, c.s);
+  if (glass) c.retryBranch = trip?.branch ?? branch(c.x, c.s);
   if (carryOn) {
     c.retryAt = carryOn.at;
-    if (glass) c.retryBranch = carryOn.branch;
+    if (glass && !trip) c.retryBranch = carryOn.branch;
     c.retries = carryOn.retries;
     if (tas && carryOn.shortcut) c.shortcut = true;
   }
@@ -325,7 +339,7 @@ async function play() {
   let kept = carryOn ? progressKey() : '';
   function keepProgress() {
     if (!ownProgress) return;
-    const passed = c.phase !== 'finished' && c.retryAt > home[0] + 0.5;
+    const passed = c.phase !== 'finished' && (trip ? pastStart(c) : c.retryAt > home[0] + 0.5);
     const now = passed ? progressKey() : '';
     if (now === kept) return;
     kept = now;
@@ -392,7 +406,7 @@ async function play() {
   const compact = matchMedia('(orientation: portrait) and (max-height: 700px)');
   const smallTip = challenge ? explain(wanted, id, 'rule') : '';
   const crossingTip = 'Follow the pale gravel upstream. Use low range, both locks and crawl.';
-  const nearCreek = () => !recoveryTools && !training && ridge && c.retryAt === start && c.s < 60;
+  const nearCreek = () => !trip && !recoveryTools && !training && ridge && c.retryAt === start && c.s < 60;
   function info() {
     const v = c.vehicle;
     updateTouch();
@@ -467,9 +481,13 @@ async function play() {
     if (freeTow) {
       // Show each warning once, without putting a timer on the screen.
       const t = c.trailer;
-      const warning = t.jackknifed ? 'Pull forward to straighten the trailer'
-        : t.tiltDeg() >= 35 ? 'Trailer tipping · ease off'
-        : t.tyres.includes(0) ? 'Flat trailer tyre' : '';
+      const warning = t.jackknifed
+        ? 'Pull forward to straighten the trailer'
+        : t.tiltDeg() >= 35
+          ? 'Trailer tipping · ease off'
+          : t.tyres.includes(0)
+            ? 'Flat trailer tyre'
+            : '';
       if (warning && warning !== c.towWarning) hud.toast(warning, 2400);
       c.towWarning = warning;
     }
@@ -512,7 +530,7 @@ async function play() {
         const tip = nearCreek() ? crossingTip : guide?.approachTip?.(c);
         if (tip) challengeNote.textContent += ' ' + tip;
       }
-      if (c.retryAt > start && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
+      if (pastStart(c) && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
     }
     if (padMode) $(paused ? 'resume' : 'again').focus();
     releaseInputs();
@@ -521,7 +539,7 @@ async function play() {
   // A quick retry from a later stop would silently end the scored attempt.
   // Use the same choice as Pause, leaving the player free to resume.
   function quickRetry() {
-    if (challenge?.counting(c) && c.retryAt > start && active()) {
+    if (challenge?.counting(c) && pastStart(c) && active()) {
       if (menu) tools();
       if (!paused) pause();
       $('again').focus();
@@ -535,7 +553,7 @@ async function play() {
     return water == null || ground(x, s) >= water;
   }
   function reset(beach = false) {
-    if (staged) beach = beach === true || c.phase === 'finished';
+    if (staged || trip) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
     if ((beach || c.phase === 'finished') && (climbStart !== undefined || section) && home !== beachSpot) {
       home = beachSpot;
@@ -555,8 +573,13 @@ async function play() {
       crawl = v.precisionCrawl;
     // Pick a place before freeing the old run. A full stop may have no safe spot yet.
     const back = beach || staged ? beachSpot : home;
-    const later = retry && !glass && old.retryAt > Math.max(back[0], start);
-    const spot = later && net ? net.retrySpot(old.retryAt, drySpot) : [old.retryAt, 0];
+    const later = retry && (trip ? pastStart(old) : !glass && old.retryAt > Math.max(back[0], start));
+    let spot = back;
+    if (trip) {
+      const at = later ? old.retryAt : trip.origin;
+      spot = net ? net.retrySpot(at, drySpot) : trip.spot(at);
+    } else if (glass && retry) spot = grid(old.retryAt, seat, old.retryBranch);
+    else if (later) spot = net ? net.retrySpot(old.retryAt, drySpot) : [old.retryAt, 0];
     if (spot == null) {
       const message = 'The stop is full. Retry when a truck moves clear.';
       if (paused || !active()) $('summary').textContent = message;
@@ -564,19 +587,20 @@ async function play() {
       return;
     }
     old.physics.free();
-    c = spawn(glass && retry ? grid(old.retryAt, seat, old.retryBranch) : later ? spot : back);
-    if (glass && retry) {
+    c = spawn(spot);
+    if (trip) {
+      c.retryAt = later ? old.retryAt : trip.origin;
+      if (glass) c.retryBranch = trip.branch;
+    } else if (glass && retry) {
       c.retryAt = old.retryAt;
       c.retryBranch = old.retryBranch;
     }
     // Moved along to clear another truck: it is still that stop's retry.
     else if (later) c.retryAt = old.retryAt;
-    net?.attach(
-      c,
-      retry && old.retryAt > start && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null,
-    );
+    net?.attach(c, retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null);
     if (retry) {
-      if (tas && old.shortcut && tasStop(old.retryAt).m >= 830) c.shortcut = old.shortcut;
+      if (tas && old.shortcut && (trip ? tasStop(old.retryAt).m <= 704 : tasStop(old.retryAt).m >= 830))
+        c.shortcut = old.shortcut;
       c.retries = (old.retries || 0) + 1;
       if (low) operate(c, 'range');
       if (front) operate(c, 'front');
@@ -957,7 +981,7 @@ async function play() {
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
     net?.frame(c, now);
-    if (ridge && !glass && c.phase === 'finished' && now - lastVista > 33) {
+    if (!trip && ridge && !glass && c.phase === 'finished' && now - lastVista > 33) {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
       clock += gap;
       lastVista = now;
@@ -983,13 +1007,13 @@ async function play() {
           break;
         }
       }
-      if (ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
+      if (!trip && ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       clearTyres(cam, c, chase.preset);
       surroundings(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
-      if (ridge && !glass && c.phase === 'finished') {
+      if (!trip && ridge && !glass && c.phase === 'finished') {
         finishView(cam, c);
       }
       tracks(c, delta);

@@ -242,6 +242,7 @@ export function progress(c) {
     m = metres(c.s),
     up = c.vehicle.up().y;
   if (a > (m < 550 ? 16 : 24) || c.s < -32 || m > length + 18) c.reason = 'Off the track';
+  if (c.trip) return c.trip.progress(c);
   else if (a < 3 && up > 0.83 && c.depth < 0.02) c.retryAt = max(c.retryAt, stageAt(c.s).stop);
   if (m >= length && m < length + 7 && a < 4 && up > 0.67) c.phase = 'finished';
 }
