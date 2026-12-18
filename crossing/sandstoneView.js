@@ -78,13 +78,8 @@ function tint(g, tone, rock, dry = false) {
     if (g.attributes.recess) c.multiplyScalar(g.attributes.recess.getX(i));
     colours.push(c.r, c.g, c.b);
     const x = p.getX(i),
-      y = p.getY(i),
       z = p.getZ(i);
-    // Rounded edges have different normals at each corner. Use one
-    // projection per triangle so a single face never spans two UV planes.
-    const face = i - (i % 3);
-    if (Math.abs(n.getY(face)) > 0.48) uv.push(x * 0.36 + z * 0.08, z * 0.41 - x * 0.04);
-    else uv.push((Math.abs(n.getX(face)) > 0.7 ? z : x) * 0.38, y * 0.72 + z * 0.07);
+    uv.push(x * 0.36 + z * 0.08, z * 0.41 - x * 0.04);
   }
   g.deleteAttribute('recess');
   g.setAttribute('color', new T.Float32BufferAttribute(colours, 3));
@@ -245,14 +240,32 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       s.vertexShader =
         'varying vec3 stoneP;\n' +
         s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstoneP = position;');
-      if (surface === material)
-        s.fragmentShader = s.fragmentShader.replace(
-          '#include <map_fragment>',
-          `
-      vec3 grain=texture2D(map,vMapUv).rgb;
-      vec3 fleck=texture2D(map,vMapUv*3.84+grain.zz*.008).rgb;
+      if (surface === material) {
+        // Blend the existing grain around curved shoulders, where projecting
+        // the top texture down the face would stretch it into streaks.
+        s.vertexShader =
+          'varying vec3 rockNormal;\n' +
+          s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nrockNormal = normal;');
+        s.fragmentShader =
+          'varying vec3 rockNormal;\n' +
+          s.fragmentShader.replace(
+            '#include <map_fragment>',
+            `
+      vec3 weights=rockNormal*rockNormal;
+      weights*=weights;
+      weights/=max(.00001,weights.x+weights.y+weights.z);
+      vec2 east=vec2(stoneP.z*.38,stoneP.y*.72+stoneP.z*.07);
+      vec2 north=vec2(stoneP.x*.38,stoneP.y*.72+stoneP.z*.07);
+      vec3 grain = weights.y * texture2D(map, vMapUv).rgb
+                 + weights.x * texture2D(map, east).rgb
+                 + weights.z * texture2D(map, north).rgb;
+      vec2 offset=grain.zz*.008;
+      vec3 fleck = weights.y * texture2D(map, vMapUv*3.84+offset).rgb
+                 + weights.x * texture2D(map, east*3.84+offset).rgb
+                 + weights.z * texture2D(map, north*3.84+offset).rgb;
     `,
-        );
+          );
+      }
       s.fragmentShader =
         'uniform sampler2D tyreWear; uniform vec4 chassis; uniform vec3 contacts[4]; varying vec3 stoneP;\n' +
         s.fragmentShader.replace(

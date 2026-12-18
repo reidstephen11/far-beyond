@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -32,23 +33,91 @@ function slice(faces, distance) {
   return result;
 }
 
+// Subdivide the exposed edges before carving the bedding. Each edge uses
+// the two opposite vertices for its curve, so both faces meet exactly.
+// Limit how far a corner can recede from the original solid.
+function wornFaces(points, rock) {
+  const hull = new ConvexHull().setFromPoints(points);
+  // Coffs already adds arcs to some rocks. Skip the extra subdivision
+  // on those densely sampled rims.
+  if (points.length > 4 * rock.ring + 1)
+    return hull.faces.map(({ edge }) => [edge.head().point, edge.next.head().point, edge.prev.head().point]);
+  const bank = rock.anchor || rock.id.startsWith('cut-');
+  const radius = Math.min(rock.r * 0.2, bank ? 0.18 : 0.065);
+  const faces = roundHull(hull, radius);
+  // The tall cut banks have long, straight breaks. Round their remaining
+  // ridges once more without adding detail to the entire road.
+  if (!rock.id.startsWith('cut-')) return faces;
+  const rounded = new ConvexHull().setFromPoints([...new Set(faces.flat())]);
+  return roundHull(rounded, 0.085);
+}
+
+function roundHull(hull, radius) {
+  const { sin, cos } = Math;
+  function wear(p, target) {
+    const local = sin(p.x * 3.7 + p.z * 2.8) * cos(p.y * 6.3 - p.z * 3.1);
+    const move = target.sub(p);
+    // A worn lip undulates along its length, even between corners.
+    const q = move.clampLength(0, radius).add(p);
+    const ridge = sin(5.2 * q.x - q.z * 4 + sin(q.y * 4.8));
+    const bedding = cos(9.1 * q.y - 1.8 * q.x + q.z * 0.93);
+    const shift = (0.58 * local + 0.42 * bedding) * radius * 0.26;
+    q.x += shift;
+    q.z += 0.21 * radius * ridge;
+    q.y += 0.19 * radius * local;
+
+    return q.sub(p).clampLength(0, radius).add(p);
+  }
+  // Loop subdivision. Walk the neighbouring triangles once per corner
+  // and give each shared edge a single new point.
+  const corners = new Map(),
+    edges = new Map();
+  function corner(edge) {
+    const p = edge.head().point;
+    if (!corners.has(p)) {
+      const mean = new T.Vector3();
+      let e = edge,
+        n = 0;
+      do {
+        mean.add(e.tail().point);
+        n++;
+        e = e.next.twin;
+      } while (e !== edge);
+      const target = p.clone().lerp(mean.multiplyScalar(1 / n), n === 3 ? 0.5625 : 0.375);
+      corners.set(p, wear(p, target));
+    }
+    return corners.get(p);
+  }
+  function midpoint(e) {
+    if (edges.has(e.twin)) return edges.get(e.twin);
+    const p = e.head().point.clone().lerp(e.tail().point, 0.5);
+    const across = e.next.head().point.clone().lerp(e.twin.next.head().point, 0.5);
+    const q = wear(p, p.clone().lerp(across, 0.25));
+    edges.set(e, q);
+    return q;
+  }
+  const faces = [];
+  for (const { edge } of hull.faces) {
+    const a = midpoint(edge),
+      b = midpoint(edge.next),
+      c = midpoint(edge.prev);
+    faces.push([a, corner(edge), b], [b, corner(edge.next), c], [c, corner(edge.prev), a], [a, b, c]);
+  }
+  return faces;
+}
+
 // Erode the display surface only. Keep the original hull for tyres, recovery
 // and submerged cobbles. NPS, Erosion and Cliff Formation, Chaco Culture.
 // https://www.nps.gov/chcu/learn/nature/erosion-and-cliff-formation.htm
 export function outcrop(rock) {
   const points = [];
   for (let i = 0; i < rock.vertices.length; i += 3) points.push(new T.Vector3().fromArray(rock.vertices, i));
-  const hull = new ConvexGeometry(points);
-  if (rock.bed || rock.r < 0.32) return hull;
+  if (rock.bed || rock.r < 0.32) return new ConvexGeometry(points);
 
   const { x, s, topY, r } = rock;
   const phase = 13.72 * x + 8.34 * s;
   const { sin, cos, min, max, abs } = Math;
-  const p = hull.attributes.position;
-  let faces = [];
-  for (let i = 0; i < p.count; i += 3)
-    faces.push([0, 1, 2].map((k) => new T.Vector3().fromBufferAttribute(p, i + k)));
-  hull.dispose();
+  let faces = wornFaces(points, rock);
 
   // Some blocks split across their tops, others lose a softer bed under
   // the lip. Nearby pieces share the direction of the bedding and joints.
@@ -105,7 +174,7 @@ export function outcrop(rock) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('recess', new T.Float32BufferAttribute(shade, 1));
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  return toCreasedNormals(geometry, rock.id.startsWith('fallen-') ? 1.05 : 0.64);
+  return toCreasedNormals(geometry, 1.15);
 }
 
 // A thin split face, a steep broken end and an offset lower face. Use the
