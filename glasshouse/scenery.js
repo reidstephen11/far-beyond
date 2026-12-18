@@ -1,3 +1,4 @@
+import { shard } from '../crossing/rockForms.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { line, width, height, branch, ends } from './route.js';
@@ -111,7 +112,7 @@ function blades() {
 }
 export function details() {
   const grass = blades(),
-    rock = new T.DodecahedronGeometry(1, 0),
+    rock = shard(8),
     grassMat = new T.MeshLambertMaterial({ name: 'grass', side: T.DoubleSide, vertexColors: true });
   const rockMat = new T.MeshLambertMaterial({ flatShading: true });
   return (group, lo, b = 0) => {

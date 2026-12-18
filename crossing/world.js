@@ -1,3 +1,4 @@
+import { shard } from '../crossing/rockForms.js';
 import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
@@ -333,7 +334,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     tas ? 10300 : populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(
-    new T.DodecahedronGeometry(1, 0),
+    shard(5),
     new T.MeshLambertMaterial({ flatShading: true }),
     tas ? 1 : 2900,
   );

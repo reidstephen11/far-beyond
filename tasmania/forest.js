@@ -1,3 +1,4 @@
+import { shard } from '../crossing/rockForms.js';
 import { gust, fernWind } from './vegetation.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
@@ -143,7 +144,7 @@ export function forest(scene, texture, lo, hi, maps) {
   const tuft = scatter(scene, ...(maps.sedge ??= sedge()), 5700);
   const chip = scatter(
     scene,
-    new T.DodecahedronGeometry(1),
+    shard(2),
     new T.MeshLambertMaterial({ map: texture, flatShading: true }),
     5900,
   );

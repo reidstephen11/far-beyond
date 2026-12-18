@@ -1,3 +1,4 @@
+import { granite } from '../crossing/rockForms.js';
 import { wetGranite } from './shade.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,16 +10,18 @@ const { sin, cos, PI } = Math;
 export function landmarks(scene, obstacles) {
   const sections = [],
     rnd = stream(813),
-    staticMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73, flatShading: true });
+    staticMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 });
   wetGranite(staticMat);
   const parts = [],
     cube = new T.BoxGeometry(),
-    rock = new T.DodecahedronGeometry(1);
+    rock = Array.from({ length: 9 }, (_, i) => granite(i * 2.7));
   const wood = 0x5d4433,
     iron = 0x313b3d,
     cream = 0xe6debe,
     rust = 0xb64729;
   function piece(shape, x, y, s, w, h, d, col, rz = 0, rx = 0, ry = 0) {
+    const stoneBlock = shape === rock;
+    if (stoneBlock) shape = rock[Math.floor(Math.abs(x * 19 + s * 32)) % rock.length];
     const g = shape.index ? shape.toNonIndexed() : shape.clone();
     g.deleteAttribute('uv');
     const color = new T.Color(col),
@@ -26,7 +29,8 @@ export function landmarks(scene, obstacles) {
     for (let i = 0; i < rgb.length; i += 3) color.toArray(rgb, i);
     g.setAttribute('color', new T.BufferAttribute(rgb, 3));
     const stone = new Uint8Array(g.attributes.position.count);
-    if (shape === rock && col !== 0x382a21) stone.fill(1);
+    if (stoneBlock) stone.fill(1);
+    else g.computeVertexNormals();
     g.setAttribute('stone', new T.BufferAttribute(stone, 1));
     g.scale(w, h, d).rotateZ(rz).rotateX(rx).rotateY(ry).translate(x, y, -s);
     parts.push(g);
@@ -200,7 +204,7 @@ export function landmarks(scene, obstacles) {
   const ys = at(739),
     rootX = splitX - 4.82,
     base = height(rootX, ys);
-  piece(rock, rootX, base + 0.84, ys, 2.18, 2.11, 1.56, 0x382a21);
+  piece(new T.DodecahedronGeometry(1), rootX, base + 0.84, ys, 2.18, 2.11, 1.56, 0x382a21);
   for (let j = 0; j < 36; j++) {
     const a = j * 2.4 + rnd() * 0.5;
     box(

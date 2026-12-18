@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { ground } from './drive.js';
 import { stream } from './fracture.js';
-import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import { outcrop, shard } from './rockForms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sandstoneShelf, shaleFragments } from './sandstone.js';
 import { exitLedges, submergedStones, exitRubble, channelSpurs } from './rockExit.js';
@@ -75,13 +75,18 @@ function tint(g, tone, rock, dry = false) {
       const face = 1 - Math.max(0, n.getY(i));
       c.lerp(palette[5], 0.23 * face).multiplyScalar(1.14 - 0.18 * face);
     }
+    if (g.attributes.recess) c.multiplyScalar(g.attributes.recess.getX(i));
     colours.push(c.r, c.g, c.b);
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i);
-    if (Math.abs(n.getY(i)) > 0.48) uv.push(x * 0.36 + z * 0.08, z * 0.41 - x * 0.04);
-    else uv.push((Math.abs(n.getX(i)) > 0.7 ? z : x) * 0.38, y * 0.72 + z * 0.07);
+    // Rounded edges have different normals at each corner. Use one
+    // projection per triangle so a single face never spans two UV planes.
+    const face = i - (i % 3);
+    if (Math.abs(n.getY(face)) > 0.48) uv.push(x * 0.36 + z * 0.08, z * 0.41 - x * 0.04);
+    else uv.push((Math.abs(n.getX(face)) > 0.7 ? z : x) * 0.38, y * 0.72 + z * 0.07);
   }
+  g.deleteAttribute('recess');
   g.setAttribute('color', new T.Float32BufferAttribute(colours, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   return g;
@@ -138,12 +143,8 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
   if (!dry) bedShade(terrain, blocks);
   obstacles.push(...summit);
   blocks.push(...summit);
-  const chips = new T.IcosahedronGeometry(1, 0);
-  const geos = blocks.map((b) => {
-    const points = [];
-    for (let i = 0; i < b.vertices.length; i += 3) points.push(new T.Vector3().fromArray(b.vertices, i));
-    return tint(new ConvexGeometry(points), b.tone, b, dry);
-  });
+  const chips = [1, 3, 5, 7].map(shard);
+  const geos = blocks.map((b) => tint(outcrop(b), b.tone, b, dry));
   if (!dry) {
     const cobbles = mergeGeometries(geos.filter((g, i) => blocks[i].bed));
     obstacles.push({ bedTriangles: cobbles.attributes.position.array });
@@ -172,7 +173,11 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       }
     }
   }
+  const up = new T.Vector3(0, 1, 0),
+    normal = new T.Vector3(),
+    tilt = new T.Quaternion();
   for (const { x, z, r, tone, angle } of debris) {
+    normal.copy(up);
     let y = ground(x, -z);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j];
@@ -189,16 +194,27 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
         if (det >= -1e-8) continue;
         const u = ((x - a) * ez - (z - c) * ex) / det,
           t = (dx * (z - c) - dz * (x - a)) / det;
-        if (u >= 0 && t >= 0 && u + t <= 1)
-          y = Math.max(y, v[k + 1] * (1 - u - t) + v[k + 4] * u + v[k + 7] * t);
+        if (u >= 0 && t >= 0 && u + t <= 1) {
+          const surface = v[k + 1] * (1 - u - t) + v[k + 4] * u + v[k + 7] * t;
+          if (surface <= y) continue;
+          y = surface;
+          const dy = v[k + 4] - v[k + 1],
+            ey = v[k + 7] - v[k + 1];
+          normal.set(dy * ez - dz * ey, -det, dx * ey - dy * ex).normalize();
+        }
       }
     }
+    // Rest flakes on the slope and let loose pieces fall away from steep faces.
+    const thickness = r * (0.23 + 0.28 * rng());
+    const span = r * (0.45 + 0.42 * rng());
+    if (normal.y < 0.69) continue;
     geos.push(
       tint(
-        chips
+        chips[tone % chips.length]
           .clone()
-          .scale(r, r * (0.23 + 0.28 * rng()), r * (0.45 + 0.42 * rng()))
+          .scale(r, thickness, span)
           .rotateY(angle)
+          .applyQuaternion(tilt.setFromUnitVectors(up, normal))
           .translate(x, y - r * 0.1, z),
         tone,
       ),
@@ -206,7 +222,7 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
   }
   const geometry = mergeGeometries(geos);
   for (const g of geos) g.dispose();
-  chips.dispose();
+  for (const g of chips) g.dispose();
   if (!geometry) throw Error('Unable to batch the sandstone shelf');
   const material = new T.MeshLambertMaterial({ vertexColors: true, map: sandstoneMap() });
   // Project the soft underbody shade directly onto both surfaces. Avoid a
