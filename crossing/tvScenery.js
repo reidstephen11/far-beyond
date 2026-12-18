@@ -26,6 +26,7 @@ export function tvScenery(scene, landscape = [...scene.children]) {
     }
     for (const indices of cells.values()) {
       const tile = new T.InstancedMesh(mesh.geometry, mesh.material, indices.length);
+      tile.renderOrder = mesh.renderOrder;
       tile.castShadow = mesh.castShadow;
       tile.receiveShadow = mesh.receiveShadow;
       indices.forEach((i, j) => {

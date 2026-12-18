@@ -1,3 +1,4 @@
+import { markVehicle } from './tyreView.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { panels } from '../tasmania/panels.js';
@@ -84,6 +85,7 @@ export async function truck(scene, cam, shadeRock, renderer, id) {
       for (const mat of [m.material].flat()) mat.fog = false;
     }
   });
+  markVehicle(model.root);
   scene.add(model.root);
   const wipe = rain ? windscreen(model, id, rain) : null;
   // From the cab the reflection first sees the truck halfway into the creek.
@@ -146,6 +148,7 @@ export async function truck(scene, cam, shadeRock, renderer, id) {
     if (c.trailer) {
       if (!tow) {
         tow = quadView(reflection);
+        markVehicle(tow.root);
         scene.add(tow.root);
         chase.towing = true;
       }

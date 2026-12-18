@@ -204,7 +204,11 @@ async function play() {
   // grass triangles otherwise leave dark flecks in the distance on Metal.
   function renderer() {
     try {
-      return new T.WebGLRenderer({ antialias: !phone && !tas, powerPreference: 'high-performance' });
+      return new T.WebGLRenderer({
+        stencil: true,
+        antialias: !phone && !tas,
+        powerPreference: 'high-performance',
+      });
     } catch (e) {
       $('load').textContent = 'Enable WebGL in your browser to drive.';
       throw e;
@@ -719,6 +723,7 @@ async function play() {
       choosing = winchView(
         c,
         (camera) => {
+          clearTyres(c, 'cockpit');
           updateScenery?.(camera);
           draw.render(scene, camera);
         },
@@ -1009,7 +1014,7 @@ async function play() {
       }
       if (!trip && ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
-      clearTyres(cam, c, chase.preset);
+      clearTyres(c, chase.preset);
       surroundings(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;

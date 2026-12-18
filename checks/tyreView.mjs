@@ -42,36 +42,32 @@ try {
       const run = window.farBeyondRun();
       const plants = new Map();
       scene.traverse(({ material }) => {
-        if (material?.customProgramCacheKey?.().endsWith('-tyre-view')) plants.set(material.name, material);
+        if (material?.stencilFunc === T.NotEqualStencilFunc) plants.set(material.name, material);
       });
       if (!plants.has('bark')) throw Error('Tree trunks have no view protection');
-      const geo = new T.PlaneGeometry(1, 1);
+      const geo = new T.PlaneGeometry(8, 4);
       // Tasmanian bark has a wind effect. Hold the test strip still at the lens.
       geo.setAttribute('groundY', new T.InstancedBufferAttribute(new Float32Array([cam.position.y + 20]), 1));
       const strip = new T.InstancedMesh(geo, plants.get('bark'), 1);
+      strip.renderOrder = 2;
       strip.setColorAt(0, new T.Color('#ff00ff'));
       strip.setMatrixAt(0, cam.matrixWorld.clone().multiply(new T.Matrix4().makeTranslation(0, 0, -1.7)));
       const gl = draw.getContext(),
         pixel = new Uint8Array(4);
       function sample() {
         draw.render(scene, cam);
-        gl.readPixels(
-          gl.drawingBufferWidth >> 1,
-          gl.drawingBufferHeight >> 1,
-          1,
-          1,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          pixel,
-        );
-        return [...pixel];
+        function read(x) {
+          gl.readPixels(x, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          return [...pixel];
+        }
+        return { centre: read(gl.drawingBufferWidth >> 1), side: read(gl.drawingBufferWidth >> 3) };
       }
       const original = sample();
       scene.add(strip);
       const outside = sample();
-      clearTyres(cam, run, 'cockpit');
+      clearTyres(run, 'cockpit');
       const unfiltered = sample();
-      clearTyres(cam, run, chase.preset);
+      clearTyres(run, chase.preset);
       scene.remove(strip);
       strip.dispose();
       geo.dispose();
@@ -79,11 +75,13 @@ try {
     });
     assert.deepEqual(result.names, ['bark', 'canopy', ...plants].sort(), track);
     assert.notDeepEqual(
-      result.original,
-      result.unfiltered,
+      result.original.centre,
+      result.unfiltered.centre,
       track + ' test obstruction must be visible from the cab',
     );
-    assert.deepEqual(result.original, result.outside, track + ' tree blocked the truck');
+    assert.deepEqual(result.original.centre, result.outside.centre, track + ' tree blocked the truck');
+    assert.notDeepEqual(result.original.side, result.unfiltered.side, track + ' missing side strip');
+    assert.deepEqual(result.outside.side, result.unfiltered.side, track + ' tree beside truck disappeared');
     console.log(track, preset, 'clear', result.names);
     await page.close();
   }
