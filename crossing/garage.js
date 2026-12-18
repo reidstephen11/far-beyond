@@ -13,7 +13,7 @@ import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
 import { requested, unavailable, explain } from '../challenges/challenge.js';
 import { returnTrip, lookouts, returnDescription } from './return.js';
-import { track, finish } from '../challenges/track.js';
+import { track } from '../challenges/track.js';
 import { challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
@@ -131,10 +131,8 @@ export async function chooseVehicle() {
   const course = row('setup', 'track', 'track', 'Track', track, '');
   const localWeather = trackWeather(route);
   const weather = row('setup', 'weather', 'default', 'Weather', '', '');
-  const direction = row('setup', 'direction', 'direction', 'Direction', '', '');
   const forward = row('directions', 'forward', 'direction', '', 'Forward', courses[route].detail);
   const reverse = row('directions', 'reverse', 'direction', '', 'Reverse', returnDescription);
-  direction.onclick = () => panel('directions');
   forward.onclick = () => selectDirection(false);
   reverse.onclick = () => (glass ? panel('lookouts') : selectDirection(true));
   const starts = glass
@@ -182,6 +180,8 @@ export async function chooseVehicle() {
     'Drive with friends in the same room',
   );
   multiplayer.hidden = offline;
+  const direction = row('modes', 'direction', 'direction', '', '', '');
+  direction.onclick = () => panel('directions');
   const picker = challengePicker({
     garage,
     url,
@@ -189,6 +189,7 @@ export async function chooseVehicle() {
     vehicle: () => fleet[index],
     choose: (id) => setMode(id, null),
   });
+  get('garage-settings').querySelector('small').textContent = tv ? 'L1 / LB' : 'S';
   get('garage-settings').onclick = () => preferences.show();
   mode.onclick = () => panel('modes');
   vehicle.onclick = () => panel('fleet');
@@ -282,7 +283,11 @@ export async function chooseVehicle() {
     starts.forEach((button, b) => button.setAttribute('aria-pressed', String(trip?.branch === b)));
     forward.setAttribute('aria-pressed', String(!trip));
     reverse.setAttribute('aria-pressed', String(!!trip));
-    describe(direction, trip ? 'Reverse' : 'Forward', trip ? trip.from + ' → ' + trip.to : 'To ' + finish);
+    describe(
+      direction,
+      'Direction · ' + (trip ? 'Reverse' : 'Forward'),
+      trip ? trip.from + ' → ' + trip.to : 'Reverse this track',
+    );
     const room = params.get('room');
     const def = requested(params);
     const conflict = unavailable({ def, vehicle: fleet[index][0] });
@@ -318,7 +323,7 @@ export async function chooseVehicle() {
       course,
       track,
       trip
-        ? courses[route].region
+        ? 'Reverse · From ' + trip.from
         : start && (coffs || tas || fraser)
           ? 'From ' + start.replaceAll('-', ' ')
           : start === 'climb' && route === 'wire'
@@ -440,18 +445,16 @@ export async function chooseVehicle() {
   }
   function goBack() {
     if (page === 'lookouts') panel('directions', reverse);
+    else if (page === 'directions') panel('modes', direction);
     else if (page === 'rooms') panel('modes', multiplayer);
     else if (page !== 'setup')
-      panel(
-        'setup',
-        { modes: mode, tracks: course, fleet: vehicle, forecasts: weather, directions: direction }[page],
-      );
+      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather }[page]);
   }
   function items() {
     return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);
   }
   function navigate(dir) {
-    const list = items(),
+    const list = items().filter((item) => item !== get('garage-settings')),
       i = list.indexOf(document.activeElement);
     list[i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length]?.focus();
   }
@@ -460,6 +463,7 @@ export async function chooseVehicle() {
   panel('setup');
   get('load').hidden = true;
   garage.hidden = false;
+  drive.focus({ preventScroll: true });
   function fit() {
     if (garage.classList.contains('postcards')) return;
     garage.style.setProperty(
@@ -473,10 +477,16 @@ export async function chooseVehicle() {
     function start() {
       if (switching || picker.dialog.open || preferences.open || page !== 'setup') return;
       if (unavailable({ def: requested(params), vehicle: fleet[index][0] })) return picker.open();
+      switching = true;
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
       window.removeEventListener('resize', fit);
-      resolve();
+      const loading = get('load');
+      loading.textContent = 'Loading ' + track + '…';
+      loading.hidden = false;
+      garage.inert = true;
+      // Give the browser a paint before building the landscape on the main thread.
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     }
     drive.onclick = start;
     function action(key) {
@@ -484,7 +494,8 @@ export async function chooseVehicle() {
       if (preferences.open) return preferences.pad(key);
       if (picker.dialog.open) return picker.pad(key);
       const main = page === 'setup';
-      if (key === 'back') goBack();
+      if (main && key === 'settings') preferences.show();
+      else if (key === 'back') goBack();
       else if (page === 'tracks' && postcards && key.startsWith('Arrow')) postcards.move(key);
       else if (page === 'tracks' && postcards && key === 'drive' && document.activeElement !== back)
         get('select-track').click();
@@ -521,6 +532,7 @@ export async function chooseVehicle() {
         }
         return;
       }
+      if (!e.repeat && e.key.toLowerCase() === 's' && page === 'setup') return action('settings');
       if (e.key.startsWith('Arrow')) {
         e.preventDefault();
         action(e.key);
@@ -539,6 +551,7 @@ export async function chooseVehicle() {
       let key = 0;
       if (pressed(12) || pad.axes[1] < -0.6) key = 'ArrowUp';
       else if (pressed(13) || pad.axes[1] > 0.6) key = 'ArrowDown';
+      else if (pressed(4) && page === 'setup') key = 'settings';
       else if (pressed(5)) key = 'challenge';
       else if (pressed(1)) key = 'back';
       else if (tv?.crew && pressed(2)) key = 'crew';
@@ -554,7 +567,6 @@ export async function chooseVehicle() {
     }
     const timer = setInterval(poll, 65);
   });
-  get('load').hidden = false;
   saveTruck();
   const id = fleet[index][0];
   if (!offline) {

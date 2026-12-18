@@ -975,7 +975,8 @@ async function play() {
   }
   const dt = 1 / 60;
   const due = tas && phone ? phoneFrames() : null;
-  let lastVista = 0;
+  let lastVista = 0,
+    resizePending = false;
   function frame(now) {
     const raw = (now - previous) / 1000;
     if (due ? !due(now) : raw < 0.012) {
@@ -998,6 +999,12 @@ async function play() {
       draw.render(scene, cam);
     }
     if (!paused && !menu && c.phase !== 'finished' && c.phase !== 'stuck') {
+      // Changing the drawing buffer erases it. Do this only on a frame that
+      // will immediately draw the new size, never after presenting a frame.
+      if (resizePending) {
+        resize();
+        resizePending = false;
+      }
       bucket += delta;
       clock += delta;
       while (bucket >= dt) {
@@ -1044,7 +1051,7 @@ async function play() {
           sound.info().engineVoice;
         if (fps < 48 && scale > 0.68) {
           scale = Math.max(0.68, scale - 0.12);
-          resize();
+          resizePending = true;
         }
         frames = elapsed = 0;
       }

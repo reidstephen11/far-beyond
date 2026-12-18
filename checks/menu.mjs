@@ -42,7 +42,6 @@ try {
     'Vehicle',
     'Track',
     'Weather',
-    'Direction',
   ]);
   await a.click('#vehicle');
   await a.click('#fleet button[aria-label="Jeep Wrangler TJ"]');

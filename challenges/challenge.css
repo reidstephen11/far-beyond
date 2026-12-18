@@ -1,5 +1,5 @@
 /* The garage itself scales as a sheet. The dialog can use the whole viewport. */
-#garage :is(#setup, #modes, #forecasts, #challenges) svg {
+#garage :is(#setup, #modes, #forecasts, #directions, #lookouts, #challenges) svg {
   width: 24px;
   flex: none;
   color: var(--butter);
