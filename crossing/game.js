@@ -723,7 +723,7 @@ async function play() {
       choosing = winchView(
         c,
         (camera) => {
-          clearTyres(c, 'cockpit');
+          clearTyres(cam, c, 'cockpit');
           updateScenery?.(camera);
           draw.render(scene, camera);
         },
@@ -1021,7 +1021,7 @@ async function play() {
       }
       if (!trip && ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
-      clearTyres(c, chase.preset);
+      clearTyres(cam, c, chase.preset);
       surroundings(clock, c);
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
