@@ -30,7 +30,9 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Sooty MkII · 80 Series](https://reidstephen11.github.io/far-beyond/?vehicle=sooty80)
 - [Willys MB · 1943–44](https://reidstephen11.github.io/far-beyond/?vehicle=willys)
 
-In dry solo free play you can also [start with the windscreen folded onto the bonnet](https://reidstephen11.github.io/far-beyond/?vehicle=willys&screen=down). The Willys has left-hand drive, a 54 hp Go Devil four, a three-speed manual and 2H, 4H and 4L. The dash reads miles per hour. The game display still uses km/h. Dimensions and gearing follow the [1944 Army manual](https://www.ibiblio.org/hyperwar/USA/ref/TM/pdfs/TM9-803.pdf).
+Select the Willys, then **Roof & windscreen**. Choose [Open](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=open), [Canvas top](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=canvas) or [Windscreen down](https://reidstephen11.github.io/far-beyond/?vehicle=willys&screen=down). The canvas clips to the raised windscreen. All three work in any weather, in convoys and in every challenge available to the Willys. Each has a separate best score because the frame and roof supports can hit different obstacles. The garage remembers your choice on this device. A direct link overrides it for that drive.
+
+The Willys has left-hand drive, a 54 hp Go Devil four, a three-speed manual and 2H, 4H and 4L. The dash reads miles per hour. The game display still uses km/h. Dimensions and gearing follow the [1944 Army manual](https://www.ibiblio.org/hyperwar/USA/ref/TM/pdfs/TM9-803.pdf).
 
 Sooty is based on Shaun Whale’s rebuilt 80 Series wagon. The [4WD 24/7 reveal](https://www.youtube.com/watch?v=mWAhbmkO-Fw) and [RAPTOR workshop photos](https://raptorcoatings.com/au/product/sooty-mkii/) show the Toyota 181 blue-silver paint, black bar work, snorkel and beadlock wheels. [Repco’s build notes](https://www.repco.com.au/know-how/ex31-sooty-mkii-4wd-rig-rundown) cover the 3-inch lift, 35-inch tyres and touring gear. The SOOTY plates, engine output and loaded weight are game choices.
 
@@ -100,7 +102,8 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
-- `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps and dashboard.
+- `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
+- With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all five tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all nine trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all nine vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.

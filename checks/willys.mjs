@@ -1,6 +1,7 @@
 // node_modules/.bin/vite-node checks/willys.mjs
 import assert from 'node:assert/strict';
-import { willysFolded } from '../src/data/willys.ts';
+import { challenges, tracker, loadBest } from '../challenges/challenge.js';
+import { willysCanvas, willysFolded, willysFor } from '../src/data/willys.ts';
 import { engineSynthTunings } from '../src/data/audio.ts';
 import { vehicleLoadout, vehicles } from '../src/data/vehicles.ts';
 import { packLimitKg, loadKg } from '../src/data/packing.ts';
@@ -115,6 +116,38 @@ assert.ok(glassVertices > 0);
 folded.setCockpitView(true);
 assert.ok(folded.body.material[M.Glass].visible);
 folded.dispose();
+assert.equal(willysFor(undefined), t);
+assert.equal(willysFor('canvas'), willysCanvas);
+assert.equal(willysFor('down'), willysFolded);
+const top = new VehicleModel(willysCanvas);
+near(t.wheelRadius - hub + top.body.geometry.boundingBox.max.y, 1.772, 0.002);
+near(t.wheelRadius - hub + Math.max(...willysCanvas.bodyBoxes.map((b) => b.cy + b.hy)), 1.772, 0.002);
+const behind = (x) =>
+  new Raycaster(new Vector3(x, 1.04, 2), new Vector3(0, 0, -1)).intersectObject(top.body)[0];
+assert.equal(behind(0.015).face.materialIndex, M.Glass);
+assert.equal(behind(0.48).face.materialIndex, M.Fabric);
+const throughSides = new Raycaster(new Vector3(1, cabin.eye.y, cabin.eye.z), new Vector3(-1, 0, 0));
+assert.equal(throughSides.intersectObject(top.body).length, 0);
+top.dispose();
+
+// Each shape can hit different branches. Keep older open-cab times and
+// test the same scored finish in all three configurations and in rain.
+const scores = new Map();
+const store = { getItem: (k) => scores.get(k), setItem: (k, v) => scores.set(k, v) };
+const def = challenges.hutrun;
+for (const [style, weather, time] of [
+  ['open', undefined, 15],
+  ['canvas', undefined, 17],
+  ['down', undefined, 19],
+  ['canvas', 'rain', 21],
+]) {
+  const run = tracker(def, 'willys', store, weather, style);
+  assert.equal(run.best, null);
+  assert.ok(run.update({ phase: 'finished', time, retryAt: 0, retries: 0 }).newBest);
+  assert.equal(loadBest(def, 'willys', store, 'wire', weather, style).time, time);
+}
+assert.equal(loadBest(def, 'willys', store).time, 15);
+assert.ok(scores.has('far-beyond-challenge-hutrun-willys'));
 console.log(
-  'Willys MB dimensions, wheels, clearance, 54 hp, gears, drive modes, load, grille, lights, cockpit and folded screen passed.',
+  'Willys MB dimensions, wheels, clearance, 54 hp, gears, drive modes, load, grille, lights, cockpit, folded screen, canvas, sightlines and separate records passed.',
 );

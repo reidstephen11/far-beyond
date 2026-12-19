@@ -330,18 +330,20 @@ export function beats(def, a, b) {
 }
 
 // Separate changed rules without deleting older scores or moving unaffected records.
-const key = (def, vehicle, path, weather) =>
+const key = (def, vehicle, path, weather, style) =>
   `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}` +
-  (weather ? '-' + weather : '');
+  (weather ? '-' + weather : '') +
+  // Preserve the original MB records for the open vehicle.
+  (vehicle === 'willys' && (style === 'canvas' || style === 'down') ? '-' + style : '');
 
 function recordCourse(def, c) {
   return def.trip ? (glass ? 'glasshouse' : course()) + '-' + def.trip.key : course(c);
 }
 
-export function loadBest(def, vehicle, store, path = recordCourse(def), weather) {
+export function loadBest(def, vehicle, store, path = recordCourse(def), weather, style) {
   if (!path) return null;
   try {
-    const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather)) ?? 'null');
+    const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather, style)) ?? 'null');
     if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
       return null;
     // Hut run bests from before stage 2 hold only times.
@@ -361,7 +363,7 @@ const sameHit = 0.5;
  * (a retry) is not counted. Righting a rollover or getting stuck also ends the attempt.
  * Bests are kept per challenge and truck in `store` (localStorage in the game).
  */
-export function tracker(def, vehicle, store, weather) {
+export function tracker(def, vehicle, store, weather, style) {
   const k = scoring(def);
   const tip = explain(def, vehicle);
   const trip = def.trip;
@@ -369,12 +371,12 @@ export function tracker(def, vehicle, store, weather) {
   const again = trip ? 'Back to the start' : restart;
   const atStart = (c) => (trip ? c.retryAt === trip.origin : c.retryAt <= points[0][0]);
   let path = recordCourse(def);
-  let best = loadBest(def, vehicle, store, path, weather);
+  let best = loadBest(def, vehicle, store, path, weather, style);
   function compare(c) {
     const next = recordCourse(def, c);
     if (next !== path) {
       path = next;
-      best = loadBest(def, vehicle, store, path, weather);
+      best = loadBest(def, vehicle, store, path, weather, style);
     }
   }
   let run = null,
@@ -430,7 +432,7 @@ export function tracker(def, vehicle, store, weather) {
         date: new Date().toISOString(),
       };
       try {
-        store?.setItem(key(def, vehicle, path, weather), JSON.stringify(best));
+        store?.setItem(key(def, vehicle, path, weather, style), JSON.stringify(best));
       } catch {}
     }
     return { kind: 'finish', ...a.result };
@@ -533,7 +535,8 @@ export function tracker(def, vehicle, store, weather) {
       const retry = atStart(c)
         ? 'A retry starts a new run.'
         : `A retry from a stop isn't counted. ${again} starts a new run.`;
-      const earlier = def.revised?.(vehicle) && loadBest({ ...def, revised: null }, vehicle, store, path);
+      const earlier =
+        def.revised?.(vehicle) && loadBest({ ...def, revised: null }, vehicle, store, path, undefined, style);
       const oldTime = earlier ? ` Earlier rules · ${formatTime(earlier.time)} (kept separately).` : '';
       return `${head} so far. ${retry}${oldTime}`;
     },

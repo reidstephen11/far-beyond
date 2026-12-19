@@ -14,6 +14,7 @@ import { glass, offset } from '../glasshouse/route.js';
 // pulls their truck back along it, so the pull reaches both trucks, one message late.
 import * as T from 'three';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
+import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb } from '../src/render/fj40Glb.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
@@ -249,8 +250,16 @@ export function online({ room, vehicle, scene, server, trip }) {
   const label = (p) => `Driver ${p.seat + 1}’s ${NAMES[p.vehicle] ?? 'truck'}`;
 
   function receive(m) {
-    const p = peer(m.from);
-    if (!vehicles[m.v]) return;
+    if (!Object.hasOwn(vehicles, m.v)) return;
+    const tuning = m.v === 'willys' ? willysFor(m.top) : vehicles[m.v].tuning;
+    let p = peer(m.from);
+    // A driver can reopen the same room and seat with a different top.
+    // Replace both their drawn body and the shape other trucks can hit.
+    if (p.tuning && p.tuning !== tuning) {
+      drop(p.id);
+      p = peer(m.from, p.seat);
+    }
+    p.tuning = tuning;
     // Their page reloaded: its clock started again.
     if (p.poses.length && m.t < p.poses[p.poses.length - 1].t) {
       p.poses = [];
@@ -287,8 +296,8 @@ export function online({ room, vehicle, scene, server, trip }) {
   async function build(p, id) {
     p.vehicle = id;
     if (id === 'shortie') await loadFj40Glb();
-    if (!peers.has(p.id)) return;
-    const model = new VehicleModel(vehicles[id].tuning);
+    if (peers.get(p.id) !== p) return;
+    const model = new VehicleModel(p.tuning);
     model.root.traverse((m) => {
       if (m.isMesh) m.castShadow = false;
     });
@@ -316,6 +325,10 @@ export function online({ room, vehicle, scene, server, trip }) {
     if (p.boards && c) p.boards.remove(c.physics);
     for (const o of [p.model?.root, p.tag, p.cable]) if (o) scene.remove(o);
     p.model?.dispose();
+    p.tag?.material.map.dispose();
+    p.tag?.material.dispose();
+    p.cable?.geometry.dispose();
+    p.cable?.material.dispose();
     peers.delete(id);
     show();
   }
@@ -340,7 +353,7 @@ export function online({ room, vehicle, scene, server, trip }) {
   function addProxy(p) {
     if (!c || !p.vehicle) return;
     const { R, world } = c.physics;
-    const t = vehicles[p.vehicle].tuning;
+    const t = p.tuning;
     const s = sample(p, clock);
     const body = world.createRigidBody(
       R.RigidBodyDesc.kinematicPositionBased()
@@ -411,6 +424,7 @@ export function online({ room, vehicle, scene, server, trip }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
+    if (v.tuning.willysStyle) m.top = v.tuning.willysStyle;
     const dents = v.condition.dents;
     if (!sentDents || sentDents.length !== dents.length || sentDents.some((d, i) => d !== dents[i])) {
       sentDents = dents.slice();
@@ -536,7 +550,7 @@ export function online({ room, vehicle, scene, server, trip }) {
         if (!s) continue;
         root.position.fromArray(s.p);
         root.quaternion.fromArray(s.q);
-        const t = vehicles[p.vehicle].tuning;
+        const t = p.tuning;
         p.model.poseWheels(
           t.wheels.map((w, i) => w.y - s.s[i]),
           s.st,
@@ -569,6 +583,7 @@ export function online({ room, vehicle, scene, server, trip }) {
         id: p.id,
         seat: p.seat,
         vehicle: p.vehicle,
+        top: p.tuning?.willysStyle,
         at: p.model?.root.position.toArray(),
         pull: p.pull,
         winch: p.winch,

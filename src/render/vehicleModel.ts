@@ -145,7 +145,7 @@ export class VehicleModel {
     geometry.computeBoundingBox();
     this.lamps = look.lamps;
     this.frontZ = geometry.boundingBox!.min.z;
-    this.damage = new BodyDamage(geometry, materials, this.lamps, faceRadius, tuning.foldedScreen);
+    this.damage = new BodyDamage(geometry, materials, this.lamps, faceRadius, tuning.willysStyle);
     if (beams) this.setBeams(true);
     const basePos = geometry.getAttribute('position').array;
     this.baseCol = Float32Array.from(geometry.getAttribute('color').array);
@@ -386,7 +386,7 @@ export class VehicleModel {
 
   /** From the driver's seat the tinted glass would fill the view; leave the windows clear. */
   setCockpitView(on: boolean): void {
-    if (this.tuning.foldedScreen) return;
+    if (this.tuning.willysStyle === 'down') return;
     this.damage.cockpit.value = on;
     this.glass.visible = !on || this.damage.cracked;
   }

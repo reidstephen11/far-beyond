@@ -1,9 +1,10 @@
 import * as T from 'three';
+import type { VehicleTuning } from '../data/vehicle';
 import { wearTuning } from '../data/tools';
 import type { Dent } from '../sim/vehicle/condition';
 import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleLook } from './vehicleLooks';
-import { VehicleMaterial as M } from './vehicleGeometry';
+import { BodyZone, VehicleMaterial as M } from './vehicleGeometry';
 import { addDamageMarks } from './damageMarks';
 
 const d2 = (a: Vec3, b: Vec3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
@@ -13,7 +14,8 @@ const broken = (d: Dent, p: Vec3) =>
 
 /** Find the nearest piece of actual glazing. On a roll the roof hits first;
  * in a heavy frontal crash the windscreen can crack from the frame twisting. */
-function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent, folded: boolean) {
+function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent, style: VehicleTuning['willysStyle']) {
+  const folded = style === 'down';
   if (d.depth < 0.11) return;
   const glass = g.groups.find((group) => group.materialIndex === M.Glass);
   if (!glass) return;
@@ -29,6 +31,8 @@ function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent, folded: bool
     side = false;
   for (let i = glass.start; i < glass.start + glass.count; i += 3) {
     const a = g.index!.getX(i) * 3;
+    // The clear panel sewn into the canvas bends with it but cannot shatter.
+    if (style === 'canvas' && g.attributes.tag.getX(a / 3) === BodyZone.Roof) continue;
     tri.a.fromArray(base, a);
     tri.b.fromArray(base, a + 3);
     tri.c.fromArray(base, a + 6);
@@ -78,7 +82,7 @@ export class BodyDamage {
     materials: T.Material[],
     private readonly lamps: VehicleLook['lamps'],
     private readonly faceRadius: number,
-    private readonly folded = false,
+    private readonly style: VehicleTuning['willysStyle'],
   ) {
     this.base = Float32Array.from(g.attributes.position.array);
     this.normals = Float32Array.from(g.attributes.normal.array);
@@ -123,7 +127,7 @@ export class BodyDamage {
       base = this.base,
       out = g.attributes.position.array;
     const slots = g.attributes.materialSlot.array;
-    const glass = glassHit(g, base, d, this.folded);
+    const glass = glassHit(g, base, d, this.style);
     if (glass) this.cracked = true;
     const side = Math.abs(d.nx) > Math.abs(d.nz),
       roof = Math.abs(d.ny) > 0.7;
@@ -154,11 +158,11 @@ export class BodyDamage {
       if (pane) {
         centre = glass.centre;
         across = glass.side;
-        top = this.folded;
+        top = this.style === 'down';
         width = glass.width;
         // Keep the projection on this pane. A crack in the windscreen
         // must not be stretched down the side windows and vice versa.
-        const sidePane = !this.folded && ax > az;
+        const sidePane = this.style !== 'down' && ax > az;
         if (sidePane === across && (glass.hole || this.mark.getZ(i / 3) < 0.5))
           strength = glass.hole ? 1 : 0.4;
       } else if (

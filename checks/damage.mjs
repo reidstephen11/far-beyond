@@ -1,7 +1,7 @@
 // node_modules/.bin/vite-node checks/damage.mjs
 import assert from 'node:assert/strict';
 import { vehicles } from '../src/data/vehicles.ts';
-import { willysFolded } from '../src/data/willys.ts';
+import { willysCanvas, willysFolded } from '../src/data/willys.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { loadRapier, Physics } from '../src/sim/physics.ts';
@@ -146,6 +146,20 @@ mb.applyCondition(createCondition());
 assert.deepEqual(mbPositions.array, straight);
 assert.equal(mb.beams.strengths.head, intact);
 mb.dispose();
+
+// The rear bow bends under a rollover. The flexible window cannot shatter.
+const canopy = new VehicleModel(willysCanvas);
+const cloth = canopy.body.geometry.attributes.position;
+const before = cloth.array.slice();
+canopy.setCockpitView(true);
+canopy.applyBodyDamage([{ x: -0.18, y: 1.31, z: 1.51, nx: 0, ny: -1, nz: 0, depth: 0.22, radius: 0.5 }]);
+assert.ok(cloth.array.some((x, i) => before[i] - x > 0.09));
+assert.ok(!canopy.body.material[M.Glass].visible);
+canopy.applyBodyDamage([]);
+assert.deepEqual(cloth.array, before);
+canopy.applyCondition(mbCondition);
+assert.ok(canopy.body.material[M.Glass].visible, 'raised screen still cracks with canvas fitted');
+canopy.dispose();
 
 // A long drive can fill the list. Even then, a new hit must not
 // resurrect damaged glass or lights on another corner.

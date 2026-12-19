@@ -24,7 +24,10 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   const kit = recoveryTools ? boards(scene, id) : null;
   const buildModel = () => new VehicleModel(tuning);
   const rain = scene.userData.weather?.rain ?? (tas ? 1 : 0);
-  const model = rain ? withMovingWipers(buildModel) : buildModel();
+  // With the panes on the bonnet the parked blades fold down too. Rain
+  // and mud still reach the body, but there's no glass in front of the driver.
+  const wiping = rain && tuning.willysStyle !== 'down';
+  const model = wiping ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
   if (creek) creek.visible = false;
   const swamp = scene.getObjectByName('Glasshouse swamp');
@@ -87,7 +90,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   });
   markVehicle(model.root);
   scene.add(model.root);
-  const wipe = rain ? windscreen(model, id, rain) : null;
+  const wipe = wiping ? windscreen(model, id, rain) : null;
   // From the cab the reflection first sees the truck halfway into the creek.
   // Some drivers defer compiling until the first draw. Warm that path offscreen
   // while loading, using the same lights and target as the actual reflection.

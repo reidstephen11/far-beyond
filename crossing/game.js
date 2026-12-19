@@ -1,4 +1,4 @@
-import { willysFolded } from '../src/data/willys.ts';
+import { willysFor } from '../src/data/willys.ts';
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
@@ -64,7 +64,7 @@ if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const { id, options } = await chooseVehicle();
+  const { id, options, willysStyle } = await chooseVehicle();
   const weather = forecast(options);
   const trip = returnTrip(options);
   const pastStart = (c) => (trip ? c.retryAt < trip.origin : c.retryAt > start);
@@ -260,14 +260,7 @@ async function play() {
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
   const net = room ? online({ room, trip, vehicle: id, scene, server: options.get('server') }) : null;
-  // Keep the screen up for wipers, shared vehicles and scored runs.
-  const folded =
-    id === 'willys' &&
-    options.get('screen') === 'down' &&
-    !(weather?.rain ?? tas) &&
-    !net &&
-    !requested(options);
-  const tuning = folded ? willysFolded : undefined;
+  const tuning = id === 'willys' ? willysFor(willysStyle) : undefined;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
     truck(scene, cam, shadeRock, draw, id, tuning),
@@ -387,7 +380,7 @@ async function play() {
   try {
     store = localStorage;
   } catch {}
-  const challenge = wanted && !blocked ? tracker(wanted, id, store, weather?.id) : null;
+  const challenge = wanted && !blocked ? tracker(wanted, id, store, weather?.id, tuning?.willysStyle) : null;
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free play', 5000);

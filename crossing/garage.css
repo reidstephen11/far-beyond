@@ -147,6 +147,7 @@
 #setup,
 #modes,
 #fleet,
+#willys-tops,
 #directions,
 #lookouts,
 #forecasts,
@@ -179,7 +180,7 @@
   background: #1f302ae6;
   box-shadow: inset 0 0 0 1px #fff6e18c;
 }
-:is(#fleet, #forecasts, #directions, #lookouts) [aria-pressed='true']::after {
+:is(#fleet, #willys-tops, #forecasts, #directions, #lookouts) [aria-pressed='true']::after {
   content: '';
   flex: none;
   width: 15px;
@@ -222,6 +223,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#willys-tops {
+  align-content: center;
+  grid-auto-rows: minmax(0, 28%);
+}
+#garage #willys-tops button {
+  padding-block: 3px;
+}
+#willys-tops svg {
+  width: clamp(56px, 6vw, 80px);
 }
 #forecasts {
   gap: 7px;
@@ -453,6 +464,19 @@
   #garage .sheet button b:not(:empty) {
     font-size: 10px;
   }
+  #garage #setup:has(#willys-top) button {
+    padding-block: 0;
+  }
+  #garage #setup:has(#willys-top) :is(strong, small) {
+    line-height: 1.05;
+  }
+  #garage .sheet:has(#willys-top) #garage-settings {
+    top: 8px;
+  }
+  #garage .sheet:has(#willys-top) #game-version {
+    right: 212px;
+    top: 26px;
+  }
   #garage #setup button {
     padding-block: 1px;
   }
@@ -527,6 +551,20 @@
   #preview {
     object-position: 68% 60%;
   }
+  /* Keep both the windscreen and rear bow in the phone crop. */
+  #garage .sheet:has(#willys-top) #game-version {
+    top: 11px;
+  }
+  #garage .sheet:has(#willys-top) #garage-settings {
+    top: 28px;
+    min-height: 46px;
+  }
+  #garage .print:has(#preview[src*='willys']) {
+    height: min(58%, 108vw);
+  }
+  #preview[src*='willys'] {
+    object-position: 86% 60%;
+  }
   #garage .sheet {
     width: 390px;
     height: 844px;
@@ -587,6 +625,10 @@
   }
   #menu-title {
     font-size: 32px;
+  }
+  #garage #willys-tops button {
+    gap: 9px;
+    padding-inline: 11px;
   }
   #garage #fleet button {
     font-size: 16px;

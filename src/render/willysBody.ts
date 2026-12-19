@@ -10,12 +10,13 @@ import {
   VehicleMaterial as M,
   type VehicleMaterialId,
 } from './vehicleGeometry';
+import { willysTop } from './willysTop';
 import { movingWipers } from './wipers';
 import { black, canvas, chalk, drab, lip, mark, shade, willysDials } from './willysPaint';
 
 // Six-view drawing #83091, side profile scaled by the axle centres (571 px
 // for 2.032 m vs 266 px/m on the smaller view). Dimensions in metres, hub
-// line y=-.095. No canvas top. Fold about the cowl pivots in photo 01.
+// line y=-.095. Fold about the cowl pivots in photo 01.
 const sides = [-1, 1];
 const v = (x: number, y: number, z: number) => ({ x, y, z });
 const halfPi = Math.PI / 2;
@@ -240,7 +241,7 @@ function bonnet(b: VehicleBuilder) {
   );
 }
 
-function tub(b: VehicleBuilder) {
+function tub(b: VehicleBuilder, top: boolean) {
   // Left and right skins, a curved entry lip and a real wheel opening.
   const cowl = new T.Shape();
   cowl.moveTo(-0.423, 0.04);
@@ -335,13 +336,14 @@ function tub(b: VehicleBuilder) {
       else b.quad(c, a, lower(a), lower(c), drab);
     }
     b.chain([v(x, 0.587, 0.61), ...points], 0.011, drab, M.Paint);
-    for (const y of [0.619, 0.652])
-      b.chain(
-        [v(x, y, 0.59), v(x, y, 1.465), v(s * 0.68, y, 1.533), v(s * 0.618, y, 1.565), v(0, y, 1.565)],
-        0.012,
-        lip,
-        M.Paint,
-      );
+    if (!top)
+      for (const y of [0.619, 0.652])
+        b.chain(
+          [v(x, y, 0.59), v(x, y, 1.465), v(s * 0.68, y, 1.533), v(s * 0.618, y, 1.565), v(0, y, 1.565)],
+          0.012,
+          lip,
+          M.Paint,
+        );
     for (const z of [0.604, 1.235]) {
       b.block(s * 0.721, 0.58, z, 0.032, 0.165, 0.041, shade, M.Paint, Z.Sides, 0.007);
       b.rod(v(s * 0.702, 0.544, z), v(s * 0.746, 0.544, z), 0.011, lip, M.Paint);
@@ -627,10 +629,12 @@ export function willysBody(t: VehicleTuning, wheel: T.BufferGeometry) {
   chassis(b);
   grille(b);
   bonnet(b);
-  tub(b);
+  const top = t.willysStyle === 'canvas';
+  tub(b, top);
   tools(b);
   tail(b, wheel);
-  screen(b, !!t.foldedScreen);
+  screen(b, t.willysStyle === 'down');
+  if (top) willysTop(b);
   cabin(b);
   return cleanGeometry(b.build());
 }

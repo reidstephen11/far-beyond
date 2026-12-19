@@ -11,7 +11,7 @@ const bodies = {
     40, 92,
     'M21 36V32H31V20H60V26Q60 28 64 28H73L80 21H106V35Z',
     'M61 18L65 6H66L63 18Z',
-    'M61 21L66 5M64 23L69 18M73 28V18M106 15H111V31H106Z M31 24H51L56 34 M77 19H106',
+    'M64 23L69 18M73 28V18M106 15H111V31H106Z M31 24H51L56 34 M77 19H106',
   ],
   jeep: [
     39,
@@ -63,8 +63,13 @@ const bodies = {
     'M63 19V34M88 17V34 M90 17V14L107 17 M44 4H83 M5 25H12 M36 21V34',
   ],
 };
-export function profile(id) {
-  const [front, rear, body, glass, trim] = bodies[id];
+export function profile(id, style = 'open') {
+  let [front, rear, body, glass, trim] = bodies[id];
+  if (id === 'willys') {
+    if (style === 'down') glass = '';
+    trim += style === 'down' ? ' M35 18H56' : ' M61 21L66 5';
+    if (style === 'canvas') trim += ' M66 5L86 2H106V19 M86 2L98 19L106 2';
+  }
   return `<svg viewBox="0 0 128 52" aria-hidden="true">
   <g fill="currentColor"><path d="${body}"/><path d="M14 34H106V37H14Z"/></g>
   <path fill="var(--metal)" d="${glass}"/>

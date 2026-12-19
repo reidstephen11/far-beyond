@@ -31,12 +31,39 @@ const fleet = [
   ['willys', 'Willys', 'Willys MB', '2.2 L Go Devil petrol four', '3-speed manual'],
 ];
 
+const tops = [
+  ['open', 'Open', 'Windscreen up, no roof'],
+  ['canvas', 'Canvas top', 'Windscreen up, open sides'],
+  ['down', 'Windscreen down', 'Folded flat on the bonnet'],
+];
+
+function chosenTop(params) {
+  // A shared link overrides this drive without overwriting the driver's preference.
+  const top = params.get('top');
+  if (top === 'canvas' || top === 'open') return top;
+  if (params.get('screen') === 'down') return 'down';
+  try {
+    const saved = localStorage.getItem('far-beyond-willys-top');
+    if (tops.some(([id]) => id === saved)) return saved;
+  } catch {}
+  return 'open';
+}
+
+function setTop(params, style) {
+  params.delete('screen');
+  params.delete('top');
+  if (style === 'down') params.set('screen', 'down');
+  else if (style) params.set('top', style);
+}
+
 const get = (id) => document.getElementById(id);
 
 function row(panel, id, symbol, label, title, detail) {
   const button = document.createElement('button');
   button.id = id;
-  button.innerHTML = icon(symbol) + '<span><b></b><strong></strong><small></small></span>';
+  button.innerHTML =
+    (panel === 'willys-tops' ? profile('willys', symbol) : icon(symbol)) +
+    '<span><b></b><strong></strong><small></small></span>';
   button.querySelector('b').textContent = label;
   describe(button, title, detail);
   get(panel).append(button);
@@ -66,7 +93,8 @@ export async function chooseVehicle() {
   if (glass && trip) params.set('lookout', lookouts[trip.branch].id);
   else params.delete('lookout');
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
-  if (direct) return { id: direct[0], options: params };
+  let willysStyle = chosenTop(params);
+  if (direct) return { id: direct[0], options: params, willysStyle };
   params.delete('vehicle');
   if (offline || !params.get('room')) params.delete('room');
   if (params.has('room') || !requested(params)) params.delete('challenge');
@@ -83,6 +111,7 @@ export async function chooseVehicle() {
   const titles = {
     modes: 'Drive mode',
     fleet: 'Vehicle',
+    tops: 'Roof & windscreen',
     tracks: offline ? 'Track' : 'Choose a track',
     rooms: 'Multiplayer',
     directions: 'Direction',
@@ -94,6 +123,7 @@ export async function chooseVehicle() {
     modes: get('modes'),
     tracks,
     fleet: get('fleet'),
+    tops: get('willys-tops'),
     rooms: get('rooms'),
     directions: get('directions'),
     lookouts: get('lookouts'),
@@ -129,6 +159,21 @@ export async function chooseVehicle() {
 
   const mode = row('setup', 'drive-mode', 'flag', 'Drive mode', '', '');
   const vehicle = row('setup', 'vehicle', 'truck', 'Vehicle', '', '');
+  const roof = row('setup', 'willys-top', 'top', 'Roof & windscreen', '', '');
+  roof.onclick = () => panel('tops');
+  const roofChoices = tops.map(([style, title, detail]) => {
+    const b = row('willys-tops', 'top-' + style, style, '', title, detail);
+    b.onfocus = () => photo(index, route, style);
+    b.onclick = () => {
+      willysStyle = style;
+      try {
+        localStorage.setItem('far-beyond-willys-top', style);
+      } catch {}
+      selectTruck(index);
+      panel('setup', drive);
+    };
+    return b;
+  });
   const course = row('setup', 'track', 'track', 'Track', track, '');
   const localWeather = trackWeather(route);
   const weather = row('setup', 'weather', 'default', 'Weather', '', '');
@@ -215,17 +260,18 @@ export async function chooseVehicle() {
     get('fleet').append(b);
     return b;
   });
-  function imageSource(course, i = index) {
-    const [id] = fleet[i];
+  function imageSource(course, i = index, style = willysStyle) {
+    const [vehicleId] = fleet[i];
+    const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
     if (course === 'coffs') return './garage/coffs/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.jpg'];
     if (course === 'tas') return imageFor(id);
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
     return './garage/' + id + '.webp';
   }
-  function photo(i, course = route) {
+  function photo(i, course = route, style = willysStyle) {
     const img = get('preview');
-    const src = imageSource(course, i);
+    const src = imageSource(course, i, style);
     if (img.getAttribute('src') === src) return;
     img.src = src;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -239,7 +285,14 @@ export async function chooseVehicle() {
   }
   function selectTruck(i) {
     index = (i + fleet.length) % fleet.length;
-    const [, , name, engine, gearbox] = fleet[index];
+    const [id, , name, engine, gearbox] = fleet[index];
+    setTop(params, id === 'willys' ? willysStyle : null);
+    if (id === 'willys') {
+      vehicle.after(roof);
+      const selected = tops.findIndex(([style]) => style === willysStyle);
+      describe(roof, tops[selected][1], tops[selected][2]);
+      roofChoices.forEach((b, n) => b.setAttribute('aria-pressed', String(n === selected)));
+    } else roof.remove();
     describe(vehicle, name, engine + ' · ' + gearbox);
     buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === index)));
     photo(index);
@@ -392,7 +445,8 @@ export async function chooseVehicle() {
     copy.onclick = async () => {
       if (!input.reportValidity()) return;
       const link = new URL(url);
-      for (const k of ['start', 'vehicle', 'challenge', 'trailer']) link.searchParams.delete(k);
+      for (const k of ['start', 'vehicle', 'challenge', 'trailer', 'top', 'screen'])
+        link.searchParams.delete(k);
       link.searchParams.set('room', input.value);
       try {
         await navigator.clipboard.writeText(link.href);
@@ -449,7 +503,7 @@ export async function chooseVehicle() {
     else if (page === 'directions') panel('modes', direction);
     else if (page === 'rooms') panel('modes', multiplayer);
     else if (page !== 'setup')
-      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather }[page]);
+      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather, tops: roof }[page]);
   }
   function items() {
     return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);
@@ -574,5 +628,5 @@ export async function chooseVehicle() {
     params.set('vehicle', id);
     history.replaceState(null, '', url);
   }
-  return { id, options: params };
+  return { id, options: params, willysStyle };
 }

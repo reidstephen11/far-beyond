@@ -34,8 +34,8 @@ export interface VehicleTuning {
   damperCompression: number;
   damperRelaxation: number;
   maxSuspensionForce: number;
-  /** The folding frame rests on the bonnet instead of above the cowl. */
-  foldedScreen?: boolean;
+  /** A canvas roof fastens to the raised windscreen. */
+  willysStyle?: 'open' | 'canvas' | 'down';
   /** Chassis collision boxes (local centre + half extents). */
   bodyBoxes: { cx: number; cy: number; cz: number; hx: number; hy: number; hz: number; panel?: boolean }[];
   /** Bump-stop spheres at each wheel when fully compressed (radius). */

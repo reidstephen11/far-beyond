@@ -42,6 +42,7 @@ const openBody: VehicleTuning['bodyBoxes'] = [
 ];
 export const willysTuning: VehicleTuning = {
   id: 'willys',
+  willysStyle: 'open',
   name: 'Willys MB',
   transfer: 'partTime',
   mass: 1113,
@@ -152,9 +153,29 @@ export const willysTuning: VehicleTuning = {
 // shape on the bonnet for the whole run, including checkpoint retries.
 export const willysFolded: VehicleTuning = {
   ...willysTuning,
-  foldedScreen: true,
+  willysStyle: 'down',
   bodyBoxes: [...openBody, { cx: 0, cy: 0.652, cz: -0.962, hx: 0.622, hy: 0.021, hz: 0.294 }],
 };
+
+// TM 9-803 para 170. The bows swing up from the rear brackets. Only the
+// tubes can catch on a branch, not the hanging curtain or the open sides.
+// Estimate the two bow envelopes from photos 03 and 34. The rear bow with
+// canvas is 69¾ in (1772 mm) high. The same kit is carried in all setups.
+export const willysCanvas: VehicleTuning = {
+  ...willysTuning,
+  willysStyle: 'canvas',
+  bodyBoxes: [
+    ...willysTuning.bodyBoxes,
+    { cx: 0, cy: 1.213, cz: 0.754, hx: 0.677, hy: 0.048, hz: 0.027 },
+    { cx: 0, cy: 1.271, cz: 1.511, hx: 0.682, hy: 0.051, hz: 0.027 },
+  ],
+};
+
+// The same three configurations are used for the player's truck and each
+// peer. Unknown values (including older clients with no choice) mean open.
+export function willysFor(style: unknown): VehicleTuning {
+  return style === 'canvas' ? willysCanvas : style === 'down' ? willysFolded : willysTuning;
+}
 
 // Additional moving gauges on either side of the speedometer (Fig 5).
 export const willysGauges = {
