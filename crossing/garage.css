@@ -565,6 +565,13 @@
   #preview[src*='willys'] {
     object-position: 86% 60%;
   }
+  /* Fit the bull bar and tailgate between the phone edges, below Settings. */
+  #preview[src*='rangie'] {
+    height: min(48vh, 96vw);
+    top: calc(49% - min(24vh, 48vw));
+    object-position: 94% 55%;
+    mask-image: linear-gradient(transparent, black 14% 83%, transparent);
+  }
   #garage .sheet {
     width: 390px;
     height: 844px;
