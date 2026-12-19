@@ -3,6 +3,7 @@ import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { frond, sedge } from '../tasmania/forest.js';
 import { gust, wheelMarks } from '../tasmania/vegetation.js';
+import { crown as gtCrown, scape as gtScape, trunk as gtTrunk } from './grasstree.js';
 import {
   height,
   line,
@@ -22,6 +23,11 @@ const { abs, sin, cos, PI } = Math;
 const up = new T.Vector3(0, 1, 0);
 const point = (x, y, s) => new T.Vector3(x, y, -s);
 const color = (hex) => new T.Color(hex);
+// Grass-tree tints: crowns and scapes take near-white multipliers that only
+// shade the vertex gradient; trunks are fire-blackened against the bark map.
+const gtCrownTints = [0xf4f2e6, 0xe9edda, 0xf1efe0, 0xe2e7d0],
+  gtScapeTints = [0xf6f1de, 0xefe9d2, 0xfaf6e8],
+  gtTrunkTints = [0x5c5148, 0x4a4038, 0x6d5f50, 0x534a40];
 
 // Build in short sections. Only nearby sections need to draw or cast shadows.
 function scatter(group, [geometry, material], count, shadow = true) {
@@ -57,7 +63,10 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     }),
   ];
   const palm = frond(),
-    tussock = sedge();
+    tussock = sedge(),
+    gtCrownPair = gtCrown(),
+    gtScapePair = gtScape(),
+    gtTrunkGeo = gtTrunk();
   // Only dense clusters of leaves cast solid shadows. Overlapping twig tips
   // otherwise seal off every opening when viewed from a low sun angle.
   const canopyShadow = new T.MeshDepthMaterial({
@@ -70,7 +79,9 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     new T.CircleGeometry(1, 5).rotateX(-PI / 2),
     new T.MeshLambertMaterial({ side: T.DoubleSide }),
   ];
-  for (const pair of [bark, crown, palm, tussock, litter]) light(pair[1]);
+  // The grass-tree trunk reuses the lit bark material; crowns and scapes
+  // carry their own vertex-coloured materials and need the island light too.
+  for (const pair of [bark, crown, palm, tussock, litter, gtCrownPair, gtScapePair]) light(pair[1]);
   const patches = [],
     grass = wheelMarks();
   const rot = (a, p = 0, z = 0) => new T.Euler(p, a, z, 'YXZ');
@@ -86,6 +97,12 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     const fern = scatter(group, palm, 1840),
       tuft = scatter(group, tussock, 900, false);
     const fallen = scatter(group, litter, 700, false);
+    // Grass trees: crowns sway with the gust, trunks reuse the lit bark
+    // material, scapes are rigid. Placed after the five native batches so
+    // children[1] stays the canopy leaf mesh for the depth-material line.
+    const gtCrowns = scatter(group, gtCrownPair, 96),
+      gtTrunks = scatter(group, [gtTrunkGeo, bark[1]], 96),
+      gtScapes = scatter(group, gtScapePair, 24, false);
     group.children[1].customDepthMaterial = canopyShadow;
     const place = () => lo + 48 * rnd();
     const branch = (a, b, r, tint) => {
@@ -170,6 +187,58 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         if (m > 537 && m < 610 && abs(u) < (m - 537) * 0.88) continue;
         const h = (9 + rnd() * 11) * (0.72 + 0.53 * f);
         tree(x, s, h, (0.18 + 0.35 * rnd()) * (0.7 + f * 0.49));
+      }
+    }
+    // Grass trees stand off the driving line: loose clusters in the dry
+    // eucalypt forest, wind-tilted singles on the Sandblow dunes. Purely
+    // decorative — no obstacle entries, difficulty untouched. Patches past
+    // the forest limit (lo >= 950) grow nothing.
+    const gt = stream(7731 + lo),
+      gtPick = (items) => items[Math.floor(gt() * items.length)];
+    const grassTree = (x, s, tilt) => {
+      const ground = height(x, s),
+        w = 0.13 + 0.13 * gt(),
+        h = 0.8 + 2.6 * gt();
+      gtTrunks(point(x, ground - 0.06, s), w, h, w, color(gtPick(gtTrunkTints)), rot(gt() * 2 * PI));
+      const k = 0.5 + 0.14 * h,
+        crownY = ground - 0.06 + h - 0.05 * k;
+      gtCrowns(point(x, crownY, s), k, k, k, color(gtPick(gtCrownTints)), tilt ?? rot(gt() * 2 * PI));
+      if (gt() < 0.18) {
+        const r = 0.05 + 0.05 * gt(),
+          hs = 0.8 + 1.4 * gt();
+        gtScapes(point(x, crownY, s), r, hs, r, color(gtPick(gtScapeTints)), tilt ?? rot(gt() * 2 * PI));
+      }
+    };
+    if (lo < 950) {
+      if (sand) {
+        for (let j = 0, n = Math.floor(gt() * 3); j < n; j++) {
+          const s = lo + 48 * gt(),
+            m = metres(s);
+          const u = (gt() < 0.5 ? -1 : 1) * (width(m) + 0.8 + gt() * 8);
+          const x = line(s) + u * span(s);
+          if (!dry(x, s)) continue;
+          const wind = gt() * 2 * PI;
+          grassTree(
+            x,
+            s,
+            new T.Quaternion().setFromAxisAngle(new T.Vector3(-sin(wind), 0, cos(wind)), 0.1 + 0.2 * gt()),
+          );
+        }
+      } else {
+        for (let c = 0, clusters = 1 + Math.floor(gt() * 3); c < clusters; c++) {
+          const s_c = lo + 48 * gt(),
+            dir = gt() < 0.5 ? -1 : 1,
+            spread = 6 + 14 * gt();
+          for (let j = 0, members = 3 + Math.floor(gt() * 6); j < members; j++) {
+            const s = s_c + 6 * (gt() + gt() - 1),
+              m = metres(s);
+            if (forest(m) <= 0.24) continue;
+            const u = dir * (width(m) + 0.5 + gt() * gt() * spread);
+            const x = line(s) + u * span(s);
+            if (!dry(x, s)) continue;
+            grassTree(x, s, null);
+          }
+        }
       }
     }
     for (let i = 0; i < (sand ? 145 : 835); i++) {
