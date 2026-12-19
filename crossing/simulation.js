@@ -83,7 +83,16 @@ const terrain = {
 };
 export const init = loadRapier;
 /** `side`: metres to the right of the track's centre line, for trucks starting side by side. */
-export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, weather, trip) {
+export function create(
+  R,
+  obstacles,
+  id = 'shortie',
+  spawn = start,
+  side = 0,
+  weather,
+  trip,
+  tuning = vehicles[id].tuning,
+) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
@@ -197,7 +206,7 @@ export function create(R, obstacles, id = 'shortie', spawn = start, side = 0, we
   const v = new Vehicle(
     'first-crossing',
     physics,
-    vehicles[id].tuning,
+    tuning,
     {
       x: road(spawn) + side,
       y: ground(road(spawn) + side, spawn) + 0.74,

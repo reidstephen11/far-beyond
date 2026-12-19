@@ -1,3 +1,4 @@
+import { willysFolded } from '../src/data/willys.ts';
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
@@ -177,6 +178,7 @@ async function play() {
     gq: 'GQ Patrol',
     jeep: 'Wrangler TJ',
     sooty80: 'Sooty MkII',
+    willys: 'Willys MB',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);
@@ -258,9 +260,17 @@ async function play() {
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
   const net = room ? online({ room, trip, vehicle: id, scene, server: options.get('server') }) : null;
+  // Keep the screen up for wipers, shared vehicles and scored runs.
+  const folded =
+    id === 'willys' &&
+    options.get('screen') === 'down' &&
+    !(weather?.rain ?? tas) &&
+    !net &&
+    !requested(options);
+  const tuning = folded ? willysFolded : undefined;
   const [R, { pose, chase, head }] = await Promise.all([
     init(),
-    truck(scene, cam, shadeRock, draw, id),
+    truck(scene, cam, shadeRock, draw, id, tuning),
     net?.ready,
   ]);
   const updateScenery = scenery ? scenery.update : tvScenery(scene);
@@ -312,7 +322,7 @@ async function play() {
     ((s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]));
   const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
   const spawn = ([at, side]) => {
-    const drive = create(R, obstacles, id, at, side, weather, trip);
+    const drive = create(R, obstacles, id, at, side, weather, trip, tuning);
     if (freeTow) drive.towQuad();
     return drive;
   };

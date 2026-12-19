@@ -1,6 +1,7 @@
 // node_modules/.bin/vite-node checks/damage.mjs
 import assert from 'node:assert/strict';
 import { vehicles } from '../src/data/vehicles.ts';
+import { willysFolded } from '../src/data/willys.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { loadRapier, Physics } from '../src/sim/physics.ts';
@@ -21,7 +22,8 @@ function crash(id, side, postFirst, shortPost = false) {
     physics.addStaticBox(
       {
         x: side * 0.67,
-        y: 0.33,
+        // The MB bumper sits below the original post. Keep the same overlap at the corner.
+        y: id === 'willys' ? 0.1 : 0.33,
         z: shortPost ? -3 : -3.5,
         hx: 0.12,
         hy: 0.17,
@@ -47,7 +49,7 @@ function crash(id, side, postFirst, shortPost = false) {
   physics.free();
   return hit;
 }
-for (const id of ['jeep', 'shortie', 'ranger', 'gq', 'perentie', 'rodeo', 'triton', 'sooty80']) {
+for (const id of ['jeep', 'shortie', 'ranger', 'gq', 'perentie', 'rodeo', 'triton', 'sooty80', 'willys']) {
   const left = crash(id, -1, true),
     right = crash(id, 1, false);
   assert.ok(Math.abs(left.z - right.z) < 0.2, id + ' bumper');
@@ -116,6 +118,35 @@ assert.equal(model.beams.strengths.head, full);
 assert.ok(bodyMark.array.every((x) => x === 0));
 model.dispose();
 
+// The much lower MB bumper must still bend and break only the struck lamp.
+const mb = new VehicleModel(vehicles.willys.tuning, true);
+const mbCondition = createCondition();
+mb.beams.set('high');
+const intact = mb.beams.strengths.head;
+const mbPositions = mb.body.geometry.attributes.position;
+const straight = mbPositions.array.slice();
+mbCondition.dents.push(crash('willys', -1, false));
+mb.applyCondition(mbCondition);
+assert.equal(mb.beams.strengths.head, intact / 2);
+assert.ok(mbPositions.array.some((x, i) => Math.abs(x - straight[i]) > 0.09));
+mb.setCockpitView(true);
+assert.ok(mb.body.material[M.Glass].visible, 'a severe hit cracks the split screen');
+const down = new VehicleModel(willysFolded);
+down.applyCondition(mbCondition);
+const folded = down.body.geometry.attributes;
+const cracked = () => folded.materialSlot.array.some((s, i) => s === M.Glass && folded.bodyMark.getZ(i) > 0);
+assert.ok(cracked(), 'folded glass cracks on the bonnet');
+down.applyCondition(createCondition());
+assert.ok(!cracked());
+down.dispose();
+mbCondition.dents.push(crash('willys', 1, true));
+mb.applyCondition(mbCondition);
+assert.equal(mb.beams.strengths.head, 0);
+mb.applyCondition(createCondition());
+assert.deepEqual(mbPositions.array, straight);
+assert.equal(mb.beams.strengths.head, intact);
+mb.dispose();
+
 // A long drive can fill the list. Even then, a new hit must not
 // resurrect damaged glass or lights on another corner.
 const fullList = Array.from({ length: wearTuning.maxDents }, (_, i) => ({
@@ -151,5 +182,5 @@ updateDamage(v, dt);
 assert.equal(v.condition.engine, 0);
 physics.free();
 console.log(
-  'Eight vehicles, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
+  'Nine vehicles, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
 );

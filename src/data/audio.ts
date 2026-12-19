@@ -985,6 +985,20 @@ export const engineSynthTunings = {
   rodeo: dieselSynthTuning,
   triton: dieselSynthTuning,
   hilux: petrolFourSynthTuning,
+  // Go Devil, 1-3-4-2. Estimated starter, exhaust and idle variation.
+  willys: {
+    ...petrolFourSynthTuning,
+    ...howl(4000, 'petrol'),
+    idleRpm: 600,
+    starter: { ...petrolFourSynthTuning.starter, seconds: 1.1, rpm: 165 },
+    jitter: { idle: 0.11, load: 0.033, timingDeg: 3, lopeRpm: 15 },
+    exhaust: {
+      ...petrolFourSynthTuning.exhaust,
+      headPipe: { ...petrolFourSynthTuning.exhaust.headPipe, length: 1.16 },
+      tailPipe: { ...petrolFourSynthTuning.exhaust.tailPipe, length: 0.91 },
+      muffler: { ...petrolFourSynthTuning.exhaust.muffler, cutoffHz: 920, boomHz: 98, leak: 0.27 },
+    },
+  },
   unimog: dieselSixSynthTuning,
   troopy: troopyDieselSynthTuning,
   hj60: twoHSynthTuning,

@@ -19,6 +19,7 @@ const riverFuel = {
   ranger: 0.7,
   gq: 1,
   jeep: 0.85,
+  willys: 0.5, // Estimate for the 2.2 L petrol four.
   sooty80: 1,
 };
 
@@ -39,6 +40,7 @@ const wireHeat = {
   shortie: 3.45,
   perentie: 3,
   jeep: 4.6,
+  willys: 3, // Use the untested-vehicle default.
   rodeo: 4,
   triton: 4.1,
   gq: 4,

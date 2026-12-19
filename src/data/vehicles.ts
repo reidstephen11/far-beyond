@@ -6,6 +6,7 @@ import { hiluxTuning } from './hilux';
 import { hj60Cabin, hj60Tuning } from './hj60';
 import { LC79_CAB_LIFT, lc79Tuning } from './lc79';
 import { mqCabin, mqTuning } from './mq';
+import { willysCabin, willysTuning } from './willys';
 import { jeepCabin, jeepTuning } from './jeep';
 import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
@@ -22,6 +23,8 @@ import { fortyTuning, vehicleTuning, type VehicleId, type VehicleTuning } from '
 type Point = { x: number; y: number; z: number };
 
 export interface DialLayout {
+  /** Optional lower row, for a staggered instrument cluster. */
+  y?: number;
   /** Centre across the dash (local x). */
   x: number;
   radius: number;
@@ -31,7 +34,7 @@ export interface DialLayout {
   minor: number;
 }
 
-/** Where the driver sits and what they look at (vehicle frame, right-hand drive). */
+/** Where the driver sits and what they look at (vehicle frame). */
 export interface CabinLayout {
   /** Driver's eye for the cockpit camera, and how far it looks down at rest (rad). */
   eye: Point;
@@ -527,6 +530,11 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     blurb: 'GQ Patrol wagon, 4.2 L TD42 diesel, five-speed, coil springs, bull bar, snorkel and roof rack.',
     cabin: patrolCabin,
   },
+  willys: {
+    tuning: willysTuning,
+    cabin: willysCabin,
+    blurb: '1943–44 Willys MB jeep, 2.2 L Go Devil petrol four, three-speed manual and part-time four-wheel drive.',
+  },
   jeep: {
     tuning: jeepTuning,
     cabin: jeepCabin,
@@ -584,6 +592,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'patrol',
   'lc79',
   'sooty80',
+  'willys',
 ];
 
 export function isVehicleId(x: unknown): x is VehicleId {

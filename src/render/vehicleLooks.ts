@@ -1,3 +1,6 @@
+import { willysBody, willysBoards, willysLamps } from './willysBody';
+import { willysFinish } from './willysPaint';
+import { willysWheel } from './willysWheel';
 import { jeepBody, jeepBoards, jeepFinish } from './jeepBody';
 import { jeepWheel } from './jeepWheel';
 import { gqFinish, gqBoards } from './gqDetails';
@@ -304,6 +307,17 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
         { x: 0.6, y: TROOPY_GRILLE_Y, z: TROOPY_NOSE_Z - 0.024 },
       ],
     },
+  },
+  willys: {
+    name: 'willys-mb',
+    body: willysBody,
+    wheel: willysWheel,
+    plank: willysBoards,
+    finish: willysFinish,
+    paint: { roughness: 0.8, metalness: 0.05, clearcoat: 0, clearcoatRoughness: 1 },
+    springs: 'leaf',
+    suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.254, rear: 0.29, axleX: 0.44 } },
+    lamps: { head: willysLamps },
   },
   jeep: {
     name: 'jeep-wrangler-tj',

@@ -16,13 +16,13 @@ import { quadView } from '../src/render/quadTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
-export async function truck(scene, cam, shadeRock, renderer, id) {
+export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicles[id].tuning) {
   if (id === 'shortie') {
     await loadFj40Glb();
     if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
   }
   const kit = recoveryTools ? boards(scene, id) : null;
-  const buildModel = () => new VehicleModel(vehicles[id].tuning);
+  const buildModel = () => new VehicleModel(tuning);
   const rain = scene.userData.weather?.rain ?? (tas ? 1 : 0);
   const model = rain ? withMovingWipers(buildModel) : buildModel();
   const creek = scene.getObjectByName('flowing creek') ?? scene.getObjectByName('mud pools');
@@ -60,7 +60,7 @@ export async function truck(scene, cam, shadeRock, renderer, id) {
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
   const wagon = id === 'sooty80' || id === 'gq';
-  if (canopyUte || wagon || id === 'jeep') {
+  if (canopyUte || wagon || id === 'jeep' || id === 'willys') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });

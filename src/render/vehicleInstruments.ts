@@ -1,5 +1,6 @@
 import { crebDetail } from './crebDetail';
 import * as THREE from 'three';
+import { willysGauges } from '../data/willys';
 import type { VehicleTuning } from '../data/vehicle';
 import type { CabinLayout, DialLayout } from '../data/vehicles';
 import type { Vehicle } from '../sim/vehicle/vehicle';
@@ -96,6 +97,7 @@ export class VehicleInstruments {
   /** Turns about its local z, which runs up the column towards the driver. */
   readonly wheel = new THREE.Group();
   readonly needles: Record<keyof CabinLayout['dials'], THREE.Group>;
+  private readonly auxiliary?: { temp: THREE.Group; amps: THREE.Group };
   private readonly values = { speed: 0, rpm: 0, oil: 0 };
   private readonly lamps: Lamp[] = [];
   /** Pivots (lever) or slides (pull handle) between off and on. */
@@ -118,15 +120,18 @@ export class VehicleInstruments {
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
     const detailed = crebDetail && tuning.id === 'shortie';
-    const wheelMesh = new THREE.Mesh(buildSteeringWheel(cabin.steeringWheel, detailed), materials);
+    const wheelMesh = new THREE.Mesh(
+      buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
+      materials,
+    );
     wheelMesh.castShadow = true;
     this.wheel.add(wheelMesh);
     mount.add(this.wheel);
     this.group.add(mount);
 
-    const needle = (dial: DialLayout) => {
+    const needle = (dial: Pick<DialLayout, 'x' | 'y' | 'radius'>) => {
       const pivot = new THREE.Group();
-      pivot.position.set(dial.x, cabin.dialY, cabin.dialZ + 0.012);
+      pivot.position.set(dial.x, dial.y ?? cabin.dialY, cabin.dialZ + 0.012);
       const mesh = new THREE.Mesh(buildNeedle(dial.radius, detailed), materials);
       pivot.add(mesh);
       this.group.add(pivot);
@@ -134,6 +139,9 @@ export class VehicleInstruments {
     };
     const dials = cabin.dials;
     this.needles = { speed: needle(dials.speed), rpm: needle(dials.rpm), oil: needle(dials.oil) };
+
+    if (tuning.id === 'willys')
+      this.auxiliary = { temp: needle(willysGauges.temp), amps: needle(willysGauges.amps) };
 
     const lampGeometry = new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, detailed ? 32 : 12).rotateX(
       Math.PI / 2,
@@ -192,9 +200,10 @@ export class VehicleInstruments {
     this.wheel.rotation.z = -front * this.cabin.steeringWheel.ratio;
 
     const running = v.drivetrain.engineRunning;
+    const mb = this.tuning.id === 'willys';
     const target = {
-      speed: Math.abs(v.speed) * 3.6,
-      rpm: running ? v.drivetrain.rpm : 0,
+      speed: (Math.abs(v.speed) * 3.6) / (mb ? 1.609344 : 1),
+      rpm: mb ? v.condition.fuel / this.tuning.engine.fuel.tankLitres : running ? v.drivetrain.rpm : 0,
       oil: running ? Math.min(1, 0.3 + (0.6 * v.drivetrain.rpm) / this.tuning.engine.redlineRpm) : 0,
     };
     for (const key of ['speed', 'rpm', 'oil'] as const) {
@@ -202,6 +211,12 @@ export class VehicleInstruments {
       const dial = this.cabin.dials[key];
       const angle = DIAL_START + DIAL_SWEEP * Math.min(1.02, Math.max(0, this.values[key] / dial.max));
       this.needles[key].rotation.z = -angle;
+    }
+    if (this.auxiliary) {
+      this.auxiliary.temp.rotation.z = -(DIAL_START + DIAL_SWEEP * Math.min(1, v.condition.engineHeat));
+      // Estimate generator charge and electrical load from the starter and lights.
+      const amps = (v.crank > 0 ? -28 : running ? 6 : 0) - (v.lights === 'off' ? 0 : 8);
+      this.auxiliary.amps.rotation.z = -DIAL_SWEEP * Math.max(-0.5, amps / 60);
     }
     for (const lamp of this.lamps) lamp.material.emissiveIntensity = lamp.on(v) ? 1.6 : 0;
     // A quick pull up or push down, about a fifth of a second.
@@ -236,9 +251,30 @@ function buildHandbrake(hb: CabinLayout['handbrake']): THREE.BufferGeometry {
  * black ones in a shallow X like the Land Rover's, or two broad black ones a little below
  * level with a wide horn pad, like a 1970s Toyota's.
  */
-function buildSteeringWheel(wheel: CabinLayout['steeringWheel'], detailed: boolean): THREE.BufferGeometry {
+function buildSteeringWheel(
+  wheel: CabinLayout['steeringWheel'],
+  detailed: boolean,
+  mb: boolean,
+): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const r = wheel.radius;
+  if (mb) {
+    const olive = new THREE.Color('#5d6046');
+    b.slot = M.Paint;
+    b.tag = BodyZone.Trim;
+    b.geometry(new THREE.TorusGeometry(r, 0.011, 8, 80), olive);
+    for (let i = 0; i < 3; i++) {
+      b.push().rotate(0, 0, Math.PI + (i * 2 * Math.PI) / 3);
+      b.rod({ x: 0, y: 0, z: -0.012 }, { x: 0, y: r, z: 0 }, 0.007, olive, M.Paint);
+      b.block(0, r - 0.012, 0, 0.03, 0.021, 0.013, olive);
+      b.pop();
+    }
+    b.rod({ x: 0, y: 0, z: -0.037 }, { x: 0, y: 0, z: 0.004 }, 0.037, olive, M.Paint);
+    b.rod({ x: 0, y: 0, z: 0.004 }, { x: 0, y: 0, z: 0.013 }, 0.017, dark, M.Rubber);
+    const geometry = b.build();
+    groupVehicleMaterials(geometry);
+    return geometry;
+  }
   const four = wheel.spokes === 4,
     two = wheel.spokes === 2;
   // The rim spans most of the cockpit view. Keep the extra detail local

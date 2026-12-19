@@ -1414,7 +1414,12 @@ export class Vehicle {
           // strike stays on the corner. Exclude the underside and frame rails.
           const b = this.tuning.bodyBoxes[k];
           const out = flipped ? m.localNormal2() : m.localNormal1();
-          if (out.y > -0.65 && b.cy + b.hy > 0.13 && Math.min(j * PANEL_LEVER_MAX, jCap) > bc.impulse) {
+          // A low bumper can sit entirely below the usual frame-rail cutoff.
+          if (
+            out.y > -0.65 &&
+            (b.panel || b.cy + b.hy > 0.13) &&
+            Math.min(j * PANEL_LEVER_MAX, jCap) > bc.impulse
+          ) {
             let x = b.cx,
               y = b.cy,
               z = b.cz;

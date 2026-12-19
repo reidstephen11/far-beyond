@@ -9,6 +9,7 @@ const screens = {
   perentie: [0.842, -0.779, 1.282, -0.704, 1.431, [-0.52, 0.16]],
   ranger: [0.842, -1.109, 1.232, -0.455, 1.571, [-0.56, 0.13]],
   rodeo: [0.739, -1.022, 1.187, -0.466, 1.423, [-0.5, 0.12]],
+  willys: [0.747, -0.199, 1.098, -0.084, 1.162, [-0.296, 0.296]],
   jeep: [0.801, -0.52, 1.222, -0.29, 1.327, [-0.474, 0.117]],
   gq: [0.825, -0.775, 1.206, -0.529, 1.505, [-0.518, 0.139]],
   triton: [0.764, -1.021, 1.245, -0.463, 1.414, [-0.49, 0.12]],
@@ -113,13 +114,16 @@ export function windscreen(model, id, rain = 1) {
   }
   const px = pivots.map((p) => w * (0.5 + p / width)),
     radius = Math.min(0.93 * d, w * 0.38);
+  // The two short MB blades hang from the top rail, one per pane.
+  const overhead = id === 'willys';
+  const rest = overhead ? 0.55 : 0.18;
   let time = 0,
-    prev = 0.18;
+    prev = rest;
   return (dt, visible, c) => {
     pane.visible = visible;
     if (!visible) return;
     time += dt;
-    const angle = 0.18 + 0.93 * (1 - Math.cos((2 + 3.12 * rain) * time));
+    const angle = rest + (overhead ? Math.PI / 2 - rest : 0.93) * (1 - Math.cos((2 + 3.12 * rain) * time));
     let index = 0;
     const low = Math.min(angle, prev) - 0.019,
       high = Math.max(angle, prev) + 0.019;
@@ -145,7 +149,7 @@ export function windscreen(model, id, rain = 1) {
       for (const x of px) {
         // Cross products test the swept wedge without two angles per drop.
         const dx = b.x - x,
-          dy = d + 3 - b.y;
+          dy = overhead ? b.y + 3 : d + 3 - b.y;
         const r2 = dx * dx + dy * dy;
         if (
           r2 < radius * radius &&
@@ -165,10 +169,11 @@ export function windscreen(model, id, rain = 1) {
       ink.setXY(index++, b.size * 1.77, b.mud ? 1 : 0);
     }
     const x = radius * Math.cos(angle),
-      y = -radius * Math.sin(angle);
+      y = (overhead ? radius : -radius) * Math.sin(angle),
+      origin = overhead ? -3 : d + 3;
     for (const pivot of px) {
       for (const [start, end, wide, tint] of blades) {
-        ends.setXYZW(index, pivot + x * start, d + 3 + y * start, pivot + x * end, d + 3 + y * end);
+        ends.setXYZW(index, pivot + x * start, origin + y * start, pivot + x * end, origin + y * end);
         ink.setXY(index++, wide, tint);
       }
     }

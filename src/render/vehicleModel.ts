@@ -106,6 +106,8 @@ export class VehicleModel {
     this.roofLampMaterial = lampLens();
     this.panelMaterial = lampLens();
     this.dialMarksMaterial = dialMarks();
+    // The MB uses the painted atlas for the instrument faces as well.
+    if (tuning.id === 'willys') this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
     const materials: THREE.Material[] = [
       this.bodyMaterial,
       patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.72 })),
@@ -143,7 +145,7 @@ export class VehicleModel {
     geometry.computeBoundingBox();
     this.lamps = look.lamps;
     this.frontZ = geometry.boundingBox!.min.z;
-    this.damage = new BodyDamage(geometry, materials, this.lamps, faceRadius);
+    this.damage = new BodyDamage(geometry, materials, this.lamps, faceRadius, tuning.foldedScreen);
     if (beams) this.setBeams(true);
     const basePos = geometry.getAttribute('position').array;
     this.baseCol = Float32Array.from(geometry.getAttribute('color').array);
@@ -384,6 +386,7 @@ export class VehicleModel {
 
   /** From the driver's seat the tinted glass would fill the view; leave the windows clear. */
   setCockpitView(on: boolean): void {
+    if (this.tuning.foldedScreen) return;
     this.damage.cockpit.value = on;
     this.glass.visible = !on || this.damage.cracked;
   }
