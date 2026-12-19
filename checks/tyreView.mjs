@@ -1,6 +1,6 @@
-// Run against npm run dev. Put a strip of real tree bark against the lens: it
-// must clear over the truck and beside it. Then move it well beyond the truck:
-// it must stay drawn.
+// Run against npm run dev. Put a strip of real tree bark in front of the lens.
+// Right against the lens it clears everywhere. A little further out it clears
+// only where it covers the truck. Level with the truck or beyond it, it stays.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -10,7 +10,8 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
 });
 const errors = [];
-let distant = 0;
+let distant = 0,
+  beside = 0;
 try {
   for (const [track, preset, phone, plants] of [
     ['wire', 'frontRight', false, ['bank leaves', 'grass']],
@@ -70,43 +71,52 @@ try {
       }
       const original = sample();
       scene.add(strip);
-      const outside = sample();
-      clearTyres(cam, run, 'cockpit');
-      const unfiltered = sample();
-      clearTyres(cam, run, chase.preset);
-      // A tree well beyond the truck stays put, even from the driving camera.
+      function at(distance, scale = 1) {
+        const m = new T.Matrix4().makeTranslation(0, 0, -distance).scale(new T.Vector3(scale, scale, 1));
+        strip.setMatrixAt(0, cam.matrixWorld.clone().multiply(m));
+        strip.instanceMatrix.needsUpdate = true;
+        const shown = sample();
+        clearTyres(cam, run, 'cockpit');
+        const unfiltered = sample();
+        clearTyres(cam, run, chase.preset);
+        return { shown, unfiltered };
+      }
+      // Against the lens: clears everywhere.
+      const lens = at(0.6);
+      // Between the lens and the truck: clears over the truck, stays beside it.
+      const near = at(1.7);
+      // Level with the truck, and well beyond it: stays beside it.
       const tyre = run.tyres[0];
-      const beyond = cam.position.distanceTo(new T.Vector3(tyre.x, tyre.h, -tyre.s)) + 8;
-      const lift = new T.Matrix4().makeTranslation(0, 0, -beyond).scale(new T.Vector3(3, 3, 1));
-      strip.setMatrixAt(0, cam.matrixWorld.clone().multiply(lift));
-      strip.instanceMatrix.needsUpdate = true;
-      const far = sample();
-      clearTyres(cam, run, 'cockpit');
-      const farUnfiltered = sample();
-      clearTyres(cam, run, chase.preset);
+      const truck = cam.position.distanceTo(new T.Vector3(tyre.x, tyre.h, -tyre.s));
+      const level = at(truck, 3);
+      const far = at(truck + 8, 3);
       scene.remove(strip);
       strip.dispose();
       geo.dispose();
-      return { names: [...plants.keys()].sort(), original, outside, unfiltered, far, farUnfiltered };
+      return { names: [...plants.keys()].sort(), original, lens, near, level, far };
     });
     assert.deepEqual(result.names, ['bark', 'canopy', ...plants].sort(), track);
-    assert.notDeepEqual(
-      result.original.centre,
-      result.unfiltered.centre,
-      track + ' test obstruction must be visible from the cab',
-    );
-    assert.deepEqual(result.original.centre, result.outside.centre, track + ' tree blocked the truck');
-    assert.notDeepEqual(result.original.side, result.unfiltered.side, track + ' missing side strip');
-    assert.deepEqual(result.outside.side, result.original.side, track + ' bush against the lens stayed');
-    // Terrain can hide the distant strip. Check it wherever it shows.
-    if (result.farUnfiltered.high.join() !== result.original.high.join()) {
-      assert.deepEqual(result.far.high, result.farUnfiltered.high, track + ' distant tree disappeared');
+    const { original, lens, near, level, far } = result;
+    assert.notDeepEqual(original.centre, near.unfiltered.centre, track + ' test strip must be visible from the cab');
+    assert.deepEqual(near.shown.centre, original.centre, track + ' tree between the lens and the truck stayed');
+    assert.notDeepEqual(original.side, near.unfiltered.side, track + ' missing side strip');
+    assert.deepEqual(near.shown.side, near.unfiltered.side, track + ' tree beside the line of sight disappeared');
+    assert.notDeepEqual(original.side, lens.unfiltered.side, track + ' missing lens strip');
+    assert.deepEqual(lens.shown.side, original.side, track + ' bush against the lens stayed');
+    // Terrain can hide the level and distant strips. Check them wherever they show.
+    if (level.unfiltered.side.join() !== original.side.join()) {
+      assert.deepEqual(level.shown.side, level.unfiltered.side, track + ' tree level with the truck disappeared');
+      beside++;
+    }
+    if (far.unfiltered.high.join() !== original.high.join()) {
+      assert.deepEqual(far.shown.high, far.unfiltered.high, track + ' distant tree disappeared');
       distant++;
     }
     console.log(track, preset, 'clear', result.names);
     await page.close();
   }
   assert.ok(distant > 0, 'no track showed the distant strip');
+  assert.ok(beside > 0, 'no track showed the strip level with the truck');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

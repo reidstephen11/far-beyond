@@ -1,45 +1,66 @@
 import * as T from 'three';
 
-// Outside views keep the driving line readable through vegetation.
-// 1. Plants between the lens and the truck, trailer or the next few metres of
-//    ground dissolve inside a sightline around each of them, so the tyres and
-//    the ground they sit on stay visible. Plants beyond those points stay.
-// 2. Plants hard against the lens dissolve, so a bush the camera backs into
-//    never fills half the screen.
+// Outside views keep the truck readable through vegetation, and nothing else.
+// 1. A plant clears only where it stands between the lens and the truck or
+//    trailer: the parts that cover a box fitted to the vehicle, a little wider
+//    than its body and reaching down to the ground under the tyres. A tree
+//    beside the truck, behind it or ahead of it stays whole.
+// 2. Plants practically touching the lens dissolve, so a bush the camera backs
+//    into never fills the screen.
 // 3. As a final guarantee, plants never draw over the truck's own pixels
-//    (stencil mark below), even outside the sightlines.
+//    (stencil mark below).
+const PAD = 0.25; // Fully clear this far beyond the body.
+const FADE = 0.5; // Then dissolve back to solid over this distance.
+const GROUND = 0.3; // Reach below the tyres to the ground they sit on.
 const visibility = `
-uniform vec4 rearAxleView;
-uniform vec4 frontAxleView;
-uniform vec4 approachView;
-uniform vec4 trailerView;
+uniform vec3 truckCentre;
+uniform mat3 truckAxes;
+uniform vec3 truckSize;
+uniform vec3 trailerCentre;
+uniform mat3 trailerAxes;
+uniform vec3 trailerSize;
 uniform vec4 drivingEye;
-float tyreOpening(vec3 ray, float depth, vec4 focus) {
-  float along = dot(focus.xyz, ray);
-  float gap = length(focus.xyz - along * ray);
-  float cover = 1.0 - smoothstep(focus.w, focus.w + 1.2, gap);
-  return cover * smoothstep(-0.3, 0.6, along - depth);
+// How fully a plant at this depth along this ray hides the box. Zero for a
+// plant beside the box or beyond it.
+float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
+  if (size.x <= 0.0) return 0.0;
+  // The lens is the view origin. Work in the box's own frame.
+  vec3 origin = -centre * axes;
+  vec3 dir = ray * axes;
+  dir = mix(dir, vec3(1e-5), lessThan(abs(dir), vec3(1e-5)));
+  vec3 edge = size + ${FADE.toFixed(2)};
+  vec3 a = (-edge - origin) / dir, b = (edge - origin) / dir;
+  vec3 lo = min(a, b), hi = max(a, b);
+  float enter = max(max(lo.x, lo.y), lo.z);
+  float leave = min(min(hi.x, hi.y), hi.z);
+  if (leave <= max(enter, 0.0)) return 0.0;
+  // Rays that only graze the outer shell dissolve partly.
+  vec3 mid = origin + dir * (0.5 * (max(enter, 0.0) + leave));
+  vec3 beyond = abs(mid) - size;
+  float cover = 1.0 - smoothstep(0.0, ${FADE.toFixed(2)}, max(max(beyond.x, beyond.y), beyond.z));
+  return cover * (1.0 - smoothstep(enter - 0.3, enter, depth));
 }
 `;
 const cutaway = `
-// Only the driving camera, and only plants nearer than the furthest focus.
+// Only the driving camera, and only plants nearer than the far side of the box.
 if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) < 0.001) {
   float depth = length(vViewPosition);
   vec3 ray = -vViewPosition / max(depth, 0.001);
-  float opening = max(tyreOpening(ray, depth, rearAxleView),
-                      tyreOpening(ray, depth, frontAxleView));
-  opening = max(opening, tyreOpening(ray, depth, approachView));
-  if (trailerView.w > 0.0) opening = max(opening, tyreOpening(ray, depth, trailerView));
-  opening = max(opening, 1.0 - smoothstep(2.2, 3.6, depth));
+  float opening = max(sightline(ray, depth, truckCentre, truckAxes, truckSize),
+                      sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
+  opening = max(opening, 1.0 - smoothstep(0.9, 1.6, depth));
   // A fixed screen pattern fades the edge without translucent draw ordering.
   float threshold = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.005837))));
   if (opening > threshold) discard;
 }
 `;
 
+const marked = new Set();
+
 // Mark the visible pixels of our own truck and trailer after the landscape.
 // The depth test keeps the mark off intervening rocks.
 export function markVehicle(root) {
+  marked.add(root);
   root.traverse((part) => {
     if (!part.isMesh) return;
     part.renderOrder = 1;
@@ -52,12 +73,39 @@ export function markVehicle(root) {
   });
 }
 
+// The vehicle's solid parts, in its own frame. Lights, glass and dust are left
+// out so a beam or cloud never widens the box.
+const local = new T.Box3(),
+  part = new T.Box3(),
+  relative = new T.Matrix4(),
+  inverse = new T.Matrix4();
+function fit(root, box) {
+  root.updateMatrixWorld(true);
+  inverse.copy(root.matrixWorld).invert();
+  local.makeEmpty();
+  root.traverseVisible((mesh) => {
+    if (!mesh.isMesh || mesh.isInstancedMesh) return;
+    if ([mesh.material].flat().every((m) => m.transparent || !m.depthWrite)) return;
+    const geometry = mesh.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    part.copy(geometry.boundingBox).applyMatrix4(relative.multiplyMatrices(inverse, mesh.matrixWorld));
+    local.union(part);
+  });
+  if (local.isEmpty()) return false;
+  local.min.y -= GROUND;
+  local.getCenter(box.centre);
+  local.getSize(box.size).multiplyScalar(0.5).addScalar(PAD);
+  return true;
+}
+
 export function tyreView(scene) {
-  const rear = new T.Vector4(),
-    front = new T.Vector4(),
-    ahead = new T.Vector4(),
-    trailer = new T.Vector4(),
-    eye = new T.Vector4(0, 0, 0, 0);
+  const boxes = [0, 1].map(() => ({
+    centre: new T.Vector3(),
+    axes: new T.Matrix3(),
+    size: new T.Vector3(),
+  }));
+  const [truck, trailer] = boxes;
+  const eye = new T.Vector4(0, 0, 0, 0);
   // Wire Ridge bank leaves are one mesh. Island forests are nested in
   // sections, often with one material shared by dozens of different patches.
   const plants = new Set(['bark', 'canopy', 'bank leaves', 'grass', 'fern', 'sedge']);
@@ -78,10 +126,12 @@ export function tyreView(scene) {
     material.customProgramCacheKey = () => key + '-tyre-view';
     material.onBeforeCompile = function (shader, renderer) {
       original.call(this, shader, renderer);
-      shader.uniforms.rearAxleView = { value: rear };
-      shader.uniforms.frontAxleView = { value: front };
-      shader.uniforms.approachView = { value: ahead };
-      shader.uniforms.trailerView = { value: trailer };
+      shader.uniforms.truckCentre = { value: truck.centre };
+      shader.uniforms.truckAxes = { value: truck.axes };
+      shader.uniforms.truckSize = { value: truck.size };
+      shader.uniforms.trailerCentre = { value: trailer.centre };
+      shader.uniforms.trailerAxes = { value: trailer.axes };
+      shader.uniforms.trailerSize = { value: trailer.size };
       shader.uniforms.drivingEye = { value: eye };
       shader.fragmentShader =
         visibility +
@@ -91,36 +141,71 @@ export function tyreView(scene) {
         );
     };
   }
-  const nose = new T.Vector3(),
-    tail = new T.Vector3(),
-    next = new T.Vector3();
-  // Aim at the ground under each axle rather than the hubs, so the opening
-  // reaches down to where the tyres meet the track.
-  function axle(point, a, b) {
-    point.set((a.x + b.x) * 0.5, (a.h + b.h) * 0.5 + 0.2, -(a.s + b.s) * 0.5);
+
+  // Fitted boxes are refreshed now and then: the suspension moves and some
+  // models finish loading after the first frame.
+  const fitted = new Map();
+  let frame = 0;
+  const pose = new T.Matrix4(),
+    toView = new T.Matrix4(),
+    corner = new T.Vector3(),
+    axis = new T.Vector3();
+  function place(root, box) {
+    let shape = fitted.get(root);
+    if (!shape || frame % 30 === 0) {
+      shape ??= { centre: new T.Vector3(), size: new T.Vector3() };
+      if (!fit(root, shape)) return false;
+      fitted.set(root, shape);
+    }
+    // Both roots sit directly in the scene.
+    toView.multiplyMatrices(view, pose.compose(root.position, root.quaternion, root.scale));
+    box.centre.copy(shape.centre).applyMatrix4(toView);
+    box.size.copy(shape.size);
+    const e = toView.elements;
+    const columns = [];
+    for (let i = 0; i < 3; i++) {
+      axis.set(e[i * 4], e[i * 4 + 1], e[i * 4 + 2]);
+      const scale = axis.length();
+      box.size.setComponent(i, box.size.getComponent(i) * scale);
+      columns.push(axis.clone().divideScalar(scale));
+    }
+    box.axes.set(
+      columns[0].x, columns[1].x, columns[2].x,
+      columns[0].y, columns[1].y, columns[2].y,
+      columns[0].z, columns[1].z, columns[2].z,
+    );
+    // Furthest corner from the lens, along the view direction.
+    for (let i = 0; i < 8; i++) {
+      corner.copy(box.centre);
+      for (let j = 0; j < 3; j++)
+        corner.addScaledVector(columns[j], (i >> j) & 1 ? box.size.getComponent(j) : -box.size.getComponent(j));
+      eye.w = Math.max(eye.w, -corner.z + FADE + 1);
+    }
+    return true;
   }
+  let view;
   return (camera, c, preset) => {
     const outside = preset !== 'cockpit' && c.phase !== 'finished';
     for (const material of materials) material.stencilWrite = outside;
-    if (!outside) {
-      eye.w = 0;
-      return;
-    }
-    const wheels = c.tyres;
-    axle(nose, wheels[0], wheels[1]);
-    axle(tail, wheels[2], wheels[3]);
-    next.subVectors(nose, tail).setLength(4.5).add(nose);
+    eye.w = 0;
+    if (!outside) return;
+    frame++;
     camera.updateMatrixWorld();
-    const view = camera.matrixWorldInverse;
-    // Clear about three metres around each point so a side view also shows
-    // the shoulder and the next line through the rocks.
-    rear.copy(tail.applyMatrix4(view)).w = 3.0;
-    front.copy(nose.applyMatrix4(view)).w = 3.25;
-    ahead.copy(next.applyMatrix4(view)).w = 3.25;
-    if (c.trailer) {
-      c.trailer.localToWorld(0, 0.3, 0, next);
-      trailer.copy(next.applyMatrix4(view)).w = 3.1;
-    } else trailer.set(0, 0, 0, 0);
-    eye.copy(camera.position).w = 1 + Math.max(-rear.z, -front.z, -ahead.z, -trailer.z);
+    view = camera.matrixWorldInverse;
+    // At least the lens zone below.
+    eye.copy(camera.position).w = 2;
+    let used = 0;
+    for (const root of marked) {
+      let top = root;
+      while (top.parent) top = top.parent;
+      if (top.isScene && top !== scene) {
+        marked.delete(root);
+        fitted.delete(root);
+        continue;
+      }
+      if (top !== scene || !root.visible || used === boxes.length) continue;
+      if (place(root, boxes[used])) used++;
+    }
+    for (let i = used; i < boxes.length; i++) boxes[i].size.set(0, 0, 0);
   };
 }
