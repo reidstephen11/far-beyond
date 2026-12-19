@@ -36,6 +36,7 @@ const prints = {
   rpm: [360, 292, 336, 336],
   oil: [710, 292, 212, 212],
   radio: [12, 648, 540, 128],
+  bar: [578, 648, 292, 144],
 };
 type Print = keyof typeof prints;
 export function rangieFinish(mat: THREE.MeshPhysicalMaterial) {
@@ -122,6 +123,21 @@ export function rangieFinish(mat: THREE.MeshPhysicalMaterial) {
     for (let i = 0; i <= 50; i++) c.fillRect(20 + i * 10, 72, 3, i % 5 ? 14 : 33);
     c.fillStyle = '#e3582e';
     c.fillRect(311, 9, 6, 110);
+  });
+  label('bar', (w, h) => {
+    c.clearRect(-4, -4, w + 8, h + 8);
+    c.beginPath();
+    c.roundRect(5, 5, w - 10, h - 10, 38);
+    c.fillStyle = '#c4261c';
+    c.fill();
+    c.lineWidth = 9;
+    c.strokeStyle = '#eceadb';
+    c.stroke();
+    c.fillStyle = '#f3eedc';
+    c.fillRect(20, 21, w - 40, h - 42);
+    c.fillStyle = '#15191b';
+    c.font = '900 109px Arial, sans-serif';
+    c.fillText('ARB', w / 2, h * 0.56, w - 49);
   });
   const map = new THREE.CanvasTexture(sheet);
   map.colorSpace = THREE.SRGBColorSpace;

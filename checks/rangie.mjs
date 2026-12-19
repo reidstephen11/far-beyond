@@ -48,17 +48,39 @@ for (const g of [model.body.geometry, model.wheels[0].mesh.geometry]) {
 
 const first = (origin, direction) =>
   new Raycaster(origin, direction.normalize()).intersectObject(model.body)[0];
-// The bar must clear both headlamps and the spotlights, even with the mesh guards fitted.
+// The winch tray carries the driving lamps at grille height, inside the two plate uprights.
 const lamps = vehicleLooks.rangie.lamps;
+assert.equal(lamps.roof.length, 2);
+for (const { x, y, z } of lamps.roof) {
+  assert.ok(Math.abs(x) > 0.23 && Math.abs(x) < 0.3);
+  assert.ok(Math.abs(y - lamps.head[0].y) < 0.03 && z < lamps.head[0].z);
+}
+// Check the reflectors as well as the bulbs. A bare bulb in an empty ring must fail.
 for (const [pair, mat] of [
   [lamps.head, M.Headlamp],
   [lamps.roof, M.DrivingLamp],
 ]) {
   for (const { x, y } of pair) {
-    const hit = first(new Vector3(x + 0.008, y + 0.008, -3), new Vector3(0, 0, 1));
-    assert.equal(hit.face.materialIndex, mat);
+    for (const [dx, dy] of [
+      [0.008, 0.008],
+      [-0.072, 0],
+      [0.072, 0],
+      [0, 0.072],
+      [0, -0.072],
+    ]) {
+      const hit = first(new Vector3(x + dx, y + dy, -3), new Vector3(0, 0, 1));
+      assert.equal(hit.face.materialIndex, mat);
+    }
   }
 }
+for (const side of [-1, 1]) {
+  const indicator = first(new Vector3(side * 0.725, 0.405, -3), new Vector3(0, 0, 1));
+  assert.equal(indicator.face.materialIndex, M.Amber);
+}
+const winch = t.winchMount;
+const hook = first(new Vector3(winch.x, winch.y, -3), new Vector3(0, 0, 1));
+assert.equal(hook.face.materialIndex, M.Paint);
+assert.ok(Math.abs(hook.point.z - winch.z) < 0.025);
 // The trailer socket must coincide with the centre of the 50 mm ball.
 const hitch = hitchPoint(t);
 const ball = first(new Vector3(hitch.x, hitch.y, 3), new Vector3(0, 0, -1));

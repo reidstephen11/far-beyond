@@ -425,17 +425,29 @@ function frontClip(b: VehicleBuilder): void {
       b.block(x, 0.29, NOSE - 0.023, 0.004, 0.066, 0.004, C.argent, M.Headlamp, Z.Front);
     }
   }
-  // The valance under the grille panel, and the black bumper blade with its wrapped ends.
+  // The winch bar replaces the factory bumper under the valance.
   b.block(0, 0.12, NOSE + 0.03, 1.66, 0.06, 0.06, C.paint, M.Paint, Z.Front, 0.012);
-  b.block(0, 0.08, NOSE - 0.06, 1.74, 0.1, 0.07, C.pillar, M.Rubber, Z.Front, 0.012);
-  for (const side of [-1, 1])
-    b.block(side * 0.865, 0.08, NOSE + 0.04, 0.05, 0.1, 0.22, C.pillar, M.Rubber, Z.Front, 0.012);
   // Rolled front edge of the clamshell. The letters face the car ahead.
-  b.block(0, 0.503, NOSE - 0.001, 1.67, 0.062, 0.035, C.paint, M.Paint, Z.Front, 0.009);
+  extrudeX(
+    b,
+    sideShape([
+      [NOSE - 0.024, 0.472, 0.005],
+      [NOSE - 0.024, 0.519, 0.003],
+      [NOSE - 0.002, 0.554, 0.003],
+      [NOSE + 0.065, 0.548],
+      [NOSE + 0.065, 0.472],
+    ]),
+    -0.835,
+    0.835,
+    C.paint,
+    M.Paint,
+    Z.Front,
+    0.006,
+  );
   b.push()
-    .translate(0, 0.504, NOSE - 0.02)
-    .rotate(0, Math.PI, 0);
-  print(b, 'name', 0, 0, 0, 0.578, 0.043, Z.Front);
+    .translate(0, 0.536, NOSE - 0.015)
+    .rotate(0.56, Math.PI, 0);
+  print(b, 'name', 0, 0, 0, 0.607, 0.043, Z.Front);
   b.pop();
 }
 
