@@ -24,6 +24,7 @@ try {
     jeep: 'Wrangler TJ',
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
+    rangie: 'Range Rover',
   };
   const menu = p.locator('#garage');
   const waitMenu = () => menu.waitFor({ state: 'visible', timeout: 30000 });

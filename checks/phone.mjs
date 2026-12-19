@@ -10,6 +10,7 @@ const rig =
     jeep: 'Wrangler TJ',
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
+    rangie: 'Range Rover',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     perentie: 'Perentie',
@@ -58,7 +59,7 @@ try {
   await p.goto(url);
   if (!vehicle) {
     await p.waitForSelector('#garage');
-    assert.equal(await p.locator('#fleet button').count(), 9);
+    assert.equal(await p.locator('#fleet button').count(), 10);
     await tap('#start-drive');
   }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });

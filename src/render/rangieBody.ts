@@ -5,6 +5,7 @@ import type { VehicleTuning } from '../data/vehicle';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { extrudeX, extrudeZ, inset, rounded, roundHeadlamp, sideShape, type Vtx } from './bodyShapes';
 import { cleanGeometry, subdivideSurface } from './bodyRefinement';
+import { movingWipers } from './wipers';
 import { mirrorHead, stalk } from './mirrors';
 import { rangieColors as C } from './rangiePaint';
 import { addRangieGear } from './rangieGear';
@@ -498,15 +499,13 @@ function windscreen(b: VehicleBuilder): void {
   const surround = new THREE.Shape(rounded(inset(pane, -0.02)));
   surround.holes.push(new THREE.Path(rounded(inset(pane, 0.012))));
   extrudeZ(b, surround, -0.008, 0.008, C.rubber, M.Rubber, Z.Front, 0.003);
-  for (const [x0, x1] of [
-    [-0.7, -0.2],
-    [-0.1, 0.4],
-  ]) {
-    b.rod({ x: x0, y: 0.05, z: -0.02 }, { x: x1, y: 0.06, z: -0.02 }, 0.006, C.rubber, M.Rubber, Z.Front);
-    b.rod({ x: x0 + 0.03, y: 0.04, z: -0.028 }, { x: x1 - 0.06, y: 0.052, z: -0.028 }, 0.004, C.bar);
+  for (const x of [-0.55, 0.1]) {
+    b.block(x, 0.012, -0.016, 0.03, 0.03, 0.032, C.rubber, M.Rubber, Z.Front, 0.008);
+    if (movingWipers) continue;
+    b.rod({ x, y: 0.012, z: -0.025 }, { x: x + 0.345, y: 0.064, z: -0.025 }, 0.007, C.bar, M.Metal, Z.Front);
+    b.rod({ x: x + 0.105, y: 0.042, z: -0.013 }, { x: x + 0.585, y: 0.086, z: -0.013 }, 0.009, C.rubber, M.Rubber, Z.Front);
   }
   b.pop();
-  for (const x of [-0.7, -0.1]) b.block(x, 0.64, -0.63, 0.03, 0.03, 0.03, C.rubber, M.Rubber, Z.Front, 0.008);
   // Black A-pillars, flush with the glasshouse, from the scuttle up to the roof.
   for (const side of [-1, 1]) {
     const a = new THREE.Vector3(side * (wAt(A_LOW.y + 0.01) - 0.03), A_LOW.y + 0.005, A_LOW.z + 0.02);

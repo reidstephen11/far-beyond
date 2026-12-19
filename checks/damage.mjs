@@ -49,7 +49,7 @@ function crash(id, side, postFirst, shortPost = false) {
   physics.free();
   return hit;
 }
-for (const id of ['jeep', 'shortie', 'ranger', 'gq', 'perentie', 'rodeo', 'triton', 'sooty80', 'willys']) {
+for (const id of ['jeep', 'shortie', 'ranger', 'gq', 'perentie', 'rodeo', 'triton', 'sooty80', 'willys', 'rangie']) {
   const left = crash(id, -1, true),
     right = crash(id, 1, false);
   assert.ok(Math.abs(left.z - right.z) < 0.2, id + ' bumper');
@@ -196,5 +196,5 @@ updateDamage(v, dt);
 assert.equal(v.condition.engine, 0);
 physics.free();
 console.log(
-  'Nine vehicles, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
+  'Ten vehicles, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
 );

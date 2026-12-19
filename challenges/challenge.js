@@ -21,6 +21,7 @@ const riverFuel = {
   jeep: 0.85,
   willys: 0.5, // Estimate for the 2.2 L petrol four.
   sooty80: 1,
+  rangie: 1, // Estimate for the loaded Rover V8.
 };
 
 // Fraser Island and Tasmania each cover 1.2 km. Glasshouse runs to 505 m, much of it climbing.

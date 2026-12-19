@@ -33,6 +33,7 @@ const NAMES = {
   gq: 'Patrol',
   jeep: 'Jeep',
   willys: 'Willys MB',
+  rangie: 'Range Rover',
   sooty80: 'Sooty',
 };
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';

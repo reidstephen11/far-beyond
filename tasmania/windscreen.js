@@ -4,6 +4,7 @@ import { stream } from '../crossing/fracture.js';
 // Lower edge, upper edge, width and horizontal pivot positions in vehicle space.
 // Blades pivot on the same plane as the water, even when looking round the cab.
 const screens = {
+  rangie: [0.625, -0.645, 1.2, -0.305, 1.52, [-0.55, 0.1]],
   sooty80: [0.775, -0.69, 1.205, -0.215, 1.478, [-0.5, 0.1]],
   shortie: [0.89, -0.334, 1.312, -0.253, 1.365, [-0.444, 0.13]],
   perentie: [0.842, -0.779, 1.282, -0.704, 1.431, [-0.52, 0.16]],

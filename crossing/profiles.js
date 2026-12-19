@@ -1,5 +1,12 @@
 // Body outlines drawn in one scale. Each truck keeps its own wheelbase and load.
 const bodies = {
+  rangie: [
+    33,
+    94,
+    'M10 34V21L43 18L52 6H113L117 19V34Z',
+    'M46 18L54 9H74V18Z M77 9H110L113 18H77Z',
+    'M9 32L8 17H14L17 21 M43 19V33 M75 8V33 M55 4H111 M61 2H83 M91 2H107 M116 31H120',
+  ],
   sooty80: [
     27,
     93,
@@ -74,7 +81,7 @@ export function profile(id, style = 'open') {
   <g fill="currentColor"><path d="${body}"/><path d="M14 34H106V37H14Z"/></g>
   <path fill="var(--metal)" d="${glass}"/>
   <path fill="none" stroke="currentColor" stroke-width="1.8" d="${trim}"/>
-  <path fill="none" stroke="var(--metal)" stroke-width="1.25" d="M13 31H117M40 21H85M58 22V34M86 21V33"/>
+  <path fill="none" stroke="var(--metal)" stroke-width="1.25" d="${id === 'rangie' ? 'M10 31H117 M14 23H117 M45 19V33 M75 19V33' : 'M13 31H117M40 21H85M58 22V34M86 21V33'}"/>
   ${[front, rear].map((x) => `<g transform="translate(${x},38)"><circle r="13" fill="var(--metal)"/><circle r="10.7" fill="currentColor"/><circle r="6.5" fill="var(--metal)"/><circle r="3" fill="currentColor"/></g>`).join('')}
   </svg>`;
 }

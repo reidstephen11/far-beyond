@@ -29,6 +29,7 @@ const fleet = [
   ['jeep', 'Jeep', 'Jeep Wrangler TJ', '4.0 L petrol six', '5-speed manual'],
   ['sooty80', 'Sooty', 'Sooty MkII · 80 Series', '4.2 L turbo diesel six', '5-speed manual'],
   ['willys', 'Willys', 'Willys MB', '2.2 L Go Devil petrol four', '3-speed manual'],
+  ['rangie', 'Range Rover', 'Range Rover two-door', '3.5 L petrol V8', '5-speed manual'],
 ];
 
 const tops = [

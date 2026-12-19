@@ -179,6 +179,7 @@ async function play() {
     jeep: 'Wrangler TJ',
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
+    rangie: 'Range Rover',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

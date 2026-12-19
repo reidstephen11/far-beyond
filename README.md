@@ -29,6 +29,9 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Ford Ranger Wildtrak](https://reidstephen11.github.io/far-beyond/?vehicle=ranger)
 - [Sooty MkII · 80 Series](https://reidstephen11.github.io/far-beyond/?vehicle=sooty80)
 - [Willys MB · 1943–44](https://reidstephen11.github.io/far-beyond/?vehicle=willys)
+- [Range Rover two-door](https://reidstephen11.github.io/far-beyond/?vehicle=rangie)
+
+The Range Rover carries over the [two-door from 4WD Simulator](https://github.com/reidstephen11/4wd-simulator/blob/2cbe29347415f5ed4feb4b87c6ece1c7d7bdac24/src/data/rangie.ts). It has a 3.5 L petrol V8, a five-speed manual, coil springs and full-time four-wheel drive. Stop and press **L** to switch between high and low range.
 
 Select the Willys, then **Roof & windscreen**. Choose [Open](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=open), [Canvas top](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=canvas) or [Windscreen down](https://reidstephen11.github.io/far-beyond/?vehicle=willys&screen=down). The canvas clips to the raised windscreen. All three work in any weather, in convoys and in every challenge available to the Willys. Each has a separate best score because the frame and roof supports can hit different obstacles. The garage remembers your choice on this device. A direct link overrides it for that drive.
 
@@ -104,8 +107,8 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all five tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
-- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all nine trucks, plus opposite lock, 2H, low range and rock grip.
-- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all nine vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all ten trucks, plus opposite lock, 2H, low range and rock grip.
+- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all ten vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
