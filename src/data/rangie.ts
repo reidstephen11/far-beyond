@@ -152,6 +152,7 @@ export const rangieTuning: VehicleTuning = {
   intake: { x: 0.3, y: 0.98 - R - 0.12, z: -1.6 },
   winchMount: { x: 0, y: 0.1, z: -2.32 },
   towPoint: { x: 0, y: 0.0, z: 2.52 },
+  hitch: { x: 0, y: 0.09, z: 2.52 },
 };
 
 /**
@@ -162,12 +163,12 @@ export const rangieTuning: VehicleTuning = {
 export const rangieCabin: CabinLayout = {
   eye: { x: 0.4, y: 1.05, z: 0.08 },
   pitch: -0.12,
-  dialY: 0.78,
+  dialY: 0.792,
   dialZ: -0.4,
   dials: {
     speed: { x: 0.5, radius: 0.066, max: 200, major: 20, minor: 10 },
     rpm: { x: 0.3, radius: 0.066, max: 6000, major: 1000, minor: 500 },
-    oil: { x: 0.66, radius: 0.03, max: 1, major: 0.5, minor: 0.25 },
+    oil: { x: 0.4, radius: 0.024, max: 1, major: 0.5, minor: 0.25 },
   },
   lamps: { xs: [0.26, 0.31, 0.36, 0.41, 0.46, 0.51, 0.56], y: 0.685, z: -0.395 },
   // The transmission handbrake lever on the tunnel, left of the driver.
@@ -178,9 +179,9 @@ export const rangieCabin: CabinLayout = {
     travel: 0.55,
   },
   steeringWheel: {
-    centre: { x: 0.4, y: 0.82, z: -0.24 },
+    centre: { x: 0.4, y: 0.762, z: -0.268 },
     columnBase: { x: 0.4, y: 0.6, z: -0.5 },
-    radius: 0.2,
+    radius: 0.191,
     // Power steering, about 1¾ turns to full lock.
     ratio: 18,
     spokes: 2,

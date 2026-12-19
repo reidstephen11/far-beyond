@@ -3,7 +3,7 @@ import type { VehicleTuning } from '../data/vehicle';
 import { extrudeZ } from './bodyShapes';
 import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
-import { rangieColors as C } from './rangiePaint';
+import { rangiePlate, rangieColors as C } from './rangiePaint';
 import { NOSE, ROOF_EDGE, TAIL, wAt } from './rangieBody';
 import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
@@ -19,7 +19,7 @@ const v = (x: number, y: number, z: number): V => ({ x, y, z });
 /** Height of the rack's deck slats, 60 mm over the roof's crown (a literal: rangieBody imports this file). */
 const DECK = 1.345;
 /** Lens centres of the two driving lamps on the bar (also in vehicleLooks). */
-export const RANGIE_DRIVING_LAMPS: V[] = [-0.19, 0.19].map((x) => v(x, 0.665, -2.27));
+export const RANGIE_DRIVING_LAMPS: V[] = [-0.19, 0.19].map((x) => v(x, 0.731, -2.27));
 
 function tube(b: VehicleBuilder, pts: V[], r: number): void {
   continuousTube(
@@ -38,13 +38,6 @@ function shackle(b: VehicleBuilder, x: number, y: number, z: number, facing: num
   b.block(x, y + 0.03, z, 0.06, 0.09, 0.04, C.steel, M.Metal, Z.Trim);
   b.ring(x, y - 0.03, z + facing * 0.03, 0.04, 0.01, C.red, M.Paint, 'x', Z.Trim);
   b.rod(v(x - 0.045, y, z + facing * 0.03), v(x + 0.045, y, z + facing * 0.03), 0.01, C.steel);
-}
-
-/** A yellow number plate with dark characters, facing forwards (-1) or backwards (+1). */
-function plate(b: VehicleBuilder, x: number, y: number, z: number, facing: number): void {
-  b.block(x, y, z, 0.372, 0.134, 0.008, new THREE.Color('#E8C935'), M.Paint, Z.Trim, 0.006);
-  for (let i = 0; i < 6; i++)
-    b.block(x - 0.14 + i * 0.056, y, z + facing * 0.005, 0.03, 0.062, 0.004, C.rubber, M.Rubber, Z.Trim);
 }
 
 /**
@@ -77,36 +70,64 @@ function bullBar(b: VehicleBuilder, tuning: VehicleTuning): void {
   for (const x of [-0.45, 0.45]) b.block(x, 0.04, back + 0.1, 0.08, 0.1, 0.24, C.bar, M.Metal, Z.Trim, 0.01);
   // The hoops, bent from one size of tube, and the cross rail.
   const zt = face + 0.05;
-  tube(b, [v(-0.3, top, zt - 0.02), v(-0.3, 0.6, zt), v(0.3, 0.6, zt), v(0.3, top, zt - 0.02)], 0.028);
-  for (const side of [-1, 1])
+  tube(
+    b,
+    [v(-0.348, top, zt), v(-0.348, 0.612, zt + 0.021), v(0.348, 0.612, zt + 0.021), v(0.348, top, zt)],
+    0.026,
+  );
+  for (const side of [-1, 1]) {
+    // Wings return into the centre hoop. Keep the rail below both headlamp lenses.
     tube(
       b,
       [
-        v(side * 0.86, top, zt + 0.04),
-        v(side * 0.85, 0.5, zt + 0.02),
-        v(side * 0.43, 0.52, zt),
-        v(side * 0.43, top, zt - 0.02),
+        v(side * 0.851, top, zt + 0.053),
+        v(side * 0.845, 0.508, zt + 0.04),
+        v(side * 0.35, 0.548, zt + 0.016),
       ],
-      0.026,
+      0.023,
     );
-  b.rod(v(-0.86, 0.33, zt + 0.015), v(0.86, 0.33, zt + 0.015), 0.022, C.bar, M.Metal, Z.Front);
+    b.rod(v(side * 0.851, 0.204, zt + 0.05), v(side * 0.348, 0.204, zt), 0.017, C.bar, M.Metal, Z.Front);
+    b.block(side * 0.347, top + 0.009, zt, 0.09, 0.023, 0.097, C.bar, M.Metal, Z.Front, 0.007);
+  }
   // Two round driving lamps on the centre hoop's top rail.
   for (const p of RANGIE_DRIVING_LAMPS) {
-    b.rod(v(p.x, 0.6, zt), v(p.x, p.y - 0.06, zt), 0.01, C.bar, M.Metal, Z.Front);
+    b.rod(v(p.x, 0.612, zt + 0.021), v(p.x, p.y - 0.06, zt + 0.021), 0.01, C.bar, M.Metal, Z.Front);
     b.slot = M.Metal;
     b.tag = Z.Front;
     b.push()
       .translate(p.x, p.y, p.z + 0.06)
       .rotate(Math.PI / 2, 0, 0);
-    b.geometry(new THREE.CylinderGeometry(0.085, 0.07, 0.11, 18), C.bar);
+    b.geometry(new THREE.CylinderGeometry(0.07, 0.085, 0.11, 32), C.bar);
     b.pop();
     b.ring(p.x, p.y, p.z + 0.004, 0.08, 0.006, C.chrome, M.Metal, 'z', Z.Front);
     b.slot = M.DrivingLamp;
     b.push()
       .translate(p.x, p.y, p.z)
       .rotate(Math.PI / 2, 0, 0);
-    b.geometry(new THREE.CylinderGeometry(0.075, 0.075, 0.006, 18), C.lamp);
+    b.geometry(new THREE.CylinderGeometry(0.075, 0.075, 0.011, 32), C.lamp);
     b.pop();
+    // Mesh stone guards sit just clear of the lenses.
+    for (let i = -3; i <= 3; i++) {
+      const u = i * 0.021,
+        d = Math.sqrt(0.077 ** 2 - u ** 2);
+      b.rod(
+        v(p.x + u, p.y - d, p.z - 0.009),
+        v(p.x + u, p.y + d, p.z - 0.009),
+        0.0017,
+        C.bar,
+        M.Metal,
+        Z.Front,
+      );
+      b.rod(
+        v(p.x - d, p.y + u, p.z - 0.009),
+        v(p.x + d, p.y + u, p.z - 0.009),
+        0.0017,
+        C.bar,
+        M.Metal,
+        Z.Front,
+      );
+    }
+    b.ring(p.x, p.y, p.z - 0.006, 0.078, 0.005, C.bar, M.Metal, 'z', Z.Front);
   }
   // The winch is inside the pan, as in any winch bar: what shows is its control box on the pan's
   // top and the roller fairlead in the face. Until v2.16 its drum, motor and gearbox stood on the
@@ -114,14 +135,22 @@ function bullBar(b: VehicleBuilder, tuning: VehicleTuning): void {
   const wz = (face + back) / 2 + 0.02;
   b.block(0, top + 0.025, wz, 0.2, 0.05, 0.09, C.rubber, M.Rubber, Z.Front, 0.012);
   const m = tuning.winchMount;
-  b.block(m.x, m.y, face - 0.022, 0.2, 0.09, 0.03, C.steel, M.Metal, Z.Front, 0.006);
+  b.block(m.x, m.y, face - 0.022, 0.2, 0.09, 0.03, C.bar, M.Metal, Z.Front, 0.006);
+  b.block(m.x, m.y, face - 0.038, 0.165, 0.036, 0.005, C.grille, M.Rubber, Z.Front);
+  for (const side of [-1, 1]) {
+    b.block(side * 0.77, 0.092, face - 0.005, 0.137, 0.074, 0.015, C.rubber, M.Rubber, Z.Front, 0.007);
+    for (let j = -1; j <= 1; j++)
+      b.block(side * 0.77, 0.092 + j * 0.018, face - 0.013, 0.119, 0.006, 0.006, C.steel, M.Metal, Z.Front);
+    for (const x of [0.15, 0.227, 0.865])
+      b.rod(v(x * side, 0.088, face), v(x * side, 0.088, face - 0.013), 0.011, C.steel, M.Metal, Z.Front);
+  }
   for (const y of [m.y - 0.03, m.y + 0.03])
     b.rod(v(m.x - 0.09, y, face - 0.035), v(m.x + 0.09, y, face - 0.035), 0.014, C.steel, M.Metal, Z.Front);
   for (const x of [m.x - 0.1, m.x + 0.1])
     b.rod(v(x, m.y - 0.045, face - 0.035), v(x, m.y + 0.045, face - 0.035), 0.014, C.steel, M.Metal, Z.Front);
   b.ring(m.x, m.y, face - 0.05, 0.022, 0.007, C.red, M.Paint, 'z', Z.Front);
   for (const side of [-1, 1]) shackle(b, side * 0.62, low - 0.02, face + 0.06, -1);
-  plate(b, -0.5, 0.095, face - 0.016, -1);
+  rangiePlate(b, -0.49, 0.095, face - 0.009, -1);
 }
 
 /** The towbar under the rear bumper: a tongue to the ball, and recovery points. */
@@ -196,10 +225,8 @@ function underside(b: VehicleBuilder, wheel: THREE.BufferGeometry, tuning: Vehic
     b.rod(a, c, 0.009, C.rubber, M.Rubber, Z.Trim);
   // The first spare standing upright in the load bay on the left, strapped to the side.
   b.tag = Z.Rear;
-  // Its inner sidewall stands 6 mm off the rear wheelhouse's inner face (x -0.52), which it
-  // stood inside at x -0.56. Since v2.49 it stands 7 cm further back (z 1.79, was 1.72), so its
-  // tread clears the rear seat's back and cushion by 7 cm, and 5 cm short of the tailgate.
-  const bay = { x: -0.39, y: 0.16 + tuning.wheelRadius, z: 1.79 };
+  // Leave the sidewall clear of the left tub, with the tread behind the bench.
+  const bay = { x: -0.244, y: 0.165 + tuning.wheelRadius, z: 1.79 };
   mountSpare(b, wheel, bay, 'right', C.rubber);
   bayStrap(b, bay);
 }
@@ -222,7 +249,7 @@ function bayStrap(b: VehicleBuilder, bay: V): void {
     v(face, bay.y + 0.25, bay.z),
     v(bay.x + 0.11, top, bay.z),
     v(bay.x - 0.11, top, bay.z),
-    v(wall + 0.012, 0.71, bay.z),
+    v(wall + 0.012, 0.665, bay.z),
   ];
   for (let i = 0; i < pts.length - 1; i++) b.rod(pts[i], pts[i + 1], 0.009, strap, M.Fabric, Z.Rear);
   // The ratchet buckle on the outer face, below the hub.
@@ -231,8 +258,8 @@ function bayStrap(b: VehicleBuilder, bay: V): void {
   b.block(bay.x + 0.2, floorTop + 0.003, bay.z, 0.06, 0.006, 0.06, C.steel, M.Metal, Z.Rear);
   b.ring(bay.x + 0.2, floorTop + 0.02, bay.z, 0.016, 0.004, C.steel, M.Metal, 'z', Z.Rear);
   // The wall eye: a plate on the trim with a ring standing out from it.
-  b.block(wall + 0.003, 0.71, bay.z, 0.006, 0.06, 0.06, C.steel, M.Metal, Z.Rear);
-  b.ring(wall + 0.014, 0.71, bay.z, 0.014, 0.004, C.steel, M.Metal, 'z', Z.Rear);
+  b.block(wall + 0.003, 0.665, bay.z, 0.006, 0.06, 0.06, C.steel, M.Metal, Z.Rear);
+  b.ring(wall + 0.014, 0.665, bay.z, 0.014, 0.004, C.steel, M.Metal, 'z', Z.Rear);
 }
 
 /** The gutter-mounted rack: clamps on the rails, a slatted deck and a tube rail round it. */
@@ -285,13 +312,60 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
     Z.Roof,
   );
   b.block(sx, sy + tuning.wheelWidth / 2 + 0.03, sz, 0.22, 0.02, 0.05, C.bar, M.Metal, Z.Roof, 0.006);
-  b.block(0.3, DECK + 0.12, 0.42, 0.56, 0.22, 0.7, new THREE.Color('#6F6A55'), M.Fabric, Z.Roof, 0.05);
-  for (const z of [0.22, 0.62])
-    b.block(0.3, DECK + 0.12, z, 0.58, 0.235, 0.035, C.rubber, M.Rubber, Z.Roof, 0.01);
-  b.block(0.33, DECK + 0.17, 1.03, 0.34, 0.32, 0.17, new THREE.Color('#4E6A3A'), M.Paint, Z.Roof, 0.012);
+  // Waxed canvas roll with stitched lid, strap buckles and carry handle.
+  const bag = new THREE.Color('#936e44'),
+    welt = new THREE.Color('#64462c');
+  b.block(0.31, DECK + 0.117, 0.424, 0.543, 0.211, 0.687, bag, M.Fabric, Z.Roof, 0.05);
+  b.block(0.31, DECK + 0.197, 0.424, 0.55, 0.065, 0.687, welt, M.Fabric, Z.Roof, 0.026);
+  b.block(0.31, DECK + 0.207, 0.424, 0.545, 0.063, 0.683, bag, M.Fabric, Z.Roof, 0.026);
+  for (const z of [0.228, 0.619]) {
+    b.block(0.31, DECK + 0.126, z, 0.56, 0.237, 0.043, C.rubber, M.Rubber, Z.Roof, 0.01);
+    b.block(0.48, DECK + 0.249, z, 0.046, 0.012, 0.059, C.steel, M.Metal, Z.Roof, 0.004);
+    b.block(0.48, DECK + 0.255, z, 0.032, 0.008, 0.036, C.rubber, M.Rubber, Z.Roof);
+  }
+  b.block(0.31, DECK + 0.242, 0.424, 0.025, 0.012, 0.39, welt, M.Fabric, Z.Roof, 0.005);
+  b.block(0.31, DECK + 0.256, 0.424, 0.035, 0.024, 0.149, C.bar, M.Rubber, Z.Roof, 0.01);
+  jerryCan(b);
   // Whip aerial on the right wing by the screen.
   b.block(0.8, 0.615, -0.72, 0.05, 0.03, 0.05, C.rubber, M.Rubber, Z.Front);
   b.rod(v(0.8, 0.62, -0.72), v(0.82, 1.5, -0.68), 0.005, C.bar);
+}
+
+// A pressed can in a bolted cradle. The straps clear the handles and cap.
+function jerryCan(b: VehicleBuilder) {
+  const enamel = new THREE.Color('#536246'),
+    rib = new THREE.Color('#647453');
+  b.push().translate(0.316, DECK + 0.012, 0.952);
+  b.block(0, 0.028, 0, 0.374, 0.056, 0.208, C.bar, M.Metal, Z.Roof, 0.01);
+  b.block(0, 0.164, 0, 0.346, 0.281, 0.166, enamel, M.Paint, Z.Roof, 0.023);
+  b.block(0, 0.268, 0, 0.352, 0.011, 0.172, rib, M.Paint, Z.Roof, 0.004);
+  for (const sign of [-1, 1]) {
+    for (const dx of [-1, 1])
+      b.rod(
+        v(dx * 0.122, 0.077, sign * 0.08),
+        v(-dx * 0.122, 0.245, sign * 0.08),
+        0.009,
+        rib,
+        M.Paint,
+        Z.Roof,
+      );
+    b.block(0, 0.164, sign * 0.083, 0.084, 0.07, 0.018, rib, M.Paint, Z.Roof, 0.009);
+    b.block(sign * 0.084, 0.157, 0, 0.025, 0.301, 0.184, C.rubber, M.Rubber, Z.Roof, 0.004);
+  }
+  for (const z of [-0.04, 0, 0.04])
+    continuousTube(
+      b,
+      [v(-0.075, 0.296, z), v(-0.064, 0.347, z), v(0.077, 0.347, z), v(0.092, 0.296, z)].map((p) =>
+        new THREE.Vector3().copy(p),
+      ),
+      0.01,
+      rib,
+      Z.Roof,
+      M.Paint,
+    );
+  b.rod(v(-0.126, 0.305, 0), v(-0.126, 0.327, 0), 0.032, C.steel, M.Metal, Z.Roof);
+  b.block(-0.126, 0.331, 0, 0.068, 0.012, 0.022, C.bar, M.Metal, Z.Roof, 0.005);
+  b.pop();
 }
 
 export function addRangieGear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeometry): void {
@@ -322,33 +396,49 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const r = tuning.wheelRadius,
     w = tuning.wheelWidth;
-  const tyre = new THREE.Color('#222523');
+  const tyre = new THREE.Color('#1C1E21');
   const rimR = 0.205;
   b.slot = M.Rubber;
   b.tag = Z.Trim;
   b.push().rotate(0, 0, -Math.PI / 2);
-  const profile = [
-    [rimR - 0.012, -w * 0.46],
-    [r * 0.72, -w * 0.55],
-    [r * 0.9, -w * 0.52],
-    [r * 0.968, -w * 0.4],
-    [r * 0.968, w * 0.4],
-    [r * 0.9, w * 0.52],
-    [r * 0.72, w * 0.55],
+  // Rounded 205-section sidewalls, raised ribs and staggered all-terrain tread.
+  const half = [
     [rimR - 0.012, w * 0.46],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  b.geometry(new THREE.LatheGeometry(profile, 48), tyre);
+    [0.217, w * 0.5],
+    [0.25, w * 0.54],
+    [0.284, w * 0.547],
+    [0.315, w * 0.53],
+    [0.334, w * 0.49],
+    [0.35, w * 0.423],
+    [r - 0.014, w * 0.32],
+  ];
+  const profile = [
+    ...half.map(([x, y]) => new THREE.Vector2(x, -y)),
+    ...half.reverse().map(([x, y]) => new THREE.Vector2(x, y)),
+  ];
+  b.geometry(new THREE.LatheGeometry(profile, 56), tyre);
   b.pop();
-  // Two rows of staggered tread blocks with a groove down the middle.
-  const blocks = 16;
+  const blocks = 32,
+    tread = new THREE.Color('#25272a');
   for (let i = 0; i < blocks; i++)
     for (const side of [-1, 1]) {
-      const angle = ((i + (side > 0 ? 0.5 : 0)) / blocks) * Math.PI * 2;
-      b.slot = M.Rubber;
+      const a = ((i + (side > 0 ? 0.5 : 0)) * 2 * Math.PI) / blocks;
+      b.push().rotate(a, 0, 0);
       b.push()
-        .translate(side * w * 0.24, Math.cos(angle) * r * 0.968, Math.sin(angle) * r * 0.968)
-        .rotate(angle, side * 0.2, 0);
-      b.box(w * 0.4, 0.03, 0.065, tyre);
+        .translate(0.026 * side, r - 0.01, 0)
+        .rotate(0, side * 0.43, 0);
+      b.box(0.056, 0.019, 0.044, tread);
+      b.pop();
+      b.push()
+        .translate(side * 0.077, r - 0.018, 0.009)
+        .rotate(0, -side * 0.17, -side * 0.21);
+      b.box(0.058, 0.024, 0.045, tread);
+      b.pop();
+      b.push()
+        .translate(side * 0.103, r - 0.043, 0.01)
+        .rotate(0, 0, side * 0.28);
+      b.box(0.017, i % 2 ? 0.047 : 0.057, 0.04, tread);
+      b.pop();
       b.pop();
     }
   const circle = (cx: number, cy: number, rr: number, n: number) =>
@@ -361,9 +451,17 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
         ),
     );
   for (const side of [-1, 1]) {
-    b.ring(side * w * 0.5, 0, 0, r * 0.76, 0.004, tyre.clone().multiplyScalar(1.4), M.Rubber, 'x');
+    for (const [x, rr] of [
+      [0.112, 0.246],
+      [0.115, 0.284],
+      [0.11, 0.317],
+    ])
+      b.ring(side * x, 0, 0, rr, 0.0025, tyre.clone().multiplyScalar(1.45), M.Rubber, 'x');
     // Rim flange.
     b.ring(side * (w * 0.5 - 0.004), 0, 0, rimR, 0.012, C.wheel, M.Paint, 'x');
+    if (side < 0) continue; // wheelBack builds the inner barrel and brake.
+    b.ring(0.09, 0, 0, 0.19, 0.006, C.chrome, M.Metal, 'x');
+    b.ring(0.076, 0, 0, 0.181, 0.006, C.steel, M.Metal, 'x');
     // The dished disc with five slots, set in from the tyre's face.
     const disc = new THREE.Shape(circle(0, 0, rimR - 0.012, 32));
     for (let i = 0; i < 5; i++) {
@@ -373,11 +471,11 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
       const pts: THREE.Vector2[] = [];
       for (let k = 0; k <= 8; k++) {
         const t = Math.PI / 2 + (k / 8) * Math.PI;
-        pts.push(new THREE.Vector2(0.095 * c + 0.024 * Math.cos(a + t), 0.095 * s + 0.024 * Math.sin(a + t)));
+        pts.push(new THREE.Vector2(0.114 * c + 0.024 * Math.cos(a + t), 0.114 * s + 0.024 * Math.sin(a + t)));
       }
       for (let k = 0; k <= 8; k++) {
         const t = -Math.PI / 2 + (k / 8) * Math.PI;
-        pts.push(new THREE.Vector2(0.15 * c + 0.03 * Math.cos(a + t), 0.15 * s + 0.03 * Math.sin(a + t)));
+        pts.push(new THREE.Vector2(0.144 * c + 0.032 * Math.cos(a + t), 0.144 * s + 0.032 * Math.sin(a + t)));
       }
       disc.holes.push(new THREE.Path(pts.reverse()));
     }
@@ -385,8 +483,9 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     b.push()
       .translate(side * (w * 0.5 - 0.04), 0, 0)
       .rotate(0, Math.PI / 2, 0);
-    extrudeZ(b, disc, -0.008, 0.008, C.wheel, M.Paint, Z.Trim, 0);
+    extrudeZ(b, disc, -0.008, 0.008, C.wheel, M.Paint, Z.Trim, 0.004);
     b.pop();
+    b.ring(0.075, 0, 0, 0.091, 0.004, C.steel, M.Metal, 'x');
     b.slot = M.Paint;
     b.push()
       .translate(side * (w * 0.5 - 0.022), 0, 0)
@@ -394,7 +493,14 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     b.geometry(new THREE.CylinderGeometry(0.07, 0.085, 0.036, 16), C.wheel);
     b.pop();
     for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
+      const a = ((i + 0.5) / 5) * Math.PI * 2;
+      b.rod(
+        v(0.072, Math.cos(a) * 0.0825, Math.sin(a) * 0.0825),
+        v(0.096, Math.cos(a) * 0.0825, Math.sin(a) * 0.0825),
+        0.018,
+        C.bar,
+        M.Metal,
+      );
       b.slot = M.Metal;
       b.push()
         .translate(side * (w * 0.5 - 0.004), Math.cos(a) * 0.0825, Math.sin(a) * 0.0825)
@@ -407,8 +513,10 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     b.push()
       .translate(side * (w * 0.5 + 0.004), 0, 0)
       .rotate(0, 0, -Math.PI / 2);
-    b.geometry(new THREE.CylinderGeometry(0.04, 0.05, 0.03, 12), C.steel.clone().multiplyScalar(0.95));
+    b.geometry(new THREE.CylinderGeometry(0.04, 0.05, 0.03, 24), C.bar);
     b.pop();
+    b.ring(0.122, 0, 0, 0.035, 0.003, C.chrome, M.Metal, 'x');
+    b.rod(v(0.121, 0, 0), v(0.127, 0, 0), 0.03, C.steel, M.Metal);
   }
   return cleanGeometry(b.build());
 }

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { vehicles } from '../data/vehicles';
-import { rangieColors as C } from './rangiePaint';
+import { print, rangieColors as C } from './rangiePaint';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
-import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
+import { addSteeringColumn } from './vehicleInstruments';
 
 /**
  * The early two-door's cabin: tan vinyl buckets in front and a split bench behind, a flat
@@ -10,7 +10,7 @@ import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
  * pedals, the tall gear lever and the transfer lever on the tunnel beside the transmission
  * handbrake, tan door trims, a headlining, and the load floor behind the bench.
  */
-export function addRangieInterior(b: VehicleBuilder, redlineRpm: number): void {
+export function addRangieInterior(b: VehicleBuilder): void {
   const cabin = vehicles.rangie.cabin;
   const mat = new THREE.Color('#2A2623'),
     dash = new THREE.Color('#26282A'),
@@ -23,29 +23,49 @@ export function addRangieInterior(b: VehicleBuilder, redlineRpm: number): void {
   // Its wide part starts behind the wheelhouses (at z 1.8 its front edge showed as a tan line in
   // each rear opening). A step closes it to the cab floor, and a dark pan lies under it, so the
   // underside is not the carpet's colour (both there before v2.16).
-  b.block(0, floor + 0.05, 1.325, 1.0, 0.03, 1.05, C.trim, M.Fabric, Z.Trim);
+  b.block(0, floor + 0.05, 1.325, 0.76, 0.03, 1.05, C.trim, M.Fabric, Z.Trim);
   b.block(0, floor + 0.05, 2.025, 1.66, 0.03, 0.35, C.trim, M.Fabric, Z.Trim);
-  b.block(0, floor + 0.025, 0.8, 1.04, 0.05, 0.02, mat, M.Rubber, Z.Trim);
-  b.block(0, floor + 0.028, 1.325, 1.0, 0.01, 1.05, mat, M.Rubber, Z.Trim);
+  b.block(0, floor + 0.025, 0.8, 0.76, 0.05, 0.02, mat, M.Rubber, Z.Trim);
+  b.block(0, floor + 0.028, 1.325, 0.76, 0.01, 1.05, mat, M.Rubber, Z.Trim);
   b.block(0, floor + 0.028, 2.025, 1.66, 0.01, 0.35, mat, M.Rubber, Z.Trim);
   b.block(0.02, floor + 0.08, -0.3, 0.3, 0.15, 0.62, mat, M.Rubber, Z.Trim, 0.04);
   b.block(0, floor + 0.08, -0.6, 1.64, 0.16, 0.06, mat, M.Rubber, Z.Trim, 0.02);
   // Dash: a steel lower panel, the padded top under the screen, and the binnacle with the two
   // big dials in front of the driver.
   b.block(0, 0.5, -0.5, 1.64, 0.2, 0.14, dash, M.Paint, Z.Trim, 0.02);
-  // The padded top and the steel panel stay behind the leaning glass and between the A-pillars
-  // (until v2.16 the pad stood 11 cm forward of the glass and 1.66 m wide, so its orange top
-  // crossed the screen from outside and its ends stuck out past the pillars).
-  b.block(0, 0.885, -0.43, 1.5, 0.05, 0.1, C.vinyl, M.Rubber, Z.Trim, 0.02);
-  b.block(0, 0.72, -0.48, 1.5, 0.24, 0.06, dash, M.Paint, Z.Trim, 0.012);
-  b.block(0.41, 0.74, -0.435, 0.5, 0.28, 0.06, mat, M.Rubber, Z.Trim, 0.015);
-  b.block(0.41, 0.885, -0.42, 0.52, 0.03, 0.1, mat, M.Rubber, Z.Trim, 0.012);
-  addDialFaces(b, cabin, redlineRpm);
+  // Low charcoal shelf under the screen, with a hood over the instruments only.
+  b.block(0, 0.815, -0.449, 1.54, 0.053, 0.088, dash, M.Rubber, Z.Trim, 0.018);
+  b.block(0, 0.699, -0.476, 1.52, 0.212, 0.052, dash, M.Rubber, Z.Trim, 0.012);
+  b.block(0, 0.789, -0.437, 1.49, 0.012, 0.031, C.vinyl, M.Fabric, Z.Trim, 0.004);
+  b.block(0.4, 0.762, -0.432, 0.418, 0.244, 0.06, mat, M.Rubber, Z.Trim, 0.017);
+  b.block(0.4, 0.88, -0.408, 0.431, 0.023, 0.105, dash, M.Rubber, Z.Trim, 0.011);
+  for (const key of ['speed', 'rpm', 'oil'] as const) {
+    const { x, radius } = cabin.dials[key];
+    const y = cabin.dialY,
+      z = cabin.dialZ;
+    b.block(x, y, z - 0.004, 2 * radius + 0.008, 2 * radius + 0.008, 0.013, dash, M.Rubber, Z.Trim, 0.005);
+    print(b, key, x, y, z + 0.003, 2 * radius, 2 * radius, Z.Trim);
+    b.slot = M.Metal;
+    b.push().translate(x, y, z + 0.005);
+    b.geometry(new THREE.TorusGeometry(radius, 0.003, 6, 56), C.steel);
+    b.pop();
+  }
+  // Twin slatted vents flank the instrument binnacle.
+  for (const x of [0.082, 0.692]) {
+    const width = x > 0.5 ? 0.115 : 0.15;
+    b.block(x, 0.82, -0.403, width, 0.041, 0.015, mat, M.Rubber, Z.Trim, 0.006);
+    for (const dy of [-0.011, 0, 0.011])
+      b.block(x, 0.82 + dy, -0.395, width - 0.01, 0.003, 0.008, metal, M.Metal, Z.Trim);
+  }
   // Glovebox, radio and heater slides on the passenger side and in the middle.
   b.block(-0.46, 0.72, -0.448, 0.42, 0.14, 0.012, dash, M.Rubber, Z.Trim, 0.008);
   b.block(-0.46, 0.765, -0.44, 0.06, 0.014, 0.01, C.chrome, M.Metal, Z.Trim, 0.004);
   b.block(0.0, 0.75, -0.448, 0.19, 0.05, 0.012, mat, M.Rubber, Z.Trim, 0.006);
-  b.block(0.0, 0.75, -0.44, 0.11, 0.018, 0.006, C.chrome, M.Metal, Z.Trim);
+  print(b, 'radio', 0, 0.75, -0.44, 0.126, 0.03, Z.Trim);
+  for (const x of [-0.08, 0.08]) {
+    b.rod({ x, y: 0.75, z: -0.446 }, { x, y: 0.75, z: -0.426 }, 0.013, C.rubber, M.Rubber, Z.Trim);
+    b.ring(x, 0.75, -0.427, 0.012, 0.002, C.chrome, M.Metal, 'z', Z.Trim);
+  }
   b.block(0.0, 0.66, -0.448, 0.22, 0.05, 0.012, dash, M.Rubber, Z.Trim, 0.006);
   for (const x of [-0.07, 0.0, 0.07]) b.block(x, 0.665, -0.44, 0.012, 0.02, 0.012, metal, M.Metal, Z.Trim);
   addSteeringColumn(b, cabin);
@@ -81,14 +101,11 @@ export function addRangieInterior(b: VehicleBuilder, redlineRpm: number): void {
     b.pop();
   }
   b.block(0, floor + 0.17, -0.4, 0.26, 0.04, 0.16, mat, M.Rubber, Z.Trim, 0.03);
-  // The rear bench across the car ahead of the wheel boxes.
-  b.block(0, floor + 0.135, 1.1, 1.0, 0.21, 0.42, mat, M.Rubber, Z.Trim, 0.02);
-  // The cushion and back sit between the rear wheelhouses (inner faces 0.52 m out). Until v2.16
-  // they were 1.44 m wide, and their tan ends showed inside the rear wheel openings.
-  b.block(0, floor + 0.3, 1.09, 1.02, 0.12, 0.5, C.vinyl, M.Fabric, Z.Trim, 0.045);
-  // Its top stays where its foot was: the spare stands in the load bay right behind it.
-  b.seatBack(0, floor + 0.5535, 1.258, 0.14);
-  b.block(0, 0, 0, 1.02, 0.5, 0.12, C.vinyl, M.Fabric, Z.Trim, 0.04);
+  // A narrow pedestal between the tubs supports the wider bench above them.
+  b.block(0, 0.315, 1.1, 0.74, 0.3, 0.42, mat, M.Rubber, Z.Trim, 0.02);
+  b.block(0, 0.525, 1.09, 1.25, 0.12, 0.5, C.vinyl, M.Fabric, Z.Trim, 0.045);
+  b.seatBack(0, 0.742, 1.258, 0.14);
+  b.block(0, 0, 0, 1.25, 0.48, 0.12, C.vinyl, M.Fabric, Z.Trim, 0.04);
   b.pop();
   for (const side of [-1, 1]) {
     // Long door trims with an armrest, a pull and a window winder; the quarter trims behind.
@@ -102,7 +119,7 @@ export function addRangieInterior(b: VehicleBuilder, redlineRpm: number): void {
     // door trims. It starts above the wheelhouse's top (0.465 m); from 0.37 its corner showed tan
     // in the top of the rear opening. Until v2.56 it was two boards 1.5 cm apart in depth that
     // overlapped by 10 cm, so the rear one stood off the front one at the join.
-    b.block(x, 0.6, 1.4, 0.02, 0.26, 1.6, C.trim, M.Fabric, Z.Trim, 0.01);
+    b.block(x, 0.58, 1.4, 0.02, 0.22, 1.6, C.trim, M.Fabric, Z.Trim, 0.01);
   }
   // Sun visors, the mirror and the headlining under the roof. The visors lie folded up against
   // the headlining from its front edge back (v2.56): at 1.17 and z -0.2 they hung over the top of

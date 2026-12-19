@@ -106,6 +106,7 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
+- `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all five tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all ten trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all ten vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.

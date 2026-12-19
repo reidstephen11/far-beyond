@@ -7,7 +7,7 @@ import { extrudeX, extrudeZ, inset, rounded, roundHeadlamp, sideShape, type Vtx 
 import { cleanGeometry, subdivideSurface } from './bodyRefinement';
 import { movingWipers } from './wipers';
 import { mirrorHead, stalk } from './mirrors';
-import { rangieColors as C } from './rangiePaint';
+import { print, rangiePlate, rangieColors as C } from './rangiePaint';
 import { addRangieGear } from './rangieGear';
 import { addRangieInterior } from './rangieInterior';
 export { buildRangiePlank, buildRangieWheel } from './rangieGear';
@@ -30,7 +30,7 @@ const WS = 0.86;
 /** The waist crease: the bonnet's shut line along the wings, the tops of the lamps. */
 export const WAIST = 0.515;
 /** Top of the doors, where the glass starts. */
-export const BELT = 0.775;
+export const BELT = 0.708;
 /** Top of the side glass, under the roof's black rails. */
 export const ROOF_EDGE = 1.205;
 /** Top of the roof down its middle (1.78 m off the ground). */
@@ -395,84 +395,48 @@ function frontClip(b: VehicleBuilder): void {
   // The black grille panel across the nose, holding the lamps, indicators and the slats.
   b.block(0, 0.31, NOSE + 0.02, 1.6, 0.34, 0.04, C.pillar, M.Rubber, Z.Front, 0.006);
   // Vertical slats between the lamps, in front of a dark recess.
-  b.block(0, 0.315, NOSE + 0.006, 0.84, 0.3, 0.012, C.well, M.Rubber, Z.Front);
-  for (let i = 0; i < 15; i++)
-    b.block(-0.385 + i * 0.055, 0.315, NOSE - 0.008, 0.022, 0.3, 0.018, C.grille, M.Rubber, Z.Front, 0.004);
+  b.block(0, 0.315, NOSE - 0.002, 0.84, 0.3, 0.004, C.grille, M.Rubber, Z.Front);
+  for (let i = 0; i < 23; i++)
+    b.block(-0.396 + i * 0.036, 0.315, NOSE - 0.014, 0.012, 0.3, 0.023, C.bar, M.Paint, Z.Front, 0.004);
   for (const side of [-1, 1]) {
     const x = side * 0.56;
     // The round 7-inch lamps in their black square surrounds.
     b.block(x, 0.335, NOSE - 0.004, 0.26, 0.27, 0.01, C.pillar, M.Rubber, Z.Front, 0.006);
-    roundHeadlamp(b, x, 0.335, NOSE + 0.004, 0.092, C.lamp, C.pillar, C.rubber);
+    roundHeadlamp(b, x, 0.335, NOSE - 0.006, 0.092, C.lamp, C.chrome, C.rubber);
+    for (const y of [0.21, 0.457]) b.block(x, y, NOSE - 0.011, 0.218, 0.006, 0.006, C.bar, M.Metal, Z.Front);
     // Amber indicator over a clear park lamp outboard of each lamp.
     const ix = side * 0.725;
     b.block(ix, 0.355, NOSE - 0.01, 0.15, 0.22, 0.012, C.rubber, M.Rubber, Z.Front, 0.004);
     b.block(ix, 0.405, NOSE - 0.016, 0.138, 0.11, 0.012, C.amber, M.Amber, Z.Front, 0.004);
     b.block(ix, 0.29, NOSE - 0.016, 0.138, 0.08, 0.012, C.lamp, M.Headlamp, Z.Front, 0.004);
+    for (let i = -3; i <= 3; i++) {
+      const x = ix + i * 0.017;
+      b.block(
+        x,
+        0.405,
+        NOSE - 0.023,
+        0.004,
+        0.096,
+        0.004,
+        C.amber.clone().multiplyScalar(0.65),
+        M.Amber,
+        Z.Front,
+      );
+      b.block(x, 0.29, NOSE - 0.023, 0.004, 0.066, 0.004, C.argent, M.Headlamp, Z.Front);
+    }
   }
   // The valance under the grille panel, and the black bumper blade with its wrapped ends.
   b.block(0, 0.12, NOSE + 0.03, 1.66, 0.06, 0.06, C.paint, M.Paint, Z.Front, 0.012);
   b.block(0, 0.08, NOSE - 0.06, 1.74, 0.1, 0.07, C.pillar, M.Rubber, Z.Front, 0.012);
   for (const side of [-1, 1])
     b.block(side * 0.865, 0.08, NOSE + 0.04, 0.05, 0.1, 0.22, C.pillar, M.Rubber, Z.Front, 0.012);
-  // RANGE ROVER spaced across the bonnet's front face.
-  lettering(
-    b,
-    'RANGE ROVER',
-    0.022,
-    0.42,
-    (u, v, w, h) => b.block(u, 0.512 + v, NOSE - 0.013, w, h, 0.004, C.argent, M.Metal, Z.Front),
-    true,
-  );
-}
-
-/**
- * Stroke letters: boxes on a 10 × 10 grid as "u0 v0 u1 v1", with u along the reading direction
- * and v up. A letter is as wide as its widest box.
- */
-const STROKES: Record<string, string> = {
-  R: '0 0 2 10, 2 8 10 10, 8 5 10 8, 2 4 10 6, 7 0 9 4',
-  A: '0 0 2 8, 8 0 10 8, 0 8 10 10, 2 4 8 6',
-  N: '0 0 2 10, 8 0 10 10, 2 8 8 10',
-  G: '0 0 10 2, 0 8 10 10, 0 2 2 8, 8 0 10 5, 5 4 10 6',
-  E: '0 0 2 10, 2 8 10 10, 2 4 8 6, 2 0 10 2',
-  O: '0 0 10 2, 0 8 10 10, 0 2 2 8, 8 2 10 8',
-  V: '0 3 2 10, 8 3 10 10, 2 1 4 4, 6 1 8 4, 4 0 6 2',
-};
-const strokes = (c: string) => STROKES[c].split(', ').map((box) => box.split(' ').map((n) => +n / 10));
-const strokeWidth = (c: string) => Math.max(...strokes(c).map((box) => box[2]));
-
-/**
- * Spaced capitals of height h centred on u = 0, reading from -x to +x as seen from ahead of a
- * face seen from behind; from ahead the car's +x is the reader's left, so pass `mirror`. `draw` places each stroke
- * box by its centre (u, v) and size.
- */
-function lettering(
-  b: VehicleBuilder,
-  words: string,
-  h: number,
-  gap: number,
-  draw: (u: number, v: number, w: number, hh: number) => void,
-  mirror = false,
-): void {
-  const space = 1.0;
-  let length = 0;
-  for (const [i, c] of [...words].entries())
-    length += (c === ' ' ? space : strokeWidth(c)) + (i > 0 && c !== ' ' && words[i - 1] !== ' ' ? gap : 0);
-  const unit = h;
-  let u = -(length * unit) / 2;
-  for (const [i, c] of [...words].entries()) {
-    if (c === ' ') {
-      u += space * unit;
-      continue;
-    }
-    if (i > 0 && words[i - 1] !== ' ') u += gap * unit;
-    for (const [a0, v0, a1, v1] of strokes(c)) {
-      const uc = u + ((a0 + a1) / 2) * unit;
-      draw((mirror ? -1 : 1) * uc, ((v0 + v1) / 2) * h, (a1 - a0) * unit, (v1 - v0) * h);
-    }
-    u += strokeWidth(c) * unit;
-  }
-  void b;
+  // Rolled front edge of the clamshell. The letters face the car ahead.
+  b.block(0, 0.503, NOSE - 0.001, 1.67, 0.062, 0.035, C.paint, M.Paint, Z.Front, 0.009);
+  b.push()
+    .translate(0, 0.504, NOSE - 0.02)
+    .rotate(0, Math.PI, 0);
+  print(b, 'name', 0, 0, 0, 0.578, 0.043, Z.Front);
+  b.pop();
 }
 
 function windscreen(b: VehicleBuilder): void {
@@ -489,7 +453,7 @@ function windscreen(b: VehicleBuilder): void {
   const pane: Vtx[] = [
     [-0.79, 0, 0.03],
     [0.79, 0, 0.03],
-    [-0.76 + 1.52, height, 0.04],
+    [0.76, height, 0.04],
     [-0.76, height, 0.04],
   ];
   b.push(m);
@@ -503,15 +467,41 @@ function windscreen(b: VehicleBuilder): void {
     b.block(x, 0.012, -0.016, 0.03, 0.03, 0.032, C.rubber, M.Rubber, Z.Front, 0.008);
     if (movingWipers) continue;
     b.rod({ x, y: 0.012, z: -0.025 }, { x: x + 0.345, y: 0.064, z: -0.025 }, 0.007, C.bar, M.Metal, Z.Front);
-    b.rod({ x: x + 0.105, y: 0.042, z: -0.013 }, { x: x + 0.585, y: 0.086, z: -0.013 }, 0.009, C.rubber, M.Rubber, Z.Front);
+    b.rod(
+      { x: x + 0.105, y: 0.042, z: -0.013 },
+      { x: x + 0.585, y: 0.086, z: -0.013 },
+      0.009,
+      C.rubber,
+      M.Rubber,
+      Z.Front,
+    );
   }
   b.pop();
-  // Black A-pillars, flush with the glasshouse, from the scuttle up to the roof.
+  // The posts follow the windscreen all the way to the scuttle. Close the
+  // triangular return from each post to the door and the raised wing top.
   for (const side of [-1, 1]) {
-    const a = new THREE.Vector3(side * (wAt(A_LOW.y + 0.01) - 0.03), A_LOW.y + 0.005, A_LOW.z + 0.02);
-    const c = new THREE.Vector3(side * (wAt(A_TOP.y - 0.01) - 0.03), A_TOP.y - 0.005, A_TOP.z + 0.02);
-    beam(b, a, c, 0.062, 0.05, new THREE.Vector3(0, 0.5, -0.86), C.pillar, M.Rubber, Z.Front, 0.016);
+    const a = new THREE.Vector3(side * 0.818, 0.613, -0.64);
+    const c = new THREE.Vector3(side * 0.773, 1.208, -0.286);
+    beam(b, a, c, 0.072, 0.058, new THREE.Vector3(0, 0.5, -0.86), C.pillar, M.Rubber, Z.Front, 0.015);
+    skin(
+      b,
+      side,
+      [
+        [SCUTTLE - 0.005, WAIST],
+        [FRONT_DOOR + 0.003, WAIST],
+        [FRONT_DOOR + 0.003, BELT],
+        [SCUTTLE - 0.005, 0.621],
+      ],
+      [],
+      LEAN_U,
+      Z.Front,
+      C.paint,
+      M.Paint,
+      0.076,
+      0.004,
+    );
   }
+  b.block(0, 0.563, -0.615, 1.62, 0.119, 0.094, C.paint, M.Paint, Z.Front, 0.009);
 }
 
 function sides(b: VehicleBuilder): void {
@@ -606,8 +596,8 @@ function sides(b: VehicleBuilder): void {
     }
     // The door glass's divider, where its drop glass meets the fixed rear pane.
     b.rod(
-      { x: side * (wAt(0.8) - 0.006), y: 0.8, z: 0.23 },
-      { x: side * (wAt(1.18) - 0.006), y: 1.18, z: 0.23 },
+      { x: side * (wAt(BELT + 0.014) - 0.006), y: BELT + 0.014, z: 0.23 },
+      { x: side * (wAt(1.18) - 0.006), y: 1.191, z: 0.23 },
       0.008,
       C.rubber,
       M.Rubber,
@@ -685,34 +675,55 @@ function sides(b: VehicleBuilder): void {
       seam(b, side, [
         [1.3, 0.56],
         [1.44, 0.56],
-        [1.44, 0.7],
-        [1.3, 0.7],
+        [1.44, 0.68],
+        [1.3, 0.68],
         [1.3, 0.56],
       ]);
 
-    // The push-button door handle on its chrome plate just above the crease, and the lock.
-    b.block(side * (WS + 0.004), 0.575, 0.44, 0.008, 0.04, 0.17, C.chrome, M.Metal, Z.Sides, 0.004);
-    b.block(side * (WS + 0.012), 0.58, 0.49, 0.012, 0.02, 0.04, C.rubber, M.Rubber, Z.Sides, 0.004);
-    b.ring(side * (WS + 0.002), 0.575, 0.28, 0.01, 0.003, C.chrome, M.Metal, 'y', Z.Sides);
-    // The small RANGE ROVER badge on each front wing above the crease.
-    b.block(side * (wAt(0.6) + 0.003), 0.6, -0.9, 0.006, 0.028, 0.15, C.argent, M.Metal, Z.Front, 0.003);
-    // Vertical black trim strip on the quarter panel, behind the door.
-    b.block(side * (WS + 0.004), 0.33, 0.66, 0.008, 0.3, 0.025, C.pillar, M.Rubber, Z.Sides, 0.004);
+    // Black paddle in a pressed chrome surround, push button and key barrel.
+    const latch = wAt(0.578);
+    b.block(side * (latch + 0.003), 0.578, 0.442, 0.013, 0.05, 0.177, C.chrome, M.Metal, Z.Sides, 0.006);
+    b.block(side * (latch + 0.011), 0.578, 0.431, 0.012, 0.033, 0.126, C.rubber, M.Rubber, Z.Sides, 0.006);
+    b.block(side * (latch + 0.018), 0.586, 0.431, 0.013, 0.012, 0.121, C.argent, M.Metal, Z.Sides, 0.004);
+    b.rod(
+      { x: side * latch, y: 0.577, z: 0.511 },
+      { x: side * (latch + 0.016), y: 0.577, z: 0.511 },
+      0.011,
+      C.bar,
+      M.Metal,
+      Z.Sides,
+    );
+    // Enamel wing badge set into the raised edge of the bonnet.
+    b.push()
+      .translate(side * 0.854, 0.548, -0.948)
+      .rotate(0, (side * Math.PI) / 2, 0);
+    b.block(0, 0, 0, 0.173, 0.034, 0.011, C.chrome, M.Metal, Z.Front, 0.004);
+    print(b, 'wing', 0, 0, 0.0065, 0.165, 0.029, Z.Front);
+    b.pop();
+    // Narrow coach line follows the waist crease and breaks at the door seams.
+    for (const [z0, z1] of [
+      [-1.98, -0.607],
+      [-0.593, 0.578],
+      [0.592, REAR - 0.018],
+    ]) {
+      b.block(side * 0.861, 0.486, (z0 + z1) / 2, 0.004, 0.009, z1 - z0, C.roof, M.Paint, Z.Sides);
+      b.block(side * 0.861, 0.472, (z0 + z1) / 2, 0.004, 0.003, z1 - z0, C.argent, M.Paint, Z.Sides);
+    }
 
     // Door-mounted mirror on a short arm.
-    const mx = wAt(0.72);
-    b.block(side * (mx + 0.008), 0.72, -0.48, 0.018, 0.06, 0.08, C.rubber, M.Rubber, Z.Sides, 0.008);
+    const mx = wAt(0.666);
+    b.block(side * (mx + 0.008), 0.664, -0.48, 0.018, 0.06, 0.08, C.rubber, M.Rubber, Z.Sides, 0.008);
     stalk(
       b,
       [
-        { x: side * (mx + 0.015), y: 0.74, z: -0.47 },
+        { x: side * (mx + 0.015), y: 0.68, z: -0.47 },
         { x: side * (mx + 0.08), y: 0.78, z: -0.45 },
         { x: side * (mx + 0.11), y: 0.82, z: -0.43 },
       ],
       0.009,
       C.rubber,
     );
-    mirrorHead(b, side, { x: side * (mx + 0.135), y: 0.87, z: -0.42 }, 0.14, 0.17, 0.04, C.rubber);
+    mirrorHead(b, side, { x: side * (mx + 0.135), y: 0.87, z: -0.42 }, 0.175, 0.15, 0.053, C.rubber);
 
     // Painted sills under the doors, between the arches.
     b.block(
@@ -727,21 +738,17 @@ function sides(b: VehicleBuilder): void {
       Z.Sides,
       0.015,
     );
-    // Inner wheelhouses, dark where they face the wheels. The rear one's top is 4 cm above the
-    // flare's opening (it was 5 mm below it), so no light or tan trim shows through the top of
-    // the opening.
-    b.block(side * 0.42, 0.12, -AXLE, 0.02, 0.5, 1.0, C.well, M.Rubber, Z.Trim);
-    // The rear wheelhouse's inner wall, 0.52 to 0.54 m out, clear of the coil spring and the tyre:
-    // until v2.16 the rear opening went straight through the wheelhouse into the cabin, so the
-    // rear seat and the floor showed tan through the top of the opening.
-    b.block(side * 0.53, 0.28, AXLE, 0.02, 0.37, 1.15, C.well, M.Rubber, Z.Trim);
+    // At opposite ends of the travel the axle tilts the tread inwards.
+    // The front wells also need space for the turned shoulders at full lock.
+    b.block(side * 0.296, 0.145, -AXLE, 0.02, 0.47, 1.0, C.well, M.Rubber, Z.Trim);
+    b.block(side * 0.384, 0.28, AXLE, 0.02, 0.37, 1.15, C.well, M.Rubber, Z.Trim);
     extrudeX(
       b,
       // Its bottom ends at the flare's feet (0.09): at 0.03 and 0.05 they hung below the body as
       // dark wedges at each end of the opening (there before v2.16).
       sideShape([[0.7, 0.465], [1.84, 0.465], ...[...REAR_OPENING].reverse().slice(0, -1), [0.7, 0.09]]),
-      side > 0 ? 0.52 : -0.83,
-      side > 0 ? 0.83 : -0.52,
+      side > 0 ? 0.374 : -0.83,
+      side > 0 ? 0.83 : -0.374,
       C.well,
       M.Rubber,
       Z.Trim,
@@ -750,10 +757,24 @@ function sides(b: VehicleBuilder): void {
     );
     // Mud flaps behind each wheel.
     for (const [z, top] of [
-      [-0.74, 0.06],
-      [1.86, 0.06],
-    ])
-      b.block(side * 0.74, top - 0.17, z, 0.22, 0.34, 0.01, C.rubber, M.Rubber, Z.Trim, 0.004);
+      [-0.74, 0.155],
+      [1.86, 0.155],
+    ]) {
+      b.block(side * 0.74, top - 0.204, z, 0.226, 0.408, 0.016, C.rubber, M.Rubber, Z.Trim, 0.004);
+      b.block(side * 0.74, top - 0.012, z, 0.235, 0.04, 0.037, C.bar, M.Metal, Z.Trim, 0.005);
+      for (let i = -2; i <= 2; i++)
+        b.block(
+          side * 0.74 + i * 0.037,
+          top - 0.353,
+          z + 0.008,
+          0.006,
+          0.076,
+          0.006,
+          C.well,
+          M.Rubber,
+          Z.Trim,
+        );
+    }
   }
 }
 
@@ -872,14 +893,51 @@ function rear(b: VehicleBuilder): void {
     extrudeZ(b, seal, TAIL - 0.03, TAIL - 0.024, C.rubber, M.Rubber, Z.Rear, 0.001);
     // The upper tailgate's hinge rail under the roof, and its wiper.
     b.block(0, ROOF_EDGE - 0.006, TAIL - 0.02, 1.5, 0.02, 0.03, C.pillar, M.Rubber, Z.Rear, 0.006);
+    // Spindle through the top rail, hinged arm and a sprung blade on the pane.
     b.rod(
-      { x: -0.12, y: ROOF_EDGE - 0.05, z: TAIL - 0.02 },
-      { x: 0.3, y: 0.86, z: TAIL - 0.02 },
-      0.006,
+      { x: -0.07, y: 1.19, z: TAIL - 0.04 },
+      { x: -0.07, y: 1.19, z: TAIL + 0.008 },
+      0.022,
       C.rubber,
       M.Rubber,
       Z.Rear,
     );
+    b.rod(
+      { x: -0.07, y: 1.19, z: TAIL },
+      { x: 0.268, y: 0.89, z: TAIL - 0.014 },
+      0.01,
+      C.bar,
+      M.Metal,
+      Z.Rear,
+    );
+    b.rod(
+      { x: 0.268, y: 0.89, z: TAIL - 0.014 },
+      { x: 0.268, y: 0.89, z: TAIL - 0.033 },
+      0.014,
+      C.bar,
+      M.Metal,
+      Z.Rear,
+    );
+    b.rod(
+      { x: 0.069, y: 0.975, z: TAIL - 0.031 },
+      { x: 0.467, y: 0.805, z: TAIL - 0.031 },
+      0.009,
+      C.rubber,
+      M.Rubber,
+      Z.Rear,
+    );
+    for (const x of [-0.48, 0.48]) {
+      b.block(x, 1.184, TAIL - 0.01, 0.102, 0.047, 0.038, C.bar, M.Metal, Z.Rear, 0.007);
+      b.block(x, 0.204, TAIL + 0.01, 0.123, 0.046, 0.025, C.bar, M.Metal, Z.Rear, 0.006);
+      b.rod(
+        { x: x - 0.066, y: 0.207, z: TAIL + 0.024 },
+        { x: x + 0.066, y: 0.207, z: TAIL + 0.024 },
+        0.012,
+        C.steel,
+        M.Metal,
+        Z.Rear,
+      );
+    }
   }
   // Shut lines round the lower tailgate.
   const line = (x0: number, y0: number, x1: number, y1: number) =>
@@ -912,22 +970,32 @@ function rear(b: VehicleBuilder): void {
   for (const side of [-1, 1]) {
     // Tall tail lamps on the corner pillars: amber over clear over red, in a black frame.
     const lx = side * (GATE_X + 0.085);
-    b.block(lx, 0.4, TAIL + 0.002, 0.13, 0.46, 0.012, C.rubber, M.Rubber, Z.Rear, 0.004);
+    b.block(lx, 0.4, TAIL - 0.008, 0.137, 0.473, 0.048, C.rubber, M.Rubber, Z.Rear, 0.004);
     for (const [y0, y1, color, slot] of [
       [0.5, 0.625, C.amber, M.Amber],
       [0.4, 0.5, C.lamp, M.Lamp],
       [0.175, 0.4, C.red, M.Red],
-    ] as const)
-      b.block(lx, (y0 + y1) / 2, TAIL + 0.008, 0.118, y1 - y0 - 0.006, 0.01, color, slot, Z.Rear, 0.003);
+    ] as const) {
+      const y = (y0 + y1) / 2;
+      b.block(lx, y, TAIL + 0.021, 0.121, y1 - y0 - 0.006, 0.022, color, slot, Z.Rear, 0.007);
+      const ridge = color.clone().multiplyScalar(0.7);
+      for (let k = y0 + 0.016; k < y1 - 0.009; k += 0.016)
+        b.block(lx, k, TAIL + 0.032, 0.108, 0.004, 0.003, ridge, slot, Z.Rear);
+    }
+    b.block(side * 0.66, 0.079, TAIL + 0.076, 0.157, 0.079, 0.054, C.rubber, M.Rubber, Z.Rear, 0.012);
+    b.block(side * 0.66, 0.079, TAIL + 0.105, 0.107, 0.033, 0.008, C.red, M.Red, Z.Rear, 0.003);
   }
-  // RANGE ROVER across the tailgate, the plate under it, and the tailgate's catch handle.
-  lettering(b, 'RANGE ROVER', 0.028, 0.42, (u, v, w, h) =>
-    b.block(u, 0.665 + v, TAIL + 0.002, w, h, 0.004, C.argent, M.Metal, Z.Rear),
-  );
-  b.block(0, 0.44, TAIL + 0.004, 0.372, 0.134, 0.008, new THREE.Color('#E8C935'), M.Paint, Z.Rear, 0.006);
-  for (let i = 0; i < 6; i++)
-    b.block(-0.14 + i * 0.056, 0.44, TAIL + 0.009, 0.03, 0.062, 0.004, C.rubber, M.Rubber, Z.Rear);
-  b.block(0, 0.58, TAIL + 0.008, 0.12, 0.03, 0.014, C.chrome, M.Metal, Z.Rear, 0.006);
+  // Split tailgate with a full-width fold, latch, recessed plate and lamp housings.
+  b.block(0, WAIST, TAIL, 1.38, 0.032, 0.017, C.paint, M.Paint, Z.Rear, 0.008);
+  print(b, 'name', 0, 0.622, TAIL + 0.003, 0.89, 0.063, Z.Rear);
+  b.block(0, 0.498, TAIL + 0.019, 0.238, 0.054, 0.046, C.pillar, M.Rubber, Z.Rear, 0.008);
+  b.block(0, 0.506, TAIL + 0.041, 0.169, 0.016, 0.012, C.chrome, M.Metal, Z.Rear, 0.004);
+  b.block(0, 0.366, TAIL + 0.006, 0.476, 0.167, 0.017, C.pillar, M.Rubber, Z.Rear, 0.007);
+  rangiePlate(b, 0, 0.366, TAIL + 0.022, 1);
+  for (const side of [-1, 1])
+    b.block(side * 0.213, 0.367, TAIL + 0.025, 0.034, 0.092, 0.043, C.bar, M.Metal, Z.Rear, 0.008);
+  b.block(0.542, 0.304, TAIL + 0.004, 0.155, 0.059, 0.01, C.chrome, M.Metal, Z.Rear, 0.004);
+  print(b, 'engine', 0.542, 0.304, TAIL + 0.01, 0.148, 0.053, Z.Rear);
 }
 
 /** Plan outline (x, -z) with rounded corners, for the roof. */
@@ -978,7 +1046,7 @@ function roof(b: VehicleBuilder): void {
   b.slot = M.Paint;
   b.tag = Z.Roof;
   b.push().translate(0, y0 + bevel, 0);
-  b.geometry(g, C.paint);
+  b.geometry(g, C.roof);
   b.pop();
   // Black rails along both sides of the roof, over the glasshouse.
   for (const side of [-1, 1]) {
@@ -1006,7 +1074,7 @@ export function buildRangieBody(tuning: VehicleTuning, wheel: THREE.BufferGeomet
   sides(b);
   rear(b);
   roof(b);
-  addRangieInterior(b, tuning.engine.redlineRpm);
+  addRangieInterior(b);
   addRangieGear(b, tuning, wheel);
   // Split the bonnet's broad top so dents and dirt have points to work with.
   return cleanGeometry(

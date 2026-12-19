@@ -106,8 +106,9 @@ export class VehicleModel {
     this.roofLampMaterial = lampLens();
     this.panelMaterial = lampLens();
     this.dialMarksMaterial = dialMarks();
-    // The MB uses the painted atlas for the instrument faces as well.
-    if (tuning.id === 'willys') this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
+    // These trucks share the paint texture with their backlit instrument faces.
+    if (tuning.id === 'willys' || tuning.id === 'rangie')
+      this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
     const materials: THREE.Material[] = [
       this.bodyMaterial,
       patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.72 })),
