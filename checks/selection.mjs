@@ -16,7 +16,7 @@ try {
   await p.waitForSelector('#setup');
   console.log(await p.textContent('#game-version'), await p.getAttribute('#game-version', 'title'));
   assert.equal(await focus(), 'start-drive');
-  for (const id of ['drive-mode', 'vehicle', 'track', 'weather', 'start-drive']) {
+  for (const id of ['drive-mode', 'vehicle', 'track', 'weather', 'quick-play', 'start-drive']) {
     await press('ArrowDown');
     assert.equal(await focus(), id);
     assert.equal(
@@ -25,7 +25,7 @@ try {
     );
   }
   await press('ArrowUp');
-  assert.equal(await focus(), 'weather');
+  assert.equal(await focus(), 'quick-play');
   if (process.env.CAPTURE) await p.screenshot({ path: process.env.CAPTURE + 'focus.png' });
   await press('s');
   await p.waitForSelector('#preferences[open]');

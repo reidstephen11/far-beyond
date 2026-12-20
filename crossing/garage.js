@@ -13,9 +13,9 @@ import { trackPicker, courses } from './postcards.js';
 import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
-import { requested, unavailable } from '../challenges/challenge.js';
+import { challenges, requested, unavailable } from '../challenges/challenge.js';
 import { returnTrip, lookouts, returnDescription } from './return.js';
-import { track } from '../challenges/track.js';
+import { route, track } from '../challenges/track.js';
 import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
@@ -33,6 +33,29 @@ const fleet = [
   ['willys', 'Willys', 'Willys MB', '2.2 L Go Devil petrol four', '3-speed manual'],
   ['rangie', 'Range Rover', 'Range Rover two-door', '3.5 L petrol V8', '5-speed manual'],
 ];
+
+// The landscape is fixed at page load. Draw the whole run before navigating
+// so the resulting link, retry and Main menu all refer to the same setup.
+export function quickPlayURL(random = Math.random) {
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const destination = offline ? route : pick(Object.keys(courses));
+  const [vehicle] = pick(fleet);
+  const runs = Object.values(challenges).filter((def) => !unavailable({ def, vehicle, route: destination }));
+  const target = new URL(location.href);
+  target.search = '';
+  const params = target.searchParams;
+  if (courses[destination].slug) params.set('track', courses[destination].slug);
+  params.set('vehicle', vehicle);
+  if (vehicle === 'willys') setTop(params, chosenTop(params));
+  params.set('challenge', pick(runs).id);
+  params.set('weather', pick(forecasts).id);
+  if (destination === 'moab') params.set('obstacle', pick(climbs).id);
+  if (random() < 0.5) {
+    params.set('direction', 'reverse');
+    if (destination === 'glass') params.set('lookout', pick(lookouts).id);
+  }
+  return target;
+}
 
 const tops = [
   ['open', 'Open', 'Windscreen up, no roof'],
@@ -112,19 +135,9 @@ export async function chooseVehicle() {
   const garage = get('garage');
   const sheet = garage.querySelector('.sheet');
   const tracks = garage.querySelector('.tracks');
-  const route = expedition
-    ? expedition.id
-    : coffs
-      ? 'coffs'
-      : fraser
-        ? 'fraser'
-        : tas
-          ? 'tas'
-          : glass
-            ? 'glass'
-            : 'wire';
   const legend = get('pad-legend');
   const drive = get('start-drive');
+  const quick = get('quick-play');
   const back = get('back');
   const info = get('join-info');
   const titles = {
@@ -376,6 +389,7 @@ export async function chooseVehicle() {
     const conflict = unavailable({ def, vehicle: fleet[index][0] });
     const active = room ? multiplayer : def ? challenge : params.has('trailer') ? tow : free;
     for (const b of [free, tow, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
+    drive.querySelector('svg').toggleAttribute('hidden', !!conflict);
     drive.querySelector('span').textContent = conflict ? 'Change challenge' : 'Drive';
     const [title, detail] = def
       ? challengeLabel(def, fleet[index][0])
@@ -496,7 +510,7 @@ export async function chooseVehicle() {
     garage.classList.toggle('postcards', mapOpen);
     for (const [key, el] of Object.entries(panels)) el.hidden = key !== page;
     const home = page === 'setup';
-    drive.hidden = !home;
+    get('drive-actions').hidden = !home;
     get('garage-settings').hidden = !home;
     back.hidden = home;
     get('menu-title').hidden = home;
@@ -575,6 +589,21 @@ export async function chooseVehicle() {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     }
     drive.onclick = start;
+    quick.onclick = async () => {
+      if (switching || page !== 'setup' || picker.dialog.open || preferences.open) return;
+      if (tv && params.get('room') === 'convoy') {
+        switching = true;
+        try {
+          await tv.host(null);
+        } catch {
+          info.textContent = 'Could not close the Wi-Fi room. Try again.';
+          return;
+        } finally {
+          switching = false;
+        }
+      }
+      location.assign(quickPlayURL());
+    };
     function action(key) {
       if (switching) return;
       if (preferences.open) return preferences.pad(key);

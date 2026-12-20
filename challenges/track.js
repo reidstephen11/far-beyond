@@ -18,7 +18,18 @@ export const track = expedition
         : glass
           ? 'Glasshouse'
           : 'Wire Ridge';
-export const wire = !expedition && !coffs && !tas && !glass && !fraser;
+export const route = expedition
+  ? expedition.id
+  : coffs
+    ? 'coffs'
+    : fraser
+      ? 'fraser'
+      : tas
+        ? 'tas'
+        : glass
+          ? 'glass'
+          : 'wire';
+export const wire = route === 'wire';
 export const restart = fraser ? 'Back to the lake' : wire ? 'Back to the river' : 'Back to the start';
 export const finish = expedition
   ? expedition.destination

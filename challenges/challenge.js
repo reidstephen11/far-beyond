@@ -5,7 +5,7 @@ import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
-import { course, points, splits, splitName, wire, restart } from './track.js';
+import { course, points, splits, splitName, wire, route as currentRoute, restart } from './track.js';
 export { splits };
 /**
  * On fumes rations, litres above idle. About three and a half times what the test driver burns
@@ -160,7 +160,7 @@ export const challenges = {
       ? 'Both diff locks are off. Try West Spur in the Patrol and winch up the ledges.'
       : 'Both diff locks are off for the whole run. Use the winch if you lose grip.',
     score: 'time',
-    trucks: wire ? provedWithWinch : null,
+    trucksByRoute: { wire: provedWithWinch },
     testWinch: true,
     prepare: restrict({ front: 'Open diffs: no lockers', rear: 'Open diffs: no lockers' }),
   },
@@ -180,7 +180,7 @@ export const challenges = {
     rule: 'Low range is off. You can winch.',
     tip: 'Low range is locked out. Use the winch if you stall on a climb.',
     score: 'time',
-    trucks: wire ? provedWithWinch : null,
+    trucksByRoute: { wire: provedWithWinch },
     testWinch: true,
     prepare: restrict({ range: 'High range only: no low range' }),
   },
@@ -276,11 +276,12 @@ export function requested(params, id = params.get('challenge')) {
 }
 
 /** Why a challenge can't run on this drive, or '' when it can. */
-export function unavailable({ room, climb, def, vehicle }) {
+export function unavailable({ room, climb, def, vehicle, route = currentRoute }) {
   if (room) return 'Challenges are solo';
   if (climb) return 'Challenges start at the beginning of the track';
-  if (def?.trucks && !def.trucks[vehicle]) {
-    const names = Object.values(def.trucks);
+  const trucks = def?.trucksByRoute?.[route];
+  if (trucks && !trucks[vehicle]) {
+    const names = Object.values(trucks);
     const list =
       names.length < 3 ? names.join(' or the ') : names.slice(0, -1).join(', ') + ' or ' + names.at(-1);
     return `${def.name} is for the ${list}`;

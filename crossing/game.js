@@ -15,7 +15,7 @@ import { guide as tasGuide, headland } from '../tasmania/guide.js';
 import { winchView } from './winchView.js';
 import { glass, branch, grid, stages, stageAt } from '../glasshouse/route.js';
 import { guide as glassGuide } from '../glasshouse/guide.js';
-import { chooseVehicle, offline } from './garage.js';
+import { chooseVehicle, offline, quickPlayURL } from './garage.js';
 import { preferences, pictureRatio } from './preferences.js';
 import { TouchControls, isTouchDevice } from '../src/ui/touchControls.ts';
 import { throttleBrakeFromStick } from '../src/data/touch.ts';
@@ -64,6 +64,10 @@ const GRID = [
 const finishView = expedition || coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
 if (!offline) takeUpdates();
 async function play() {
+  if (new URLSearchParams(location.search).get('quick') === '1') {
+    location.replace(quickPlayURL());
+    return;
+  }
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
   const { id, options, willysStyle } = await chooseVehicle();
