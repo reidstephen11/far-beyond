@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { coffs, clearing } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
@@ -54,18 +55,32 @@ export function online({ room, vehicle, scene, server, trip }) {
       : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
-  const forward = coffs
-    ? 'coffs:' + room
-    : fraser
-      ? 'fraser:' + room
-      : tas
-        ? 'tas:' + room
-        : glass
-          ? 'forks:' + room
-          : room;
+  const forward = expedition
+    ? expedition.id + ':' + room
+    : coffs
+      ? 'coffs:' + room
+      : fraser
+        ? 'fraser:' + room
+        : tas
+          ? 'tas:' + room
+          : glass
+            ? 'forks:' + room
+            : room;
   // Relay names are capped at 40 characters. Even a 32-character code
   // must fit in full, with a separate room for each returning lookout.
-  const route = glass && trip ? 'g' + trip.branch : coffs ? 'c' : fraser ? 'f' : tas ? 't' : 'w';
+  const route = expedition
+    ? expedition.id === 'cape'
+      ? 'y'
+      : 'm'
+    : glass && trip
+      ? 'g' + trip.branch
+      : coffs
+        ? 'c'
+        : fraser
+          ? 'f'
+          : tas
+            ? 't'
+            : 'w';
   const channel = trip ? 'rev-' + route + ':' + room : forward;
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
@@ -526,6 +541,8 @@ export function online({ room, vehicle, scene, server, trip }) {
         c?.phase === 'driving' &&
         c.vehicle.up().y > 0.96 &&
         c.depth < 0.02 &&
+        // On Cypress Creek the truck is on the logs but a reload starts on the bed.
+        !(expedition?.bridge && c.s > expedition.bridge.from - 4 && c.s < expedition.bridge.to + 4) &&
         Math.abs(glass ? offset(c.x, c.s) : c.x - road(c.s)) < 3
       )
         safeAt = { s: c.s, side: c.x - road(c.s), retryAt: c.retryAt };
@@ -600,10 +617,12 @@ export function online({ room, vehicle, scene, server, trip }) {
         s: -p.poses.at(-1)?.p[2],
         x: p.poses.at(-1)?.p[0],
       }));
-      if (trip || coffs) {
+      if (trip || coffs || expedition) {
         const places = trip
           ? Array.from({ length: 6 }, (_, i) => trip.spot(stop, i)).filter(([s]) => glass || dry(s))
-          : clearing(stop);
+          : expedition
+            ? expedition.clearing(stop)
+            : clearing(stop);
         const free = (spot) =>
           spot &&
           !occupied.some(

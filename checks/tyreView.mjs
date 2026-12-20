@@ -17,6 +17,7 @@ try {
     ['wire', 'frontRight', false, ['bank leaves', 'grass']],
     ['glasshouse', 'follow', true, ['grass']],
     ['coffs', 'frontLeft', false, ['fern', 'sedge']],
+    ['cape', 'follow', true, ['sedge']],
     ['tasmania', 'rear', false, ['fern', 'sedge']],
     ['fraser', 'frontRight', true, ['fern', 'sedge']],
   ]) {
@@ -97,15 +98,31 @@ try {
     });
     assert.deepEqual(result.names, ['bark', 'canopy', ...plants].sort(), track);
     const { original, lens, near, level, far } = result;
-    assert.notDeepEqual(original.centre, near.unfiltered.centre, track + ' test strip must be visible from the cab');
-    assert.deepEqual(near.shown.centre, original.centre, track + ' tree between the lens and the truck stayed');
+    assert.notDeepEqual(
+      original.centre,
+      near.unfiltered.centre,
+      track + ' test strip must be visible from the cab',
+    );
+    assert.deepEqual(
+      near.shown.centre,
+      original.centre,
+      track + ' tree between the lens and the truck stayed',
+    );
     assert.notDeepEqual(original.side, near.unfiltered.side, track + ' missing side strip');
-    assert.deepEqual(near.shown.side, near.unfiltered.side, track + ' tree beside the line of sight disappeared');
+    assert.deepEqual(
+      near.shown.side,
+      near.unfiltered.side,
+      track + ' tree beside the line of sight disappeared',
+    );
     assert.notDeepEqual(original.side, lens.unfiltered.side, track + ' missing lens strip');
     assert.deepEqual(lens.shown.side, original.side, track + ' bush against the lens stayed');
     // Terrain can hide the level and distant strips. Check them wherever they show.
     if (level.unfiltered.side.join() !== original.side.join()) {
-      assert.deepEqual(level.shown.side, level.unfiltered.side, track + ' tree level with the truck disappeared');
+      assert.deepEqual(
+        level.shown.side,
+        level.unfiltered.side,
+        track + ' tree level with the truck disappeared',
+      );
       beside++;
     }
     if (far.unfiltered.high.join() !== original.high.join()) {

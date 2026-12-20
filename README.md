@@ -1,12 +1,12 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 Choose **Drive mode**, **Vehicle**, **Track** and **Weather** in any order, then select **Drive**. Free play is the default. Use the up and down arrows or D-pad to move, Enter or Cross/A to choose, and Esc or Circle/B to go back. Left and right on the main screen change trucks. Open Settings with the button, S key or L1/LB. From Pause, choose **Main menu** to change the setup.
 
 **Drive mode → Direction** starts on **Forward**. Choose [Reverse](https://reidstephen11.github.io/far-beyond/?direction=reverse) to start at the far end and drive forwards to the original start. On Glasshouse, leave from [West Bluff](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=west-bluff), [The Saddle](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=the-saddle) or [Fern Hollow](https://reidstephen11.github.io/far-beyond/?track=glasshouse&direction=reverse&lookout=fern-hollow). Each direction and starting lookout keeps its own solo stops and challenge records.
 
-**Track** opens the Australia map. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. Wire Ridge and Coffs Harbour are close together. The dot linked to the NSW coast selects Coffs Harbour.
+**Track** opens the Australia map with Utah in the top left. Tap a pin or a postcard to see that track with your truck. Use the arrows or D-pad to preview other tracks. Select, Enter or Cross/A confirms the choice. Back, Esc or Circle/B cancels. Wire Ridge and Coffs Harbour are close together. The dot linked to the NSW coast selects Coffs Harbour.
 
 The pins show the regions behind the fictional routes. Wire Ridge draws on [Mt Coramba](https://www.exploroz.com/places/17664/nsw%2Bmount-coramba). Glasshouse uses the [lookout viewpoint](glasshouse/references.md), Tasmania uses the west coast near [Trial Harbour](https://en.wikipedia.org/wiki/Trial_Harbour), and Fraser Island uses [Lake McKenzie on K’gari](https://en.wikipedia.org/wiki/Lake_McKenzie). The map combines [Natural Earth boundaries](https://www.naturalearthdata.com/) and shading adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed 16 December 2026. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Global elevation data from NASA, NGA and USGS.
 
@@ -39,7 +39,7 @@ The Willys has left-hand drive, a 54 hp Go Devil four, a three-speed manual and 
 
 Sooty is based on Shaun Whale’s rebuilt 80 Series wagon. The [4WD 24/7 reveal](https://www.youtube.com/watch?v=mWAhbmkO-Fw) and [RAPTOR workshop photos](https://raptorcoatings.com/au/product/sooty-mkii/) show the Toyota 181 blue-silver paint, black bar work, snorkel and beadlock wheels. [Repco’s build notes](https://www.repco.com.au/know-how/ex31-sooty-mkii-4wd-rig-rundown) cover the 3-inch lift, 35-inch tyres and touring gear. The SOOTY plates, engine output and loaded weight are game choices.
 
-The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all five tracks. Read the [track references and driving tests](ridge/references.md).
+The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all seven tracks. Read the [track references and driving tests](ridge/references.md).
 
 ## Challenges
 
@@ -47,13 +47,15 @@ For a solo run on any track, select **Drive mode → Challenges**, press **C**, 
 
 All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track, challenge and weather choice. Choose **Time trial** to beat your best time. The clock uses the track names below or **Return run** in reverse.
 
+- **Telegraph run** in Cape York ends at camp across Nolan’s Brook. Both approaches at Gunshot count.
+- **Slickrock run** in Moab ends at the Sand Flats exit. Both sides of each fork count.
 - **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
 - **Lookout run** on Glasshouse ends at the first lookout you reach. West Bluff, The Saddle and Fern Hollow have separate records. For Bare hands, try the Jeep on Split Rock. For Open diffs, try the Patrol on West Spur.
 - **Lighthouse run** in Tasmania ends when you stop between the white posts at Breaker Head. The shortcut is allowed.
 - **Beach run** on Fraser Island ends between the orange flags on Seventy Five Mile Beach.
 
-[**Quad Run**](https://reidstephen11.github.io/far-beyond/?challenge=quad&vehicle=shortie) starts with a 285 kg quad strapped to a 240 kg trailer. Race to the usual finish on any of the five tracks. Take corners wide, brake early and watch the trailer tilt beside the clock. If it folds against the truck, pull forward to straighten it. Rolling the trailer ends the run. Choose **Rear close** to watch the load.
+[**Quad Run**](https://reidstephen11.github.io/far-beyond/?challenge=quad&vehicle=shortie) starts with a 285 kg quad strapped to a 240 kg trailer. Race to the usual finish on any of the seven tracks. Take corners wide, brake early and watch the trailer tilt beside the clock. If it folds against the truck, pull forward to straighten it. Rolling the trailer ends the run. Choose **Rear close** to watch the load.
 
 The four breakdowns are present from the start. Read the tip beside the clock before driving or pause to see it again. In **Broken CV**, locking the front diff in four-wheel drive lets the front right wheel pull too. The clock panel shows **3WD** when it does.
 
@@ -107,16 +109,16 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
-- With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all five tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
+- With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all ten trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all ten vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
-- With the development server running, `node checks/tyreView.mjs` checks that foreground trees clear the outside camera on all five tracks. It also tests the low picture setting on a phone-sized screen.
+- With the development server running, `node checks/tyreView.mjs` checks that foreground trees clear the outside camera on the six Australian tracks. It also tests the low picture setting on a phone-sized screen.
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
-- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
@@ -148,7 +150,7 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 | Collect boards | G | Tools → Pick up |
 | Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
 
-**Choose anchor** lists the points within reach on all five tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
+**Choose anchor** lists the points within reach on all seven tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
 
 Stop to place boards. They grip the track until collected. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 
@@ -188,6 +190,33 @@ For solo practice, add `&start=rainforest`, `&start=fern-creek`, `&start=palm-cr
 RIG=shortie,perentie,triton,rodeo,ranger,gq,jeep node_modules/.bin/vite-node fraser/test.mjs
 node tasmania/build.mjs --fraser dist/Fraser-Island.html
 ```
+
+## Cape York · Old Telegraph Track
+
+[Start at Bramwell Junction](https://reidstephen11.github.io/far-beyond/?track=cape&vehicle=shortie) or [return from Nolan’s camp](https://reidstephen11.github.io/far-beyond/?track=cape&direction=reverse). This fictional trip brings together crossings from the [southern](https://hemamaps.com/blogs/location-guides/old-telegraph-track-south) and [northern](https://hemamaps.com/blogs/location-guides/old-telegraph-track-north) sections. The game compresses the distance between them. Use these lines in the game only.
+
+| Practice start | What to look for |
+| --- | --- |
+| [Palm Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=palm) | The turn between the steep entry and the rutted clay exit. |
+| [Bertie Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=bertie) | A rock shelf bends around two deep holes. |
+| [Gunshot Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=gunshot) | Straight ahead for the drop or right for a rutted run around the wall. |
+| [Canal Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=canal) | The old exit has washed away. Turn in the water. |
+| [Cypress Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=cypress) | Watch both axles on the log bridge. Three gaps break up the deck. |
+| [Nolan’s Brook](https://reidstephen11.github.io/far-beyond/?track=cape&start=nolans) | Pale sand winds across a deeper channel. Finish between the posts beyond the water. |
+
+## Moab · Hell’s Revenge
+
+[Start at Sand Flats](https://reidstephen11.github.io/far-beyond/?track=moab&vehicle=shortie) or [return from the exit](https://reidstephen11.github.io/far-beyond/?track=moab&direction=reverse). This fictional route follows the sequence of [Grand County’s trail](https://grandcountyutah.net/655/Hells-Revenge-44-Trail) and the [local club’s optional climbs](https://rr4w.com/trail-details.cfm?trailid=70). Yellow arrows turn with the direction of the trip. Look for large rocks when choosing a winch point.
+
+| Practice start | What to look for |
+| --- | --- |
+| [Abyss Overlook](https://reidstephen11.github.io/far-beyond/?track=moab&start=abyss) | A blind crest, a tight turn and loose sand at the bottom. |
+| [Hell’s Gate](https://reidstephen11.github.io/far-beyond/?track=moab&start=hells-gate) | Right drops into the narrowing chute. Left stays on the ridge. |
+| [Black Hole](https://reidstephen11.github.io/far-beyond/?track=moab&start=black-hole) | A sloping shelf turns along the cliff before the descent. |
+| [Escalator](https://reidstephen11.github.io/far-beyond/?track=moab&start=escalator) | Left for three offset steps in the crack. Right follows the ridge. |
+| [Tip-Over Challenge](https://reidstephen11.github.io/far-beyond/?track=moab&start=tip-over) | Right crosses a steep tilt. Left climbs the narrow fin. |
+
+Use `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs` and repeat with `TRACK=moab` to check the forks, terrain, convoy positions, parked trailer and endpoints. The checks leave the driving to Steve.
 
 ## Coffs Harbour · Sawtooth Spur
 

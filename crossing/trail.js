@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
@@ -56,17 +57,18 @@ export function trail(scene) {
       last = [];
       emit = 0;
     }
-    const mud = coffs
-      ? c.tyres.some((t) => t.soft > 0.38)
-      : fraser
-        ? false
-        : glass
-          ? bog(c.x - line(c.s), c.s) > 0.15
-          : ridge
-            ? wet(c.s) > 0.21
-            : training
-              ? Math.max(peat(c.s), clay(c.s)) > 0.2
-              : pools;
+    const mud =
+      expedition || coffs
+        ? c.tyres.some((t) => t.soft > 0.38)
+        : fraser
+          ? false
+          : glass
+            ? bog(c.x - line(c.s), c.s) > 0.15
+            : ridge
+              ? wet(c.s) > 0.21
+              : training
+                ? Math.max(peat(c.s), clay(c.s)) > 0.2
+                : pools;
     const speed = Math.abs(c.v),
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);
@@ -139,7 +141,13 @@ export function trail(scene) {
         w = i < 4 ? c.tyres[i] : patches[i - 4],
         wet = w.depth > 0.015;
       if (!wet && !w.contact) continue;
-      const level = fraser ? (island.waterAt(w.x, w.s) ?? w.h) : training ? waterline(w.x, w.s) : 0;
+      const level = expedition
+        ? (expedition.waterAt(w.x, w.s) ?? w.h)
+        : fraser
+          ? (island.waterAt(w.x, w.s) ?? w.h)
+          : training
+            ? waterline(w.x, w.s)
+            : 0;
       const clod = mud && w.soft > 0.35;
       // Wet hard ground throws no dry dust. Keep mud clods and creek spray.
       if (c.weather?.rain && !wet && !clod) continue;

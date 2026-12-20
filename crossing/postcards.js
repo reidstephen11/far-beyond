@@ -38,11 +38,29 @@ export const courses = {
     // Offset offshore with a leader so both Coffs district pins can be tapped.
     pin: [105.5, 65.1],
   },
+  cape: {
+    name: 'Cape York',
+    slug: 'cape',
+    region: 'QLD · Cape York Peninsula',
+    detail: 'Old Telegraph Track · Six crossings',
+    pin: [74.6, 5.6],
+  },
+  moab: {
+    name: 'Moab',
+    slug: 'moab',
+    region: 'USA · Utah',
+    detail: 'Hell’s Revenge · Three forks',
+    pin: [16.8, 12.4],
+  },
 };
 
 export function trackPicker(panel, imageSource, showPhoto, select) {
   const map = panel.querySelector('.track-map');
   map.style.backgroundImage = 'url("./garage/australia.webp")';
+  const inset = document.createElement('span');
+  inset.className = 'utah-inset';
+  inset.textContent = 'UTAH';
+  map.append(inset);
   const row = panel.querySelector('.postcard-row');
   const caption = panel.querySelector('.track-caption');
   const confirm = panel.querySelector('#select-track');
@@ -71,7 +89,10 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
       card.button.setAttribute('aria-pressed', String(card.id === id));
       card.pin.classList.toggle('selected', card.id === id);
     }
-    map.setAttribute('aria-label', 'Australia. ' + name + ', ' + region);
+    map.setAttribute(
+      'aria-label',
+      (id === 'moab' ? 'United States. ' : 'Australia. ') + name + ', ' + region,
+    );
     caption.querySelector('span').textContent = region;
     caption.querySelector('h3').textContent = name;
     caption.querySelector('p').textContent = detail;
@@ -81,7 +102,7 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
   confirm.onclick = () => select(current);
 
   // Resolve overlapping hit areas by distance. The large cards below always offer
-  // all five choices, including both NSW drives.
+  // all seven choices, including both NSW drives.
   map.onclick = (event) => {
     let nearest,
       distance = 24;

@@ -84,7 +84,7 @@ try {
         }),
       ),
     );
-    assert.equal(photos.length, 5);
+    assert.equal(photos.length, 7);
     assert.ok(photos.every((src) => src.includes('willys-' + style)));
     await p.keyboard.press('Escape');
     await p.setViewportSize({ width: 390, height: 844 });
@@ -109,7 +109,9 @@ try {
   await p.tap('#select-track');
   await p.waitForURL('**/*track=fraser*');
   assert.equal(await p.textContent('#willys-top strong'), 'Canvas top');
-  console.log('Willys-only menu, keyboard, touch, saved choices, track switch and all ten previews passed.');
+  console.log(
+    'Willys-only menu, keyboard, touch, saved choices, track switch and all fourteen previews passed.',
+  );
   for (const [query, style] of [
     ['screen=down', 'down'],
     ['top=canvas&screen=down', 'canvas'],

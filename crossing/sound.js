@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { coffs } from '../coffs/route.js';
 import { fraser, forest, metres, coast } from '../fraser/route.js';
 import { storm, rollThunder } from '../tasmania/storm.js';
@@ -21,10 +22,12 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
     sound.setSettings({ ...settings, masterVolume: enabled ? settings.masterVolume : 0 });
     playing = enabled;
   }
-  const edge = Math.max(0, Math.abs(river(c.x, c.s)) - 9);
-  habitat.features.creekDistance[0] = ridge ? water(edge) : edge;
+  const edge = expedition ? expedition.creekDistance(c.s) : Math.max(0, Math.abs(river(c.x, c.s)) - 9);
+  habitat.features.creekDistance[0] = ridge && !expedition ? water(edge) : edge;
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit, 0, false, c.trailer);
-  if (coffs) frame.ambience.altitude = 28 + c.y;
+  if (expedition) {
+    frame.ambience.altitude = expedition.id === 'moab' ? 92 + c.y : 14;
+  } else if (coffs) frame.ambience.altitude = 28 + c.y;
   else if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {
     const m = metres(c.s);

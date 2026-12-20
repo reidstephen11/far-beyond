@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
@@ -19,6 +20,7 @@ export function creekLight(renderer, scene) {
   });
   const eye = new T.CubeCamera(0.08, 430, cube);
   eye.position.set(3.4, 1.45, -36);
+  if (expedition) eye.position.set(0, 2.2, -15);
   if (coffs) eye.position.set(0, 8.1, -13);
   if (fraser) eye.position.set(0, 2.6, -21);
   if (tas) eye.position.set(0, 1.6, -21);
@@ -144,7 +146,13 @@ export function vehicleLight(renderer, scene, model) {
           casters.add(shadow);
           trailerParts.push({ part, shadow });
         });
-        Object.assign(light, { left: -5.4, right: 5.4, top: 5.4, bottom: -5.4, far: Math.max(16, light.far) });
+        Object.assign(light, {
+          left: -5.4,
+          right: 5.4,
+          top: 5.4,
+          bottom: -5.4,
+          far: Math.max(16, light.far),
+        });
         light.updateProjectionMatrix();
       }
       trailer.updateMatrixWorld(true);

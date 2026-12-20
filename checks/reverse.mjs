@@ -1,4 +1,4 @@
-// Run with TRACK=wire, glasshouse, fraser, tasmania or coffs via vite-node.
+// Run with TRACK=wire, glasshouse, fraser, tasmania, cape, moab or coffs via vite-node.
 // Exercise the route rules at known places. Steve tests the actual driving.
 import assert from 'node:assert/strict';
 const params = new URLSearchParams({ track: process.env.TRACK || 'wire' });

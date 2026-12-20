@@ -1,5 +1,7 @@
+import { expedition } from '../expeditions/route.js';
 import { branchShape, leafSpray } from './treeShapes.js';
 import { shard } from '../crossing/rockForms.js';
+import { landscape as expeditionLandscape } from '../expeditions/land.js';
 import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
@@ -31,7 +33,7 @@ let seed = run ? 117 + run.index * 73 : 523;
 const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const { sin, cos, abs, max, min, PI } = Math;
 const tau = PI * 2;
-const fineLeaves = coffs || fraser || tas || glass;
+const fineLeaves = !!expedition || coffs || fraser || tas || glass;
 function canvas(n, fn) {
   const a = document.createElement('canvas');
   a.width = a.height = n;
@@ -337,11 +339,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     }),
     tas ? 10300 : populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
   );
-  const rock = batch(
-    shard(5),
-    new T.MeshLambertMaterial({ flatShading: true }),
-    tas ? 1 : 2900,
-  );
+  const rock = batch(shard(5), new T.MeshLambertMaterial({ flatShading: true }), tas ? 1 : 2900);
   const up = new T.Vector3(0, 1, 0),
     dir = new T.Vector3();
   function branch(a, b, r, col) {
@@ -364,7 +362,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     const fork = foot
       .clone()
       .add(new T.Vector3((rnd() - 0.5) * h * 0.13, h * (0.42 + 0.1 * sin(x * 32)), (rnd() - 0.5) * h * 0.16));
-    if (!coffs && !tas && s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
+    if (!expedition && !coffs && !tas && s > 7 && s < 32 && abs(x - road(s)) < 5.3) {
       fork.x += (road(s) - x) * 0.4;
       fork.z -= 1.06;
     }
@@ -651,6 +649,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap, barkMap);
   if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);

@@ -1,7 +1,9 @@
+import { expedition } from '../expeditions/route.js';
 import { willysFor } from '../src/data/willys.ts';
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
+import { guide as expeditionGuide } from '../expeditions/guide.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
 import * as island from '../fraser/route.js';
@@ -59,7 +61,7 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
-const finishView = coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
+const finishView = expedition || coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
 if (!offline) takeUpdates();
 async function play() {
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
@@ -153,19 +155,21 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const forwardGuide = coffs
-    ? spurGuide
-    : fraser
-      ? islandGuide
-      : tas
-        ? tasGuide
-        : glass
-          ? glassGuide
-          : ridge
-            ? story
-            : training
-              ? trainingGuide
-              : null;
+  const forwardGuide = expedition
+    ? expeditionGuide
+    : coffs
+      ? spurGuide
+      : fraser
+        ? islandGuide
+        : tas
+          ? tasGuide
+          : glass
+            ? glassGuide
+            : ridge
+              ? story
+              : training
+                ? trainingGuide
+                : null;
   const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset);
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
@@ -272,14 +276,16 @@ async function play() {
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
   const seat = net?.seat ?? 0;
-  const beachSpot = staged
-    ? [start - 6.4 * seat, 0]
-    : glass
-      ? grid(start, seat)
-      : net && ridge
-        ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
-          GRID[seat % GRID.length]
-        : [start + 9 * seat, 0];
+  const beachSpot = expedition
+    ? expedition.clearing(start)[seat]
+    : staged
+      ? [start - 6.4 * seat, 0]
+      : glass
+        ? grid(start, seat)
+        : net && ridge
+          ? // Online on Wire Ridge: in single file on the beach, so nobody starts on the creek rocks.
+            GRID[seat % GRID.length]
+          : [start + 9 * seat, 0];
   const section =
     !net &&
     staged?.stages.find(
@@ -295,15 +301,17 @@ async function play() {
   // Online, a reloaded tab picks up where its truck had safely got to.
   const resume = net?.resumeAt;
   // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
-  const trackName = coffs
-    ? 'coffs'
-    : fraser
-      ? 'fraser'
-      : tas
-        ? 'tasmania'
-        : glass
-          ? 'glasshouse'
-          : 'wire-ridge';
+  const trackName = expedition
+    ? expedition.id
+    : coffs
+      ? 'coffs'
+      : fraser
+        ? 'fraser'
+        : tas
+          ? 'tasmania'
+          : glass
+            ? 'glasshouse'
+            : 'wire-ridge';
   const trackId = trip ? trackName + ':' + trip.key : trackName;
   let ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
   const saved = ownProgress ? savedStop(trackId, id) : null;
@@ -327,7 +335,7 @@ async function play() {
   let c = spawn(initial);
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (trip) c.retryAt = trip.origin;
-  else if (glass || (coffs && net)) c.retryAt = start;
+  else if (glass || ((expedition || coffs) && net)) c.retryAt = start;
   if (resume && !trip)
     c.retryAt = staged
       ? staged.stageAt(resume.s).stop
@@ -448,19 +456,21 @@ async function play() {
       anchorInReach:
         c.phase === 'driving' &&
         !c.banned?.winch &&
-        (coffs || (tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
+        (!!expedition || coffs || (tas && c.depth > 0.01) || (!tas && c.s > 27) || !!net?.inReach()),
       episode: {
-        title: coffs
-          ? 'Coffs Harbour  /  Sawtooth Spur'
-          : fraser
-            ? 'Fraser Island'
-            : tas
-              ? 'Tasmania  /  Blackwater Track'
-              : glass
-                ? 'Glasshouse'
-                : ridge
-                  ? 'Wire Ridge'
-                  : (run?.name ?? 'River crossing'),
+        title: expedition
+          ? expedition.name + '  /  ' + expedition.title
+          : coffs
+            ? 'Coffs Harbour  /  Sawtooth Spur'
+            : fraser
+              ? 'Fraser Island'
+              : tas
+                ? 'Tasmania  /  Blackwater Track'
+                : glass
+                  ? 'Glasshouse'
+                  : ridge
+                    ? 'Wire Ridge'
+                    : (run?.name ?? 'River crossing'),
         mission: guide
           ? guide.mission(c, net)
           : run
@@ -557,7 +567,13 @@ async function play() {
   }
   function drySpot(s) {
     const x = road(s);
-    const water = fraser ? island.waterAt(x, s) : tas ? tasWater(x, s) : 0;
+    const water = expedition
+      ? expedition.waterAt(x, s)
+      : fraser
+        ? island.waterAt(x, s)
+        : tas
+          ? tasWater(x, s)
+          : 0;
     return water == null || ground(x, s) >= water;
   }
   function reset(beach = false) {

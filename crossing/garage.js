@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas, offline as blackwater } from '../tasmania/route.js';
@@ -82,6 +83,7 @@ export async function chooseVehicle() {
   const params = url.searchParams;
   const tv = window.tvConvoy;
   if (!forecast(params)) params.delete('weather');
+  if (expedition) document.title = 'Far Beyond Driven · ' + expedition.name + ' | ' + expedition.title;
   if (coffs) document.title = 'Far Beyond Driven · Coffs Harbour | Sawtooth Spur';
   if (fraser) document.title = 'Far Beyond Driven · Fraser Island';
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
@@ -104,7 +106,17 @@ export async function chooseVehicle() {
   const garage = get('garage');
   const sheet = garage.querySelector('.sheet');
   const tracks = garage.querySelector('.tracks');
-  const route = coffs ? 'coffs' : fraser ? 'fraser' : tas ? 'tas' : glass ? 'glass' : 'wire';
+  const route = expedition
+    ? expedition.id
+    : coffs
+      ? 'coffs'
+      : fraser
+        ? 'fraser'
+        : tas
+          ? 'tas'
+          : glass
+            ? 'glass'
+            : 'wire';
   const legend = get('pad-legend');
   const drive = get('start-drive');
   const back = get('back');
@@ -257,7 +269,7 @@ export async function chooseVehicle() {
   function imageSource(course, i = index, style = willysStyle) {
     const [vehicleId] = fleet[i];
     const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
-    if (course === 'coffs') return './garage/coffs/' + id + '.webp';
+    if (['cape', 'moab', 'coffs'].includes(course)) return './garage/' + course + '/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.jpg'];
     if (course === 'tas') return imageFor(id);
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
@@ -369,7 +381,7 @@ export async function chooseVehicle() {
       track,
       trip
         ? 'Reverse · From ' + trip.from
-        : start && (coffs || tas || fraser)
+        : start && (expedition || coffs || tas || fraser)
           ? 'From ' + start.replaceAll('-', ' ')
           : start === 'climb' && route === 'wire'
             ? 'From Big Red'

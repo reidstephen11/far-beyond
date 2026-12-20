@@ -35,6 +35,9 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   const bog = scene.getObjectByName('Blackwater');
   if (bog) bog.visible = false;
   const reflection = creekLight(renderer, scene);
+  for (const mesh of scene.children) {
+    if (mesh.userData.creekReflection) mesh.userData.creekReflection.value = reflection;
+  }
   if (bog) {
     bog.visible = true;
     // Reuse the truck's forest reflection, captured once while loading.

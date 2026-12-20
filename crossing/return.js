@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 // s always measures north, even on a return trip. Keep landscape and vehicle
 // controls unchanged. Only the order of the stops and the starting heading change.
 import { road, start, staged } from './drive.js';
@@ -11,16 +12,19 @@ import { coffs } from '../coffs/route.js';
 export const lookouts = destinations.map((name) => ({ name, id: name.toLowerCase().replaceAll(' ', '-') }));
 const outbound = staged ? staged.stages.map(({ stop, name }) => [stop, name]) : glass ? stages : stops;
 const baseName = tas ? 'Starting clearing' : outbound[0][1];
-const summit = coffs
-  ? 'Pacific Lookout'
-  : tas
-    ? 'Breaker Head'
-    : fraser
-      ? 'Seventy Five Mile Beach'
-      : 'The hut';
+const summit = expedition
+  ? expedition.destination
+  : coffs
+    ? 'Pacific Lookout'
+    : tas
+      ? 'Breaker Head'
+      : fraser
+        ? 'Seventy Five Mile Beach'
+        : 'The hut';
 export const returnDescription = (glass ? 'Choose a lookout' : summit) + ' → ' + baseName;
 
 function advice(s, b) {
+  if (expedition) return expedition.stageAt(s - 0.01).back;
   if (glass) {
     if (b === 2 && s > 435) return 'Use low range and winch up the muddy steps';
     if (b === 2 && s > 405) return 'Red Gully · Keep right on the pale marks';
@@ -100,6 +104,7 @@ export function returnTrip(params) {
     // Glasshouse and Coffs have wide bays for two rows. On narrower
     // roads queue down the trail, keeping the rear of the last truck on land.
     spot(at, seat = 0) {
+      if (expedition) return expedition.clearing(at, true)[seat];
       let s = at,
         side = 0;
       if (glass) {
@@ -126,6 +131,8 @@ export function returnTrip(params) {
       if (!staged && !glass && c.s > 319 && c.s < 347) return advice(c.s, b);
       if (glass && ((b === 2 && c.s > 405 && c.s < 435) || (b && c.s > 187 && c.s < 224)))
         return advice(c.s, b);
+      if (expedition)
+        return expedition.stageAt(c.s - 0.01).name + ' · ' + Math.round(c.s - start) + ' m to go';
       const left = Math.max(0, Math.ceil(distance(c.s)));
       return left + ' m  ·  ' + baseName;
     },

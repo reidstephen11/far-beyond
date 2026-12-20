@@ -52,6 +52,8 @@ try {
     ['tas', 'Tasmania', 'Lighthouse run'],
     ['fraser', 'Fraser Island', 'Beach run'],
     ['coffs', 'Coffs Harbour', 'Spur run'],
+    ['cape', 'Cape York', 'Telegraph run'],
+    ['moab', 'Moab', 'Slickrock run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
     await pickTrack(a, id, track);
@@ -64,9 +66,10 @@ try {
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
       const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser', coffs: 'coffs' }[id];
-      const route = await import('./' + path + '/route.js');
-      const s =
-        id === 'glass' ? route.ends[2] + 0.05 : route.end + (id === 'fraser' || id === 'coffs' ? 0.1 : 0);
+      const route = ['cape', 'moab'].includes(id)
+        ? (await import('./expeditions/route.js')).expedition
+        : await import('./' + path + '/route.js');
+      const s = id === 'glass' ? route.ends[2] + 0.05 : route.end + (id === 'tas' ? 0 : 0.1);
       const x = route.line(s, 2);
       const c = window.farBeyondRun();
       c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: 0 });
@@ -78,6 +81,8 @@ try {
     assert.match(
       await a.textContent('#title'),
       {
+        cape: /Nolan’s camp/,
+        moab: /Sand Flats exit/,
         coffs: /Pacific Lookout/,
         tas: /Breaker Head/,
         fraser: /Seventy Five Mile Beach/,

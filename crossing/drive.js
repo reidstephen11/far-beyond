@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import * as spur from '../coffs/route.js';
 const { coffs } = spur;
 import * as island from '../fraser/route.js';
@@ -26,7 +27,7 @@ export const smooth = (a, b, x) => {
 const { sin, cos, abs, exp } = Math;
 // These single routes share stage names, practice starts and ground sampling.
 // Glasshouse has separate branches but uses the same recovery equipment.
-export const staged = coffs ? spur : fraser ? island : tas ? bogland : null;
+export const staged = expedition || (coffs ? spur : fraser ? island : tas ? bogland : null);
 export const recoveryTools = !!staged || glass;
 export const finish = staged ? staged.end : glass ? last : ridge ? ridgeEnd : training ? end : run ? 50 : 76;
 export const start = 10;
@@ -42,7 +43,7 @@ export function road(s) {
 export const river = (x, s) =>
   fraser
     ? island.channel(x, s, island.nearest(s))
-    : coffs || glass || tas
+    : expedition || coffs || glass || tas
       ? 100
       : training
         ? ford(x, s)

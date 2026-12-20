@@ -1,5 +1,5 @@
 // Fast checks for the scoreboard on each track, including all three Glasshouse finishes.
-// Run with TRACK=glasshouse (or coffs, fraser, tasmania or wire) node_modules/.bin/vite-node challenges/courses.mjs.
+// Run with TRACK=glasshouse (or coffs, fraser, tasmania, cape, moab or wire) node_modules/.bin/vite-node challenges/courses.mjs.
 import assert from 'node:assert/strict';
 globalThis.location = { pathname: '/', search: '?track=' + process.env.TRACK };
 const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
@@ -9,8 +9,10 @@ const { progress } = await import('../glasshouse/course.js');
 const { tas } = await import('../tasmania/route.js');
 const { fraser } = await import('../fraser/route.js');
 const { coffs } = await import('../coffs/route.js');
-const longTrack = tas || fraser;
-const shortClimb = glass || coffs;
+const cape = process.env.TRACK === 'cape',
+  moab = process.env.TRACK === 'moab';
+const longTrack = tas || fraser || cape;
+const shortClimb = glass || coffs || moab;
 
 const memory = new Map();
 const store = { getItem: (k) => memory.get(k), setItem: (k, v) => memory.set(k, v) };
@@ -34,21 +36,37 @@ const atStart = () => ({
 assert.equal(points[0][0], 10);
 assert.equal(
   points[0][1],
-  coffs
-    ? 'The Dogleg'
-    : fraser
-      ? 'Lake McKenzie'
-      : tas
-        ? 'Tea Tree Dip'
-        : glass
-          ? 'The cutting'
-          : 'Paperbark Crossing',
+  cape
+    ? 'Bramwell Junction'
+    : moab
+      ? 'Sand Flats'
+      : coffs
+        ? 'The Dogleg'
+        : fraser
+          ? 'Lake McKenzie'
+          : tas
+            ? 'Tea Tree Dip'
+            : glass
+              ? 'The cutting'
+              : 'Paperbark Crossing',
 );
 assert.equal(splits.length, points.length);
 assert.equal(Object.keys(challenges).length, 11);
 assert.equal(
   challenges.hutrun.name,
-  coffs ? 'Spur run' : fraser ? 'Beach run' : tas ? 'Lighthouse run' : glass ? 'Lookout run' : 'Hut run',
+  cape
+    ? 'Telegraph run'
+    : moab
+      ? 'Slickrock run'
+      : coffs
+        ? 'Spur run'
+        : fraser
+          ? 'Beach run'
+          : tas
+            ? 'Lighthouse run'
+            : glass
+              ? 'Lookout run'
+              : 'Hut run',
 );
 assert.equal(rations.jeep, longTrack ? 2.6 : shortClimb ? 1.2 : 0.85);
 for (const def of Object.values(challenges)) {
@@ -114,7 +132,19 @@ assert.equal(memory.size, Object.keys(challenges).length * (glass ? 3 : 1));
 assert.ok(
   memory.has(
     'far-beyond-challenge-' +
-      (coffs ? 'coffs-' : fraser ? 'fraser-' : tas ? 'tasmania-' : glass ? 'glasshouse-0-' : '') +
+      (cape
+        ? 'cape-'
+        : moab
+          ? 'moab-'
+          : coffs
+            ? 'coffs-'
+            : fraser
+              ? 'fraser-'
+              : tas
+                ? 'tasmania-'
+                : glass
+                  ? 'glasshouse-0-'
+                  : '') +
       'hutrun-shortie',
   ),
 );
@@ -124,7 +154,19 @@ console.log(track, memory.size, 'separate records, splits, retries, and repeat a
 // stay available in Pause, even after a first best under the new rules.
 for (const id of ['fan', 'leak', 'alternator']) {
   const def = challenges[id];
-  const path = coffs ? 'coffs-' : glass ? 'glasshouse-1-' : tas ? 'tasmania-' : fraser ? 'fraser-' : '';
+  const path = cape
+    ? 'cape-'
+    : moab
+      ? 'moab-'
+      : coffs
+        ? 'coffs-'
+        : glass
+          ? 'glasshouse-1-'
+          : tas
+            ? 'tasmania-'
+            : fraser
+              ? 'fraser-'
+              : '';
   const old = 'far-beyond-challenge-' + path + id + '-shortie';
   const record = JSON.stringify({ time: 123, splits: splits.map((_, i) => i) });
   const records = new Map([[old, record]]);

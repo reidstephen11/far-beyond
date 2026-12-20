@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { returnTrip } from '../crossing/return.js';
 import { coffs } from '../coffs/route.js';
 // Shared by the browser and the driving tests.
@@ -24,8 +25,8 @@ const riverFuel = {
   rangie: 1, // Estimate for the loaded Rover V8.
 };
 
-// Fraser Island and Tasmania each cover 1.2 km. Glasshouse runs to 505 m, much of it climbing.
-const longTrack = tas || fraser;
+// Cape York uses the longer trips’ fuel and breakdown rules. Moab uses the climbing rules.
+const longTrack = tas || fraser || expedition?.id === 'cape';
 export const rations = wire
   ? riverFuel
   : Object.fromEntries(
@@ -49,7 +50,7 @@ const wireHeat = {
   sooty80: 4,
 };
 const fanHeat = (vehicle) => (wire ? (wireHeat[vehicle] ?? 3) : longTrack ? 2 : 3);
-const batteryMinutes = wire ? 7 : coffs || glass ? 9 : 0;
+const batteryMinutes = wire ? 7 : coffs || glass || expedition?.id === 'moab' ? 9 : 0;
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
@@ -77,33 +78,43 @@ const provedWithWinch = {
 export const challenges = {
   hutrun: {
     id: 'hutrun',
-    name: coffs
-      ? 'Spur run'
-      : fraser
-        ? 'Beach run'
-        : tas
-          ? 'Lighthouse run'
-          : glass
-            ? 'Lookout run'
-            : 'Hut run',
-    rule: coffs
-      ? 'Race up six climbs to Pacific Lookout.'
-      : fraser
-        ? 'Race from the lake to the beach.'
-        : tas
-          ? 'Stop between the white posts.'
-          : glass
-            ? 'Beat your time to each lookout.'
-            : 'Beat your time from the river to the hut.',
-    tip: coffs
-      ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
-      : fraser
-        ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
-        : tas
-          ? 'Race to Breaker Head. Stop between the white posts to finish.'
-          : glass
-            ? 'Finish at any lookout. Each of the three finishes has its own best time.'
-            : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
+    name: expedition
+      ? expedition.id === 'moab'
+        ? 'Slickrock run'
+        : 'Telegraph run'
+      : coffs
+        ? 'Spur run'
+        : fraser
+          ? 'Beach run'
+          : tas
+            ? 'Lighthouse run'
+            : glass
+              ? 'Lookout run'
+              : 'Hut run',
+    rule: expedition
+      ? 'Race to ' + expedition.destination + '.'
+      : coffs
+        ? 'Race up six climbs to Pacific Lookout.'
+        : fraser
+          ? 'Race from the lake to the beach.'
+          : tas
+            ? 'Stop between the white posts.'
+            : glass
+              ? 'Beat your time to each lookout.'
+              : 'Beat your time from the river to the hut.',
+    tip: expedition
+      ? expedition.id === 'moab'
+        ? 'Follow the yellow arrows. Both lines at each fork count. Finish between the posts.'
+        : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
+      : coffs
+        ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
+        : fraser
+          ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
+          : tas
+            ? 'Race to Breaker Head. Stop between the white posts to finish.'
+            : glass
+              ? 'Finish at any lookout. Each of the three finishes has its own best time.'
+              : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
   quad: {

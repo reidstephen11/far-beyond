@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { wetness } from './weather.js';
 import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
@@ -42,18 +43,21 @@ const heightAt = (x, z) => ground(x, -z);
 const terrain = {
   heightAt,
   waterSurfaceAt: (x, z) =>
-    fraser
-      ? island.waterAt(x, -z)
-      : tas
-        ? bogland.waterAt(x, -z)
-        : glass
-          ? waterAt(x, -z)
-          : training
-            ? waterline(x, -z)
-            : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
-              ? 0
-              : null,
+    expedition
+      ? expedition.waterAt(x, -z)
+      : fraser
+        ? island.waterAt(x, -z)
+        : tas
+          ? bogland.waterAt(x, -z)
+          : glass
+            ? waterAt(x, -z)
+            : training
+              ? waterline(x, -z)
+              : Math.abs(river(x, -z)) < 15 && heightAt(x, z) < 0
+                ? 0
+                : null,
   waterFlowAt(x, z, out) {
+    if (expedition) return expedition.flow(x, -z, out);
     if (fraser) return island.flow(x, -z, out);
     if (tas) return bogland.flow(x, -z, out);
     const strength =
@@ -150,15 +154,17 @@ export function create(
       continue;
     }
     if (
-      coffs
-        ? s < -35 || s > finish + 14 || Math.abs(x - road(s)) > 16
-        : fraser
-          ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
-          : tas
-            ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
-            : glass
-              ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
-              : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+      expedition
+        ? s < -30 || s > finish + 14 || Math.abs(x - road(s)) > 27
+        : coffs
+          ? s < -35 || s > finish + 14 || Math.abs(x - road(s)) > 16
+          : fraser
+            ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
+            : tas
+              ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
+              : glass
+                ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
+                : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
     const y = ground(x, s);
@@ -301,17 +307,19 @@ function read(c) {
     t.x = pt.x;
     t.s = -pt.z;
     t.h = pt.y;
-    t.depth = fraser
-      ? Math.max(0, (island.waterAt(t.x, t.s) ?? t.h) - t.h)
-      : tas
-        ? Math.max(0, (bogland.waterAt(t.x, t.s) ?? t.h) - t.h)
-        : glass
-          ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
-          : training
-            ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
-            : Math.abs(river(t.x, t.s)) < 15
-              ? Math.max(0, -t.h)
-              : 0;
+    t.depth = expedition
+      ? expedition.depth(t.x, t.s, t.h)
+      : fraser
+        ? Math.max(0, (island.waterAt(t.x, t.s) ?? t.h) - t.h)
+        : tas
+          ? Math.max(0, (bogland.waterAt(t.x, t.s) ?? t.h) - t.h)
+          : glass
+            ? Math.max(0, (waterAt(t.x, t.s) ?? t.h) - t.h)
+            : training
+              ? Math.max(0, (waterline(t.x, t.s) ?? t.h) - t.h)
+              : Math.abs(river(t.x, t.s)) < 15
+                ? Math.max(0, -t.h)
+                : 0;
     t.soft = softness(t.x, t.s);
     t.contact = w.contact;
     c.depth += t.depth / 4;
@@ -440,7 +448,9 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
-  if (coffs) v.env.wetness = 0.19 + 0.56 * softness(c.x, c.s);
+  if (expedition)
+    v.env.wetness = expedition.id === 'moab' ? 0.04 : c.depth > 0 ? 0.87 : 0.12 + 0.7 * softness(c.x, c.s);
+  else if (coffs) v.env.wetness = 0.19 + 0.56 * softness(c.x, c.s);
   else if (fraser) v.env.wetness = c.depth > 0 ? 0.76 : 0.14;
   else if (tas) v.env.wetness = 0.46 + 0.51 * softness(c.x, c.s);
   else if (glass) v.env.wetness = 0.34 + 0.63 * bog(offset(c.x, c.s), c.s, branch(c.x, c.s));
