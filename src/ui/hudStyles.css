@@ -1103,6 +1103,13 @@ body:not(.touch-mode) #ui[data-hud='dash'] .hud.cockpit .camera-help {
   filter: brightness(1.3);
 }
 
+#ui[data-hud] .touch-gear {
+  color: var(--hud-accent);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-accent);
+  font-family: var(--hud-display);
+}
+
 #ui[data-hud] .touch-btn[aria-pressed='true'] {
   color: var(--hud-accent);
   border-color: var(--hud-accent);
@@ -1162,7 +1169,7 @@ body:not(.touch-mode) #ui[data-hud='dash'] .hud.cockpit .camera-help {
 }
 
 .touch-mode #ui[data-hud] .touch-pile {
-  grid-template-columns: repeat(4, calc(50 * var(--u)));
+  grid-template-columns: repeat(5, calc(50 * var(--u)));
   gap: calc(5 * var(--u));
 }
 

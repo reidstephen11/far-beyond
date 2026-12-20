@@ -25,6 +25,10 @@ export interface TouchControlsState {
   lightsOn: boolean;
   winchAttached: boolean;
   jackAvailable: boolean;
+  /** The manual gearbox is selected: show the ▲ ▼ shifter beside the pedals. */
+  manual?: boolean;
+  /** The gear the shifter shows: N, R or the number. */
+  gear?: string;
   /** Buttons (their data-tap names) a challenge has switched off: shown dimmed. */
   banned?: readonly string[];
 }
@@ -74,10 +78,10 @@ export class TouchControls {
           <button type="button" class="touch-btn" data-tap="precision" data-state="precision">CRAWL</button>
           <button type="button" class="touch-btn" data-tap="frontDiff" data-state="frontLocked">F LOCK</button>
           <button type="button" class="touch-btn" data-tap="rearDiff" data-state="rearLocked">R LOCK</button>
+          <button type="button" class="touch-btn touch-hand" data-tap="handbrake" data-state="parkBrake">HAND</button>
         </div>
         <div class="touch-grid touch-drive">
-          <button type="button" class="touch-btn" data-tap="handbrake" data-state="parkBrake">HAND</button>
-          <button type="button" class="touch-btn touch-pile-toggle" aria-expanded="false" aria-label="Range, crawl and diff locks">4WD<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i></span></button>
+          <button type="button" class="touch-btn touch-pile-toggle" aria-expanded="false" aria-label="Range, crawl, diff locks and handbrake">4WD<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i><i data-mark="parkBrake">H</i></span></button>
           <button type="button" class="touch-btn" data-tap="toolMenu">TOOLS</button>
           <button type="button" class="touch-btn" data-tap="winch" title="Attach or release winch">WINCH</button>
           <button type="button" class="touch-btn" data-hold="winchIn" data-show="winchAttached">IN</button>
@@ -85,6 +89,11 @@ export class TouchControls {
           <button type="button" class="touch-btn touch-wide" data-hold="jack" data-show="jackAvailable">UPRIGHT</button>
         </div>
         <div class="touch-pedals touch-drive">
+          <div class="touch-shifter" role="group" aria-label="Gears" data-show="manual" hidden>
+            <button type="button" class="touch-btn" data-tap="shiftUp" aria-label="Shift up">▲</button>
+            <b class="touch-gear" aria-live="polite" aria-label="Gear">1</b>
+            <button type="button" class="touch-btn" data-tap="shiftDown" aria-label="Shift down">▼</button>
+          </div>
           <button type="button" class="touch-btn touch-pedal touch-brake" data-hold="brake">BRAKE</button>
           <button type="button" class="touch-btn touch-pedal touch-gas" data-hold="accelerate">GAS</button>
         </div>
@@ -223,6 +232,9 @@ export class TouchControls {
     rangeButton.setAttribute('aria-label', `Change transfer case (${s.transferMode ?? 'range'})`);
     const tool = s.mode !== 'drive';
     this.el.classList.toggle('tool-mode', tool);
+    const gear = this.el.querySelector('.touch-gear')!;
+    gear.textContent = s.gear ?? '';
+    gear.setAttribute('aria-label', 'Gear ' + (s.gear ?? ''));
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-state]'))
       b.setAttribute('aria-pressed', String(s[b.dataset.state as keyof TouchControlsState] === true));
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap]'))

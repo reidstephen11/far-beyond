@@ -351,6 +351,7 @@ export class Hud {
     visible: boolean,
     driving: boolean,
     preset: CameraPreset,
+    manual = false,
   ): void {
     this.cameraHelpEl.hidden = !visible;
     const hint =
@@ -358,7 +359,7 @@ export class Hud {
         ? 'Drag to orbit · Scroll to zoom'
         : device === 'touch'
           ? 'Drag the view to look around'
-          : `Right stick to orbit${driving ? ' · D-pad ←/→ to zoom' : ''}`;
+          : `Right stick to orbit${driving ? (manual ? ' · D-pad ←/→ to change gear' : ' · D-pad ←/→ to zoom') : ''}`;
     if (this.cameraHint.textContent !== hint) this.cameraHint.textContent = hint;
     const key = device === 'keyboard' ? 'V' : controllers[this.controller].cameraReset;
     if (this.cameraResetKey.textContent !== key) this.cameraResetKey.textContent = key;

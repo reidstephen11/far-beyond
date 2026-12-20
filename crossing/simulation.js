@@ -38,6 +38,7 @@ import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
+import { shiftGear, gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 
 const heightAt = (x, z) => ground(x, -z);
 const terrain = {
@@ -417,6 +418,16 @@ export function operate(c, key, sound) {
       ? 'Face a tree, boulder or truck within 30 m'
       : 'Face a tree or boulder within 30 m';
   }
+}
+/**
+ * Manual gearbox: change up (1) or down (-1) through R, N, 1, 2… as in Over the Cape. The
+ * clutch is worked for the driver. Works on the start line without starting the clock.
+ * Returns the new gear, or null at either end or in Automatic.
+ */
+export function shift(c, dir) {
+  const v = c.vehicle;
+  if (!v.manualGearbox || !shiftGear(v.tuning, v.drivetrain, dir)) return null;
+  return gearLabel(v.drivetrain);
 }
 export function step(c, i, dt = 1 / 60, sound) {
   if (c.phase === 'finished' || c.phase === 'stuck') return;

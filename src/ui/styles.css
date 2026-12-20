@@ -1550,7 +1550,9 @@ table.controls td {
   display: flex;
 }
 
-.touch-controls.stick-drive .touch-pedals.touch-drive {
+/* Joystick only: the pedals go, but the manual shifter stays beside the buttons. */
+.touch-controls.stick-drive .touch-pedals.touch-drive .touch-pedal,
+.touch-controls.stick-drive .touch-pedals.touch-drive:not(:has(.touch-shifter:not([hidden]))) {
   display: none;
 }
 
@@ -1590,7 +1592,7 @@ table.controls td {
 /* Range, crawl and diff locks: a row above the other buttons, shown while 4WD is open. */
 .touch-pile {
   display: none;
-  grid-template-columns: repeat(4, calc(60 * var(--u)));
+  grid-template-columns: repeat(5, calc(60 * var(--u)));
   gap: calc(6 * var(--u));
 }
 
@@ -1641,6 +1643,38 @@ table.controls td {
 .touch-pedals {
   display: flex;
   gap: calc(10 * var(--u));
+}
+
+/* Manual gearbox: tap ▲ to change up and ▼ to change down. The gear sits on the seam. */
+.touch-shifter {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: calc(4 * var(--u));
+  width: calc(58 * var(--u));
+}
+.touch-shifter[hidden] {
+  display: none;
+}
+.touch-shifter .touch-btn {
+  min-height: calc(46 * var(--u));
+  padding: 0;
+  font-size: calc(17 * var(--u));
+}
+.touch-gear {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: calc(30 * var(--u));
+  padding: calc(3 * var(--u)) calc(5 * var(--u));
+  border: calc(2 * var(--u)) solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 calc(17 * var(--u)) / 1 var(--font);
+  text-align: center;
+  pointer-events: none;
 }
 
 .touch-pedal {

@@ -63,10 +63,58 @@ body {
 }
 .touch-mode #ui .touch-pedals {
   gap: 6px;
+  align-items: flex-end;
 }
 .touch-mode #ui .touch-pedal {
   width: min(80px, 20vw);
   height: clamp(58px, 19vh, 96px);
+}
+.touch-mode #ui .touch-shifter {
+  width: min(56px, 15vw);
+  min-height: clamp(92px, 19vh, 96px);
+}
+.touch-mode #ui .touch-shifter .touch-btn {
+  min-height: 44px;
+  font-size: 18px;
+}
+.touch-mode #ui .touch-gear {
+  min-width: 30px;
+  font-size: 18px;
+  padding: 3px 5px;
+}
+/* Upright phone: the gears become a row above the pedals, ▼ left and ▲ right, clear of the stick. */
+@media (orientation: portrait) {
+  .touch-mode
+    #ui
+    .touch-controls:not(.tool-mode)
+    .touch-pedals.touch-drive:has(.touch-shifter:not([hidden])) {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .touch-mode #ui .touch-shifter {
+    grid-column: 1 / -1;
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+    min-width: 138px;
+    min-height: 0;
+    gap: 6px;
+  }
+  .touch-mode #ui .touch-shifter .touch-btn {
+    min-height: 50px;
+    font-size: 20px;
+  }
+  .touch-mode #ui .touch-shifter [data-tap='shiftDown'] {
+    order: -1;
+  }
+  .touch-mode #ui .touch-gear {
+    min-width: 34px;
+    font-size: 20px;
+  }
+  /* HAND lives in the 4WD pile: the fifth button takes a whole row. */
+  .touch-mode #ui .touch-pile .touch-hand {
+    grid-column: 1 / -1;
+  }
 }
 .touch-mode #ui .touch-top {
   gap: 5px;
@@ -136,12 +184,14 @@ body {
   grid-template-columns: repeat(2, 66px);
 }
 .touch-mode #ui[data-hud] .touch-pile-marks {
-  gap: 2px;
+  gap: 1px;
 }
+/* Five marks (L C F R H) must fit inside the 4WD button. */
 .touch-mode #ui[data-hud] .touch-pile-marks i {
-  min-width: 12px;
+  min-width: 10px;
+  width: 10px;
   padding: 0;
-  font-size: 11px;
+  font-size: 10px;
 }
 @media (orientation: portrait) {
   .touch-mode:has(#logbook:not([hidden])) #ui :is(.inst-cluster, .inst-compass) {
@@ -167,7 +217,7 @@ body {
     padding: 5px 7px;
   }
   .touch-mode #ui[data-hud='dash'] .touch-right .touch-pile {
-    grid-template-columns: repeat(4, 55px);
+    grid-template-columns: repeat(5, 55px);
   }
 }
 @media (max-width: 720px) and (orientation: landscape) {
@@ -182,7 +232,7 @@ body {
     font-size: 9px;
   }
   .touch-mode #ui[data-hud='dash'] .touch-right .touch-pile {
-    grid-template-columns: repeat(4, 49px);
+    grid-template-columns: repeat(5, 49px);
   }
 }
 @media (max-height: 365px) and (orientation: landscape) {

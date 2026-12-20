@@ -14,12 +14,26 @@ const defaults = {
   ambienceVolume: 70,
   picture: 'medium',
   difficulty: 'assisted',
+  gearbox: 'automatic',
 };
 const difficulties = {
   assisted: { name: 'Assisted', detail: 'Low range softens the suspension and adds wheel travel.' },
   realistic: { name: 'Realistic', detail: 'Low range leaves the suspension and wheel travel unchanged.' },
 };
 const phone = isTouchDevice();
+// Manual works the clutch for the driver, like Over the Cape: pick the gear, no stalling.
+const gearboxes = {
+  automatic: {
+    name: 'Automatic',
+    detail: 'The truck changes gear itself. Hold brake when stopped to reverse.',
+  },
+  manual: {
+    name: 'Manual',
+    detail: phone
+      ? 'Change gear with the ▼ ▲ buttons on screen. Go down through N to R to reverse.'
+      : 'Change gear with . and , or the D-pad ← →. Go down through N to R to reverse.',
+  },
+};
 const levels = offeredQualities(phone);
 const labels = { low: 'Low', medium: 'Auto', high: 'High' };
 const captions = {
@@ -37,6 +51,8 @@ try {
   if (Object.hasOwn(labels, saved.picture)) options.picture = shownQuality(saved.picture, phone);
   if (typeof saved.difficulty === 'string' && Object.hasOwn(difficulties, saved.difficulty))
     options.difficulty = saved.difficulty;
+  if (typeof saved.gearbox === 'string' && Object.hasOwn(gearboxes, saved.gearbox))
+    options.gearbox = saved.gearbox;
 } catch {}
 
 // Auto keeps each track's original pixel budget. Only the 3D scene changes resolution.
@@ -67,6 +83,12 @@ panel.innerHTML = `
         .join('')}</div>
       <p id="difficulty-caption" aria-live="polite"></p>
       <p id="difficulty-next" role="status" hidden></p>
+    </fieldset>
+    <fieldset id="gearbox"><legend>Gearbox</legend>
+      <div class="choices">${Object.entries(gearboxes)
+        .map(([k, g]) => `<button type="button" data-gearbox="${k}">${g.name}</button>`)
+        .join('')}</div>
+      <p id="gearbox-caption" aria-live="polite"></p>
     </fieldset>
     <fieldset id="sound-levels"><legend>Sound</legend>
       ${Object.entries(volumes)
@@ -125,7 +147,11 @@ function renderDifficulty() {
   const badge = document.getElementById('garage-difficulty');
   if (badge) badge.textContent = mode.name;
 }
+const gearboxListeners = new Set();
 function render() {
+  for (const b of panel.querySelectorAll('[data-gearbox]'))
+    b.setAttribute('aria-pressed', String(b.dataset.gearbox === options.gearbox));
+  find('#gearbox-caption').textContent = gearboxes[options.gearbox].detail;
   for (const name of Object.keys(volumes)) {
     find('#' + name).value = options[name];
     find('output[for=' + name + ']').value = options[name] + '%';
@@ -137,10 +163,11 @@ function render() {
   setVolumes(options.masterVolume / 100, options.engineVolume / 100, options.ambienceVolume / 100);
 }
 function change(values) {
-  const { picture, difficulty } = options;
+  const { picture, difficulty, gearbox } = options;
   Object.assign(options, values);
   render();
   if (picture !== options.picture) context.onPicture?.();
+  if (gearbox !== options.gearbox) for (const fn of gearboxListeners) fn(options.gearbox);
   if (difficulty !== options.difficulty) {
     renderDifficulty();
     if (!context.currentRun) context.onDifficulty?.(options.difficulty);
@@ -159,6 +186,8 @@ for (const b of panel.querySelectorAll('[data-level]'))
   b.onclick = () => change({ picture: b.dataset.level });
 for (const b of panel.querySelectorAll('[data-difficulty]'))
   b.onclick = () => change({ difficulty: b.dataset.difficulty });
+for (const b of panel.querySelectorAll('[data-gearbox]'))
+  b.onclick = () => change({ gearbox: b.dataset.gearbox });
 find('#defaults').onclick = () => change(defaults);
 function showCredits(show) {
   main.hidden = show;
@@ -194,6 +223,14 @@ export const preferences = {
   },
   get open() {
     return panel.open;
+  },
+  /** 'automatic' or 'manual'. */
+  get gearbox() {
+    return options.gearbox;
+  },
+  /** Call fn(mode) whenever the gearbox setting changes, from the garage or Pause. */
+  onGearbox(fn) {
+    gearboxListeners.add(fn);
   },
   show(settings = {}) {
     context = settings;

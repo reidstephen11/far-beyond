@@ -38,7 +38,8 @@ import { truck } from './truck.js';
 import { clamp, start, ground, road, staged, recoveryTools } from './drive.js';
 import { online } from './online.js';
 import { takeUpdates, holdUpdatesWhile } from './update.js';
-import { init, create, operate, step, engineHurt } from './simulation.js';
+import { init, create, operate, step, engineHurt, shift } from './simulation.js';
+import { gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 import { sound, mix } from './sound.js';
 import { Hud } from '../src/ui/hud.ts';
 import { buildHudState } from '../src/core/hudState.ts';
@@ -97,6 +98,7 @@ async function play() {
       else if (a === 'toolMenu') tools();
       else if (a === 'sound') mute();
       else if (a === 'winch' && !c.winch.attached) act('target');
+      else if (a === 'shiftUp' || a === 'shiftDown') changeGear(a === 'shiftUp' ? 1 : -1);
       else act(touchActions[a] ?? a);
     },
     touchHold(a, on) {
@@ -324,6 +326,9 @@ async function play() {
   const spawn = ([at, side]) => {
     const drive = create(R, obstacles, id, at, side, weather, trip, tuning);
     drive.vehicle.difficulty = preferences.difficulty;
+    drive.vehicle.setGearboxMode(preferences.gearbox);
+    // Manual starts in first, not neutral, so the first press of GAS moves off and starts the clock fairly.
+    if (drive.vehicle.manualGearbox) Object.assign(drive.vehicle.drivetrain, { gear: 0, neutral: false });
     if (freeTow) drive.towQuad();
     return drive;
   };
@@ -379,6 +384,41 @@ async function play() {
     }
   });
   const tell = (text) => hud.toast(text, 1500);
+  // Settings can switch the gearbox mid-drive, from Pause. The truck keeps its current gear.
+  preferences.onGearbox((mode) => {
+    c.vehicle.setGearboxMode(mode);
+    gearHint = { brake: 0, idle: 0, shown: -99 };
+    updateTouch();
+  });
+  /** Manual gearbox: change up (1) or down (-1). Neutral and reverse are in the sequence. */
+  function changeGear(dir) {
+    if (!active() || paused || menu || !c.vehicle.manualGearbox) return;
+    if (shift(c, dir)) {
+      navigator.vibrate?.(12);
+      updateTouch();
+    }
+  }
+  // Show once in a while how to get going, if the pedals are doing nothing in Manual.
+  let gearHint = { brake: 0, idle: 0, shown: -99 };
+  function coachGears(input, dt) {
+    const v = c.vehicle,
+      d = v.drivetrain;
+    if (!v.manualGearbox || !active() || paused || menu) return;
+    const stopped = Math.abs(v.speed) < 0.3;
+    gearHint.brake = stopped && input.drive < -0.3 && d.gear >= 0 ? gearHint.brake + dt : 0;
+    gearHint.idle = stopped && input.drive > 0.3 && d.neutral ? gearHint.idle + dt : 0;
+    const now = performance.now() / 1000;
+    if (now - gearHint.shown < 9) return;
+    const device = padMode ? 'pad' : document.body.classList.contains('touch-mode') ? 'touch' : 'keys';
+    const down = { pad: 'D-pad ←', touch: '▼', keys: ',' }[device],
+      up = { pad: 'D-pad →', touch: '▲', keys: '.' }[device];
+    let text = '';
+    if (gearHint.brake > 1.2) text = `Manual · change down with ${down} through N to R to reverse`;
+    else if (gearHint.idle > 1.2) text = `In neutral · change up with ${up} for first gear`;
+    if (!text) return;
+    gearHint.shown = now;
+    hud.toast(text, 3200);
+  }
   // All challenges are solo runs from the beginning of the selected track.
   const wanted = requested(options);
   const blocked = wanted
@@ -428,6 +468,8 @@ async function play() {
       lightsOn: v.lights !== 'off',
       winchAttached: c.winch.attached,
       jackAvailable: c.jack.state === 'available',
+      manual: v.manualGearbox,
+      gear: gearLabel(v.drivetrain),
       banned: Object.keys(c.banned ?? {}).map((k) => touchName[k] ?? k),
     });
   }
@@ -454,7 +496,7 @@ async function play() {
       : document.body.classList.contains('touch-mode')
         ? 'touch'
         : 'keyboard';
-    hud.cameraHelp(device, !menu, true, chase.preset);
+    hud.cameraHelp(device, !menu, true, chase.preset, v.manualGearbox);
     hud.cockpitView = chase.preset === 'cockpit';
     const ahead = cam.getWorldDirection(direction);
     const state = buildHudState({
@@ -525,6 +567,8 @@ async function play() {
     }
     if (c.phase === 'ready' && device !== 'touch')
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
+    if (c.phase === 'ready' && device !== 'touch' && v.manualGearbox)
+      state.prompts.push({ keys: padMode ? 'D-pad ← →' : ', .', text: 'Change gear' });
     if (recoveryTools)
       for (const p of state.prompts)
         if (p.text === 'Pick up boards') p.keys = device === 'touch' ? 'Tools' : 'G';
@@ -865,6 +909,8 @@ async function play() {
     Backspace: () => (menu ? tools() : quickRetry()),
     KeyV: () => chase.recenter(),
     Numpad5: () => chase.recenter(),
+    Period: () => changeGear(1),
+    Comma: () => changeGear(-1),
   };
   const binding = {
     KeyL: 'range',
@@ -1031,7 +1077,11 @@ async function play() {
         }
         if (edge(8)) act('view');
         pan(axis(2) * delta * 1.8, axis(3) * delta * 1.8);
-        if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
+        // In Manual, D-pad left and right change gear instead of zooming, as in Over the Cape.
+        if (c.vehicle.manualGearbox) {
+          if (edge(15)) changeGear(1);
+          if (edge(14)) changeGear(-1);
+        } else if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
       }
     }
     padPrev = pad?.buttons.map((b) => b.value) || [];
@@ -1070,6 +1120,7 @@ async function play() {
     previous = now;
     const delta = clamp(raw, 0, 0.1);
     const input = controls(delta);
+    coachGears(input, delta);
     net?.frame(c, now);
     if (!trip && ridge && !glass && c.phase === 'finished' && now - lastVista > 33) {
       const gap = Math.min(0.1, (now - lastVista) / 1000);
