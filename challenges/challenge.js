@@ -342,20 +342,22 @@ export function beats(def, a, b) {
 }
 
 // Separate changed rules without deleting older scores or moving unaffected records.
-const key = (def, vehicle, path, weather, style) =>
+const key = (def, vehicle, path, weather, style, difficulty) =>
   `far-beyond-challenge-${path === 'wire' ? '' : path + '-'}${def.id}-${vehicle}${def.revised?.(vehicle) ? '-v2' : ''}` +
   (weather ? '-' + weather : '') +
   // Preserve the original MB records for the open vehicle.
-  (vehicle === 'willys' && (style === 'canvas' || style === 'down') ? '-' + style : '');
+  (vehicle === 'willys' && (style === 'canvas' || style === 'down') ? '-' + style : '') +
+  // Existing records were all set with the low-range suspension assist.
+  (difficulty === 'realistic' ? '-realistic' : '');
 
 function recordCourse(def, c) {
   return def.trip ? (glass ? 'glasshouse' : course()) + '-' + def.trip.key : course(c);
 }
 
-export function loadBest(def, vehicle, store, path = recordCourse(def), weather, style) {
+export function loadBest(def, vehicle, store, path = recordCourse(def), weather, style, difficulty) {
   if (!path) return null;
   try {
-    const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather, style)) ?? 'null');
+    const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather, style, difficulty)) ?? 'null');
     if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
       return null;
     // Hut run bests from before stage 2 hold only times.
@@ -391,12 +393,15 @@ export function tracker(def, vehicle, store, weather, style) {
   const again = trip ? 'Back to the start' : restart;
   const atStart = (c) => (trip ? c.retryAt === trip.origin : c.retryAt <= points[0][0]);
   let path = recordCourse(def);
-  let best = loadBest(def, vehicle, store, path, weather, style);
+  let difficulty = 'assisted';
+  let best = loadBest(def, vehicle, store, path, weather, style, difficulty);
   function compare(c) {
     const next = recordCourse(def, c);
-    if (next !== path) {
+    const mode = c.vehicle?.difficulty ?? 'assisted';
+    if (next !== path || mode !== difficulty) {
       path = next;
-      best = loadBest(def, vehicle, store, path, weather, style);
+      difficulty = mode;
+      best = loadBest(def, vehicle, store, path, weather, style, difficulty);
     }
   }
   let run = null,
@@ -421,6 +426,8 @@ export function tracker(def, vehicle, store, weather, style) {
   }
   const follow = (c) => {
     if (c !== run) begin(c);
+    // Changing difficulty before the clock starts must not reapply faults or hitch a second trailer.
+    else if (c.phase === 'ready' && c.vehicle?.difficulty && c.vehicle.difficulty !== difficulty) compare(c);
     return attempt;
   };
   // Damage hits this step: cut tyres, bent corners, chassis knocks and crashes. The overheat
@@ -453,7 +460,7 @@ export function tracker(def, vehicle, store, weather, style) {
         date: new Date().toISOString(),
       };
       try {
-        store?.setItem(key(def, vehicle, path, weather, style), JSON.stringify(best));
+        store?.setItem(key(def, vehicle, path, weather, style, difficulty), JSON.stringify(best));
       } catch {}
     }
     return { kind: 'finish', ...a.result };
@@ -566,7 +573,8 @@ export function tracker(def, vehicle, store, weather, style) {
         ? 'A retry starts a new run.'
         : `A retry from a stop isn't counted. ${again} starts a new run.`;
       const earlier =
-        def.revised?.(vehicle) && loadBest({ ...def, revised: null }, vehicle, store, path, undefined, style);
+        def.revised?.(vehicle) &&
+        loadBest({ ...def, revised: null }, vehicle, store, path, undefined, style, difficulty);
       const oldTime = earlier ? ` Earlier rules · ${formatTime(earlier.time)} (kept separately).` : '';
       return `${head} so far. ${retry}${oldTime}`;
     },

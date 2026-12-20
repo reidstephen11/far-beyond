@@ -8,7 +8,17 @@ import condensed from '../node_modules/@fontsource/barlow-condensed/LICENSE?raw'
 import './preferences.css';
 
 const KEY = 'far-beyond-settings';
-const defaults = { masterVolume: 80, engineVolume: 80, ambienceVolume: 70, picture: 'medium' };
+const defaults = {
+  masterVolume: 80,
+  engineVolume: 80,
+  ambienceVolume: 70,
+  picture: 'medium',
+  difficulty: 'assisted',
+};
+const difficulties = {
+  assisted: { name: 'Assisted', detail: 'Low range softens the suspension and adds wheel travel.' },
+  realistic: { name: 'Realistic', detail: 'Low range leaves the suspension and wheel travel unchanged.' },
+};
 const phone = isTouchDevice();
 const levels = offeredQualities(phone);
 const labels = { low: 'Low', medium: 'Auto', high: 'High' };
@@ -25,6 +35,8 @@ try {
     if (Number.isInteger(saved[k]) && saved[k] >= 0 && saved[k] <= 100) options[k] = saved[k];
   }
   if (Object.hasOwn(labels, saved.picture)) options.picture = shownQuality(saved.picture, phone);
+  if (typeof saved.difficulty === 'string' && Object.hasOwn(difficulties, saved.difficulty))
+    options.difficulty = saved.difficulty;
 } catch {}
 
 // Auto keeps each track's original pixel budget. Only the 3D scene changes resolution.
@@ -48,7 +60,15 @@ panel.innerHTML = `
   <header><div><small>Far Beyond Driven</small><h2 id="preferences-title">Settings</h2></div>
     <button type="button" id="preferences-done">Done</button></header>
   <section id="preferences-main">
-    <fieldset><legend>Sound</legend>
+    <fieldset id="difficulty" aria-describedby="difficulty-caption difficulty-next">
+      <legend>Difficulty</legend>
+      <div class="choices">${Object.entries(difficulties)
+        .map(([key, mode]) => `<button type="button" data-difficulty="${key}">${mode.name}</button>`)
+        .join('')}</div>
+      <p id="difficulty-caption" aria-live="polite"></p>
+      <p id="difficulty-next" role="status" hidden></p>
+    </fieldset>
+    <fieldset id="sound-levels"><legend>Sound</legend>
       ${Object.entries(volumes)
         .map(
           ([k, label]) => `<label for="${k}"><span>${label}</span>
@@ -57,7 +77,7 @@ panel.innerHTML = `
         .join('')}
     </fieldset>
     <fieldset><legend>Picture quality</legend>
-      <div class="qualities">${levels.map((k) => `<button type="button" data-level="${k}">${labels[k]}</button>`).join('')}</div>
+      <div class="choices">${levels.map((k) => `<button type="button" data-level="${k}">${labels[k]}</button>`).join('')}</div>
       <p id="picture-caption"></p>
     </fieldset>
     <footer><button type="button" id="about-game">About &amp; credits</button><button type="button" id="defaults">Restore defaults</button></footer>
@@ -91,7 +111,20 @@ for (const [label, text] of [
   row.append(title, body);
   about.append(row);
 }
-let onPicture;
+let context = {};
+function renderDifficulty() {
+  const mode = difficulties[options.difficulty];
+  for (const b of panel.querySelectorAll('[data-difficulty]'))
+    b.setAttribute('aria-pressed', String(b.dataset.difficulty === options.difficulty));
+  find('#difficulty-caption').textContent = mode.detail;
+  const next = find('#difficulty-next');
+  next.hidden = !context.currentRun || context.currentRun === options.difficulty;
+  next.textContent = next.hidden
+    ? ''
+    : `This run stays ${difficulties[context.currentRun].name}. ${mode.name} starts on retry.`;
+  const badge = document.getElementById('garage-difficulty');
+  if (badge) badge.textContent = mode.name;
+}
 function render() {
   for (const name of Object.keys(volumes)) {
     find('#' + name).value = options[name];
@@ -104,10 +137,14 @@ function render() {
   setVolumes(options.masterVolume / 100, options.engineVolume / 100, options.ambienceVolume / 100);
 }
 function change(values) {
-  const old = options.picture;
+  const { picture, difficulty } = options;
   Object.assign(options, values);
   render();
-  if (old !== options.picture) onPicture?.();
+  if (picture !== options.picture) context.onPicture?.();
+  if (difficulty !== options.difficulty) {
+    renderDifficulty();
+    if (!context.currentRun) context.onDifficulty?.(options.difficulty);
+  }
   try {
     localStorage.setItem(KEY, JSON.stringify(options));
   } catch {
@@ -120,6 +157,8 @@ for (const k of Object.keys(volumes))
   find('#' + k).oninput = (e) => change({ [k]: e.currentTarget.valueAsNumber });
 for (const b of panel.querySelectorAll('[data-level]'))
   b.onclick = () => change({ picture: b.dataset.level });
+for (const b of panel.querySelectorAll('[data-difficulty]'))
+  b.onclick = () => change({ difficulty: b.dataset.difficulty });
 find('#defaults').onclick = () => change(defaults);
 function showCredits(show) {
   main.hidden = show;
@@ -142,15 +181,23 @@ panel.oncancel = (e) => {
 // Leave arrow keys on the sliders. Keep game and garage shortcuts out of the dialog.
 panel.onkeydown = (e) => e.stopPropagation();
 render();
+renderDifficulty();
 export const preferences = {
+  get difficulty() {
+    return options.difficulty;
+  },
+  difficultyName(key) {
+    return difficulties[key].name;
+  },
   get low() {
     return options.picture === 'low';
   },
   get open() {
     return panel.open;
   },
-  show(resize) {
-    onPicture = resize;
+  show(settings = {}) {
+    context = settings;
+    renderDifficulty();
     showCredits(false);
     panel.showModal();
     panel.scrollTop = 0;

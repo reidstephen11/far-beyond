@@ -243,13 +243,6 @@ async function play() {
   }
   resize();
   window.addEventListener('resize', resize);
-  $('pause-settings').onclick = () =>
-    preferences.show(() => {
-      scale = 1;
-      frames = elapsed = 0;
-      scenery?.set(preferences.low);
-      resize();
-    });
   scene.userData.weather = weather;
   const { water, obstacles, shadeRock, ready } = world(scene);
   if (ready) await ready;
@@ -326,6 +319,7 @@ async function play() {
   const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
   const spawn = ([at, side]) => {
     const drive = create(R, obstacles, id, at, side, weather, trip, tuning);
+    drive.vehicle.difficulty = preferences.difficulty;
     if (freeTow) drive.towQuad();
     return drive;
   };
@@ -399,6 +393,21 @@ async function play() {
   challengeNote.id = 'challenge-note';
   challengeNote.hidden = true;
   $('summary').after(challengeNote);
+  $('pause-settings').onclick = () =>
+    preferences.show({
+      // Once the clock starts, keep this attempt on one set of rules.
+      currentRun: c.phase === 'driving' && challenge?.counting(c) ? c.vehicle.difficulty : null,
+      onDifficulty(mode) {
+        c.vehicle.difficulty = mode;
+        if (challenge) showScore();
+      },
+      onPicture() {
+        scale = 1;
+        frames = elapsed = 0;
+        scenery?.set(preferences.low);
+        resize();
+      },
+    });
   // A restriction challenge's banned controls (challenges/challenge.js), by touch button.
   const touchName = { front: 'frontDiff', rear: 'rearDiff' };
   function updateTouch() {
@@ -518,6 +527,14 @@ async function play() {
     hud.update(state);
   }
   const direction = new T.Vector3();
+  function showScore() {
+    const mode = preferences.difficultyName(c.vehicle.difficulty);
+    challengeNote.textContent = mode + ' · ' + challenge.summary(c, $('rig').textContent);
+    if (paused) {
+      const tip = nearCreek() ? crossingTip : guide?.approachTip?.(c);
+      if (tip) challengeNote.textContent += ' ' + tip;
+    }
+  }
   function dialog() {
     const end = !active();
     updateTouch();
@@ -544,11 +561,7 @@ async function play() {
         $('summary').textContent = challenge.tip;
         if (recoveryTools) $('title').textContent = 'Paused';
       }
-      challengeNote.textContent = challenge.summary(c, $('rig').textContent);
-      if (paused) {
-        const tip = nearCreek() ? crossingTip : guide?.approachTip?.(c);
-        if (tip) challengeNote.textContent += ' ' + tip;
-      }
+      showScore();
       if (pastStart(c) && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
     }
     if (padMode) $(paused ? 'resume' : 'again').focus();

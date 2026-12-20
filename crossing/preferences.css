@@ -21,6 +21,12 @@
 #garage #garage-settings:hover {
   background: var(--pill-hover);
 }
+#garage-difficulty {
+  display: block;
+  margin-top: 3px;
+  font: 600 12px/1 var(--body);
+  color: #ffda91;
+}
 #garage-settings svg {
   width: 20px;
   height: 20px;
@@ -143,13 +149,17 @@
   color: #1e261a;
   background: #ffda91;
 }
-#preferences .qualities {
+#preferences .choices {
   display: flex;
   gap: 7px;
   margin: 6px 0 8px;
 }
-#preferences .qualities button {
+#preferences .choices button {
   flex: 1;
+}
+#preferences #difficulty-next {
+  margin-top: 4px;
+  color: #ffda91;
 }
 #preferences p {
   color: #d8e3d8;
@@ -226,6 +236,10 @@
     grid-template-columns: 1fr 1fr;
     column-gap: 22px;
   }
+  #preferences #sound-levels {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
   #preferences fieldset {
     margin-top: 10px;
   }
@@ -238,8 +252,18 @@
     margin-top: 4px;
     padding-top: 4px;
   }
-  #preferences .qualities button {
+  #preferences .choices {
+    margin: 0 0 4px;
+  }
+  #preferences .choices button {
     padding: 5px 3px;
+  }
+  #preferences p {
+    font-size: 14px;
+    line-height: 1.24;
+  }
+  #preferences .save-warning {
+    grid-column: 1/-1;
   }
 }
 #garage #garage-settings,

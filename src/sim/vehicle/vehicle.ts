@@ -187,6 +187,8 @@ export class Vehicle {
   payload = 0;
   private massPayload = 0;
   readonly differentials = { front: false, rear: false };
+  /** Only Assisted gives the suspension extra flex in low range. */
+  difficulty: 'assisted' | 'realistic' = 'assisted';
   precisionCrawl = false;
   readonly wheels: WheelState[];
   /** Speed along the heading (m/s, + forward). */
@@ -1041,10 +1043,10 @@ export class Vehicle {
       c.setWheelSteering(i, STEER_SIGN * a);
     }
 
-    // Ease into softer low-range springs and bars. Match added sag with added rest
-    // length, preserving parked height and the physical bump-stop positions.
-    this.articulationBlend +=
-      ((this.drivetrain.range === 'low' ? 1 : 0) - this.articulationBlend) * Math.min(1, dt * 4);
+    // Ease the whole assist in or out together, including a change from Pause.
+    // Match added sag with added rest length to preserve ride height and bump stops.
+    const assist = this.difficulty === 'assisted' && this.drivetrain.range === 'low';
+    this.articulationBlend += ((assist ? 1 : 0) - this.articulationBlend) * Math.min(1, dt * 4);
     const flex = this.articulationBlend;
     const extraDroop = t.crawling.extraDroop * flex;
     const parkedSag = 9.81 / (4 * t.springStiffness);

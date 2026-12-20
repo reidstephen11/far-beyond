@@ -88,14 +88,28 @@ for (const def of Object.values(challenges)) {
     wire && ['highrange', 'opendiffs'].includes(def.id),
   );
   const run = tracker(def, 'shortie', store);
-  for (const repeat of [false, true]) {
+  // Keep the original scores. Even a slower first Realistic run earns its own record.
+  for (const [difficulty, repeat] of [
+    ['assisted', false],
+    ['realistic', false],
+    ['assisted', true],
+    ['realistic', true],
+  ]) {
     for (const b of glass ? [0, 1, 2] : [0]) {
       const c = atStart();
+      c.vehicle.difficulty = difficulty;
       run.update(c);
       assert.ok(run.hud(c).tip);
       // The fault must be active while the explanation is visible, before any driving input.
       if (def.id === 'quad') {
         assert.match(run.hud(c).note, /Trailer tilt 0°/);
+        const trailer = c.trailer;
+        c.vehicle.difficulty = difficulty === 'realistic' ? 'assisted' : 'realistic';
+        run.summary(c, 'FJ40');
+        assert.equal(c.trailer, trailer);
+        if (!glass && difficulty === 'realistic') assert.equal(run.best.time, 10 * splits.length);
+        c.vehicle.difficulty = difficulty;
+        run.update(c);
         c.trailer.jackknifed = true;
         assert.match(run.hud(c).note, /Pull forward/);
         c.trailer.jackknifed = false;
@@ -120,7 +134,8 @@ for (const def of Object.values(challenges)) {
         c.time += 10;
         assert.equal(run.update(c).kind, 'split');
       }
-      c.time += 10 + b + (repeat ? 1 : 0);
+      const extraSeconds = difficulty === 'realistic' ? 5 : 0;
+      c.time += 10 + b + extraSeconds + (repeat ? 1 : 0);
       if (glass) {
         c.s = ends[b];
         c.x = line(c.s, b);
@@ -132,7 +147,7 @@ for (const def of Object.values(challenges)) {
       const event = run.update(c);
       assert.equal(event.kind, 'finish');
       assert.equal(event.newBest, !repeat);
-      assert.equal(run.best.time, 10 * splits.length + b);
+      assert.equal(run.best.time, 10 * splits.length + b + extraSeconds);
       assert.equal(run.update(c), null);
     }
   }
@@ -163,7 +178,7 @@ for (const def of Object.values(challenges)) {
   assert.equal(run.hud(retry).note, 'not counted');
   assert.equal(run.hud(retry).tip, '');
 }
-assert.equal(memory.size, Object.keys(challenges).length * (glass ? 3 : 1));
+assert.equal(memory.size, Object.keys(challenges).length * (glass ? 3 : 1) * 2);
 assert.ok(
   memory.has(
     'far-beyond-challenge-' +

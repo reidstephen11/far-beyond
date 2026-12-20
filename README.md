@@ -16,6 +16,10 @@ Try [High Side in the rain](https://reidstephen11.github.io/far-beyond/?track=co
 
 **Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
 
+**Settings → Difficulty** applies to every vehicle. **Assisted** is the default. Low range softens the suspension and adds wheel travel. **Realistic** keeps each vehicle’s usual suspension in low range. Both keep the same gearing, diff locks, tyre grip and terrain.
+
+Switch at any time in free play or before the challenge clock starts. Once the clock starts, a change takes effect on retry. Each difficulty keeps its own best scores. Existing records stay under Assisted.
+
 Select **Drive mode → Free play + trailer** to [tow the quad without a timer](https://reidstephen11.github.io/far-beyond/?vehicle=shortie&trailer=quad). You can use any truck or track. Retry puts the trailer upright at the last stop. Choose **Free play** to leave the trailer behind. Both options share your usual stops.
 
 Free play remembers the last checkpoint for each truck and track for a week on this device. Returning to the start or finishing clears that drive. In a challenge, retrying from a later checkpoint continues as practice. Go back to the beginning for a fresh score.
@@ -107,6 +111,7 @@ Each game simulates only its own truck. The other trucks are drawn about a seven
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
+- `node_modules/.bin/vite-node checks/suspension.mjs` checks springs, wheel travel, dampers, sway bars and diff locks with the vehicles stationary. With Vite running, `STATIONARY=1 node checks/settings.mjs` checks the menu, saved choice and challenge retries without driving.
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
