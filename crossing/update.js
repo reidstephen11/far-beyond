@@ -11,25 +11,47 @@ export function holdUpdatesWhile(fn) {
 export function takeUpdates() {
   const sw = navigator.serviceWorker;
   if (!sw || !import.meta.env.PROD) return;
-  // The first visit has no old version to replace.
-  const had = !!sw.controller;
+  // The first download attaches to the open page. Only a replacement needs a reload.
+  let controller = sw.controller;
   let reloading = false;
   sw.addEventListener('controllerchange', () => {
-    if (!had || reloading || busy()) return;
-    reloading = true;
-    location.reload();
+    const previous = controller;
+    controller = sw.controller;
+    if (!previous || !controller || previous === controller) return;
+    // WebKit can switch controllers before the new offline copy is ready to serve the page.
+    const reload = () => {
+      if (controller?.state !== 'activated' || reloading || busy()) return;
+      reloading = true;
+      location.reload();
+    };
+    if (controller.state === 'activating') controller.addEventListener('statechange', reload, { once: true });
+    else reload();
   });
-  const apply = (worker) => {
-    if (had && !busy()) worker.postMessage({ type: 'SKIP_WAITING' });
-  };
-  sw.getRegistration().then((reg) => {
-    if (!reg) return;
-    if (reg.waiting) apply(reg.waiting);
-    reg.addEventListener('updatefound', () => {
+  // On a first visit the browser registers the game after the menu has loaded.
+  sw.ready.then((reg) => {
+    const apply = (worker) => {
+      if (sw.controller && !busy()) worker.postMessage({ type: 'SKIP_WAITING' });
+    };
+    const watchDownload = () => {
       const worker = reg.installing;
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'installed') apply(worker);
       });
+    };
+    reg.addEventListener('updatefound', watchDownload);
+    watchDownload(); // Refreshing during a download can miss updatefound.
+    if (reg.waiting) apply(reg.waiting);
+
+    // Phones often resume the same page for days without loading it again.
+    const check = () => {
+      if (document.hidden || busy() || reloading || reg.installing) return;
+      if (reg.waiting) return apply(reg.waiting);
+      if (navigator.onLine) reg.update().catch(() => {}); // Retry on the next return or reconnect.
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) check();
     });
   });
 }
