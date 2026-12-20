@@ -1,0 +1,39 @@
+import * as cape from './cape.js';
+import * as moab from './moab.js';
+
+const selected = !['fraser','tasmania'].includes(import.meta.env.MODE) &&
+  new URLSearchParams(globalThis.location?.search).get('track');
+export const expedition = selected === 'cape' || selected === 'cape-york' ? course(cape)
+  : selected === 'moab' ? course(moab) : null;
+
+export function course(route) {
+  const { stages, line, end, section, waterAt } = route;
+  const stageAt = (s) => stages.findLast(h => s >= h.stop) ?? stages[0];
+  const sample = (x,s) => section(s)(x-line(s));
+  return {
+    ...route, stageAt,
+    height: (x,s) => sample(x,s).y,
+    softness: (x,s) => sample(x,s).soft,
+    surface: (x,s) => sample(x,s).type,
+    // Six places on each dry shelf. Keep the approach clear for a trailer.
+    clearing(stop,reverse=false) {
+      return [0, reverse ? 7 : -7].flatMap(ds => [0,-3.15,3.15].map(side=>[stop+ds,side]));
+    },
+    progress(c) {
+      const dx = c.x - line(c.s);
+      const { distance } = sample(c.x,c.s);
+      if (distance > 14 || c.s < -30 || c.s > end+12) {
+        c.reason = route.offTrack;
+        return;
+      }
+      if (c.trip) return c.trip.progress(c);
+      if (c.reason || Math.abs(dx)>3.25 || c.vehicle.up().y<0.8 || c.depth>0.04) return;
+      c.retryAt = Math.max(c.retryAt,stageAt(c.s).stop);
+      if (c.s>=end) c.phase='finished';
+    },
+    // The same water level is used for the engine intake, spray and tyres.
+    depth(x,s,h) {
+      return Math.max(0,(waterAt(x,s) ?? h)-h);
+    }
+  };
+}
