@@ -1,11 +1,12 @@
 import * as T from 'three';
 
-// The base of each section is buried in the ground or the previous limb.
-// Reuse those eight hidden triangles for the foliage, keeping the top closed.
+// The base is buried in the ground or the previous limb. Close the tip
+// with the existing rim so we can spend the saved detail on the leaves.
 export function branchShape(taper) {
-  const wood = new T.CylinderGeometry(taper, 1, 1, 8);
-  const base = wood.groups.pop();
-  wood.setIndex(new T.BufferAttribute(wood.index.array.slice(0, base.start), 1));
+  const wood = new T.CylinderGeometry(taper, 1, 1, 8, 1, true);
+  const faces = [...wood.index.array];
+  for (let i = 1; i < 7; i++) faces.push(0, i, i + 1);
+  wood.setIndex(faces);
   // Slightly uneven girth and an off-centre tip soften the straight poles.
   const p = wood.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -13,6 +14,7 @@ export function branchShape(taper) {
       z = p.getZ(i);
     const r = 1 + 0.08 * Math.sin(3 * Math.atan2(x, z));
     const tip = p.getY(i) > 0;
+    if (tip) p.setY(i, 0.5 + 0.027 * z + 0.014 * Math.cos(i * Math.PI * 0.75));
     p.setX(i, x * r + (tip ? 0.12 : 0));
     p.setZ(i, z * r - (tip ? 0.08 : 0));
   }

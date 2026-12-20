@@ -2,10 +2,11 @@ import * as T from 'three';
 
 // Static plant batches span the whole route. Give each patch its own bounds so
 // Three can reject it independently for the driver's camera and the sun camera.
-// Keep the original transforms and materials. Only distant branches use fewer sides.
+// Keep the transforms and materials. Only distant trees use simpler shapes.
 export function tvScenery(scene, landscape = [...scene.children]) {
   const patches = [];
   const distantWood = new T.CylinderGeometry(0.62, 1, 1, 5, 1, true);
+  const distantLeaves = new T.PlaneGeometry();
   for (const mesh of landscape) {
     if (mesh.name.startsWith('sandstone approach') || mesh.name === 'forest floor') {
       splitSurface(scene, mesh, patches);
@@ -14,6 +15,12 @@ export function tvScenery(scene, landscape = [...scene.children]) {
     if (!mesh.isInstancedMesh || !mesh.instanceColor || !mesh.count) continue;
     // The valley crowns remain visible from the Wire Ridge lookout.
     const forest = mesh.castShadow || mesh.geometry.type === 'IcosahedronGeometry';
+    const distant =
+      mesh.geometry.type === 'CylinderGeometry'
+        ? distantWood
+        : mesh.material.name === 'canopy'
+          ? distantLeaves
+          : null;
     const size = forest ? 40 : 24;
     const cells = new Map();
     const m = new T.Matrix4(),
@@ -39,7 +46,8 @@ export function tvScenery(scene, landscape = [...scene.children]) {
       scene.add(tile);
       patches.push({
         tile,
-        wood: mesh.geometry.type === 'CylinderGeometry' ? mesh.geometry : null,
+        detail: mesh.geometry,
+        distant,
         range: tile.boundingSphere.radius + (forest ? 190 : 72),
       });
     }
@@ -49,10 +57,10 @@ export function tvScenery(scene, landscape = [...scene.children]) {
   const updateRoad = roadBands(scene);
   return (camera, reduced = true) => {
     updateRoad(camera.position.z, reduced);
-    for (const { tile, wood, range, sphere } of patches) {
+    for (const { tile, detail, distant, range, sphere } of patches) {
       const bounds = sphere ?? tile.boundingSphere;
       const distance = bounds.center.distanceTo(camera.position);
-      if (wood) tile.geometry = reduced && distance > bounds.radius + 44 ? distantWood : wood;
+      if (distant) tile.geometry = reduced && distance > bounds.radius + 44 ? distant : detail;
       tile.visible = !reduced || distance < range;
     }
   };
