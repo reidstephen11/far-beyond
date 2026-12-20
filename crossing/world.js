@@ -1,3 +1,4 @@
+import { branchShape, leafSpray } from './treeShapes.js';
 import { shard } from '../crossing/rockForms.js';
 import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
@@ -235,29 +236,32 @@ export function creek(scene) {
 function canopy() {
   return canvas(256, (ctx) => {
     ctx.lineCap = 'round';
+    // Eleven sprays of eight twigs. The gaps between groups break up the
+    // silhouette. Keep the old random draw count so the forest stays put.
     for (let i = 0; i < 88; i++) {
-      const a = rnd() * tau,
-        b = Math.sqrt(rnd()) * 96,
-        x = 128 + cos(a) * b,
-        y = 125 + sin(a) * b;
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = '#847f58';
+      const a = Math.floor(i / 8) * 2.4;
+      const turn = a + (rnd() - 0.5) * 0.72;
+      const reach = 24 + 47 * Math.sqrt(rnd()) + 26 * sin(a * 3.8 + 1.2);
+      const x = 128 + cos(turn) * reach;
+      const y = 121 + sin(turn) * reach + 7 * cos(turn * 2);
+      ctx.lineWidth = i % 8 === 0 ? 2.2 : 1.1;
+      ctx.strokeStyle = '#746c4d';
       ctx.beginPath();
-      ctx.moveTo(128, 160);
-      ctx.lineTo(x, y);
+      ctx.moveTo(128, 135);
+      ctx.quadraticCurveTo(128 + 42 * cos(a), 114 + 29 * sin(a), x, y);
       ctx.stroke();
       for (let j = 0; j < 27; j++) {
-        const u = x + rnd() * 36 - 18,
-          v = y + rnd() * 27 - 14;
-        const shade = 120 + rnd() * 100 - (v - 128) * 0.32;
+        const u = x + rnd() * 41 - 20;
+        const v = y + rnd() * 32 - 13;
+        const shade = 123 + rnd() * 96 - (v - 128) * 0.35;
         ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 7) + ',' + shade * 0.82 + ')';
         ctx.beginPath();
         ctx.ellipse(
           u,
           v,
-          fineLeaves ? 0.68 + rnd() * 1.25 : 2 + rnd() * 3,
+          (fineLeaves ? 0.95 : 1.3) + rnd() * 1.42,
           4 + rnd() * 7,
-          rnd() * 2 - 1,
+          (rnd() - 0.5) * 1.3 - 0.58 * cos(turn),
           0,
           tau,
         );
@@ -319,12 +323,12 @@ function plants(scene, obstacles, populate, maps = {}) {
     };
   }
   const wood = batch(
-    new T.CylinderGeometry(0.62, 1, 1, 8),
+    branchShape(0.62),
     new T.MeshLambertMaterial({ name: 'bark', map: (maps.bark ??= barkMap()) }),
     tas ? 10300 : populate ? 43500 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
-    new T.PlaneGeometry(),
+    leafSpray(),
     new T.MeshLambertMaterial({
       name: 'canopy',
       map: (maps.leaf ??= canopy()),
@@ -391,38 +395,46 @@ function plants(scene, obstacles, populate, maps = {}) {
       for (let j = 0; j < 3; j++) {
         const a = s + j * 2.4;
         const root = knee.clone().lerp(fork, 0.24 + j * 0.21);
-        const tip = root.clone().add(new T.Vector3(1.84 * cos(a), 0.74, 1.84 * sin(a)));
+        const tip = root.clone().add(new T.Vector3(1.84 * cos(a), 0.72 + 0.45 * sin(x + a), 1.84 * sin(a)));
         if (!glass || abs(offset(tip.x, -tip.z)) >= 4.6) branch(root, tip, 0.073, bark);
         const tint2 = tint.clone().multiplyScalar(0.76 + j * 0.1);
         // Keep the low side shoots out of the chase camera. Leave the trunk and tie in place.
         if (glass && abs(offset(tip.x, -tip.z)) < 4.6) continue;
-        leaf(tip.x, tip.y - 0.3, tip.z, 3.15, 2.1, 1, tint2, rot(-0.38, a + 0.9, 0.35));
-        leaf(tip.x, tip.y - 0.46, tip.z, 2.69, 1.78, 1, tint2, rot(-1.23, a, 0.3));
+        leaf(tip.x, tip.y - 0.3, tip.z, 3.05, 2.25, 3, tint2, rot(-0.32, a + 0.9, 0.44 * sin(a)));
+        leaf(tip.x, tip.y - 0.46, tip.z, 2.67, 1.92, 2.6, tint2, rot(-0.92, a - 0.56, 0.35 * cos(a)));
       }
     }
     const n = near ? 6 : 3;
+    const forks = [];
     for (let j = 0; j < n; j++) {
       const a = j * 2.4 + x,
         r = h * (0.08 + 0.27 * rnd());
+      // Stagger branch collars down the trunk and let the outer growth
+      // turn away from the first bend. The trunk and winch tie stay fixed.
+      const collar = j < 3 ? fork.clone().lerp(knee, 0.15 * j) : forks[j - 3];
+      const bend = a + 0.49 * sin(a * 2 + s);
       const limb = fork
         .clone()
-        .add(new T.Vector3(cos(a) * r * 0.58, h * (0.11 + 0.15 * rnd()), sin(a) * r * 0.58));
+        .add(new T.Vector3(cos(bend) * r * 0.51, h * (0.08 + 0.17 * rnd()), sin(bend) * r * 0.51));
+      if (near && j < 3) forks.push(collar.clone().lerp(limb, 0.52 + 0.16 * cos(a)));
       const tip = limb
         .clone()
         .add(new T.Vector3(cos(a) * r * 0.46, h * (0.12 + 0.15 * rnd()), sin(a) * r * 0.46));
-      branch(fork, limb, h * 0.012, bark);
+      branch(collar, limb, h * (j < 3 ? 0.012 + 0.002 * cos(a) : 0.008), bark);
       branch(limb, tip, h * 0.006, bark);
       const w = h * (near ? (glass ? 0.33 : 0.39) : 0.66);
       for (let k = 0; k < (near ? 3 : 2); k++) {
+        const yaw = a + k * 2.4;
+        const spread = w * (0.9 + 0.12 * cos(yaw * 3 + s));
         leaf(
-          tip.x,
-          tip.y,
-          tip.z,
-          w,
-          w * 0.72,
-          1,
-          tint,
-          rot(k === 2 ? -1.22 : rnd() * 0.7 - 0.35, a + k * 1.52, rnd() * 0.6 - 0.3),
+          tip.x + 0.075 * w * cos(yaw),
+          tip.y + 0.062 * w * sin(yaw * 2),
+          tip.z + 0.075 * w * sin(yaw),
+          spread,
+          w * 0.74,
+          spread,
+          tint.clone().multiplyScalar(0.98 + 0.12 * sin(yaw)),
+          rot(k === 2 ? -0.99 : rnd() * 0.92 - 0.44, a + k * 1.52, rnd() - 0.5),
         );
       }
     }

@@ -1,3 +1,4 @@
+import { branchShape, leafSpray } from '../crossing/treeShapes.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { frond, sedge } from '../tasmania/forest.js';
@@ -44,10 +45,10 @@ function scatter(group, [geometry, material], count, shadow = true) {
 export function rainforest(scene, obstacles, canopy, barkMap, light) {
   const rnd = stream(32972),
     pick = (items) => items[Math.floor(rnd() * items.length)];
-  const treeGeo = new T.CylinderGeometry(0.66, 1, 1, 8);
+  const treeGeo = branchShape(0.66);
   const bark = [treeGeo, new T.MeshLambertMaterial({ name: 'bark', map: barkMap() })];
   const crown = [
-    new T.PlaneGeometry(),
+    leafSpray(),
     new T.MeshLambertMaterial({
       name: 'canopy',
       map: canopy(),
@@ -134,18 +135,18 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         const a = j * 2.4 + x,
           l = h * (0.14 + 0.17 * rnd());
         const joint = fork.clone().add(point(cos(a) * l, h * (0.08 + rnd() * 0.22), sin(a) * l));
-        branch(fork, joint, r * 0.35, tint);
+        branch(fork.clone().lerp(knee, j * 0.055), joint, r * 0.35, tint);
         const w = h * (near ? 0.44 : 0.56);
-        leaf(joint, w, w * 0.8, 1, green, rot(a, 0.45 * rnd(), rnd() - 0.5));
-        leaf(joint, w, w * 0.88, 1, green, rot(a + 1.6, -0.86 - rnd() * 0.62));
+        leaf(joint, w, w * 0.8, w, green, rot(a, 0.45 * rnd(), rnd() - 0.5));
+        leaf(joint, w, w * 0.82, w, green, rot(a + 1.6, -0.62 - rnd() * 0.58));
       }
       if (near && h > 10) {
         for (let j = 0; j < 3; j++) {
           const a = j * 2.4 + s;
           const tip = knee.clone().add(point(2.4 * cos(a), j * 1.21, 2.4 * sin(a)));
           branch(knee, tip, 0.077, tint);
-          leaf(tip, 4.6, 3.2, 1, green, rot(a, -0.54));
-          leaf(tip, 4.1, 3.8, 1, green, rot(a + 1.88, -1.1));
+          leaf(tip, 4.6, 3.2, 4.6, green, rot(a, -0.54, 0.4 * sin(a)));
+          leaf(tip, 4.1, 3.8, 4.1, green, rot(a + 1.88, -0.91));
         }
       }
     }
@@ -243,7 +244,7 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
           point(x, y + w * 0.23, s),
           w,
           w * 0.84,
-          1,
+          w,
           color(j % 3 ? 0x446f39 : 0x63903c),
           rot(cover() * 6.28, -0.21),
         );
@@ -272,7 +273,7 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         const w = (4.5 + cover() * 6) * (lake ? 1.23 : beach ? 0.84 : 0.54);
         const y = height(x, s) + w * (0.14 + 0.27 * cover());
         const tint = color([0x374e2b, 0x536b32, 0x727e3a, 0x456234, 0x6c8441][j % 5]);
-        leaf(point(x, y, s), w * 1.35, w, 1, tint, rot(cover() * 6.28, -0.28));
+        leaf(point(x, y, s), w * 1.35, w, w, tint, rot(cover() * 6.28, -0.28));
       }
     for (const mesh of [...group.children]) {
       if (!mesh.count) group.remove(mesh);
