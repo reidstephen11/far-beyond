@@ -139,10 +139,12 @@ export const wearTuning = {
    * metres for each m/s over `dentThreshold` (plus 0.8). Dents were 0.023 m per m/s and at most
    * 0.245 m deep, too shallow to see from behind the truck; the depths at which glass and lights
    * break (`lensDepth` here, the rest in bodyDamage.ts) were raised with them, so those still
-   * break at the same blows as before.
+   * break at the same blows as before. Dents now start at 1.15 m/s (was 1.65) and scuffs at
+   * 0.35 (was 0.45), so an ordinary knock on a tree or rock leaves a mark you can see; lights
+   * and glass go about 0.5 m/s sooner as a result.
    */
-  scrapeSpeed: 0.45,
-  dentThreshold: 1.65,
+  scrapeSpeed: 0.35,
+  dentThreshold: 1.15,
   dentPerMs: 0.039,
   dentMaxDepth: 0.34,
   /** A crease this deep can break an exterior light. Keep it for the drive. */

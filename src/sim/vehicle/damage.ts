@@ -55,8 +55,9 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
   const ground = Math.abs(v.speed);
   // Sharp stones: a chance for each metre rolled, more on rock and at speed, less let down.
   const sharp = ground * dt * (0.3 + (0.7 * ground) / (20 / 3.6)) * (1 + (T.sharpRockLowPressure - 1) * soft);
-  // Sideways acceleration in a corner (m/s²): speed times how fast the car is turning.
-  const lateral = Math.abs(v.speed * v.body.angvel().y);
+  // Sideways acceleration in a corner (m/s²): how hard the path bends, not how fast the body
+  // yaws. A slide or a spin on sand swings the body round without loading the sidewalls.
+  const lateral = v.cornering;
   const rimRoll = lateral > T.rimRollAccel ? soft * (lateral - T.rimRollAccel) * T.rimRollPerSecond * dt : 0;
   for (let i = 0; i < 4; i++) {
     const hit = v.wheelLandings[i];

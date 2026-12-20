@@ -308,6 +308,12 @@ export class Vehicle {
   /** Biggest velocity change in the last step (m/s), for impacts/dents. */
   lastImpact = 0;
   readonly lastImpactDir = v3();
+  /**
+   * Sideways acceleration of the truck's path (m/s², smoothed over about a fifth of a
+   * second). Speed times yaw rate overstates it many times over in a slide or a spin,
+   * when the body turns but its path barely bends.
+   */
+  cornering = 0;
   private readonly lastVel = v3();
   private readonly lastAng = v3();
   private readonly tmpFwd = v3();
@@ -650,6 +656,7 @@ export class Vehicle {
     this.drivetrain.gear = 0;
     this.body.setBodyType(this.physics.R.RigidBodyType.Dynamic, true);
     this.lastVel.x = this.lastVel.y = this.lastVel.z = 0;
+    this.cornering = 0;
     this.lastAng.x = this.lastAng.y = this.lastAng.z = 0;
     this.snapshot();
   }
@@ -1643,6 +1650,10 @@ export class Vehicle {
       this.lastImpactDir.y = bc.peerPush.y;
       this.lastImpactDir.z = bc.peerPush.z;
     }
+    // Sideways part of the change in horizontal velocity: how hard the path bends.
+    const flat = Math.hypot(after.x, after.z);
+    const bend = flat > 0.5 && dt > 0 ? Math.abs(dvx * after.z - dvz * after.x) / (flat * dt) : 0;
+    this.cornering += (Math.min(bend, 30) - this.cornering) * Math.min(1, dt / 0.2);
     this.lastVel.x = after.x;
     this.lastVel.y = after.y;
     this.lastVel.z = after.z;
