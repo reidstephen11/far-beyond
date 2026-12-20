@@ -9,6 +9,7 @@ import {
   type GaugeState,
   type SpeedUnits,
 } from './crawlGauges';
+import { HudPlacer } from './hudPlacer';
 import type { HeadlightMode } from '../data/headlights';
 import { railItems, touchNotice, warningView, type RailItem } from './alerts';
 import { VehicleGauges, type VehicleGaugeState } from './vehicleGauges';
@@ -185,6 +186,7 @@ export class Hud {
   private readonly cameraResetKey: HTMLElement;
   private readonly cameraPresetButton: HTMLButtonElement;
   private readonly gauges: CrawlGauges;
+  private readonly placer: HudPlacer;
   private readonly runEl: HTMLElement;
   private readonly gateEl: HTMLElement;
   private readonly missionEl: HTMLElement;
@@ -262,6 +264,7 @@ export class Hud {
     this.stack.insertBefore(rail, this.stack.firstChild);
     this.instruments = new Instruments(this.el, this.stack);
     this.gauges = new CrawlGauges(this.el);
+    this.placer = new HudPlacer(this.el);
     this.runEl = this.el.querySelector('.crawl-run') as HTMLElement;
     this.missionEl = this.el.querySelector('.mission') as HTMLElement;
     this.suppliesPanel = this.el.querySelector('.supplies') as HTMLElement;
@@ -483,6 +486,11 @@ export class Hud {
     this.drawAlerts(
       touch,
       s.prompts.filter((p) => p.keys === '!'),
+    );
+    // On a phone, slide apart any panels that now sit on each other or on the thumbs.
+    this.placer.update(
+      touch,
+      `${this.el.className}|${key}|${showGauges}|${!!s.run}|${!!s.gates}|${s.run?.note ?? ''}|${this.instruments.lamps.childElementCount}`,
     );
   }
 

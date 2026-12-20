@@ -548,8 +548,11 @@ async function play() {
         state.run.tip = nearCreek() && wanted.id === 'hutrun' ? 'Follow the pale gravel upstream.' : smallTip;
         state.episode = null;
       }
+      // The warning sits on the Upright prompt, next to the button it is about.
       if (challenge.counting(c) && c.jack.state === 'available') {
-        state.run.note = 'Righting ends this attempt';
+        const upright = state.prompts.find((p) => p.text === 'Right vehicle');
+        if (upright) upright.text = 'Right vehicle (ends this attempt)';
+        else state.run.note = 'Righting ends this attempt';
       }
     }
     if (freeTow) {

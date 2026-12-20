@@ -968,6 +968,19 @@ body:not(.touch-mode) #ui[data-hud='dash'] .hud.cockpit .camera-help {
   font-size: calc(13 * var(--u));
 }
 
+/* No room on this screen right now (hudPlacer.ts): the stage line or tilt gauges step aside. */
+.touch-mode #ui .hud-crowded {
+  visibility: hidden !important;
+}
+
+/* A long run note wraps under the clock rather than run off a narrow screen (hudPlacer.ts). */
+.touch-mode #ui[data-hud] .crawl-run {
+  flex-wrap: wrap;
+  row-gap: 0;
+  max-width: calc(100vw - calc(16 * var(--u)));
+  white-space: normal;
+}
+
 /* Prompts by the thumbs keep the base layout's small size (styles.css), clear of the stick. */
 .touch-mode #ui[data-hud] .prompt {
   font-size: calc(13 * var(--u));
