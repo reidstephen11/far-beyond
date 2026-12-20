@@ -45,7 +45,7 @@ The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-
 
 For a solo run on any track, select **Drive mode → Challenges**, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
 
-All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track, challenge and weather choice. The timed run changes its name to match your track.
+All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track, challenge and weather choice. Choose **Time trial** to beat your best time. The clock uses the track names below or **Return run** in reverse.
 
 - **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
@@ -73,13 +73,13 @@ Tyres can go flat and the engine can fail. Water washes off mud, but the body st
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
 
-Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points on Coffs Harbour and Glasshouse or attaches directly on Wire Ridge. Tap it again to release. **View** changes camera.
+Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points. On smaller screens, use **List** to see all of them. Tap it again to release. **View** changes camera.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 
 ## Keyboard
 
-Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. E attaches or releases the winch. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
+Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. On desktop, click or press shortcuts to make several changes. Q or Escape returns to driving. Y lets you choose a winch anchor. E attaches automatically or releases the cable. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
 
 ## Multiplayer
 
@@ -148,7 +148,7 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 | Collect boards | G | Tools → Pick up |
 | Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
 
-On Glasshouse, **Choose anchor** shows up to six markers at once. Use left or right to preview the pull, then Cross/A or Enter to attach. On a phone tap a marker, then Attach. Press Circle/B or Escape to cancel. E and R1/RB still give a quick automatic attachment.
+**Choose anchor** lists the points within reach on all five tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
 
 Stop to place boards. They grip the track until collected. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 

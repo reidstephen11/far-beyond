@@ -42,6 +42,7 @@ try {
   await a.keyboard.press('y');
   const driver = a.locator('#winch-view .pin[aria-pressed=true][aria-label*="Driver 2"]');
   await driver.click({ timeout: 3000 });
+  await a.click('#winch-view .hook');
   await a.keyboard.down('r');
   await b.waitForFunction(() => window.farBeyondOnline.net.peers()[0].winch?.T > 50);
   await a.keyboard.up('r');

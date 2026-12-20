@@ -4,14 +4,24 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
 #winch-view {
   position: fixed;
   inset: 0;
-  z-index: 25;
-  isolation: isolate;
-  --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
-  --night: #0a1412ed;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  --edge: max(2vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --rail: clamp(280px, 23vw, 480px);
+  --night: #0a1412f5;
+  --centre: calc(50% + (var(--rail) + var(--edge)) / 2);
   color: #fff6e2;
-  font: 600 clamp(15px, 1.35vw, 28px)/1 var(--body);
-  background: linear-gradient(#09130fb3, transparent 22%, transparent 70%, #07140dd4);
-  touch-action: none;
+  font: 600 clamp(15px, 1.25vw, 28px)/1 var(--body);
+  background: linear-gradient(#09130f70, transparent 25%, transparent 74%, #07140db3);
+}
+#winch-view::backdrop {
+  background: none;
 }
 #winch-view button {
   font: inherit;
@@ -24,29 +34,113 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   min-height: 44px;
   display: grid;
   place-items: center;
+  touch-action: manipulation;
+}
+#winch-view button[hidden] {
+  display: none;
 }
 #winch-view button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 3px;
+  outline: 2px solid white;
+  outline-offset: -3px;
 }
-#winch-view header {
+#winch-view aside {
   position: absolute;
   top: max(4vh, env(safe-area-inset-top));
+  max-height: calc(100% - 8vh - env(safe-area-inset-bottom));
   left: var(--edge);
-  text-transform: uppercase;
-  font: italic 800 clamp(25px, 2.55vw, 58px)/1 var(--display);
-  padding-left: 0.4em;
-  border-left: 0.15em solid var(--amber);
-  text-shadow: 0 2px 6px #0009;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  background: var(--night);
+  border-top: 4px solid var(--amber);
+  box-shadow: 0 8px 28px #0005;
 }
-#winch-view .cancel {
+#winch-view header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-transform: uppercase;
+  font: italic 800 1.86em/1 var(--display);
+  padding: 0.6em 0.5em;
+}
+#winch-view header span {
+  color: #ffd597;
+  font: 700 0.75em var(--display);
+}
+#winch-view .sectors {
+  display: flex;
+  gap: 2px;
+  margin: 0 0.7em 0.6em;
+}
+#winch-view .sectors button {
+  background: #ffffff12;
+  flex: 1;
+  font-size: 0.93em;
+  min-height: 2.6em;
+}
+#winch-view button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+#winch-view .points {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #ffdea580 transparent;
+  scrollbar-width: thin;
+}
+#winch-view .points button {
+  width: 100%;
+  grid-template-columns: 1.7em 1.55em 1fr auto;
+  gap: 0.55em;
+  background: transparent;
+  padding: 0.65em 0.86em;
+  border-top: 1px solid #ffffff1f;
+  font-variant-numeric: tabular-nums;
+}
+#winch-view .points b {
+  font: 700 1.08em var(--display);
+  border: 1px solid #ffffff5c;
+  border-radius: 50%;
+  width: 1.55em;
+  height: 1.55em;
+  display: grid;
+  place-items: center;
+}
+#winch-view .points svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  width: 100%;
+}
+#winch-view .points span {
+  text-align: left;
+  justify-self: start;
+  line-height: 1.1;
+}
+#winch-view .points small {
+  display: block;
+  opacity: 0.78;
+  margin-top: 0.2em;
+}
+#winch-view .points em {
+  font-style: normal;
+}
+#winch-view .points button[aria-pressed='true'] b {
+  border-color: currentColor;
+}
+#winch-view .cancel,
+#winch-view .toggle {
   position: absolute;
-  top: max(3vh, env(safe-area-inset-top));
+  top: max(2vh, env(safe-area-inset-top));
   right: var(--edge);
   font-size: 1.8em;
-  z-index: 2;
   width: 1.6em;
   height: 1.6em;
+}
+#winch-view .toggle {
+  display: none;
 }
 #winch-view .cable {
   width: 100%;
@@ -69,42 +163,45 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   stroke-width: 2;
 }
 #winch-view .pin {
+  z-index: 1;
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 2.65em;
-  height: 2.65em;
+  width: 1.95em;
+  height: 1.95em;
+  min-width: 36px;
+  min-height: 36px;
+  font: 700 1.15em var(--display);
   border: 2px solid #fff7e1;
   border-radius: 50%;
-  box-shadow: 0 2px 9px #0009;
+  box-shadow: 0 2px 7px #000a;
 }
-#winch-view .pin svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-width: 2;
-  width: 59%;
-  height: 59%;
+#winch-view .dot:not([aria-pressed='true'], .highlight, :hover) {
+  min-width: 0;
+  min-height: 0;
+  height: 10px;
+  width: 10px;
+  font-size: 0;
+  z-index: 0;
 }
-#winch-view .pin[aria-pressed='true'],
+#winch-view button[aria-pressed='true'],
 #winch-view .hook {
   background: var(--amber);
   color: #101713;
   border-color: var(--amber);
 }
 #winch-view .pin[aria-pressed='true'] {
+  z-index: 2;
   outline: 2px solid var(--amber);
-  outline-offset: 5px;
-  box-shadow: 0 0 0 7px #14181299;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px #141812cc;
 }
 #winch-view footer {
   display: flex;
   align-items: stretch;
   position: absolute;
   bottom: max(3.5vh, env(safe-area-inset-bottom));
-  left: 50%;
+  left: var(--centre);
   transform: translateX(-50%);
-  white-space: nowrap;
   background: var(--night);
   gap: 1px;
   box-shadow: 0 5px 20px #0004;
@@ -116,14 +213,14 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
 }
 #winch-view .readout {
   display: grid;
-  justify-items: center;
+  text-align: center;
   align-content: center;
-  min-width: 10em;
+  width: 14em;
   gap: 0.3em;
-  padding: 0.55em 0.85em;
+  padding: 0.55em 0.65em;
 }
 #winch-view .readout b {
-  font: 700 1.36em/1 var(--display);
+  font: 700 1.3em/1 var(--display);
   text-transform: uppercase;
 }
 #winch-view .readout span {
@@ -134,23 +231,68 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   font: italic 800 1.28em var(--display);
   text-transform: uppercase;
   padding: 0 1.3em;
+  display: flex;
+  gap: 0.7em;
+  justify-content: center;
+}
+#winch-view .hook kbd {
+  font: 700 0.75em var(--display);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0.12em 0.35em;
+  white-space: nowrap;
 }
 @media (hover: hover) {
-  #winch-view button:hover {
+  #winch-view button:enabled:is(:hover, .highlight) {
     background: #fff5dd;
     color: var(--metal);
+    z-index: 3;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 840px), (max-height: 480px) {
+  #winch-view {
+    --centre: 50%;
+  }
+  #winch-view aside {
+    display: none;
+    top: max(2vh, env(safe-area-inset-top));
+    bottom: max(2vh, env(safe-area-inset-bottom));
+    width: min(340px, 96vw);
+    z-index: 3;
+  }
+  #winch-view.expanded aside {
+    display: flex;
+  }
+  #winch-view header {
+    font-size: 1.45em;
+  }
+  #winch-view .toggle {
+    display: grid;
+    left: var(--edge);
+    right: auto;
+    width: 4em;
+    font-size: 1em;
+    z-index: 6;
+  }
+  #winch-view.expanded .toggle {
+    left: min(380px, calc(100% - var(--edge) - 4em));
+    color: var(--amber);
+  }
+  #winch-view.expanded header {
+    padding-right: 3em;
+  }
+  #winch-view.expanded .cancel {
+    display: none;
+  }
   #winch-view footer {
-    width: 94%;
-    justify-content: center;
+    width: min(94%, 460px);
+    bottom: max(2vh, env(safe-area-inset-bottom));
   }
   #winch-view .readout {
     flex: 1;
     min-width: 0;
-    padding: 0.6em 0;
     font-size: 0.93em;
+    padding: 0.5em 0.25em;
   }
   #winch-view footer > button:not(.hook) {
     min-width: 44px;
@@ -159,26 +301,8 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
     padding: 0 0.64em;
   }
 }
-@media (max-height: 480px) {
-  #winch-view footer {
-    bottom: max(2vh, env(safe-area-inset-bottom));
+@media (max-width: 480px) {
+  #winch-view .hook kbd {
+    display: none;
   }
-  #winch-view .readout {
-    padding: 0.3em 0.75em;
-    gap: 0.18em;
-  }
-  #winch-view .readout b {
-    font-size: 1.15em;
-  }
-}
-
-#winch-view .hook {
-  display: flex;
-  gap: 0.7em;
-}
-#winch-view .hook kbd {
-  font: 700 0.75em var(--display);
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  padding: 0.12em 0.35em;
 }

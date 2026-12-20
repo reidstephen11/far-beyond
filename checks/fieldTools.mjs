@@ -62,6 +62,95 @@ try {
   await p.click('#close');
   assert.ok(await p.isHidden('#kit'));
   console.log('Time trial, repeated desktop adjustments, focus and frozen clock passed.');
+  const picker = p.locator('#winch-view');
+  const points = picker.locator('.points button');
+  const selected = picker.locator('.pin[aria-pressed=true]');
+  const positions = () => picker.locator('.pin').evaluateAll((pins) => pins.map((pin) => pin.style.cssText));
+  const cable = () => p.evaluate(() => window.farBeyondRun().winch.anchor?.id);
+  await press('q');
+  await tool('target').click();
+  await picker.waitFor({ timeout: 5000 });
+  const count = await p.evaluate(
+    async () => (await import('./glasshouse/recovery.js')).targets(window.farBeyondRun()).length,
+  );
+  assert.ok(count > 6);
+  assert.equal(await points.count(), count);
+  const initial = await positions();
+  await picker.getByText('Left', { exact: true }).click();
+  const filtered = await picker.locator('.points button:visible small').allTextContents();
+  assert.ok(filtered.length && filtered.length < count && filtered.every((s) => s.endsWith('left')));
+  await picker.getByText('All', { exact: true }).click();
+  await points.last().click();
+  assert.equal(await selected.textContent(), String(count));
+  assert.deepEqual(await positions(), initial);
+  assert.equal(await cable(), undefined);
+  await press('ArrowDown');
+  assert.equal(await selected.textContent(), '1');
+  await press('Enter');
+  assert.ok(await p.isVisible('#kit'));
+  const anchor = await cable();
+  assert.equal(
+    anchor,
+    await p.evaluate(
+      async () => (await import('./glasshouse/recovery.js')).targets(window.farBeyondRun())[0].anchor.id,
+    ),
+  );
+  await press('y');
+  await press('ArrowRight');
+  await press('Escape');
+  assert.equal(await cable(), anchor);
+  assert.ok(await p.isVisible('#kit'));
+  await press('e');
+  await press('q');
+  await press('y');
+  await picker.locator('.pin:not(.dot):not([aria-pressed=true])').first().click();
+  await picker.locator('.hook').click();
+  assert.ok(await cable());
+  assert.ok(await p.isHidden('#kit'));
+  await press('e');
+  await press('y');
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [320, 568],
+    [940, 560],
+    [1280, 720],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(180);
+    const bad = await picker.evaluate((root) => {
+      const controls = root.querySelector('footer').getBoundingClientRect();
+      const left = root.querySelector('aside').getBoundingClientRect().right;
+      return [...root.querySelectorAll('.pin')]
+        .filter((pin) => {
+          const box = pin.getBoundingClientRect();
+          return box.left < left || box.right > innerWidth || box.top < 0 || box.bottom > controls.top;
+        })
+        .map((pin) => pin.textContent);
+    });
+    assert.deepEqual(bad, [], 'Misplaced pins at ' + width + ' × ' + height);
+    if (await picker.locator('.toggle').isVisible()) {
+      await picker.locator('.toggle').click();
+      await points.nth(1).click();
+      assert.equal(await selected.textContent(), '2');
+      assert.ok(await picker.locator('aside').isHidden());
+    }
+  }
+  await press('Escape');
+  assert.ok(await p.isHidden('#kit'));
+  assert.equal(await cable(), undefined);
+  console.log(
+    'Preview, filters, positions, attachment, cancellation and resizing passed for',
+    count,
+    'anchors.',
+  );
+  await p.goto(base + '?vehicle=shortie&challenge=barehands');
+  await loaded();
+  await press('q');
+  await press('y');
+  assert.ok(await picker.isHidden());
+  assert.equal(await tool('target').getAttribute('aria-disabled'), 'true');
+  assert.equal(await cable(), undefined);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

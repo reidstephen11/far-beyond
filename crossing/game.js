@@ -90,7 +90,7 @@ async function play() {
       if (a === 'pause') pause();
       else if (a === 'toolMenu') tools();
       else if (a === 'sound') mute();
-      else if (recoveryTools && a === 'winch' && !c.winch.attached) act('target');
+      else if (a === 'winch' && !c.winch.attached) act('target');
       else act(touchActions[a] ?? a);
     },
     touchHold(a, on) {
@@ -642,7 +642,8 @@ async function play() {
     dialog();
   }
   const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
-  if (recoveryTools) actions.push('boards', 'behind', 'collect', 'target');
+  if (recoveryTools) actions.push('boards', 'behind', 'collect');
+  actions.push('target');
   let choosing = null;
   // Keep the input style from when the panel opened, even if a pad is connected.
   let desktopTools = false;
@@ -664,9 +665,9 @@ async function play() {
         'B · Boards ahead',
         'Shift+B · Boards behind',
         'G · Pick up (' + c.tools.planks.placed.length + ')',
-        'Y · Choose anchor',
       );
     }
+    labels.push(c.winch.attached ? 'Y · Change anchor' : 'Y · Choose anchor');
     // Keep the same controls under the pointer and preserve tab focus between changes.
     actions.forEach((k, i) => {
       const b = $('options').children[i] ?? document.createElement('button');
@@ -736,34 +737,41 @@ async function play() {
     if (!active() || paused) return;
     // The anchor chooser can attach directly, so it must respect the same ban as E.
     if (key === 'target' && c.banned?.winch) key = 'winch';
-    if (recoveryTools && key === 'target' && !c.winch.attached) {
+    if (key === 'target') {
+      const fromTools = menu && desktopTools;
       if (!menu) tools();
+      const done = (message) => {
+        if (fromTools) {
+          choosing?.dispose();
+          choosing = null;
+          if (message) $('kit-status').textContent = message;
+          drawTools();
+          previewTools();
+        } else {
+          tools();
+          if (message) tell(message);
+        }
+      };
       choosing = winchView(
         c,
         (camera) => {
-          clearTyres(cam, c, 'cockpit');
+          clearTyres(camera, c, 'follow');
           updateScenery?.(camera);
           draw.render(scene, camera);
         },
         (anchor) => {
-          tools();
-          if (anchor)
-            tell(
-              c.anchors.includes(anchor) && c.winch.attach(c.vehicle, anchor)
-                ? anchor.label + ' attached'
-                : 'Out of reach',
-            );
+          if (!anchor) return done();
+          const attached = c.anchors.includes(anchor) && c.winch.attach(c.vehicle, anchor);
+          done(
+            attached ? anchor.label + ' attached · ' + c.winch.distance().toFixed(1) + ' m' : 'Out of reach',
+          );
         },
         padMode || !!window.tvConvoy,
         touch.visible || document.body.classList.contains('touch-mode'),
       );
-      if (!choosing) {
-        tools();
-        tell('Face a tree, rock or truck within 30 m');
-      }
+      if (!choosing) done('Face a tree, rock or truck within 30 m');
       return;
     }
-    if (key === 'target') key = 'winch';
     if (menu && !desktopTools) tools();
     const v = c.vehicle;
     let result;
@@ -831,7 +839,7 @@ async function play() {
   };
   function move(n) {
     if (choosing) {
-      choosing.move(Math.sign(n));
+      choosing.move(Math.sign(n), Math.abs(n) === 1);
       return;
     }
     selection = (selection + n + actions.length) % actions.length;
@@ -842,12 +850,20 @@ async function play() {
     if (preferences.open) return;
     if (choosing) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return;
+      if (
+        ['Enter', 'Space'].includes(e.code) &&
+        e.target.matches('#winch-view button:focus-visible') &&
+        !e.target.matches('.hook')
+      )
+        return;
       e.preventDefault();
       if (e.repeat) return;
-      if (['ArrowRight', 'ArrowDown'].includes(e.code)) move(1);
-      if (['ArrowLeft', 'ArrowUp'].includes(e.code)) move(-1);
+      if (e.code.startsWith('Arrow')) {
+        move({ ArrowUp: -2, ArrowDown: 2, ArrowLeft: -1, ArrowRight: 1 }[e.code]);
+        $('winch-view').querySelector('.hook').focus();
+      }
       if (['KeyE', 'Enter', 'Space'].includes(e.code)) choosing.attach();
-      if (['Escape', 'KeyQ', 'KeyY', 'Backspace'].includes(e.code)) tools();
+      if (['Escape', 'KeyQ', 'KeyY', 'Backspace'].includes(e.code)) choosing.cancel();
       return;
     }
     if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) {
@@ -866,7 +882,7 @@ async function play() {
     padMode = false;
     if (e.code === 'Space' || e.code === 'Backspace' || e.code.startsWith('Arrow')) e.preventDefault();
     if (!e.repeat) {
-      if (recoveryTools && ['KeyB', 'KeyG', 'KeyY'].includes(e.code))
+      if (e.code === 'KeyY' || (recoveryTools && ['KeyB', 'KeyG'].includes(e.code)))
         act(
           e.code === 'KeyB' ? (e.shiftKey ? 'behind' : 'boards') : e.code === 'KeyG' ? 'collect' : 'target',
         );
@@ -950,7 +966,8 @@ async function play() {
         }
         if (edge(1) && paused) pause();
       } else if (menu) {
-        if (btn(4) && edge(11)) act('view');
+        if (choosing && (edge(4) || edge(1))) choosing.cancel();
+        else if (btn(4) && edge(11) && !choosing) act('view');
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) {
           if (!choosing) act(actions[selection]);
