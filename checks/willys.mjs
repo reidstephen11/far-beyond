@@ -79,6 +79,24 @@ for (const lamp of vehicleLooks.willys.lamps.head) {
   const hit = noseAt(lamp.x + 0.006, lamp.y);
   assert.equal(hit.face.materialIndex, M.Headlamp);
 }
+// Follow the bonnet over both lamps. The rolled edge and grille must meet
+// all the way round, without a line of sight into the engine bay.
+function bonnetHeight(x, z) {
+  const down = new Raycaster(new Vector3(x, 0.7, z), new Vector3(0, -1, 0));
+  return down.intersectObject(model.body)[0].point.y;
+}
+for (const x of [-0.48, -0.435, -0.374, -0.245, 0, 0.245, 0.374, 0.435, 0.48]) {
+  const crown = bonnetHeight(x, -1.299);
+  for (const drop of [0.002, 0.005, 0.009, 0.015]) {
+    const hit = noseAt(x, crown - drop);
+    assert.ok(hit && hit.point.z <= -1.297, 'Open bonnet seam at x=' + x + ', drop=' + drop);
+  }
+}
+// Outside the hinge, the seal sits just under the paint on both sides.
+for (const x of [-0.53, -0.48, 0.48, 0.53]) {
+  const recess = bonnetHeight(x, -0.46) - bonnetHeight(x, -0.447);
+  assert.ok(recess > 0 && recess < 0.005, 'Bonnet seal out of line at x=' + x);
+}
 const { instruments } = model;
 instruments.update(
   {

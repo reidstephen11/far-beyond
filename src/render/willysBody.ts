@@ -94,6 +94,32 @@ function chassis(b: VehicleBuilder) {
   b.pop();
 }
 
+// The flat centre carries the star. The shoulders roll down around the lamps.
+// Inset the same outline for the folded edge and its seat on the grille.
+function bonnetContour(z: number, width: number, inset = 0) {
+  const radius = 0.058;
+  const edge = [
+    [0, 0.604 - inset],
+    [0.245, 0.604 - inset],
+    [width - 0.178, 0.6 - inset],
+    [width - 0.106, 0.591 - inset],
+  ];
+  for (let i = 0; i <= 7; i++) {
+    const a = 0.21 + (halfPi - 0.21) * (i / 7);
+    edge.push([width - radius + (radius - inset) * Math.sin(a), 0.522 + (radius - inset) * Math.cos(a)]);
+  }
+  edge.push([width - inset, 0.443]);
+  return [
+    ...edge
+      .slice(1)
+      .reverse()
+      .map(([x, y]) => v(-x, y, z)),
+    ...edge.map(([x, y]) => v(x, y, z)),
+  ];
+}
+const noseWidth = 0.496;
+const grilleSeat = bonnetContour(-1.298, noseWidth, 0.006);
+
 function grille(b: VehicleBuilder) {
   const front = new T.Shape();
   front.moveTo(-0.367, 0.076);
@@ -101,9 +127,8 @@ function grille(b: VehicleBuilder) {
   front.lineTo(0.394, 0.104);
   front.lineTo(0.394, 0.255);
   front.lineTo(0.48, 0.397);
-  front.bezierCurveTo(0.514, 0.476, 0.48, 0.557, 0.42, 0.565);
-  front.quadraticCurveTo(0, 0.636, -0.42, 0.565);
-  front.bezierCurveTo(-0.48, 0.557, -0.514, 0.476, -0.48, 0.397);
+  for (let i = grilleSeat.length - 1; i >= 0; i--) front.lineTo(grilleSeat[i].x, grilleSeat[i].y);
+  front.lineTo(-0.48, 0.397);
   front.lineTo(-0.394, 0.255);
   front.lineTo(-0.394, 0.104);
   front.closePath();
@@ -128,7 +153,7 @@ function grille(b: VehicleBuilder) {
       hole.absarc(x, y, r, 0, Math.PI * 2, false);
       front.holes.push(hole);
     }
-  b.push().translate(0, 0, -1.298);
+  b.push().translate(0, 0, grilleSeat[0].z);
   sheet(b, front, 0.019, drab, Z.Front);
   b.pop();
   b.block(0, 0.337, -1.185, 0.751, 0.491, 0.109, black, M.Rubber, Z.Front, 0.019);
@@ -161,29 +186,21 @@ function grille(b: VehicleBuilder) {
 function bonnet(b: VehicleBuilder) {
   // Crown and rolled outer edge of the hood, tapering towards the grille.
   b.block(0, 0.293, -0.731, 0.804, 0.474, 0.908, shade, M.Paint, Z.Front, 0.032);
-  const contour = (z: number, width: number) => {
-    const edge = [
-      [0, 0.604],
-      [0.245, 0.604],
-      [width - 0.071, 0.583],
-      [width - 0.032, 0.571],
-      [width - 0.006, 0.558],
-      [width, 0.545],
-      [width, 0.449],
-    ];
-    return [
-      ...edge
-        .slice(1)
-        .reverse()
-        .map(([x, y]) => v(-x, y, z)),
-      ...edge.map(([x, y]) => v(x, y, z)),
-    ];
-  };
-  const nose = contour(-1.3, 0.496),
-    rear = contour(-0.45, 0.584);
+  const nose = bonnetContour(-1.301, noseWidth);
+  const fold = bonnetContour(-1.304, noseWidth, 0.002);
+  const rear = bonnetContour(-0.45, 0.584);
+  // Follow the shoulders under the hinge so the seal cannot poke through.
+  const seal = bonnetContour(-0.445, 0.584, 0.003);
+  const cowl = bonnetContour(-0.418, 0.584, 0.009);
   b.slot = M.Paint;
   b.tag = Z.Front;
-  for (let i = 1; i < nose.length; i++) b.quad(nose[i - 1], rear[i - 1], rear[i], nose[i], drab);
+  for (let i = 1; i < nose.length; i++) {
+    b.quad(nose[i - 1], rear[i - 1], rear[i], nose[i], drab);
+    b.quad(fold[i - 1], nose[i - 1], nose[i], fold[i], drab);
+    b.quad(grilleSeat[i - 1], fold[i - 1], fold[i], grilleSeat[i], shade);
+    b.quad(rear[i - 1], seal[i - 1], seal[i], rear[i], shade);
+    b.quad(seal[i - 1], cowl[i - 1], cowl[i], seal[i], drab);
+  }
   b.block(0, 0.438, -0.856, 0.967, 0.013, 0.811, black, M.Rubber, Z.Front);
   b.push().translate(0, 0.605, -0.892).rotate(-halfPi, 0, 0);
   mark(b, 'star', 0, 0, 0, 0.484, 0.484, Z.Front);
@@ -267,8 +284,7 @@ function tub(b: VehicleBuilder, top: boolean) {
   b.block(0, 0.119, 1.052, 0.883, 0.081, 0.944, shade, M.Paint, Z.Trim);
   b.block(0, 0.507, -0.333, 1.181, 0.184, 0.222, drab, M.Paint, Z.Front, 0.029);
   b.block(0, 0.328, -0.367, 1.091, 0.422, 0.142, shade, M.Paint, Z.Trim);
-  b.block(0, 0.597, -0.45, 1.094, 0.012, 0.009, black, M.Rubber, Z.Front);
-  b.rod(v(-0.443, 0.606, -0.45), v(0.443, 0.606, -0.45), 0.008, lip, M.Paint);
+  b.rod(v(-0.443, 0.603, -0.45), v(0.443, 0.603, -0.45), 0.008, lip, M.Paint, Z.Front);
   for (const s of sides) {
     const x = s * 0.704;
     // Split at the fold so no long triangle crosses from the flat side
