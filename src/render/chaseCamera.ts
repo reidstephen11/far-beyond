@@ -150,10 +150,17 @@ export class ChaseCamera {
     this.manualView = preset !== 'follow';
   }
 
-  cyclePreset(): void {
+  cyclePreset(immediate = false): void {
     this.selectPreset(
       cameraPresetOrder[(cameraPresetOrder.indexOf(this.preset) + 1) % cameraPresetOrder.length],
     );
+    // The tools menu draws a single still frame while the simulation is paused.
+    if (immediate) {
+      this.initialised = false;
+      this.viewYaw = this.orbitYaw;
+      this.viewPitch = this.orbitPitch;
+      this.manualBlend = this.manualView ? 1 : 0;
+    }
   }
 
   /** Jump straight to the follow position (after teleports). */

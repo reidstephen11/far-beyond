@@ -262,7 +262,7 @@ async function play() {
   const room = offline ? null : options.get('room');
   const net = room ? online({ room, trip, vehicle: id, scene, server: options.get('server') }) : null;
   const tuning = id === 'willys' ? willysFor(willysStyle) : undefined;
-  const [R, { pose, chase, head }] = await Promise.all([
+  const [R, { pose, chase, head, anchorView }] = await Promise.all([
     init(),
     truck(scene, cam, shadeRock, draw, id, tuning),
     net?.ready,
@@ -678,7 +678,7 @@ async function play() {
       b.textContent = off ? label.split('  ')[0] + ' · off' : label;
       b.setAttribute('aria-disabled', String(!!off));
       b.title = off || '';
-      if (desktopTools) {
+      if (desktopTools && !padMode) {
         const key = document.createElement('kbd');
         key.textContent = shortcut;
         b.append(key);
@@ -708,6 +708,9 @@ async function play() {
     updateScenery?.(cam);
     draw.render(scene, cam);
   }
+  window.addEventListener('resize', () => {
+    if (menu && !choosing) previewTools();
+  });
   function tools() {
     if (paused || !active()) return;
     choosing?.dispose();
@@ -716,10 +719,10 @@ async function play() {
     $('kit').hidden = !menu;
     releaseInputs();
     if (menu) {
-      desktopTools = !touch.visible && !padMode && !window.tvConvoy;
+      desktopTools = !touch.visible && !window.tvConvoy;
       $('kit-status').hidden = !desktopTools;
       $('kit-status').textContent = 'Stop to change range or tyre pressure.';
-      $('close').textContent = desktopTools ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
+      $('close').textContent = desktopTools && !padMode ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
       $('kit').querySelector('p').textContent = touch.visible
         ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
         : padMode || window.tvConvoy
@@ -755,6 +758,7 @@ async function play() {
       choosing = winchView(
         c,
         (camera) => {
+          anchorView();
           clearTyres(camera, c, 'follow');
           updateScenery?.(camera);
           draw.render(scene, camera);
@@ -776,7 +780,7 @@ async function play() {
     const v = c.vehicle;
     let result;
     if (key === 'view') {
-      chase.cyclePreset();
+      chase.cyclePreset(menu);
       result = cameraPresets[chase.preset].label;
     } else if (key === 'lights') {
       v.lights = nextHeadlightMode(v.lights);
@@ -786,7 +790,7 @@ async function play() {
     if (menu) {
       $('kit-status').textContent = result;
       drawTools();
-      previewTools();
+      if (['view', 'lights', 'winch', 'boards', 'behind', 'collect'].includes(key)) previewTools();
     } else tell(result);
   }
   function mute() {

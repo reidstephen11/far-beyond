@@ -202,5 +202,10 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     cast(tow?.root);
     shadeRock(c);
   }
-  return { pose, chase, head };
+  // The chooser draws its own preview cable. pose() restores the driving view.
+  function anchorView() {
+    cable.visible = false;
+    model.setCockpitView(false);
+  }
+  return { pose, chase, head, anchorView };
 }

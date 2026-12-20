@@ -35,8 +35,11 @@ try {
   for (const key of ['front', 'rear', 'tyres'])
     assert.equal(await tool(key).getAttribute('aria-pressed'), 'true');
   await press('p');
+  const camera = () => p.evaluate(() => window.farBeyondView().cam.position.toArray());
+  const before = await camera();
   await press('c');
   assert.match(await tool('view').textContent(), /Front left/);
+  assert.notDeepEqual(await camera(), before);
   await press('b');
   assert.match(await tool('collect').textContent(), /4/);
   await tool('collect').click();

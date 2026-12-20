@@ -257,8 +257,9 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
     display: none;
     top: max(2vh, env(safe-area-inset-top));
     bottom: max(2vh, env(safe-area-inset-bottom));
-    width: min(340px, 96vw);
-    z-index: 3;
+    width: min(350px, 96vw);
+    max-height: none;
+    z-index: 5;
   }
   #winch-view.expanded aside {
     display: flex;
@@ -281,8 +282,8 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   #winch-view.expanded header {
     padding-right: 3em;
   }
-  #winch-view.expanded .cancel {
-    display: none;
+  #winch-view.expanded :is(.cancel, footer) {
+    visibility: hidden;
   }
   #winch-view footer {
     width: min(94%, 460px);
