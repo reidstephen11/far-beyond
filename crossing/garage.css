@@ -150,6 +150,7 @@
 #willys-tops,
 #directions,
 #lookouts,
+#climbs,
 #forecasts,
 .tracks,
 #rooms {
@@ -157,6 +158,21 @@
   display: grid;
   gap: 10px;
   grid-auto-rows: minmax(0, 1fr);
+}
+#garage #climbs button {
+  padding: 0;
+  overflow: hidden;
+  gap: 14px;
+}
+#climbs img {
+  width: 30%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 66% center;
+  border-radius: 8px 0 0 8px;
+}
+#climbs button span {
+  padding-right: 8px;
 }
 #garage .sheet :is(button, a) {
   display: flex;
@@ -180,7 +196,7 @@
   background: #1f302ae6;
   box-shadow: inset 0 0 0 1px #fff6e18c;
 }
-:is(#fleet, #willys-tops, #forecasts, #directions, #lookouts) [aria-pressed='true']::after {
+:is(#fleet, #willys-tops, #forecasts, #directions, #lookouts, #climbs) [aria-pressed='true']::after {
   content: '';
   flex: none;
   width: 15px;

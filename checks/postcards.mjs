@@ -85,6 +85,28 @@ try {
       assert.equal(problem, null, width + ' × ' + height + ' ' + id + ' ' + problem);
     }
   }
+  await p.tap('#moab');
+  await p.tap('#select-track');
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [1280, 720],
+  ]) {
+    await p.setViewportSize({ width, height });
+    for (const name of ['hells-gate', 'escalator']) {
+      const card = p.locator('#' + name);
+      await card.locator('img').evaluate((img) => img.decode());
+      const { x, y, width: w, height: h } = await card.boundingBox();
+      assert.ok(x >= 0 && y >= 0 && x + w <= width + 1 && y + h <= height + 1 && h >= 44);
+      assert.ok(
+        await card
+          .locator('span')
+          .evaluate((s) => s.offsetWidth > 120 && s.scrollHeight <= s.parentElement.clientHeight),
+      );
+    }
+  }
+  await p.tap('#back');
+  await expectCard(p, 'moab');
   await p.tap('#tas');
   await expectCard(p, 'tas');
   await p.tap('#back');

@@ -48,7 +48,7 @@ For a solo run on any track, select **Drive mode → Challenges**, press **C**, 
 All scored runs start at the beginning of the track. A retry from a later stop ends the attempt. Scores stay on this device for each truck, track, challenge and weather choice. Choose **Time trial** to beat your best time. The clock uses the track names below or **Return run** in reverse.
 
 - **Telegraph run** in Cape York ends at camp across Nolan’s Brook. Both approaches at Gunshot count.
-- **Slickrock run** in Moab ends at the Sand Flats exit. Both sides of each fork count.
+- **Hell’s Gate** and **The Escalator** in Moab each have their own time trial. Finish between the flags at the top of the climb.
 - **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
 - **Lookout run** on Glasshouse ends at the first lookout you reach. West Bluff, The Saddle and Fern Hollow have separate records. For Bare hands, try the Jeep on Split Rock. For Open diffs, try the Patrol on West Spur.
@@ -206,17 +206,16 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 
 ## Moab · Hell’s Revenge
 
-[Start at Sand Flats](https://reidstephen11.github.io/far-beyond/?track=moab&vehicle=shortie) or [return from the exit](https://reidstephen11.github.io/far-beyond/?track=moab&direction=reverse). This fictional route follows the sequence of [Grand County’s trail](https://grandcountyutah.net/655/Hells-Revenge-44-Trail) and the [local club’s optional climbs](https://rr4w.com/trail-details.cfm?trailid=70). Yellow arrows turn with the direction of the trip. Look for large rocks when choosing a winch point.
+Choose **Track → Moab** and pick one climb. Each has its own start, finish, best times and multiplayer rooms. Choose **Drive mode → Direction → Reverse** to start at the rim. The steel eyes are winch points added for the game.
 
-| Practice start | What to look for |
-| --- | --- |
-| [Abyss Overlook](https://reidstephen11.github.io/far-beyond/?track=moab&start=abyss) | A blind crest, a tight turn and loose sand at the bottom. |
-| [Hell’s Gate](https://reidstephen11.github.io/far-beyond/?track=moab&start=hells-gate) | Right drops into the narrowing chute. Left stays on the ridge. |
-| [Black Hole](https://reidstephen11.github.io/far-beyond/?track=moab&start=black-hole) | A sloping shelf turns along the cliff before the descent. |
-| [Escalator](https://reidstephen11.github.io/far-beyond/?track=moab&start=escalator) | Left for three offset steps in the crack. Right follows the ridge. |
-| [Tip-Over Challenge](https://reidstephen11.github.io/far-beyond/?track=moab&start=tip-over) | Right crosses a steep tilt. Left climbs the narrow fin. |
+| Climb | On the way up | Time trial |
+| --- | --- | --- |
+| [Hell’s Gate](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate) | The chute narrows as it steepens. The right wall rises above the wheel shelf just before the blind crest. | [Gate rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate&challenge=hutrun&vehicle=shortie) |
+| [The Escalator](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator) | Three deep holes interrupt the V. The lips cross the crack at different angles. | [Escalator rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator&challenge=hutrun&vehicle=shortie) |
 
-Use `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs` and repeat with `TRACK=moab` to check the forks, terrain, convoy positions, parked trailer and endpoints. The checks leave the driving to Steve.
+The shapes are interpretations of the [Red Rock 4-Wheelers description](https://rr4w.com/trail-details.cfm?trailid=70) and photos of [Hell’s Gate](https://www.trailsoffroad.com/US/utah/scout-routes/2124-hells-gate) and [The Escalator](https://www.trailsoffroad.com/US/utah/scout-routes/2127-escalator). The game uses invented dimensions. The rock and sky use [Poly Haven materials](public/moab/credits.txt).
+
+Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs`. Repeat with `TRACK=moab` and `TRACK=moab OBSTACLE=escalator`. The same choices work with `checks/reverse.mjs` and `challenges/courses.mjs`. Steve tests the driving.
 
 ## Coffs Harbour · Sawtooth Spur
 

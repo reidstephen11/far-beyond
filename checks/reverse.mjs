@@ -2,6 +2,7 @@
 // Exercise the route rules at known places. Steve tests the actual driving.
 import assert from 'node:assert/strict';
 const params = new URLSearchParams({ track: process.env.TRACK || 'wire' });
+if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
 globalThis.location = { pathname: '/', search: '?' + params };
 const { returnTrip, lookouts } = await import('../crossing/return.js');
 const { road, start } = await import('../crossing/drive.js');
@@ -66,7 +67,8 @@ for (const lookout of glass ? lookouts : [null]) {
     assert.ok(tracker(def, 'shortie', store).best);
     assert.equal(tracker(def, 'shortie', store, 'rain').best, null);
     assert.equal(tracker(challenges[id], 'shortie', store).best, null);
-    assert.equal(t.counting({ ...run(), retries: 1, retryAt: trip.points[1][0] }), false);
+    const retryAt = trip.points[1]?.[0] ?? trip.origin;
+    assert.equal(t.counting({ ...run(), retries: 1, retryAt }), retryAt === trip.origin);
   }
   console.log(
     track,

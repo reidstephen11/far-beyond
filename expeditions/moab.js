@@ -1,192 +1,182 @@
 import { SurfaceId as S } from '../src/data/surfaces.ts';
-import { ramp, band, bell, bends, bay } from './profile.js';
-export const id = 'moab',
-  name = 'Moab',
-  title = 'Hell’s Revenge',
-  destination = 'Sand Flats exit';
-export const offTrack = 'Off the marked trail',
-  end = 634;
-export const stages = [
+import { ramp, band, bell, bends } from './profile.js';
+
+// Distances are in-game metres. Each obstacle has its own approach and summit.
+export const climbs = [
   {
-    stop: 10,
-    id: 'fin',
-    name: 'Sand Flats',
-    hint: 'Follow the yellow arrows up the narrow fin. Line up before the bonnet hides the crest.',
-    back: 'Keep the rear wheels on the crown until the nose points down the last ridge',
-  },
-  {
-    stop: 108,
-    id: 'abyss',
-    name: 'Abyss Overlook',
-    hint: 'The bend tightens as the dome drops away. Brake before the crest and watch for sand below.',
-    back: 'Climb out of the sand and turn left along the rounded crown',
-  },
-  {
-    stop: 221,
     id: 'hells-gate',
     name: 'Hell’s Gate',
-    hint: 'Right drops into the chute. Straddle the groove as the walls close in. Stay left for the high ridge.',
-    back: 'Keep right on the ridge or turn left for the steep descent through the Gate',
+    end: 79,
+    destination: 'Gate rim',
+    detail: 'A narrowing chute with a blind crest',
+    hint: 'Follow the rubber up the chute. Watch the right wall as the groove narrows at the lip.',
+    back: 'Line up over the dark streaks before the bonnet drops into the chute',
   },
   {
-    stop: 336,
-    id: 'black-hole',
-    name: 'Black Hole',
-    hint: 'Follow the shelf around the cliff. Straighten out before the steep drop onto sand.',
-    back: 'Line up on the sand before the ledge. Look for the turn beyond the crest',
-  },
-  {
-    stop: 435,
     id: 'escalator',
-    name: 'Escalator',
-    hint: 'The left fork climbs three shelves. Change sides between steps to stay out of the crack. The ridge runs right.',
-    back: 'Keep left for the ridge. The steps to your right drop into the V',
-  },
-  {
-    stop: 538,
-    id: 'tip-over',
-    name: 'Tip-Over Challenge',
-    hint: 'Right climbs across the tilt. Watch the downhill rear tyre. The left fork climbs a narrow fin.',
-    back: 'The left fork leans hard. The right fork runs along the narrow ridge',
+    name: 'The Escalator',
+    end: 56,
+    destination: 'Escalator rim',
+    detail: 'Three deep holes in a twisting crack',
+    hint: 'Straddle the holes. Move across the crack between shelves and watch the rear tyre on the lip.',
+    back: 'Watch the rear wheels as you step down over each hollow',
   },
 ];
-export const line = bends([
-  [24, 48, 5],
-  [48, 80, -9],
-  [80, 96, 4],
-  [120, 145, -9],
-  [145, 165, 13],
-  [169, 187, 10],
-  [187, 207, -7],
-  [234, 265, -13],
-  [266, 296, 5],
-  [304, 324, 7],
-  [349, 372, 11],
-  [373, 401, -17],
-  [403, 422, 10],
-  [447, 472, 7],
-  [473, 499, -4],
-  [501, 526, -11],
-  [550, 570, -6],
-  [576, 596, 4],
-  [597, 622, 11],
-]);
-const rise = bends([
-  [23, 49, 13.2],
-  [53, 73, -6.7],
-  [73, 92, 8.6],
-  [121, 143, -10.9],
-  [144, 163, 9.4],
-  [164, 186, -10.7],
-  [192, 207, 3.5],
-  [235, 258, 6.9],
-  [273, 298, 6.7],
-  [301, 324, -3.2],
-  [348, 367, 5.6],
-  [373, 399, -14.7],
-  [409, 423, 3.4],
-  [448, 468, 6.9],
-  [471, 505, 7.8],
-  [507, 525, -4.7],
-  [550, 573, 6.8],
-  [577, 596, 5.8],
-  [599, 622, -10.5],
-]);
-export function fork(s) {
-  return 11.6 * band(s, 257, 300, 21) - 10.8 * band(s, 466, 504, 18) + 10 * band(s, 567, 595, 17);
-}
-// The river seen below the overlook stays outside the driving corridor.
-export const gorge = (s) => -39 + 6 * Math.sin(0.058 * s) + 4 * Math.sin(0.025 * s);
+const params = new URLSearchParams(globalThis.location?.search);
+const selected = params.get('obstacle') ?? params.get('start');
+export const obstacle = climbs.find((c) => c.id === selected) || climbs[0];
+export const id = 'moab',
+  name = 'Moab',
+  title = obstacle.name;
+export const key = id + '-' + obstacle.id;
+export const { end, destination } = obstacle;
+export const stages = [{ ...obstacle, stop: 10 }];
+export const offTrack = 'Outside the climb';
+export const fork = () => 0;
 export const waterAt = () => null;
 export function flow(_x, _s, out) {
   out.x = out.z = 0;
   return out;
 }
-const { sin, cos, abs, max, min } = Math;
+const gate = obstacle === climbs[0];
+const { abs, sin, cos, max, min, sqrt, tanh } = Math;
+export const line = bends(
+  gate
+    ? [
+        [16, 30, -2.9],
+        [30, 43, 2.25],
+        [43, 54, -0.82],
+        [54, 62, 0.87],
+        [63, 71, 2.46],
+      ]
+    : [
+        [16, 23, 1.23],
+        [23, 27, -0.69],
+        [27, 32, 0.97],
+        [32, 37, -0.91],
+        [37, 44, 1.48],
+      ],
+);
+// Integrate the change in slope so the grade is continuous at the toe and crest.
+function rise(s, from, to, grade) {
+  const t = max(0, s - from);
+  return grade * (s >= to ? t - (to - from) / 2 : (t * t) / (2 * (to - from)));
+}
+function elevation(s) {
+  if (gate)
+    return (
+      rise(s, 17, 25, 0.34) +
+      rise(s, 32, 41, 0.23) +
+      rise(s, 46, 56, 0.3) -
+      rise(s, 59, 64, 0.63) -
+      rise(s, 64, 69, 0.24)
+    );
+  return rise(s, 17, 22, 0.36) + rise(s, 25, 31, 0.11) - rise(s, 37, 44, 0.47);
+}
+// The deepest part of each weathered pocket is just short of its upper edge.
+// The broken lip is skewed across the crack so the axles meet it one tyre at a time.
+export const pockets = [
+  [24.8, 0.24, 0.82, 1.1, 0.46, 0.38],
+  [30.1, -0.32, 1.07, 1.34, 0.64, -0.53],
+  [35.4, 0.25, 0.94, 1.16, 0.57, 0.48],
+];
+function hollow(a, s) {
+  let y = 0;
+  for (const [at, x, r, length, step, angle] of pockets) {
+    const u = a - x,
+      v = s - at + angle * u;
+    const bowl = (u / r) ** 2 + (v / length) ** 2;
+    y -= (0.62 + step * 0.44) * (1 - ramp(0.18, 1.32, bowl));
+    y += step * (ramp(0.57, 1.13, v) - ramp(-1.9, 3.2, v)) * bell(u * 0.43);
+  }
+  return y;
+}
 export function section(s) {
-  const clearing = bay(stages, end, s),
-    branch = fork(s),
-    centre = line(s),
-    level = rise(s);
-  const fin =
-    band(s, 32, 86, 11) +
-    band(s, 132, 172, 10) +
-    band(s, 256, 300, 16) +
-    band(s, 454, 509, 10) +
-    band(s, 566, 597, 11);
-  const ledge = band(s, 357, 401, 11),
-    sand = band(s, 180, 198) + band(s, 400, 412) + band(s, 0, 19, 3) + band(s, 622, 640);
-  const gate = band(s, 255, 301, 13),
-    stair = band(s, 464, 504, 12),
-    tip = band(s, 565, 596, 11);
-  const width = 2.72 + 2.8 * clearing - fin * (0.88 + 0.28 * sin(s * 0.27)) - ledge * 0.91;
+  const centre = line(s),
+    level = elevation(s);
+  const height = gate ? band(s, 34, 57, 12) : band(s, 24, 36, 7);
+  const upper = gate ? ramp(33, 58, s) : ramp(19, 28, s);
+  const apron = ramp(15, 21, s) * (1 - ramp(end - 15, end - 8, s));
+  const narrow = gate ? band(s, 46, 58, 10) : height;
+  const mouth = gate ? 1.38 - 1.25 * upper : 0.2 + 0.1 * cos(s * 0.75);
+  const strength = gate ? 0.58 + 0.52 * upper : 0.79 + 0.18 * cos(0.65 * s);
+  const bend = gate ? 0.11 * sin(s * 0.64) + 0.24 * bell((s - 58) * 0.46) : 0.11 * sin(s * 1.6);
+  const finishY = elevation(end);
   return (a) => {
-    const x = a + centre;
-    const alt = abs(a - branch) < abs(a),
-      u = alt ? a - branch : a,
-      d = abs(u);
-    const lane = ramp(0, 8, abs(branch)) * (1 - ramp(2.35, 7.65, abs(a - branch)));
-    const edge = d - width;
-    const rough = sin(1.6 * s + 0.62 * x) + 0.52 * cos(2.17 * x - 1.09 * s) + 0.21 * sin(4.1 * x + 2.7 * s);
-    const rut = bell((abs(u + 0.07 * sin(s * 0.6)) - 0.8) * 3.1);
-    let y = level;
-    if (gate) {
-      // The chute sinks well below the bypass and meets it again at the top.
-      const g = abs(a - branch + 0.31 * sin(s * 0.47));
-      const slot = ramp(267, 293, s);
-      const wall = ramp(0.21, 2.8, g * (0.74 + 0.52 * slot)) * (2.3 + 1.18 * slot);
-      const cut = 7.85 * band(s, 267, 275, 20);
-      y += lane * gate * (-cut + wall * band(s, 270, 287, 8) - 0.32 * bell(g * 2.7) * slot);
-    }
-    if (stair) {
-      const v = a - branch + 0.54 * sin(0.64 * s);
-      const lip = (at, skew) => ramp(at - 0.38, at + 0.38, s + skew * v) - ramp(at - 3.2, at + 3.2, s);
-      y +=
-        lane *
-        stair *
-        (-4.15 * band(s, 472, 480, 16) +
-          band(s, 475, 495, 6) *
-            (0.62 * min(abs(v), 3.5) - 0.36 * bell(v * 3) + 0.34 * sin(1.1 * s) * v * bell(v * 0.62)) +
-          0.54 * lip(477, 0.66) +
-          0.61 * lip(484, -0.56) +
-          0.65 * lip(491, 0.48));
-    }
-    if (tip)
-      y +=
-        tip *
-        lane *
-        (band(s, 572, 584, 6) * (0.47 * (a - branch) + 0.18 * sin(s * 0.81 + 2 * x)) -
-          0.42 * bell((a - branch + 1.14) * 2.8) * band(s, 578, 585, 2));
-    // A convex crown rolls away into sandstone gullies. The inside of
-    // Black Hole rises above the track while its outer shoulder falls away.
-    const shoulder = max(0, edge);
-    const flank = ramp(-0.5, 4, edge) * (2.8 + 1.1 * sin(x * 0.41 + s * 0.11)) + min(1.02 * shoulder, 14);
-    const dome = 0.092 * min(6, d * d) * (1 - 0.84 * lane);
-    const outer = ramp(3.1, 16, edge);
-    const far =
-      -14 +
-      6.1 * sin(0.067 * s + 0.09 * x) +
-      4.2 * cos(x * 0.2 - s * 0.055) +
-      4.8 * sin(0.19 * s + 0.053 * x) +
-      1.4 * cos(0.52 * x + 0.34 * s);
-    const ledgeWall = ledge * (a < 0 ? 1 : -1) * flank;
-    const tilt = 0.133 * sin(s * 0.23) * min(2.5, max(-2.5, u));
-    const step = band(s, 603, 618, 2) * 0.16 * Math.tanh(4 * sin(s * 1.88 + x * 0.85));
+    const x = a + centre,
+      d = abs(a);
+    const u = a + bend,
+      v = abs(u);
+    const right = a > 0;
+    // Two eroded sandstone domes meet along the slot. At Hell's Gate the
+    // driver's right wall rises almost vertically above a narrow wheel shelf.
+    const side = gate ? (right ? 1.32 : 0.72) : right ? 1.03 : 0.91;
+    const start = mouth + (gate && right ? 0.43 : 0);
+    const z = v - start + 0.07 * sin(0.74 * s + 0.75 * x);
+    const foot = 0.5 * (z + sqrt(z * z + 0.18));
+    const steep = strength * side * (1 + 0.13 * sin(s * 0.43 + side * 4));
+    const vertical = gate && right ? ramp(0.32, 1.43, foot) * height * 1.64 : 0;
+    const extent = (gate ? 7.8 : 4.7) + 1.2 * sin(0.21 * s + side * 13);
+    const dome = extent * tanh((steep * foot) / extent);
+    const shelf = gate ? 0.29 * ramp(0.24, 0.87, v) * narrow : 0.13 * ramp(0.15, 0.66, v);
+    const vee = (gate ? -0.21 : -0.29) * bell(u * 3.2) * narrow;
+    const tilt =
+      min(1.6, max(-1.6, a)) *
+      (gate ? 0.16 * sin(s * 0.41) - 0.22 * bell((s - 57) * 0.61) : 0.23 * sin(s * 1.17));
+    let y = level + apron * (dome + vertical + shelf + vee + tilt + (gate ? 0 : hollow(a, s)));
+    // A sandstone bench wraps around the foot, leaving a sandy wash between the fins.
+    const flank = ramp(4.3, 10.5, d);
+    const knee = gate && right ? 3.1 : 1.26;
+    const bank = knee * ramp(4.6, 7.6, d + 0.4 * sin(s * 0.24)) * band(s, 11, 21, 10);
+    y += bank + flank * (1.24 * sin(0.18 * x + 0.13 * s) + 0.97 * cos(0.39 * x - 0.17 * s) + 0.45);
+    // One high, fractured right bank at the Gate. At the Escalator
+    // the left dome carries on past the channel and the other rolls away.
+    const seamSide = ramp(2.35, 5.1, d);
+    const bench = gate && right ? band(s, 19, 39, 9) : !gate && !right ? band(s, 22, 38, 10) * 0.53 : 0;
+    const ledge = d + 0.18 * sin(0.93 * s) + 0.09 * sin(2.57 * s + 0.41 * x);
     y +=
-      (1 - clearing) *
-      (tilt +
-        step +
-        0.033 * rough -
-        0.05 * rut * sand -
-        fin * (flank + dome) +
-        ledgeWall +
-        0.46 * ramp(0, 3, edge) * sin(0.42 * s + 1.23 * x));
-    y += (far - y) * outer;
-    if (a < -18 && s > 168 && s < 394) {
-      const channel = abs(x - gorge(s));
-      const cut = band(s, 198, 364, 30) * ramp(18, 26, -a) * (1 - ramp(8, 17, channel));
-      y += (-28 + 0.033 * channel * channel - y) * cut;
-    }
-    return { y, type: sand > 0.42 ? S.Sand : S.Rock, soft: 0.11 * sand, distance: d, edge, ruts: rut, sand };
+      seamSide *
+      bench *
+      (0.83 * ramp(4.1, 4.43, ledge) +
+        0.41 * ramp(4.7, 4.92, ledge) +
+        0.24 * tanh(4 * sin(s * 0.65 + 0.4 * d)));
+    if (!gate && right) y -= seamSide * height * (1.18 + 0.67 * cos(s * 0.44));
+    if (gate && !right) y += seamSide * 2.23 * band(s, 11, 29, 7) * ramp(6, 10, d);
+    const seam = 0.46 * y + 0.064 * s - 0.14 * x + 0.11 * sin(s * 0.32 + x * 0.27);
+    const rough =
+      0.017 * sin(2.6 * x + 1.66 * s) + 0.011 * cos(3.6 * s - 1.87 * x) + 0.009 * sin(5.61 * x + 5.12 * s);
+    const wear = 0.09 * sin(s * 1.1 + x * 0.3) + 0.16 * cos(0.54 * s + 1.1 * x);
+    y += (apron + flank) * ((0.022 + flank * 0.042) * tanh(7 * sin(6.28 * seam)) + rough) + wear * flank;
+    // Thin, harder beds protrude where the surface breaks into scarps.
+    const lip = 0.028 + 0.049 * ramp(1.3, 3.6, d);
+    const stratum = 0.61 * y + 0.15 * x + 0.048 * s + 0.093 * sin(0.91 * x + 0.52 * s);
+    const fault = (w) => 1 - ramp(0.015, 0.1, abs(w));
+    const joints =
+      fault(stratum - 2.39) + fault(stratum - 4.16) + fault(stratum - 8.07) + fault(stratum - 11.33);
+    y += (apron + flank) * lip * (tanh(6 * sin(3.45 * stratum + 0.32 * sin(4 * x + s))) * 0.46 - joints);
+    const outer = max(ramp(9, 26, d), ramp(7, 26, max(-s, s - end)));
+    // Rounded layers continue into the basin on either side of the climb.
+    const valley =
+      finishY * ramp(10, end + 24, s) -
+      3 +
+      2.2 * sin(x * 0.061 + s * 0.047) +
+      2.41 * cos(0.101 * x - 0.041 * s) +
+      1.48 * sin(0.172 * s + x * 0.036) +
+      0.61 * sin(0.37 * x + 0.195 * s);
+    y += (valley - y) * outer;
+    const sand =
+      (1 - ramp(13, 24, s + 1.8 * sin(x * 1.6) + sin(s * 0.74 + x) + 2.9 * cos(0.58 * x - 0.2 * s))) *
+      (1 - ramp(3.7, 6.5, d)) *
+      ramp(-12, 3, s);
+    return {
+      y,
+      type: sand > 0.62 ? S.Sand : S.Rock,
+      soft: sand * 0.11,
+      sand,
+      distance: d,
+      edge: d - 2.32,
+      wear,
+      narrow,
+    };
   };
 }

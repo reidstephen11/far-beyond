@@ -251,7 +251,8 @@ async function play() {
       resize();
     });
   scene.userData.weather = weather;
-  const { water, obstacles, shadeRock } = world(scene);
+  const { water, obstacles, shadeRock, ready } = world(scene);
+  if (ready) await ready;
   const sky = weatherView(scene);
   function surroundings(t, c) {
     sky?.(t, c);
@@ -302,7 +303,7 @@ async function play() {
   const resume = net?.resumeAt;
   // Solo, a reload (or reopening the app) carries on from the last stop passed (crossing/progress.js).
   const trackName = expedition
-    ? expedition.id
+    ? (expedition.key ?? expedition.id)
     : coffs
       ? 'coffs'
       : fraser

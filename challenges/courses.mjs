@@ -1,7 +1,9 @@
 // Fast checks for the scoreboard on each track, including all three Glasshouse finishes.
 // Run with TRACK=glasshouse (or coffs, fraser, tasmania, cape, moab or wire) node_modules/.bin/vite-node challenges/courses.mjs.
 import assert from 'node:assert/strict';
-globalThis.location = { pathname: '/', search: '?track=' + process.env.TRACK };
+const params = new URLSearchParams({ track: process.env.TRACK });
+if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
+globalThis.location = { pathname: '/', search: '?' + params };
 const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
 const { points, track, wire } = await import('./track.js');
 const { glass, ends, line } = await import('../glasshouse/route.js');
@@ -11,6 +13,8 @@ const { fraser } = await import('../fraser/route.js');
 const { coffs } = await import('../coffs/route.js');
 const cape = process.env.TRACK === 'cape',
   moab = process.env.TRACK === 'moab';
+const obstacle = process.env.OBSTACLE || 'hells-gate';
+const climb = obstacle === 'escalator' ? 'The Escalator' : 'Hell’s Gate';
 const longTrack = tas || fraser || cape;
 const shortClimb = glass || coffs || moab;
 
@@ -39,7 +43,7 @@ assert.equal(
   cape
     ? 'Bramwell Junction'
     : moab
-      ? 'Sand Flats'
+      ? climb
       : coffs
         ? 'The Dogleg'
         : fraser
@@ -57,7 +61,7 @@ assert.equal(
   cape
     ? 'Telegraph run'
     : moab
-      ? 'Slickrock run'
+      ? climb
       : coffs
         ? 'Spur run'
         : fraser
@@ -123,6 +127,11 @@ for (const def of Object.values(challenges)) {
       assert.equal(run.update(c), null);
     }
   }
+  if (moab) {
+    // Retrying the only obstacle starts a complete new timed run.
+    assert.ok(run.counting({ ...atStart(), retries: 1 }));
+    continue;
+  }
   const retry = { ...atStart(), retries: 1, retryAt: points[1][0], s: points[1][0] };
   run.update(retry);
   assert.equal(run.hud(retry).note, 'not counted');
@@ -135,7 +144,7 @@ assert.ok(
       (cape
         ? 'cape-'
         : moab
-          ? 'moab-'
+          ? 'moab-' + obstacle + '-'
           : coffs
             ? 'coffs-'
             : fraser
@@ -157,7 +166,7 @@ for (const id of ['fan', 'leak', 'alternator']) {
   const path = cape
     ? 'cape-'
     : moab
-      ? 'moab-'
+      ? 'moab-' + obstacle + '-'
       : coffs
         ? 'coffs-'
         : glass

@@ -49,7 +49,7 @@ export const courses = {
     name: 'Moab',
     slug: 'moab',
     region: 'USA · Utah',
-    detail: 'Hell’s Revenge · Three forks',
+    detail: 'Hell’s Gate or The Escalator',
     pin: [16.8, 12.4],
   },
 };

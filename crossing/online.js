@@ -56,7 +56,7 @@ export function online({ room, vehicle, scene, server, trip }) {
   // This tab's driver: the same id and seat after a dropped connection or a reload, so the
   // others see the same truck come back. Kept for the tab only (sessionStorage).
   const forward = expedition
-    ? expedition.id + ':' + room
+    ? (expedition.obstacle?.id === 'escalator' ? 'steps' : expedition.id) + ':' + room
     : coffs
       ? 'coffs:' + room
       : fraser
@@ -71,7 +71,9 @@ export function online({ room, vehicle, scene, server, trip }) {
   const route = expedition
     ? expedition.id === 'cape'
       ? 'y'
-      : 'm'
+      : expedition.obstacle?.id === 'escalator'
+        ? 'e'
+        : 'm'
     : glass && trip
       ? 'g' + trip.branch
       : coffs

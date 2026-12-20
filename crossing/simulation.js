@@ -113,6 +113,7 @@ export function create(
   for (const {
     terrain,
     wood,
+    eye,
     y: cy,
     w: width,
     h: height,
@@ -134,6 +135,16 @@ export function create(
     topY,
   } of obstacles) {
     if (terrain) continue;
+    if (eye) {
+      anchors.push({
+        id: 'eye-' + anchors.length,
+        kind: 'rock',
+        label: 'Rock bolt',
+        radius: 0.12,
+        point: tie,
+      });
+      continue;
+    }
     if (wood) {
       const shape = R.ColliderDesc.cuboid(width / 2, height / 2, length / 2).setTranslation(x, cy, -s);
       const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));

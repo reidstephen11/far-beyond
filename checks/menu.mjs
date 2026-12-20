@@ -15,10 +15,18 @@ const page = async () => {
   return p;
 };
 const params = (p) => new URL(p.url()).searchParams;
-async function pickTrack(p, id, name) {
+async function pickTrack(p, id, name, climb) {
   await p.click('#track');
   await p.click('#' + id);
   await p.click('#select-track');
+  if (climb) {
+    await p.click('#' + climb);
+    await p
+      .locator('#track small')
+      .filter({ hasText: climb === 'escalator' ? 'Escalator' : 'Gate' })
+      .waitFor();
+    assert.equal(params(p).get('obstacle'), climb);
+  }
   await p.locator('#track strong').filter({ hasText: name }).waitFor();
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.equal(params(p).get('challenge'), 'hutrun');
@@ -48,21 +56,22 @@ try {
   await a.click('#drive-mode');
   await a.click('#challenge');
   await a.click('[data-run=hutrun]');
-  for (const [id, track, name] of [
+  for (const [id, track, name, climb] of [
     ['tas', 'Tasmania', 'Lighthouse run'],
     ['fraser', 'Fraser Island', 'Beach run'],
     ['coffs', 'Coffs Harbour', 'Spur run'],
     ['cape', 'Cape York', 'Telegraph run'],
-    ['moab', 'Moab', 'Slickrock run'],
+    ['moab', 'Moab', 'Hell’s Gate', 'hells-gate'],
+    ['moab', 'Moab', 'The Escalator', 'escalator'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
-    await pickTrack(a, id, track);
+    await pickTrack(a, id, track, climb);
     assert.match(await a.textContent('#drive-mode'), new RegExp(name));
     await a.click('#start-drive');
     await a.waitForSelector('.run-tip');
     assert.equal(await a.textContent('.crawl-run strong'), name);
     assert.equal(params(a).get('vehicle'), 'jeep');
-    assert.ok(!/river|hut/i.test(await a.textContent('.run-tip')));
+    assert.ok(!/\b(river|hut)\b/i.test(await a.textContent('.run-tip')));
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
       const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser', coffs: 'coffs' }[id];
@@ -82,7 +91,7 @@ try {
       await a.textContent('#title'),
       {
         cape: /Nolan’s camp/,
-        moab: /Sand Flats exit/,
+        moab: climb === 'escalator' ? /Escalator rim/ : /Gate rim/,
         coffs: /Pacific Lookout/,
         tas: /Breaker Head/,
         fraser: /Seventy Five Mile Beach/,

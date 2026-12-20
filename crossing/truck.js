@@ -1,3 +1,4 @@
+import { expedition } from '../expeditions/route.js';
 import { markVehicle } from './tyreView.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
@@ -126,6 +127,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   );
   chase.seat = vehicles[id].cabin;
   chase.zoom(fraser ? 0.55 : tas ? 0.35 : 1.5);
+  if (expedition?.id === 'moab') chase.orbit(0, -0.18);
   if (fraser) chase.orbit(0, -0.098);
   if (coffs) chase.orbit(0, 0.075);
   if (tas) chase.orbit(0, 0.085);

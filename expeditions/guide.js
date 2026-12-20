@@ -15,6 +15,7 @@ export function guide(reset) {
     mission(c) {
       if (c.s > route.end - 13) return 'Between the posts · ' + route.destination;
       const stage = current(c);
+      if (route.obstacle) return route.title + ' · ' + Math.round(route.end - c.s) + ' m to go';
       return (
         route.stages.indexOf(stage) +
         1 +

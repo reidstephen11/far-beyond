@@ -1,4 +1,5 @@
 import { expedition } from '../expeditions/route.js';
+import { climbs } from '../expeditions/moab.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas, offline as blackwater } from '../tasmania/route.js';
@@ -82,6 +83,11 @@ export async function chooseVehicle() {
   const url = new URL(location.href);
   const params = url.searchParams;
   const tv = window.tvConvoy;
+  if (expedition?.obstacle) {
+    params.set('obstacle', expedition.obstacle.id);
+    params.delete('start');
+    history.replaceState(history.state, '', url);
+  } else params.delete('obstacle');
   if (!forecast(params)) params.delete('weather');
   if (expedition) document.title = 'Far Beyond Driven · ' + expedition.name + ' | ' + expedition.title;
   if (coffs) document.title = 'Far Beyond Driven · Coffs Harbour | Sawtooth Spur';
@@ -129,6 +135,7 @@ export async function chooseVehicle() {
     rooms: 'Multiplayer',
     directions: 'Direction',
     lookouts: 'Starting lookout',
+    climbs: 'Moab · Choose a climb',
     forecasts: 'Weather',
   };
   const panels = {
@@ -140,6 +147,7 @@ export async function chooseVehicle() {
     rooms: get('rooms'),
     directions: get('directions'),
     lookouts: get('lookouts'),
+    climbs: get('climbs'),
     forecasts: get('forecasts'),
   };
   let index = 0,
@@ -307,6 +315,36 @@ export async function chooseVehicle() {
 
   // A track determines the landscape at page load. Keep the truck, mode and room across that load.
   let postcards;
+  function selectTrack(id, obstacle) {
+    if (switching) return;
+    if (id === route && obstacle === expedition?.obstacle?.id) {
+      params.delete('start');
+      refresh();
+      panel('setup', drive);
+      return;
+    }
+    saveTruck();
+    const target = new URL(url);
+    target.searchParams.delete('start');
+    if (obstacle) target.searchParams.set('obstacle', obstacle);
+    else target.searchParams.delete('obstacle');
+    if (courses[id].slug) target.searchParams.set('track', courses[id].slug);
+    else target.searchParams.delete('track');
+    target.searchParams.set('rig', fleet[index][0]);
+    location.assign(target.href);
+  }
+  for (const climb of climbs) {
+    const button = row('climbs', climb.id, 'track', '', climb.name, climb.detail);
+    const view = document.createElement('img');
+    view.alt = '';
+    view.src = './moab/' + climb.id + '.webp';
+    button.querySelector('svg').replaceWith(view);
+    button.setAttribute('aria-pressed', String(climb.id === expedition?.obstacle?.id));
+    button.onfocus = () => {
+      get('preview').src = view.src;
+    };
+    button.onclick = () => selectTrack('moab', climb.id);
+  }
   if (blackwater) logbook();
   else if (offline) {
     tracks.setAttribute('aria-label', 'Fraser Island');
@@ -320,22 +358,7 @@ export async function chooseVehicle() {
       tracks,
       imageSource,
       (id) => photo(index, id),
-      (id) => {
-        if (switching) return;
-        if (id === route) {
-          params.delete('start');
-          refresh();
-          panel('setup', drive);
-          return;
-        }
-        saveTruck();
-        const target = new URL(url);
-        target.searchParams.delete('start');
-        if (courses[id].slug) target.searchParams.set('track', courses[id].slug);
-        else target.searchParams.delete('track');
-        target.searchParams.set('rig', fleet[index][0]);
-        location.assign(target.href);
-      },
+      (id) => (id === 'moab' ? panel('climbs') : selectTrack(id)),
     );
   }
   function refresh() {
@@ -375,7 +398,7 @@ export async function chooseVehicle() {
         ? 'Lake McKenzie to the beach · 1.2 km'
         : offline
           ? 'Blackwater Track · 1.2 km'
-          : courses[route].detail;
+          : (expedition?.obstacle?.name ?? courses[route].detail);
     describe(
       course,
       track,
@@ -402,7 +425,7 @@ export async function chooseVehicle() {
     invite = '';
     try {
       if (tv && room === 'convoy') {
-        const link = await tv.host(courses[route].slug ?? 'ridge');
+        const link = await tv.host(expedition?.key ?? courses[route].slug ?? 'ridge');
         if (!link) throw Error();
         invite = 'Join on Wi-Fi · ' + link;
       } else if (tv && params.get('room') === 'convoy') await tv.host(null);
@@ -493,6 +516,8 @@ export async function chooseVehicle() {
     }
     if (wasMap && !mapOpen) fit();
     if (home) photo(index);
+    if (page === 'climbs')
+      get('preview').src = './moab/' + (expedition?.obstacle?.id ?? climbs[0].id) + '.webp';
     if (page === 'rooms' && !tv) {
       get('copy-room').textContent = 'Copy invite link';
       if (params.has('room')) get('room-name').value = params.get('room');
@@ -502,7 +527,10 @@ export async function chooseVehicle() {
     focus?.focus({ preventScroll: true });
   }
   function goBack() {
-    if (page === 'lookouts') panel('directions', reverse);
+    if (page === 'climbs') {
+      panel('tracks');
+      get('moab').focus();
+    } else if (page === 'lookouts') panel('directions', reverse);
     else if (page === 'directions') panel('modes', direction);
     else if (page === 'rooms') panel('modes', multiplayer);
     else if (page !== 'setup')

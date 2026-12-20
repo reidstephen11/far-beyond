@@ -91,7 +91,8 @@ app
         listener = shared = null;
         return '';
       }
-      track = tracks.includes(choice) ? choice : 'ridge';
+      const climb = ['moab-hells-gate', 'moab-escalator'].includes(choice);
+      track = climb ? 'moab&obstacle=' + choice.slice(5) : tracks.includes(choice) ? choice : 'ridge';
       if (shared) return shared;
       const ip = Object.values(os.networkInterfaces())
         .flat()

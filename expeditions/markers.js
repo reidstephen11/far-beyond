@@ -79,22 +79,19 @@ export function waymarks(scene, obstacles) {
     g.rotation.y = (reverse ? Math.PI : 0) - Math.sign(a) * (reverse ? -0.32 : 0.32);
   }
   const dir = reverse ? -1 : 1;
-  for (const [i, h] of route.stages.entries()) {
-    const at = reverse ? (route.stages[i + 1]?.stop ?? route.end) : h.stop;
-    const label = {
-      gunshot: reverse ? '← Bypass    ·    Wall ↑' : '↑ Drop    ·    Bypass →',
-      'hells-gate': reverse ? '← Gate    ·    Ridge →' : '← Ridge    ·    Gate →',
-      escalator: reverse ? '← Ridge    ·    Steps →' : '← Steps    ·    Ridge →',
-      'tip-over': reverse ? '← Tilt    ·    Fin →' : '← Fin    ·    Tilt →',
-    }[h.id];
-    sign(at + dir * 13, dir * 4.1, h.name, label ?? route.title);
-  }
+  if (cape)
+    for (const [i, h] of route.stages.entries()) {
+      const at = reverse ? (route.stages[i + 1]?.stop ?? route.end) : h.stop;
+      const label =
+        h.id === 'gunshot' ? (reverse ? '← Bypass    ·    Wall ↑' : '↑ Drop    ·    Bypass →') : route.title;
+      sign(at + dir * 13, dir * 4.1, h.name, label);
+    }
   // The plain posts are the start. Chequered pennants frame the finish
   // from either direction, beyond the last obstacle.
   const finish = reverse ? 10 : route.end;
-  sign(finish + dir * 3, dir * 5.5, reverse ? route.stages[0].name : route.destination, 'Finish');
+  if (cape) sign(finish + dir * 3, dir * 5.5, reverse ? route.stages[0].name : route.destination, 'Finish');
   for (const d of [-1, 1]) {
-    post(groupAt(reverse ? route.end : 10, d * 5.34), 2.2);
+    if (cape) post(groupAt(reverse ? route.end : 10, d * 5.34), 2.2);
     const g = groupAt(finish, d * 4.42);
     post(g, 3.3);
     const flag = new T.PlaneGeometry(1.63, 0.91, 12, 6);
@@ -133,51 +130,15 @@ export function waymarks(scene, obstacles) {
         g.add(ins);
       }
     }
-  } else {
-    // Bent arrow strips hug steep convex faces. Point back on the return drive.
-    const vertices = [];
-    for (let s = 19; s < route.end - 4; s += 6.75) {
-      for (const alt of abs(route.fork(s)) > 2 ? [false, true] : [false]) {
-        const middle = (t) => route.line(t) + (alt ? route.fork(t) : 0);
-        const point = (a, b) => {
-          const t = s + b * dir,
-            x = middle(t) + a;
-          return [x, route.height(x, t) + 0.036, -t];
-        };
-        for (const side of [-1, 1]) {
-          for (let j = 0; j < 6; j++) {
-            const a = j / 6,
-              b = (j + 1) / 6;
-            const p = (u, h) => point(side * 0.49 * u, 0.34 - 0.64 * u + h);
-            vertices.push(...p(a, 0), ...p(a, 0.27), ...p(b, 0.27), ...p(a, 0), ...p(b, 0.27), ...p(b, 0));
-          }
-        }
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-    scene.add(
-      new T.Mesh(
-        g,
-        new T.MeshBasicMaterial({
-          color: 0xffcf39,
-          side: T.DoubleSide,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-        }),
-      ),
-    );
   }
   return (s) => {
     for (const { s: at, g } of groups) g.visible = abs(at - s) < 110;
   };
 }
 
-// Curved blades in loose bunches. Sparse yucca in sand pockets on the rock,
-// gold spear grass and deep green creek edges on the Cape.
+// Gold spear grass and deep green creek edges on the Cape.
 export function scrub(scene) {
   const rnd = stream(1489),
-    cape = route.id === 'cape',
     vertices = [],
     colours = [];
   for (let k = 0; k < 19; k++) {
@@ -185,7 +146,7 @@ export function scrub(scene) {
       reach = 0.19 + 0.47 * rnd(),
       h = 0.35 + 0.71 * rnd() - 0.31 * reach;
     const blade = (t, side) => {
-      const w = side * (1 - t) * (cape ? 0.043 : 0.069),
+      const w = side * (1 - t) * 0.043,
         r = (0.23 + 0.77 * t * t) * reach;
       vertices.push(
         cos(theta) * r + sin(theta) * w,
@@ -211,7 +172,7 @@ export function scrub(scene) {
   const mat = new T.MeshLambertMaterial({ name: 'sedge', vertexColors: true, side: T.DoubleSide });
   const dummy = new T.Object3D();
   for (let start = -30; start < route.end + 30; start += 45) {
-    const count = cape ? 445 : 134;
+    const count = 445;
     const mesh = new T.InstancedMesh(g, mat, count);
     mesh.count = 0;
     mesh.receiveShadow = true;
@@ -219,17 +180,15 @@ export function scrub(scene) {
       const s = start + 45 * rnd(),
         a = (rnd() < 0.5 ? -1 : 1) * (2 + 22 * rnd() ** 2),
         x = route.line(s) + a;
-      const { y, edge, bed, wet, sand } = route.section(s)(a);
-      if (wet || edge < 0.28 || (!cape && !sand && edge < 2.7)) continue;
-      const h = (cape ? 0.27 : 0.17) + rnd() ** 2 * (cape ? 1.14 : 0.67);
+      const { y, edge, bed, wet } = route.section(s)(a);
+      if (wet || edge < 0.28) continue;
+      const h = 0.27 + rnd() ** 2 * 1.14;
       dummy.position.set(x, y - 0.06, -s);
-      dummy.scale.set(h, h * (cape ? 1 : 0.81), h);
+      dummy.scale.set(h, h, h);
       dummy.rotation.y = rnd() * 6.28;
       dummy.updateMatrix();
       mesh.setMatrixAt(mesh.count, dummy.matrix);
-      const col = new T.Color(
-        cape ? (bed < 6 ? 0x719538 : rnd() < 0.46 ? 0xb79849 : 0x788137) : rnd() < 0.62 ? 0x7c793d : 0xc19554,
-      );
+      const col = new T.Color(bed < 6 ? 0x719538 : rnd() < 0.46 ? 0xb79849 : 0x788137);
       mesh.setColorAt(mesh.count++, col.multiplyScalar(0.69 + 0.54 * rnd()));
     }
     scene.add(mesh);

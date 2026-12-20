@@ -1,252 +1,340 @@
 import * as T from 'three';
 import { expedition as route } from './route.js';
+import { ramp, bell } from './profile.js';
 import { grain } from '../tasmania/grain.js';
 import { stream } from '../crossing/fracture.js';
 
-const { cos, sin, abs, PI } = Math;
+const { sin, cos, abs, min, max, PI } = Math;
+// 7 cm samples between the tyres. Leave the distant edges coarse. Each patch
+// of sand, varnish and tyre rubber follows the same triangles as the physics.
+export function slickrock(trail) {
+  const cols = 184,
+    half = cols / 2;
+  const rows = Math.ceil((trail.end + 32) / 0.08) + 112;
+  const g = new T.PlaneGeometry(1, 1, cols, rows);
+  const { position: p, uv } = g.attributes,
+    amount = new Float32Array(p.count * 3);
+  for (let j = 0; j <= rows; j++) {
+    const outside = max(0, 56 - j, j - rows + 56);
+    const s = trail.end + 16 - (j - 56) * 0.08 + Math.sign(rows / 2 - j) * outside ** 2 * 0.062;
+    const profile = trail.section(s),
+      centre = trail.line(s),
+      baseline = profile(0).y;
+    for (let k = 0; k <= cols; k++) {
+      const u = k - half,
+        outer = max(0, abs(u) - 58);
+      const a = 0.07 * u + Math.sign(u) * (0.011 * outer ** 2 + 0.0053 * max(0, outer - 8) ** 3);
+      const x = centre + a,
+        i = j * (cols + 1) + k;
+      const { y, sand, wear, narrow } = profile(a);
+      p.setXYZ(i, x, y, -s);
+      // Fan out on both sides of the V to keep the grain at a constant scale.
+      uv.setXY(i, (x + 0.38 * Math.sign(a) * (y - baseline)) / 3.8, (s + 0.18 * y) / 3.8);
+      const shift = wear + 0.085 * sin(3.71 * a + 0.68 * s) + 0.09 * sin(s * 0.32);
+      const mark = abs(a - shift);
+      const dark =
+        bell((mark - 0.87) / (0.46 + 0.21 * narrow)) * (0.52 + 0.13 * sin(0.76 * s + 2 * a)) +
+        bell(mark / 1.5) * 0.56;
+      amount[3 * i] = dark * (0.35 + 0.65 * ramp(17, 29, s)) * (1 - ramp(trail.end - 14, trail.end, s));
+      amount[3 * i + 1] = sand;
+      amount[3 * i + 2] = 1;
+    }
+  }
+  // Open sky is scarce deep in the slot and immediately underneath the lips.
+  const stride = cols + 1;
+  for (let i = 0; i < p.count; i++) {
+    const k = i % stride;
+    if (k < 22 || k > cols - 22 || i < 22 * stride || i >= p.count - 22 * stride) continue;
+    let occluded = 0;
+    for (const offset of [3, 10, 22, 4 * stride, 13 * stride, 22 * stride]) {
+      const j = i + offset,
+        l = i - offset;
+      const span = Math.hypot(p.getX(j) - p.getX(l), p.getZ(j) - p.getZ(l));
+      occluded += min(0.85, max(0, (p.getY(j) + p.getY(l) - 2 * p.getY(i)) / span));
+    }
+    amount[3 * i + 2] = Math.exp(-0.26 * occluded);
+  }
+  g.setAttribute('patina', new T.BufferAttribute(amount, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
-// Sample in world space so tilted joints still run across adjacent faces.
-function rockMaterial(vertexColors) {
-  const mat = new T.MeshLambertMaterial({ flatShading: true, side: T.DoubleSide, vertexColors });
+function rockMaterial(albedo, normalMap, axle) {
+  const mat = new T.MeshLambertMaterial({ map: albedo, normalMap, normalScale: new T.Vector2(0.81, 0.81) });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.rockGrain = { value: grain() };
+    shader.uniforms.axle = axle;
+    shader.uniforms.fleck = { value: grain() };
     shader.vertexShader =
-      'varying vec3 bluff;\n' +
+      'attribute vec3 patina; varying vec3 wear; varying vec3 rock;\n' +
       shader.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-      #ifdef USE_INSTANCING
-        bluff=(instanceMatrix*vec4(position,1.)).xyz;
-      #else
-        bluff=position;
-      #endif
-      #include <project_vertex>
-    `,
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n wear=patina; rock=position;',
       );
     shader.fragmentShader =
-      'varying vec3 bluff;uniform sampler2D rockGrain;\n' +
+      'uniform vec4 axle; uniform sampler2D fleck; varying vec3 wear; varying vec3 rock;\n' +
       shader.fragmentShader.replace(
-        '#include <color_fragment>',
+        '#include <map_fragment>',
         `
-      #include <color_fragment>
-      vec2 p=vec2(bluff.x*.57+bluff.z*.91,bluff.y+.09*bluff.x);
-      vec3 grit=texture2D(rockGrain,p*.127).rgb-.5;
-      vec3 wash=texture2D(rockGrain,p*vec2(.023,.009)).rgb-.5;
-      float layer=bluff.y*.95+.64*wash.r+grit.r*.26+.035*bluff.z;
-      float seams=smoothstep(.8,1.,sin(layer*2.35))*smoothstep(.2,.74,grit.g+.49);
-      diffuseColor.rgb*=.87+dot(grit,vec3(.41,.16,.25))+dot(wash,vec3(.31,.28,.18))+.075*cos(layer*5.)-.23*seams;
-    `,
+      vec2 uvRock=vMapUv;
+      vec3 stone=texture2D(map,uvRock).rgb;
+      float small=dot(stone,vec3(.22,.66,.12));
+      vec2 warp=texture2D(map,uvRock*.163).rg-.5;
+      float mineral=texture2D(map,mat2(.36,-.68,.68,.36)*uvRock*.34+warp*.17).r;
+      float grain=texture2D(map,uvRock*4.04).g;
+      float haze=texture2D(map,uvRock*.052).g;
+      float strata=rock.y*.89+rock.x*.21-rock.z*.18+.24*sin(.39*rock.x+.19*rock.z)+.23*warp.g;
+      float lamina=sin(12.*strata)+.56*sin(36.*strata+warp.r);
+      lamina*=1.-smoothstep(.02,.24,fwidth(strata));
+      float band=sin(strata*1.6+warp.g*3.)+.18*lamina;
+      vec2 sheet=vec2(rock.x*.52+rock.z,rock.y+.23*rock.x-rock.z*.18);
+      vec3 fine=texture2D(fleck,sheet*.318).rgb-.5;
+      vec3 chips=texture2D(fleck,uvRock*.51+fine.rg*.051).rgb-.5;
+      vec3 mass=texture2D(fleck,uvRock*.048).rgb-.5;
+      float joint=abs(fract(strata*.32+.23*chips.r+.054*chips.g+.02*fine.g)-.5);
+      float flakes=abs(fract(.79*strata+chips.r*.56+.24*mass.r+.12*chips.g)-.5);
+      float darkEdge=1.-smoothstep(.001,.012+fwidth(strata)*.3,flakes);
+      float split=1.-smoothstep(.0005,.004+fwidth(strata)*.26,joint);
+      float scale=smoothstep(.13,.26,chips.r+fine.g*.54+.56*chips.b);
+      float pigment=clamp(.59+(small-.56)*1.1+(mineral-.62)*.78+.145*band+.43*warp.g,0.,1.);
+      vec3 base=mix(vec3(.37,.135,.072),vec3(.98,.625,.393),pigment);
+      base*=.92+.048*lamina+1.07*(grain-.55)+.67*(haze-.56)+.82*fine.b+.51*chips.r+.48*mass.r;
+      base*=1.-.61*split*smoothstep(-.23,.14,mass.g+chips.r)-.32*scale;
+      base*=1.-.31*darkEdge*smoothstep(.0,.17,chips.r+mass.r)*(.5+.5*sin(strata*2.));
+      base+=.068*smoothstep(.04,.32,.5*fine.r+chips.g+chips.b);
+      float stain=smoothstep(.6,.83,grain*.35+small*.65+.48*warp.g);
+      base*=1.-.23*stain;
+      float sand=smoothstep(.24,.76,wear.g+warp.g*1.22+1.3*chips.r+.55*(mineral-.62)+mass.r);
+      base=mix(base,vec3(.76,.37,.143)*(.26+grain+.8*warp.r+.62*fine.b+.74*chips.r),sand);
+      float rubbed=wear.r*(1.+.89*chips.r+.65*fine.g+warp.g*.7+1.18*(mineral-.64));
+      float rubber=smoothstep(.31,.87,rubbed+.39*chips.b+.45*fine.b+warp.r*.23);
+      vec3 charcoal=vec3(.164,.15,.151)*(.12+.92*small+.55*mineral+1.02*warp.g+.51*fine.g+.63*chips.r);
+      base=mix(base,charcoal,rubber*(1.-.64*sand));
+      vec2 delta=rock.xz*vec2(1.,-1.)-axle.xy;
+      float gap=length(max(vec2(0.),abs(vec2(dot(delta,axle.wz*vec2(1.,-1.)),dot(delta,axle.zw)))-vec2(.54,1.1)));
+      diffuseColor.rgb=base*wear.b*mix(.21,1.,smoothstep(.03,1.1,gap));
+      `,
       );
   };
   return mat;
 }
 
-// Erosion cuts vertical grooves through harder shelves. Keep the same joints
-// from bottom to top, with pale bands breaking across the faces.
-function mesas(scene, rnd) {
-  const pos = [],
-    rgb = [],
-    idx = [];
-  const layers = [
-    [0, 1.45],
-    [0.29, 1.24],
-    [0.41, 1.08],
-    [0.44, 1.01],
-    [0.46, 1.025],
-    [0.5, 0.93],
-    [0.58, 0.92],
-    [0.67, 0.92],
-    [0.7, 0.94],
-    [0.72, 0.81],
-    [0.87, 0.8],
-    [0.94, 0.74],
-    [0.98, 0.7],
-    [1, 0.53],
-    [1.005, 0],
-  ];
-  const tones = [
-    0x733421, 0xa95132, 0xc1673e, 0x94492b, 0xe69760, 0xbd5b39, 0xad492e, 0xc85b34, 0xe68954, 0xb35437,
-    0xb75032, 0xd26f39, 0xf39251, 0xffb770, 0xf9a765,
-  ];
-  function tower(x, s, r, h, stretch, back = false) {
-    const yaw = rnd() * PI,
-      seed = rnd() * 8,
-      n = 38;
-    const base = pos.length / 3;
-    for (const [j, [height, width]] of layers.entries()) {
-      for (let k = 0; k <= n; k++) {
-        const a = (k / n) * 2 * PI;
-        const w =
-          1 +
-          0.104 * sin(3 * a + seed) +
-          0.12 * cos(5 * a + seed) +
-          0.044 * sin(12 * a - seed) +
-          0.043 * sin(17 * a);
-        const radius = r * width * (w + 0.032 * rnd());
-        const u = radius * cos(a),
-          v = radius * sin(a) * stretch;
-        const east = x + u * cos(yaw) + v * sin(yaw),
-          north = s - u * sin(yaw) + v * cos(yaw);
-        // Keep remote canyon walls behind both forks even at their widest foot.
-        const outside = back
-          ? east
-          : Math.sign(x) * Math.max(36 + 3 * sin(north * 0.13), east * Math.sign(x));
-        pos.push(outside, -26 + h * height + 1.1 * sin(seed + 3 * a) * width + 0.31 * rnd(), -north);
-        const colour = new T.Color(tones[j]).multiplyScalar(
-          0.55 + 0.35 * w + 0.15 * rnd() + 0.105 * cos(13 * a),
+// Beyond the rolling slickrock, two complete bands of cliffs and distant peaks.
+// The wall base runs below the basin on every side.
+function horizon(scene, rnd) {
+  for (const far of [false, true]) {
+    const n = 896,
+      rows = far ? 26 : 34;
+    const g = new T.PlaneGeometry(1, 1, n, rows),
+      p = g.attributes.position;
+    const rgb = [];
+    for (let i = 0; i <= n; i++) {
+      const a = ((i % n) * 2 * PI) / n;
+      const massif = sin(4 * a + 1.2) + 0.55 * cos(7 * a) + 0.28 * sin(12 * a) - 0.25 * cos(15 * a);
+      const crest = far
+        ? 27 + 19 * massif + 5 * cos(22 * a)
+        : 8 + 2 * sin(7 * a) + 4 * massif + 4 * tanhRim(a);
+      for (let j = 0; j <= rows; j++) {
+        const t = j / rows,
+          shift = a + 0.062 * t * sin(a * 15) + 0.011 * t;
+        const ridge =
+          2.45 * sin(53 * shift) + 1.28 * cos(98 * shift) + 0.69 * cos(151 * shift) + 0.25 * sin(252 * shift);
+        const r = (far ? 313 : 168) - (far ? 134 : 83) * t + 5.3 * sin(11 * a) + ridge * (far ? 1.2 : 0.5);
+        const y =
+          crest +
+          (far ? 1 : 0.49) * ridge -
+          (far ? 96 * t : 23 * t + 9 * ramp(0.31, 0.49, t) + 22 * t * t) +
+          0.61 * sin(55 * shift + t * 35) +
+          0.41 * cos(a * 213 - t * 27) +
+          0.57 * rnd();
+        p.setXYZ(j * (n + 1) + i, r * sin(a), y, -r * cos(a) - route.end * 0.5);
+        const hue = new T.Color(far ? 0x514b5d : 0x90554c);
+        if (far) hue.lerp(new T.Color(0xe0ddea), ramp(43, 58, y - 2 * ridge + 9 * rnd()));
+        else hue.lerp(new T.Color(0xc77b59), 0.4 + 0.18 * sin(y * 1.75 + 0.21 * sin(23 * a)) + 0.12 * ridge);
+        hue.multiplyScalar(0.75 + 0.22 * rnd() + 0.21 * sin(81 * shift)).toArray(rgb, 3 * (j * (n + 1) + i));
+      }
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    g.computeVertexNormals();
+    scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })));
+  }
+}
+function tanhRim(a) {
+  return Math.tanh(4 * sin(6 * a) + 0.71 * cos(47 * a) + 0.62 * sin(29 * a));
+}
+
+// The junipers and low scrub grow only in pockets away from the polished line.
+// Root every plant at a shared vertex of the high and low detail ground.
+export function bushes(g) {
+  const rnd = stream(9384),
+    p = g.attributes.position;
+  const stride = g.parameters.widthSegments + 1;
+  const plants = [];
+  for (let j = 20; j < g.parameters.heightSegments - 20; j += 4) {
+    for (let k = 4; k < stride - 4; k++) {
+      const i = j * stride + k,
+        x = p.getX(i),
+        s = -p.getZ(i),
+        d = abs(x - route.line(s));
+      if (d < 4.9 || d > 72 || s < -45 || s > route.end + 45) continue;
+      const foot = s < 21 || s > route.end - 7;
+      if (!foot && d < 13) continue;
+      if (rnd() > (d > 14 ? 0.042 : 0.027) * (foot ? 1 : 0.45)) continue;
+      const y = p.getY(i);
+      if (abs(p.getY(i + 1) - p.getY(i - 1)) > 0.89 * (p.getX(i + 1) - p.getX(i - 1))) continue;
+      plants.push({ i, x, s, y, h: (0.18 + 2.3 * rnd() ** 3) * (d < 7 ? 0.42 : 1) });
+    }
+  }
+  return plants;
+}
+// A cutout spray of needles. Cross several sprays along each stem so the
+// silhouette stays open when looking up through a bush from the chute.
+function juniper(rnd) {
+  const sheet = document.createElement('canvas');
+  sheet.width = sheet.height = 256;
+  const ctx = sheet.getContext('2d');
+  function shoot(x, y, a, l, k) {
+    const dx = cos(a) * l,
+      dy = sin(a) * l;
+    ctx.strokeStyle = k > 1 ? '#ad8963' : '#d8d8be';
+    ctx.lineWidth = k * 0.85 + 1.35;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+    if (k > 0) {
+      for (let j = 0; j < 5; j++) {
+        const t = 0.29 + 0.169 * j;
+        shoot(
+          x + dx * t,
+          y + dy * t,
+          a + (j % 2 ? -1 : 1) * (0.39 + 0.65 * rnd()),
+          l * (0.36 + 0.25 * rnd()),
+          k - 1,
         );
-        rgb.push(colour.r, colour.g, colour.b);
-        if (k < n && j) {
-          const b = base + j * (n + 1) + k;
-          idx.push(b - n - 1, b - n, b, b, b - n, b + 1);
-        }
+      }
+    } else {
+      for (let j = 0; j < 14; j++) {
+        const v = 121 + Math.floor(133 * rnd());
+        ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        ctx.fillRect(
+          x + dx + (rnd() - 0.5) * 18,
+          y + dy + (rnd() - 0.5) * 18,
+          1.6 + 3.1 * rnd(),
+          1.8 + 3.4 * rnd(),
+        );
       }
     }
   }
-  for (const side of [-1, 1]) {
-    for (let s = -112; s < route.end + 132; s += 22 + rnd() * 24) {
-      const x = side * (122 + rnd() * 90),
-        h = 36 + 56 * rnd() ** 2;
-      tower(x, s, 17 + 20 * rnd(), h, 1.6);
-      tower(x * 0.86, s + 17, 6 + 11 * rnd(), h * (0.67 + rnd() * 0.34), 1.3);
+  for (let j = 0; j < 7; j++) shoot(128, 129, j * 2.4, 53 + 26 * rnd(), 2);
+  return new T.CanvasTexture(sheet);
+}
+function desert(scene, g, rnd) {
+  const plants = bushes(g),
+    m = new T.Object3D();
+  const twig = new T.CylinderGeometry(0.28, 1, 1, 5);
+  const wood = new T.InstancedMesh(twig, new T.MeshLambertMaterial({ color: 0x68462d }), plants.length * 6);
+  const leaf = new T.PlaneGeometry(2.75, 2.4);
+  const mat = new T.MeshLambertMaterial({ map: juniper(rnd), alphaTest: 0.28, side: T.DoubleSide });
+  const crowns = new T.InstancedMesh(leaf, mat, plants.length * 18);
+  wood.count = crowns.count = 0;
+  const up = new T.Vector3(0, 1, 0);
+  for (const { x, y, s, h } of plants) {
+    const col = new T.Color(h > 1 ? 0x777535 : 0xafa777).multiplyScalar(0.64 + 0.68 * rnd());
+    for (let j = 0; j < 6; j++) {
+      const a = 2.4 * j,
+        l = h * (0.16 + 0.34 * rnd());
+      const dir = new T.Vector3(cos(a) * l, h * (0.42 + 0.44 * rnd()), sin(a) * l);
+      m.position.set(x, y - 0.065, -s).addScaledVector(dir, 0.5);
+      m.scale.set(0.033 * h, dir.length(), 0.033 * h);
+      m.quaternion.setFromUnitVectors(up, dir.clone().normalize());
+      m.updateMatrix();
+      wood.setMatrixAt(wood.count++, m.matrix);
+      for (let z = 0; z < 3; z++) {
+        m.position.set(x, y - 0.065, -s).addScaledVector(dir, 1 - 0.155 * z);
+        const r = h * (0.19 + 0.18 * rnd());
+        m.scale.set(r, 0.85 * r, r);
+        m.rotation.set((rnd() - 0.5) * 1.8, a + z * 1.5, rnd() - 0.5);
+        m.updateMatrix();
+        crowns.setMatrixAt(crowns.count, m.matrix);
+        crowns.setColorAt(crowns.count++, col.clone().multiplyScalar(z ? 0.59 : 1));
+      }
     }
   }
-  for (const s of [-121, route.end + 132]) {
-    for (let x = -80; x <= 80; x += 30) tower(x, s + 9 * rnd(), 17 + 31 * rnd(), 40 + 42 * rnd(), 1.3, true);
+  for (const mesh of [wood, crowns]) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
   }
-  for (const [x, s, r, h] of [
-    [-49, 95, 12, 74],
-    [-41, 102, 7, 58],
-    [65, 143, 13, 56],
-    [57, 146, 8, 72],
-    [-65, 271, 24, 78],
-    [48, 367, 20, 54],
-    [-54, 418, 12, 88],
-    [56, 531, 10, 87],
-    [43, 538, 5, 77],
-    [-48, 612, 15, 65],
-  ])
-    tower(x, s, r, h, 1.26);
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  const m = new T.Mesh(g, rockMaterial(true));
-  m.receiveShadow = true;
-  scene.add(m);
 }
 
-function skyline(scene) {
-  const g = new T.PlaneGeometry(1, 1, 650, 12),
-    p = g.attributes.position;
-  const rgb = [],
-    haze = new T.Color(0xe4baa0),
-    ridge = new T.Color(0x7d707f),
-    snow = new T.Color(0xffebe0);
-  for (let i = 0; i < p.count; i++) {
-    const a = (2 * PI * (i % 651)) / 650,
-      v = 1 - Math.floor(i / 651) / 12;
-    const tooth = 0.3 * sin(33 * a) + 0.19 * cos(a * 54) + 0.08 * cos(98 * a) + 0.09 * sin(126 * a);
-    const h = 42 + 23 * sin(a * 5) + 12 * cos(a * 11) + 7 * cos(a * 17) + tooth * 22;
-    const y = -44 + v * (h + 44);
-    p.setXYZ(i, 286 * sin(a), y, -286 * cos(a));
-    const col = haze
-      .clone()
-      .lerp(ridge, Math.max(0, 0.25 + y * 0.005 + 0.18 * tooth))
-      .lerp(snow, Math.min(1, Math.max(0, (y - 71 - 7 * sin(103 * a + v * 18)) * 0.09)));
-    rgb.push(col.r, col.g, col.b);
-  }
-  g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true, fog: false }));
-  scene.add(m);
-  return m;
-}
-
-function rocks(scene, obstacles, rnd) {
-  const shape = new T.DodecahedronGeometry(1, 1),
-    pos = shape.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
+// Small steel eyes are bolted to the bedrock, with the cable ending on the bow.
+function eyes(scene, g, obstacles) {
+  const pos = g.attributes.position;
+  const stride = g.parameters.widthSegments + 1;
+  const mat = new T.MeshStandardMaterial({ color: 0x65534a, roughness: 0.56, metalness: 0.32 });
+  for (let at = 21; at < route.end + 6; at += 9) {
+    const side = (at - 21) % 18 === 0 ? 1 : -1;
+    const row = 4 * Math.round((route.end + 16 - at) / 0.32) + 56;
+    const i = row * stride + g.parameters.widthSegments / 2 + side * (at > route.end - 9 ? 64 : 35);
     const x = pos.getX(i),
       y = pos.getY(i),
-      z = pos.getZ(i);
-    pos.setXYZ(i, x + 0.14 * y, 0.86 * Math.tanh(1.54 * y) + 0.08 * sin(x * 4 + z), z * (1 + 0.16 * x));
+      s = -pos.getZ(i);
+    const ring = new T.Mesh(new T.TorusGeometry(0.082, 0.019, 7, 14), mat);
+    ring.position.set(x, y + 0.026, -s);
+    ring.castShadow = true;
+    scene.add(ring);
+    obstacles.push({ eye: true, x, s, tie: new T.Vector3(x, y + 0.09, -s) });
   }
-  shape.computeVertexNormals();
-  const mesh = new T.InstancedMesh(shape, rockMaterial(false), 1450);
-  mesh.count = 0;
-  mesh.castShadow = mesh.receiveShadow = true;
-  const body = new T.Object3D(),
-    v = new T.Vector3();
-  function boulder(s, a, r, anchor) {
-    const x = route.line(s) + a,
-      y = route.height(x, s);
-    body.position.set(x, y, -s);
-    body.scale.set(r * (0.79 + 0.31 * rnd()), r * (0.64 + 0.6 * rnd()), r * (1 + 0.56 * rnd()));
-    body.rotation.set(0.51 * rnd(), rnd() * 6, 0.35 * rnd());
-    body.updateMatrix();
-    mesh.setMatrixAt(mesh.count, body.matrix);
-    mesh.setColorAt(
-      mesh.count++,
-      new T.Color(rnd() > 0.47 ? 0xc56940 : 0xb45736).multiplyScalar(0.74 + 0.38 * rnd()),
-    );
-    if (abs(a) > 25 || r < 0.16) return;
-    let topY = -Infinity;
-    const vertices = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i)
-        .applyMatrix4(body.matrix)
-        .toArray(vertices, 3 * i);
-      topY = Math.max(topY, v.y);
-    }
-    obstacles.push({ x, s, r, topY, vertices, rock: true, anchor });
-  }
-  for (let j = 0; j < 1330; j++) {
-    const s = rnd() * (route.end + 52) - 26,
-      a = (rnd() - 0.5) * 92;
-    const { edge } = route.section(s)(a);
-    if (edge < 1.6) continue;
-    const r = Math.min(edge * 0.48, 0.085 + rnd() ** 3 * (edge < 4 ? 1.1 : 3.9));
-    boulder(s, a, r, false);
-  }
-  // Large fixed boulders on the lips offer a pull from above or behind.
-  for (const s of [
-    18, 45, 62, 85, 103, 126, 148, 171, 191, 212, 237, 255, 274, 290, 302, 320, 344, 367, 387, 408, 430, 453,
-    472, 489, 501, 518, 531, 556, 579, 595, 609, 626,
-  ]) {
-    const fork = route.fork(s),
-      sign = fork < 0 ? -1 : 1;
-    const edge = route.section(s)(0).edge;
-    boulder(s, -sign * (1.19 - edge), 1.04, true);
-    if (abs(fork) > 7) boulder(s, fork - sign * 3.52, 1.18, true);
-  }
-  scene.add(mesh);
 }
 
-export function sandstone(scene, obstacles) {
-  const rnd = stream(854);
-  mesas(scene, rnd);
-  rocks(scene, obstacles, rnd);
-  // The sandstone floor clips the ribbon of water as it winds out of view.
-  const river = new T.PlaneGeometry(1, 1, 8, 136);
-  const p = river.attributes.position,
-    colours = [];
-  const bank = new T.Color(0xae9362),
-    pool = new T.Color(0x476d65);
-  for (let i = 0; i < p.count; i++) {
-    const s = 175 + (1 / 2 + p.getY(i)) * 212,
-      dx = p.getX(i) * 25;
-    p.setXYZ(i, route.gorge(s) + dx, -23.4, -s);
-    const col = pool
-      .clone()
-      .lerp(bank, Math.min(1, (abs(dx) / 10) ** 4))
-      .multiplyScalar(0.92 + 0.16 * sin(s * 0.54 + dx));
-    colours.push(col.r, col.g, col.b);
+export function sandstone(scene, sun, g, axle, obstacles) {
+  const rnd = stream(854),
+    loader = new T.TextureLoader(),
+    ready = [];
+  function texture(file, colour = true) {
+    const map = new T.Texture();
+    ready.push(
+      loader.loadAsync('./moab/' + file + '.jpg').then((t) => {
+        map.image = t.image;
+        map.needsUpdate = true;
+      }),
+    );
+    if (colour) map.colorSpace = T.SRGBColorSpace;
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = 4;
+    return map;
   }
-  river.setAttribute('color', new T.Float32BufferAttribute(colours, 3));
-  scene.add(new T.Mesh(river, new T.MeshBasicMaterial({ vertexColors: true })));
-  const mountains = scene.userData.weather ? null : skyline(scene);
-  return (_time, c) => {
-    if (mountains) mountains.position.set(c.x, 0, -c.s);
+  const mat = rockMaterial(texture('sandstone', false), texture('sandstone-normal', false), axle);
+  scene.fog = new T.FogExp2(0xb8b5c1, 0.00315);
+  scene.background.copy(scene.fog.color);
+  const hemi = scene.children.find((o) => o.isHemisphereLight);
+  hemi.color.setHex(0xc0d9ff);
+  hemi.groundColor.setHex(0xf0b694);
+  hemi.intensity = 1.42;
+  sun.color.setHex(0xfff1da);
+  sun.intensity = 3.55;
+  sun.target.position.set(0, route.height(route.line(route.end / 2), route.end / 2), -route.end / 2);
+  sun.position.copy(sun.target.position).add(new T.Vector3(54, 86, 51));
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 46, bottom: -46, near: 5, far: 210 });
+  sun.shadow.camera.updateProjectionMatrix();
+  let sky;
+  if (!scene.userData.weather) {
+    sky = new T.Mesh(
+      new T.SphereGeometry(397, 64, 32),
+      new T.MeshBasicMaterial({ map: texture('sky'), side: T.BackSide, depthWrite: false, fog: false }),
+    );
+    sky.scale.x = -1;
+    sky.rotation.y = 1.52;
+    sky.renderOrder = -5;
+    scene.add(sky);
+  }
+  horizon(scene, rnd);
+  desert(scene, g, rnd);
+  eyes(scene, g, obstacles);
+  return {
+    mat,
+    ready: Promise.all(ready),
+    update(_t, c) {
+      if (sky) sky.position.set(c.x, c.y, -c.s);
+    },
   };
 }

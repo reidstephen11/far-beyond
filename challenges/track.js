@@ -60,7 +60,7 @@ export const splits = [
 // Don't compare runs on the shared approach with a best from an arbitrary fork.
 // The last fork is at 292 m. At the finish the actual lookout always decides.
 export function course(c) {
-  if (expedition) return expedition.id;
+  if (expedition) return expedition.key ?? expedition.id;
   if (coffs) return 'coffs';
   if (fraser) return 'fraser';
   if (tas) return 'tasmania';

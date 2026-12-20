@@ -13,7 +13,7 @@ export const forecast = (params) => forecasts.find((f) => f.id === params.get('w
 export function trackWeather(route) {
   const detail = {
     cape: 'Dry season · Clear creeks',
-    moab: 'Late sun on the sandstone',
+    moab: 'Sun on the slickrock',
     wire: 'Late sun over the ridge',
     glass: 'Warm afternoon light',
     coffs: 'Sunset over the spur',

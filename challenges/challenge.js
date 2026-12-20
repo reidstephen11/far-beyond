@@ -80,7 +80,7 @@ export const challenges = {
     id: 'hutrun',
     name: expedition
       ? expedition.id === 'moab'
-        ? 'Slickrock run'
+        ? expedition.title
         : 'Telegraph run'
       : coffs
         ? 'Spur run'
@@ -104,7 +104,7 @@ export const challenges = {
               : 'Beat your time from the river to the hut.',
     tip: expedition
       ? expedition.id === 'moab'
-        ? 'Follow the yellow arrows. Both lines at each fork count. Finish between the posts.'
+        ? expedition.obstacle.hint
         : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
       : coffs
         ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
