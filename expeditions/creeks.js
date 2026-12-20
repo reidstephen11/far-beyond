@@ -37,44 +37,71 @@ export function logs() {
   }
   return pieces;
 }
-function bridge(scene, obstacles, barkMap) {
-  const deck = logs(),
-    rnd = stream(289);
-  const mesh = new T.InstancedMesh(
-    new T.CylinderGeometry(0.5, 0.5, 1, 10).rotateX(Math.PI / 2),
-    new T.MeshLambertMaterial({ map: barkMap() }),
-    deck.length,
-  );
-  const m = new T.Matrix4();
-  for (const [i, log] of deck.entries()) {
-    const { x, y, s, w, h, d } = log;
-    mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, -s));
-    mesh.setColorAt(i, new T.Color(0xb7926b).multiplyScalar(0.67 + rnd() * 0.55));
-    obstacles.push(log);
-  }
-  mesh.castShadow = mesh.receiveShadow = true;
-  scene.add(mesh);
-  const wood = new T.MeshLambertMaterial({ color: 0x73553b });
-  for (const s of [636, 642, 647, 652, 658, 660]) {
-    const cross = new T.Mesh(new T.BoxGeometry(4.26, 0.27, 0.34), wood);
-    cross.position.set(route.line(s), -0.37, -s);
-    cross.castShadow = true;
-    scene.add(cross);
+// Each rail ends with its log. Put the crossbeams just inside the breaks
+// so a tyre can still drop clean through every missing section of deck.
+export function supports(deck, height) {
+  const frame = deck.map(({ x, s, d }) => ({
+    part: 'rail',
+    wood: true,
+    x,
+    s,
+    d,
+    y: -0.295,
+    w: 0.19,
+    h: 0.254,
+  }));
+  const start = route.bridge.from;
+  for (const offset of [2.68, 5.81, 12.69, 15.81, 20.7, 23.3]) {
+    const s = start + offset,
+      centre = route.line(s);
+    frame.push({ part: 'beam', wood: true, x: centre, s, d: 0.37, y: -0.56, w: 4.37, h: 0.32 });
     for (const side of [-1, 1]) {
-      const leg = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, 4.05, 8), wood);
-      leg.position.set(route.line(s) + side * 1.69, -2.42, -s);
-      scene.add(leg);
+      const x = centre + side * 1.59;
+      const bottom = height(x, s) - 0.36,
+        top = -0.68;
+      frame.push({
+        part: 'pile',
+        wood: true,
+        x,
+        s,
+        d: 0.31,
+        y: (bottom + top) / 2,
+        w: 0.31,
+        h: top - bottom,
+      });
     }
   }
+  return frame;
 }
 
-function crossing(scene, c, clock) {
-  const g = new T.PlaneGeometry(198, c.half * 2 + 14, 150, 52).rotateX(-Math.PI / 2);
-  g.translate(0, c.level, -c.s);
+function bridge(scene, obstacles, barkMap, height) {
+  const deck = logs(),
+    frame = supports(deck, height),
+    rnd = stream(289);
+  const bark = barkMap();
+  const m = new T.Matrix4();
+  function timber(parts, geometry, colour) {
+    const mesh = new T.InstancedMesh(geometry, new T.MeshLambertMaterial({ map: bark }), parts.length);
+    for (const [i, part] of parts.entries()) {
+      const { x, y, s, w, h, d } = part;
+      mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, -s));
+      mesh.setColorAt(i, new T.Color(colour).multiplyScalar(0.67 + rnd() * 0.55));
+      obstacles.push(part);
+    }
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  timber(deck, new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(Math.PI / 2), 0xb7926b);
+  timber(frame, new T.BoxGeometry(), 0x78563e);
+}
+
+function crossing(scene, c, clock, height) {
+  const g = new T.PlaneGeometry(106, c.half * 2 + 14, 202, 64).rotateX(-Math.PI / 2);
+  g.translate(route.line(c.s), c.level, -c.s);
   const p = g.attributes.position;
   const depth = new Float32Array(p.count);
   for (let i = 0; i < p.count; i++) {
-    depth[i] = Math.max(0, c.level - route.height(p.getX(i), -p.getZ(i)));
+    depth[i] = Math.max(0, c.level - height(p.getX(i), -p.getZ(i)));
   }
   g.setAttribute('depthInCreek', new T.BufferAttribute(depth, 1));
   const mat = new T.ShaderMaterial({
@@ -85,11 +112,12 @@ function crossing(scene, c, clock) {
       reflections: { value: null },
       grainMap: { value: grain() },
       speed: { value: c.flow },
-      mud: { value: c.s === 389 ? 1 : 0 },
+      mud: { value: c.s === 389 ? 1 : c.s === 155 ? 0.56 : 0 },
+      brook: { value: c.s === 769 ? 1 : 0 },
     },
     vertexShader: `attribute float depthInCreek; varying float deep; varying vec3 pt;
       void main(){ deep=depthInCreek;pt=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud;varying float deep;varying vec3 pt;
+    fragmentShader: `uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook;varying float deep;varying vec3 pt;
       void main(){
         vec2 waves=pt.xz+texture2D(grainMap,pt.xz*.039).rg*1.25;
         vec2 f=waves*vec2(.115,.26);
@@ -99,14 +127,17 @@ function crossing(scene, c, clock) {
         vec3 n=normalize(vec3((a.g+b.r-1.)*.22,1.,(b.g+a.r-1.)*.21));
         float fresnel=pow(1.-clamp(dot(n,v),0.,1.),3.);
         float glint=pow(max(dot(n,normalize(v+normalize(vec3(-.7,.9,.44)))),0.),180.);
-        vec3 pool=mix(vec3(.085,.37,.33),vec3(.019,.093,.093),smoothstep(.28,1.32,deep));
-        pool=mix(pool,vec3(.33,.185,.074),mud);
+        float farWater=brook*smoothstep(6.,22.,distance(cameraPosition,pt));
+        float depth=mix(deep,1.16,.86*farWater);
+        float shade=smoothstep(.08,1.34,depth+.32*(a.r+b.b-1.));
+        vec3 pool=mix(vec3(.078,.244,.192),vec3(.019,.093,.093),shade);
+        pool=mix(pool,mix(vec3(.31,.174,.067),vec3(.081,.039,.018),shade),mud);
         vec3 r=reflect(-v,n);
         vec3 reflected=textureCube(reflections,r).rgb;
         reflected=mix(reflected,vec3(.47,.71,.87),.18);
         vec3 col=mix(pool,reflected,.12+.68*fresnel)+glint*.98;
         col+=vec3(.55)*smoothstep(.68,.87,a.b*.35+b.g*.65)*(1.-smoothstep(.23,.56,deep));
-        float alpha=min(.96,.25+.26*deep+.43*mud+.53*fresnel+glint);
+        float alpha=min(.98,.27+.24*depth+.36*mud+.49*fresnel+glint+.32*farWater);
         gl_FragColor=vec4(col,alpha);
         #include <colorspace_fragment>
       }`,
@@ -118,12 +149,13 @@ function crossing(scene, c, clock) {
   return mesh;
 }
 
-export function creekCountry(scene, obstacles, plants, barkMap) {
+export function creekCountry(scene, obstacles, plants, barkMap, height) {
   const clock = { value: 0 },
-    water = route.creeks.map((c) => crossing(scene, c, clock));
-  bridge(scene, obstacles, barkMap);
+    water = route.creeks.map((c) => crossing(scene, c, clock, height));
+  bridge(scene, obstacles, barkMap, height);
   const first = scene.children.length;
-  plants(scene, obstacles, (gum, rnd) => {
+  plants(scene, obstacles, (plant, rnd) => {
+    const gum = (x, s, h) => plant(x, s, h, height(x, s));
     for (let k = 0; k < 2180; k++) {
       const s = rnd() * (route.end + 100) - 50,
         a = (rnd() - 0.5) * 113;

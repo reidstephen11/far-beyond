@@ -8,7 +8,7 @@ import { waymarks, scrub } from './markers.js';
 
 const { sin, cos, abs, max, min } = Math;
 const spacing = 0.24,
-  columns = 112;
+  columns = 124;
 const capeColours = [0xe5ac70, 0xffebc4, 0x984727, 0x7f4a28, 0x5d682c, 0x457e69, 0x283d34];
 // Pack more vertices into the driving lines. At forks spread the same number
 // across both branches, retaining a continuous mesh for tyres and recovery.
@@ -34,8 +34,8 @@ export function terrain(trail) {
       const a =
         branch * 0.5 +
         u * (0.155 + abs(branch) / 80) +
-        Math.sign(u) * (max(0, v - 36) * 0.22 + max(0, v - 41) ** 2 * 0.32);
-      const { y, edge, ruts, bed, wet, sand, distance } = profile(a),
+        Math.sign(u) * (max(0, v - 36) * 0.22 + max(0, v - 41) ** 2 * 0.1 + max(0, v - 52) ** 3 * 0.034);
+      const { y, edge, ruts, bed, wet, distance } = profile(a),
         x = centre + a;
       const broken =
         0.38 * sin(s * 0.66 + x * 1.17) + 0.26 * cos(x * 2.41 - s * 1.46) + 0.16 * sin(3 * s + 4.6 * x);
@@ -47,14 +47,20 @@ export function terrain(trail) {
         .lerp(wear, marks + 0.18 * ruts)
         .lerp(wear, ramp(-0.25, 0.6, edge + broken) * 0.85 * ramp(2, 7, bed))
         .lerp(verge, ramp(0.3, 2.1, edge + broken) * ramp(3, 9, bed) * (0.81 + 0.23 * broken));
-      if (wet) {
+      if (creek && bed < 7) {
         const depth = creek.level - y;
-        col
-          .copy(light)
-          .lerp(green, ramp(0.23, 0.95, depth))
-          .lerp(deep, ramp(0.68, 1.6, depth));
-        if (creek.s === 389) col.lerp(wear, 0.76);
-        if (creek.s === 273) col.lerp(wear, 0.33);
+        const damp = ramp(-0.74, -0.03, depth + broken * 0.16);
+        col.lerp(wear, damp * 0.63).multiplyScalar(1 - 0.22 * damp);
+        if (wet) {
+          const sandbar = creek.s === 769;
+          const silt = creek.s === 389 ? 0.84 : creek.s === 155 ? 0.56 : creek.s === 273 ? 0.33 : 0;
+          const patch = 0.16 * broken + 0.12 * sin(x * 0.87 + 0.52 * s);
+          col
+            .lerp(light, ramp(0, 0.27, depth) * (sandbar ? 0.68 : 1))
+            .lerp(green, ramp(0.23, sandbar ? 1.25 : 0.95, depth + patch))
+            .lerp(deep, ramp(0.68, 1.6, depth + patch))
+            .lerp(wear, silt);
+        }
       }
       col.multiplyScalar(1 + broken * 0.22).toArray(rgb, i * 3);
       p.setXYZ(i, x, y, -s);
@@ -64,6 +70,35 @@ export function terrain(trail) {
   g.setAttribute('color', new T.BufferAttribute(rgb, 3));
   g.computeVertexNormals();
   return g;
+}
+
+// Intersect the triangle under a root or post. On a curved bank, sampling
+// the continuous profile can put it metres above a coarse outer triangle.
+export function surfaceHeight(g) {
+  const p = g.attributes.position;
+  const { widthSegments: cols, heightSegments: rows } = g.parameters;
+  const stride = cols + 1;
+  function interval(n, before) {
+    let lo = 0,
+      hi = n;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >>> 1;
+      if (before(mid)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+  return (x, s) => {
+    const row = stride * interval(rows, (j) => p.getZ(j * stride) <= -s);
+    const t = (-s - p.getZ(row)) / (p.getZ(row + stride) - p.getZ(row));
+    const edge = (i) => (1 - t) * p.getX(i) + t * p.getX(i + stride);
+    const i = row + interval(cols, (k) => edge(row + k) <= x);
+    const first = x <= (1 - t) * p.getX(i + 1) + t * p.getX(i + stride);
+    const j = first ? i : i + 1,
+      k = first ? i : i + stride;
+    const slope = (p.getY(k + 1) - p.getY(k)) / (p.getX(k + 1) - p.getX(k));
+    return (1 - t) * p.getY(j) + t * p.getY(j + stride) + (x - edge(j)) * slope;
+  };
 }
 
 function soilMaterial(map, axle) {
@@ -130,7 +165,8 @@ export function landscape(scene, sun, plants, stoneMap, barkMap) {
   land.userData.wide = true;
   land.receiveShadow = land.castShadow = true;
   scene.add(land);
-  const posts = waymarks(scene, obstacles);
+  const height = surfaceHeight(g);
+  const posts = waymarks(scene, obstacles, height);
   function shadeRock(c) {
     axle.value.set(c.x, c.s, sin(c.yaw), cos(c.yaw));
   }
@@ -155,8 +191,8 @@ export function landscape(scene, sun, plants, stoneMap, barkMap) {
   sun.intensity = 3.44;
   Object.assign(sun.shadow.camera, { left: -50, right: 50, bottom: -58, top: 58, near: 1, far: 310 });
   sun.shadow.camera.updateProjectionMatrix();
-  const update = creekCountry(scene, obstacles, plants, barkMap);
-  scrub(scene);
+  const update = creekCountry(scene, obstacles, plants, barkMap, height);
+  scrub(scene, height);
   let last = -999;
   const offset = new T.Vector3(-68, 113, 43);
   function water(time, c) {

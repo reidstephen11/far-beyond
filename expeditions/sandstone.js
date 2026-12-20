@@ -20,6 +20,10 @@ export function slickrock(trail) {
     const profile = trail.section(s),
       centre = trail.line(s),
       baseline = profile(0).y;
+    const lip =
+      trail.obstacle.id === 'hells-gate'
+        ? bell((s - 57) / 3.8)
+        : max(...trail.pockets.map(([at]) => bell((s - at - 0.89) / 0.76)));
     for (let k = 0; k <= cols; k++) {
       const u = k - half,
         outer = max(0, abs(u) - 58);
@@ -30,12 +34,17 @@ export function slickrock(trail) {
       p.setXYZ(i, x, y, -s);
       // Fan out on both sides of the V to keep the grain at a constant scale.
       uv.setXY(i, (x + 0.38 * Math.sign(a) * (y - baseline)) / 3.8, (s + 0.18 * y) / 3.8);
-      const shift = wear + 0.085 * sin(3.71 * a + 0.68 * s) + 0.09 * sin(s * 0.32);
-      const mark = abs(a - shift);
+      const shift = 0.48 * wear + 0.065 * sin(s * 0.32) + 0.032 * sin(s * 1.13 + a);
+      const mark = abs(a - shift) - (0.82 + 0.043 * sin(s * 0.59));
+      // A pair of tyre paths with lighter scuffs from other wheelbases.
+      // Leave bare sandstone between them, even at the most polished steps.
       const dark =
-        bell((mark - 0.87) / (0.46 + 0.21 * narrow)) * (0.52 + 0.13 * sin(0.76 * s + 2 * a)) +
-        bell(mark / 1.5) * 0.56;
-      amount[3 * i] = dark * (0.35 + 0.65 * ramp(17, 29, s)) * (1 - ramp(trail.end - 14, trail.end, s));
+        0.68 * bell(mark / (0.152 + 0.039 * narrow)) + 0.29 * bell((mark - 0.17 * sin(s * 0.64 + a)) / 0.36);
+      amount[3 * i] =
+        dark *
+        (0.69 + 0.23 * narrow + 0.45 * lip + 0.14 * sin(s * 1.23 + a * 2)) *
+        (0.33 + 0.67 * ramp(13, 21, s)) *
+        (1 - ramp(trail.end - 14, trail.end, s));
       amount[3 * i + 1] = sand;
       amount[3 * i + 2] = 1;
     }
@@ -106,9 +115,9 @@ function rockMaterial(albedo, normalMap, axle) {
       float sand=smoothstep(.24,.76,wear.g+warp.g*1.22+1.3*chips.r+.55*(mineral-.62)+mass.r);
       base=mix(base,vec3(.76,.37,.143)*(.26+grain+.8*warp.r+.62*fine.b+.74*chips.r),sand);
       float rubbed=wear.r*(1.+.89*chips.r+.65*fine.g+warp.g*.7+1.18*(mineral-.64));
-      float rubber=smoothstep(.31,.87,rubbed+.39*chips.b+.45*fine.b+warp.r*.23);
-      vec3 charcoal=vec3(.164,.15,.151)*(.12+.92*small+.55*mineral+1.02*warp.g+.51*fine.g+.63*chips.r);
-      base=mix(base,charcoal,rubber*(1.-.64*sand));
+      float rubber=smoothstep(.18,1.04,rubbed+.43*chips.b+.48*fine.b+warp.r*.23);
+      vec3 charcoal=vec3(.083,.067,.058)*(.12+.92*small+.55*mineral+1.02*warp.g+.51*fine.g+.63*chips.r);
+      base=mix(base,charcoal,rubber*(.84-.57*sand));
       vec2 delta=rock.xz*vec2(1.,-1.)-axle.xy;
       float gap=length(max(vec2(0.),abs(vec2(dot(delta,axle.wz*vec2(1.,-1.)),dot(delta,axle.zw)))-vec2(.54,1.1)));
       diffuseColor.rgb=base*wear.b*mix(.21,1.,smoothstep(.03,1.1,gap));
@@ -120,7 +129,8 @@ function rockMaterial(albedo, normalMap, axle) {
 
 // Beyond the rolling slickrock, two complete bands of cliffs and distant peaks.
 // The wall base runs below the basin on every side.
-function horizon(scene, rnd) {
+function horizon(scene, rnd, sandstone) {
+  const heading = route.obstacle.id === 'escalator' ? 1.27 : 0;
   for (const far of [false, true]) {
     const n = 896,
       rows = far ? 26 : 34;
@@ -130,36 +140,56 @@ function horizon(scene, rnd) {
     for (let i = 0; i <= n; i++) {
       const a = ((i % n) * 2 * PI) / n;
       const massif = sin(4 * a + 1.2) + 0.55 * cos(7 * a) + 0.28 * sin(12 * a) - 0.25 * cos(15 * a);
+      const outcrop = Math.tanh(5.4 * sin(6 * a) + 1.28 * cos(47 * a) + 1.2 * sin(29 * a));
       const crest = far
-        ? 27 + 19 * massif + 5 * cos(22 * a)
-        : 8 + 2 * sin(7 * a) + 4 * massif + 4 * tanhRim(a);
+        ? 27 + 19 * massif + 5 * cos(22 * a) - 6 * abs(sin(36 * a) + 0.64 * cos(69 * a))
+        : 17 + 2 * sin(7 * a) + 3 * massif + 9 * outcrop + 2.5 * Math.tanh(4 * sin(19 * a));
       for (let j = 0; j <= rows; j++) {
         const t = j / rows,
           shift = a + 0.062 * t * sin(a * 15) + 0.011 * t;
         const ridge =
           2.45 * sin(53 * shift) + 1.28 * cos(98 * shift) + 0.69 * cos(151 * shift) + 0.25 * sin(252 * shift);
-        const r = (far ? 313 : 168) - (far ? 134 : 83) * t + 5.3 * sin(11 * a) + ridge * (far ? 1.2 : 0.5);
+        // Almost vertical cap rock over a sloping apron of fallen material.
+        const r =
+          (far ? 313 - 134 * t : 168 - 8 * t - 76 * max(0, t - 0.39) - 2.5 * ramp(0.09, 0.15, t)) +
+          5.3 * sin(11 * a) +
+          ridge * (far ? 1.2 : 0.84);
         const y =
           crest +
-          (far ? 1 : 0.49) * ridge -
-          (far ? 96 * t : 23 * t + 9 * ramp(0.31, 0.49, t) + 22 * t * t) +
+          (far ? 1.4 : 0.21) * ridge -
+          (far ? 96 * t : 39 * t + 27 * t * t) +
           0.61 * sin(55 * shift + t * 35) +
           0.41 * cos(a * 213 - t * 27) +
           0.57 * rnd();
-        p.setXYZ(j * (n + 1) + i, r * sin(a), y, -r * cos(a) - route.end * 0.5);
-        const hue = new T.Color(far ? 0x514b5d : 0x90554c);
-        if (far) hue.lerp(new T.Color(0xe0ddea), ramp(43, 58, y - 2 * ridge + 9 * rnd()));
-        else hue.lerp(new T.Color(0xc77b59), 0.4 + 0.18 * sin(y * 1.75 + 0.21 * sin(23 * a)) + 0.12 * ridge);
-        hue.multiplyScalar(0.75 + 0.22 * rnd() + 0.21 * sin(81 * shift)).toArray(rgb, 3 * (j * (n + 1) + i));
+        const index = j * (n + 1) + i;
+        p.setXYZ(index, r * sin(a - heading), y, -r * cos(a - heading) - route.end * 0.5);
+        g.attributes.uv.setXY(index, (i / n) * 48, y / 16 + 0.18 * sin(5 * a));
+        const hue = new T.Color(far ? 0x44445b : 0x763c31);
+        if (far) hue.lerp(new T.Color(0xd4d1da), ramp(48, 64, y - 2.2 * ridge + 9 * rnd()));
+        else hue.lerp(new T.Color(0xcf845f), 0.46 + 0.24 * sin(y * 0.83 + 0.51 * sin(23 * a)) + 0.08 * ridge);
+        hue.multiplyScalar(1.26 + 0.36 * rnd() + 0.36 * sin(81 * shift)).toArray(rgb, 3 * index);
       }
+    }
+    // Close the seam, including the small random variation at the rim.
+    for (let j = 0; j <= rows; j++) {
+      const i = j * (n + 1);
+      p.copyAt(i + n, p, i);
+      rgb.copyWithin((i + n) * 3, i * 3, (i + 1) * 3);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     g.computeVertexNormals();
-    scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })));
+    const hills = new T.Mesh(
+      g,
+      new T.MeshLambertMaterial({
+        side: T.DoubleSide,
+        vertexColors: true,
+        map: sandstone.map,
+        normalMap: sandstone.normalMap,
+        normalScale: new T.Vector2(1.36, 1.36),
+      }),
+    );
+    scene.add(hills);
   }
-}
-function tanhRim(a) {
-  return Math.tanh(4 * sin(6 * a) + 0.71 * cos(47 * a) + 0.62 * sin(29 * a));
 }
 
 // The junipers and low scrub grow only in pockets away from the polished line.
@@ -327,7 +357,7 @@ export function sandstone(scene, sun, g, axle, obstacles) {
     sky.renderOrder = -5;
     scene.add(sky);
   }
-  horizon(scene, rnd);
+  horizon(scene, rnd, mat);
   desert(scene, g, rnd);
   eyes(scene, g, obstacles);
   return {

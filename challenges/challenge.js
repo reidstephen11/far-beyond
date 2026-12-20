@@ -377,8 +377,16 @@ const sameHit = 0.5;
  */
 export function tracker(def, vehicle, store, weather, style) {
   const k = scoring(def);
-  const tip = explain(def, vehicle);
+  const climb = expedition?.id === 'moab' ? expedition : null;
+  const tip =
+    explain(def, vehicle) +
+    (climb && (def.id !== 'hutrun' || def.trip)
+      ? climb.obstacle.id === 'escalator'
+        ? ' Stay in the crack past all three holes.'
+        : ' Pass through the notch.'
+      : '');
   const trip = def.trip;
+  const direction = trip ? -1 : 1;
   const gates = trip ? trip.points.slice(1) : splits.slice(0, -1);
   const again = trip ? 'Back to the start' : restart;
   const atStart = (c) => (trip ? c.retryAt === trip.origin : c.retryAt <= points[0][0]);
@@ -402,6 +410,7 @@ export function tracker(def, vehicle, store, weather, style) {
     attempt = {
       times: [],
       marks: [],
+      feature: climb && trip ? climb.features.length - 1 : 0,
       hits: 0,
       struck: new Map(),
       engine: c.vehicle?.condition.engine ?? 1,
@@ -467,7 +476,13 @@ export function tracker(def, vehicle, store, weather, style) {
       else if (c.phase === 'stuck') a.over = (c.reason || 'stopped').toLowerCase();
       else if (def.over) a.over = def.over(c);
       if (a.over) return null;
+      if (climb?.features[a.feature] !== undefined && climb.atFeature(a.feature, c.x, c.s))
+        a.feature += direction;
       if (c.phase === 'finished') {
+        if (climb?.features[a.feature] !== undefined) {
+          a.over = 'missed ' + climb.featureName(a.feature);
+          return null;
+        }
         compare(c);
         return finish(c);
       }
@@ -509,8 +524,11 @@ export function tracker(def, vehicle, store, weather, style) {
     hud(c) {
       const a = follow(c);
       const r = a.result;
+      const next = climb?.features[a.feature];
       let note;
       if (a.over) note = 'not counted';
+      else if (next !== undefined && direction * (c.s - next) > 0.65)
+        note = 'Return to ' + climb.featureName(a.feature);
       else if (r) note = r.newBest ? 'new best' : k.delta(r.value - r.previous.value);
       else if (def.score !== 'time') note = k.text(k.value(a, c));
       else if (def.note) note = def.note(c);

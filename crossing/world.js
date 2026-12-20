@@ -356,8 +356,8 @@ function plants(scene, obstacles, populate, maps = {}) {
     );
   }
   const rot = (a, b, c) => q.setFromEuler(new T.Euler(a, b, c, 'YXZ'));
-  function gum(x, s, h) {
-    const foot = new T.Vector3(x, ground(x, s) - 0.4, -s);
+  function gum(x, s, h, base = ground(x, s)) {
+    const foot = new T.Vector3(x, base - 0.4, -s);
     rootY = foot.y;
     const fork = foot
       .clone()

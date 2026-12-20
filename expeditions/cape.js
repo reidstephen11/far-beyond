@@ -124,9 +124,14 @@ export function section(s) {
       d = abs(u),
       edge = d - width;
     // The creek winds back into the forest beyond the driving corridor.
+    const bend = ramp(14, 42, d);
+    const reach =
+      4.1 + (1 - bend) * (1.84 * sin(x * 0.31) + 1.52 * cos(0.57 * x + t * 0.16) + 0.84 * sin(x * 0.76));
     const bed =
-      along +
-      ramp(6, 24, d) * (4.1 + 1.84 * sin(x * 0.31) + 1.52 * cos(0.57 * x + t * 0.16) + 0.84 * sin(x * 0.76));
+      along + ramp(6, 24, d) * reach + (c ? bend * (c.half + 3 + 2.6 * sin(0.14 * x + t * 0.17)) : 0);
+    // Low, sandy margins on the bends beyond the track. Keep the cut
+    // banks and the approaches to both Gunshot lines at full height.
+    const flat = ramp(2.8, 10, edge) * (1 - ramp(2, 14, bed));
     const side = ramp(1.25, 3.15, abs(a - branch)) * ramp(0, 9, branch);
     const main = branch > 0 ? ramp(-2, 2, branch / 2 - a) : 1;
     const ruts = bell((abs(u + 0.14 * sin(s * 0.84)) - 0.81) * 3.5);
@@ -154,15 +159,21 @@ export function section(s) {
         const drop = 0.48 * ramp(-1.5, 7.4, bed) + 0.52 * ramp(1.1, 2.16, bed);
         grade = t < 0 ? bypass + (drop - bypass) * main : ramp(-2, 12, cut);
         bank = side * band(s, 370, 382, 4) * ramp(1.29, 2.26, abs(a)) * (1.65 + 0.21 * wav);
+        // Mud flats at the foot of the chute, cut away where the channel
+        // swings towards the bypass. Leave the drop and the deep bed intact.
+        const stream = abs(t + 1.38 + 1.18 * sin(0.52 * x) + 0.22 * wav);
+        const mud = ramp(1.8, 5.25, stream) * (1 - ramp(0, 0.19, grade));
+        bank += mud * (0.94 + 0.11 * wav + 0.16 * sin(0.57 * x + 0.91 * t) - 0.19 * ruts);
       }
       if (c.s === 525) {
         depth += 0.54 * ramp(1, 4, a) * band(s, 521, 540);
         grade = t > 0 ? ramp(-2, 10, cut) : ramp(-1, 13, cut);
       }
-      if (c.s === 648) grade = ramp(-1.6, 2.94, bed);
+      if (c.s === 648) grade = ramp(-1.6, 2.94 + 7 * flat, bed);
       if (c.s === 769) depth += 0.92 * ramp(1.08, 3.58, abs(a)) + 0.42 * bell((a + 5) * 0.43) * bell(t / 7);
       floor = (c.level - depth) * (1 - grade) + plain * grade;
-      if (c.s !== 648) bank += ramp(-0.2, 2.65, edge) * band(bed, 1, 13, 4) * (1.65 + 0.26 * wav);
+      if (c.s !== 648)
+        bank += (1 - flat) * ramp(-0.2, 2.65, edge) * band(bed, 1, 13, 4) * (1.65 + 0.26 * wav);
     }
     const dry = ramp(-1, 2, bed),
       shoulders = ramp(0.1, 3.6, edge);
@@ -178,7 +189,7 @@ export function section(s) {
     const y =
       floor +
       bank +
-      relief +
+      relief * (1 - 0.91 * flat) +
       (1 - clearing) *
         (0.038 * wav +
           0.022 * sin(4.1 * s) +

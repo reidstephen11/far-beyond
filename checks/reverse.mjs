@@ -6,6 +6,7 @@ if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
 globalThis.location = { pathname: '/', search: '?' + params };
 const { returnTrip, lookouts } = await import('../crossing/return.js');
 const { road, start } = await import('../crossing/drive.js');
+const { expedition } = await import('../expeditions/route.js');
 const { requested, challenges, tracker } = await import('../challenges/challenge.js');
 const { glass } = await import('../glasshouse/route.js');
 const { track } = await import('../challenges/track.js');
@@ -32,13 +33,13 @@ for (const lookout of glass ? lookouts : [null]) {
     x: trip.line(trip.origin),
     retryAt: trip.origin,
     vehicle: {
-      condition: { engine: 1, tyres: [1, 1, 1, 1] },
+      condition: { engine: 1, engineHeat: 0, fuel: 1, tyres: [1, 1, 1, 1] },
       transfer: { mode: '4H' },
       differentials: {},
       up: () => ({ y: 1 }),
     },
     towQuad() {
-      this.trailer = { hitchedTo: this.vehicle };
+      this.trailer = { hitchedTo: this.vehicle, tyres: [1, 1], tiltDeg: () => 0 };
     },
   });
   for (const id of Object.keys(challenges)) {
@@ -56,6 +57,14 @@ for (const lookout of glass ? lookouts : [null]) {
     assert.equal(visit(trip.origin), null);
     assert.equal(c.phase, 'driving');
     if (id === 'quad') assert.equal(c.trailer.hitchedTo, c.vehicle);
+    if (expedition?.features) {
+      c.s = expedition.features.at(-1) - 1;
+      c.x = road(c.s) + 4.5;
+      t.update(c);
+      assert.match(t.hud(c).note, /Return to/);
+      for (const s of [...expedition.features].reverse()) assert.equal(visit(s), null);
+      assert.doesNotMatch(t.hud(c).note, /Return to/);
+    }
     for (const [s, name] of trip.points.slice(1)) {
       const event = visit(s - 0.05);
       assert.equal(event.name, name);

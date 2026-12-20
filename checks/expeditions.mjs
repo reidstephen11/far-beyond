@@ -7,8 +7,8 @@ if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
 globalThis.location = { pathname: '/', search: '?' + params };
 const { expedition: r } = await import('../expeditions/route.js');
 const { staged, ground, road } = await import('../crossing/drive.js');
-const { terrain } = await import('../expeditions/land.js');
-const { logs } = await import('../expeditions/creeks.js');
+const { terrain, surfaceHeight } = await import('../expeditions/land.js');
+const { logs, supports } = await import('../expeditions/creeks.js');
 const { course } = await import('../challenges/track.js');
 const { returnTrip } = await import('../crossing/return.js');
 const { init, create } = await import('../crossing/simulation.js');
@@ -21,9 +21,42 @@ const g = terrain(r);
 const pos = g.attributes.position.array;
 assert.ok(pos.every(Number.isFinite));
 const obstacles = [{ terrain: true, points: pos, indices: g.index.array }];
+const height = surfaceHeight(g);
+// Interior points of both triangle orientations, including the fork and
+// the widely spaced outer banks, must give the actual rendered height.
+for (let i = 0; i < g.index.count; i += 3 * 271) {
+  const point = (axis) =>
+    [0.25, 0.4, 0.35].reduce((v, w, k) => v + w * pos[3 * g.index.array[i + k] + axis], 0);
+  assert.ok(Math.abs(height(point(0), -point(2)) - point(1)) < 0.00001);
+}
 if (id === 'cape') {
   const timber = logs();
-  obstacles.push(...timber);
+  const frame = supports(timber, height);
+  obstacles.push(...timber, ...frame);
+  const bottom = (p) => p.y - p.h / 2,
+    top = (p) => p.y + p.h / 2;
+  const beams = frame.filter((p) => p.part === 'beam');
+  const piles = frame.filter((p) => p.part === 'pile');
+  for (const beam of beams) {
+    const legs = piles.filter((p) => p.s === beam.s);
+    assert.equal(legs.length, 2);
+    for (const p of legs) {
+      assert.ok(p.h > 0 && bottom(p) < height(p.x, p.s));
+      assert.ok(top(p) >= bottom(beam));
+    }
+  }
+  for (const log of timber) {
+    const rail = frame.find((p) => p.part === 'rail' && p.x === log.x && p.s === log.s);
+    assert.ok(rail && rail.d === log.d && top(rail) >= bottom(log));
+    for (const s of [log.s - log.d / 2, log.s + log.d / 2]) {
+      if (s === r.bridge.from || s === r.bridge.to) {
+        assert.ok(height(log.x, s) >= bottom(log));
+      } else {
+        // A joint may rest on a continuous rail up to half a span away.
+        assert.ok(beams.some((b) => Math.abs(b.s - s) < 3.6 && top(b) >= bottom(rail)));
+      }
+    }
+  }
   const deck = (dx, s) =>
     timber.some((log) => Math.abs(log.x - road(s) - dx) < log.w / 2 && Math.abs(log.s - s) < log.d / 2);
   for (const [s, a] of [
@@ -32,6 +65,7 @@ if (id === 'cape') {
     [657.1, 0],
   ]) {
     assert.ok(!deck(a, s));
+    assert.ok(!frame.some((p) => Math.abs(p.s - s) <= p.d / 2 && Math.abs(p.x - road(s) - a) <= p.w / 2));
     assert.ok(deck(a === 1 ? -1 : 1, s));
     assert.ok(ground(road(s) + a, s) < r.waterAt(road(s) + a, s));
   }
@@ -42,18 +76,39 @@ if (id === 'cape') {
   assert.equal(r.surface(road(273), 273), S.Rock);
   assert.ok(ground(road(377), 377) - ground(road(379), 379) > 3);
   assert.ok(ground(road(377) + r.fork(377), 377) < ground(road(377), 377));
+  assert.ok(depth(0, 389) > 0.5 && depth(0, 382) < 0.05 && depth(0, 395) < 0.05);
 } else {
   assert.equal(r.stages.length, 1);
   assert.equal(r.obstacle.id, climb);
   assert.equal(r.surface(road(10), 10), S.Sand);
   assert.equal(r.surface(road(30), 30), S.Rock);
   assert.equal(r.waterAt(0, 0), null);
+  const patina = g.attributes.patina;
+  for (const s of [30, ...r.features]) {
+    const row = 56 + Math.round((r.end + 16 - s) / 0.08);
+    const middle = row * (g.parameters.widthSegments + 1) + g.parameters.widthSegments / 2;
+    for (const side of [-1, 1]) {
+      const mark = Array.from({ length: 21 }, (_, k) => patina.getX(middle + side * k));
+      const peak = Math.max(...mark);
+      const offset = mark.indexOf(peak) * 0.07;
+      assert.ok(peak > 0.5 && offset > 0.55 && offset < 1.12);
+      assert.ok(mark[0] < 0.05 && mark.filter((v) => v >= peak / 2).length * 0.07 < 0.5);
+    }
+  }
   const elevation = (s, offset = 0) => ground(road(s) + offset, s);
   if (climb === 'hells-gate') {
     assert.ok(elevation(r.end) > 23);
     assert.ok(elevation(57) - elevation(54) > 2.2);
     assert.ok(elevation(53, 1.8) - elevation(53) > 2.2);
   } else {
+    // The old right-hand bypass must meet a broken shelf, even 5 m out.
+    for (const a of [4, 4.5, 5]) {
+      const rises = Array.from(
+        { length: 100 },
+        (_, i) => elevation(26.8 + i / 10, a) - elevation(26 + i / 10, a),
+      );
+      assert.ok(Math.max(...rises) > 1.2);
+    }
     for (const [s, a] of [
       [24.8, 0.24],
       [30.1, -0.32],

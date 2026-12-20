@@ -9,7 +9,7 @@ export const climbs = [
     end: 79,
     destination: 'Gate rim',
     detail: 'A narrowing chute with a blind crest',
-    hint: 'Follow the rubber up the chute. Watch the right wall as the groove narrows at the lip.',
+    hint: 'Follow the tyre marks through the notch. Watch the right wall at the lip.',
     back: 'Line up over the dark streaks before the bonnet drops into the chute',
   },
   {
@@ -18,7 +18,7 @@ export const climbs = [
     end: 56,
     destination: 'Escalator rim',
     detail: 'Three deep holes in a twisting crack',
-    hint: 'Straddle the holes. Move across the crack between shelves and watch the rear tyre on the lip.',
+    hint: 'Straddle all three holes. Shift across the crack between shelves and watch the rear tyre on the lip.',
     back: 'Watch the rear wheels as you step down over each hollow',
   },
 ];
@@ -80,6 +80,13 @@ export const pockets = [
   [30.1, -0.32, 1.07, 1.34, 0.64, -0.53],
   [35.4, 0.25, 0.94, 1.16, 0.57, 0.48],
 ];
+// Scored runs must take the notch or the crack, in either direction.
+// A driver who misses a feature can come back to it before finishing.
+export const features = gate ? [57] : pockets.map(([s]) => s);
+export const featureName = (i) => (gate ? 'the notch' : 'hole ' + (i + 1));
+export function atFeature(i, x, s) {
+  return abs(s - features[i]) < 0.65 && abs(x - line(s)) <= 2.45;
+}
 function hollow(a, s) {
   let y = 0;
   for (const [at, x, r, length, step, angle] of pockets) {
@@ -140,12 +147,27 @@ export function section(s) {
       (0.83 * ramp(4.1, 4.43, ledge) +
         0.41 * ramp(4.7, 4.92, ledge) +
         0.24 * tanh(4 * sin(s * 0.65 + 0.4 * d)));
-    if (!gate && right) y -= seamSide * height * (1.18 + 0.67 * cos(s * 0.44));
-    if (gate && !right) y += seamSide * 2.23 * band(s, 11, 29, 7) * ramp(6, 10, d);
+    if (!gate && right) {
+      // The crack cuts through three shelves. Their exposed ends run out
+      // across the right shoulder, where a smooth ramp used to skip all three.
+      const cross = s + 0.36 * x + 0.25 * sin(1.83 * x) + 0.11 * sin(4.36 * x);
+      const step = (at, rise) => rise * (ramp(at, at + 0.65, cross) - ramp(at - 1, at + 5.3, cross));
+      const shelves = step(25, 1.24) + step(30.8, 1.92) + step(36.3, 1.45);
+      y += ramp(1.86, 3.2, d) * (shelves - height * (0.53 + 0.47 * cos(s * 0.44)));
+    }
+    if (gate && !right) {
+      y += seamSide * 2.23 * band(s, 11, 29, 7) * ramp(6, 10, d);
+      // Above the left wheel shelf the fin rolls away. Preserve both faces
+      // of the V, the pitch of the lip and the taller wall on the right.
+      y -= band(s, 49, 61, 13) * ramp(2.42, 8.5, ledge) * (1.67 + 0.76 * dome);
+    }
     const seam = 0.46 * y + 0.064 * s - 0.14 * x + 0.11 * sin(s * 0.32 + x * 0.27);
     const rough =
       0.017 * sin(2.6 * x + 1.66 * s) + 0.011 * cos(3.6 * s - 1.87 * x) + 0.009 * sin(5.61 * x + 5.12 * s);
     const wear = 0.09 * sin(s * 1.1 + x * 0.3) + 0.16 * cos(0.54 * s + 1.1 * x);
+    const swell = 0.08 * sin(x * 0.61 + s * 0.53) + 0.056 * cos(x * 1.11 - s * 0.33);
+    const parking = min(abs(s - 3), abs(s - 10), abs(s - end), abs(s - end - 7));
+    y += (1 - apron) * max(ramp(1.6, 3.5, parking), ramp(3.8, 6, d)) * (swell + rough);
     y += (apron + flank) * ((0.022 + flank * 0.042) * tanh(7 * sin(6.28 * seam)) + rough) + wear * flank;
     // Thin, harder beds protrude where the surface breaks into scarps.
     const lip = 0.028 + 0.049 * ramp(1.3, 3.6, d);

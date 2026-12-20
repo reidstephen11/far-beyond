@@ -6,6 +6,7 @@ if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
 globalThis.location = { pathname: '/', search: '?' + params };
 const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
 const { points, track, wire } = await import('./track.js');
+const { expedition } = await import('../expeditions/route.js');
 const { glass, ends, line } = await import('../glasshouse/route.js');
 const { progress } = await import('../glasshouse/course.js');
 const { tas } = await import('../tasmania/route.js');
@@ -15,6 +16,13 @@ const cape = process.env.TRACK === 'cape',
   moab = process.env.TRACK === 'moab';
 const obstacle = process.env.OBSTACLE || 'hells-gate';
 const climb = obstacle === 'escalator' ? 'The Escalator' : 'Hell’s Gate';
+function checkClimb(run, c) {
+  if (!moab) return;
+  for (const s of expedition.features) {
+    Object.assign(c, { s, x: expedition.line(s) });
+    assert.equal(run.update(c), null);
+  }
+}
 const longTrack = tas || fraser || cape;
 const shortClimb = glass || coffs || moab;
 
@@ -105,6 +113,7 @@ for (const def of Object.values(challenges)) {
       if (def.id === 'opendiffs') assert.ok(c.banned.front && c.banned.rear);
       if (def.id === 'fumes') assert.equal(c.vehicle.condition.fuel, rations.shortie);
       c.phase = 'driving';
+      checkClimb(run, c);
       for (const [s] of splits.slice(0, -1)) {
         c.s = s;
         c.x = glass ? line(s, b) : 0;
@@ -128,6 +137,23 @@ for (const def of Object.values(challenges)) {
     }
   }
   if (moab) {
+    // Passing beside the obstacle cannot replace a best. A driver can
+    // still return to a missed feature before crossing the finish.
+    for (const missed of expedition.features) {
+      const c = atStart();
+      run.update(c);
+      c.phase = 'driving';
+      for (const s of expedition.features) {
+        Object.assign(c, { s, x: expedition.line(s) + (s === missed ? 4.5 : 0) });
+        run.update(c);
+      }
+      c.s++;
+      assert.match(run.hud(c).note, /Return to/);
+      Object.assign(c, { phase: 'finished', s: expedition.end, x: expedition.line(expedition.end) });
+      assert.equal(run.update(c), null);
+      assert.match(run.summary(c, 'FJ40'), /missed/);
+      assert.equal(run.best.time, 10);
+    }
     // Retrying the only obstacle starts a complete new timed run.
     assert.ok(run.counting({ ...atStart(), retries: 1 }));
     continue;
@@ -189,6 +215,7 @@ for (const id of ['fan', 'leak', 'alternator']) {
   if (glass) c.x = line(c.s, 1);
   c.phase = 'driving';
   c.time = 150;
+  checkClimb(run, c);
   run.update(c);
   const changed = !longTrack && (wire || id === 'alternator');
   assert.equal(run.best?.time, changed ? undefined : 123);

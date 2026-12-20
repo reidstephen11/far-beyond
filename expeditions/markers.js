@@ -3,7 +3,7 @@ import { expedition as route } from './route.js';
 import { stream } from '../crossing/fracture.js';
 
 const { sin, cos, abs } = Math;
-export function waymarks(scene, obstacles) {
+export function waymarks(scene, obstacles, height) {
   const cape = route.id === 'cape',
     groups = [],
     reverse = new URLSearchParams(location.search).get('direction') === 'reverse';
@@ -13,7 +13,7 @@ export function waymarks(scene, obstacles) {
   function groupAt(s, a) {
     const x = route.line(s) + a,
       g = new T.Group();
-    g.position.set(x, route.height(x, s), -s);
+    g.position.set(x, height(x, s), -s);
     groups.push({ s, g });
     scene.add(g);
     return g;
@@ -89,7 +89,8 @@ export function waymarks(scene, obstacles) {
   // The plain posts are the start. Chequered pennants frame the finish
   // from either direction, beyond the last obstacle.
   const finish = reverse ? 10 : route.end;
-  if (cape) sign(finish + dir * 3, dir * 5.5, reverse ? route.stages[0].name : route.destination, 'Finish');
+  if (cape)
+    sign(finish - dir * 3.5, dir * 5.25, reverse ? route.stages[0].name : route.destination, 'Finish');
   for (const d of [-1, 1]) {
     if (cape) post(groupAt(reverse ? route.end : 10, d * 5.34), 2.2);
     const g = groupAt(finish, d * 4.42);
@@ -137,7 +138,7 @@ export function waymarks(scene, obstacles) {
 }
 
 // Gold spear grass and deep green creek edges on the Cape.
-export function scrub(scene) {
+export function scrub(scene, height) {
   const rnd = stream(1489),
     vertices = [],
     colours = [];
@@ -147,7 +148,7 @@ export function scrub(scene) {
       h = 0.35 + 0.71 * rnd() - 0.31 * reach;
     const blade = (t, side) => {
       const w = side * (1 - t) * 0.043,
-        r = (0.23 + 0.77 * t * t) * reach;
+        r = (0.045 + 0.955 * t * t) * reach;
       vertices.push(
         cos(theta) * r + sin(theta) * w,
         h * t * (1.49 - 0.49 * t),
@@ -171,6 +172,14 @@ export function scrub(scene) {
   g.computeVertexNormals();
   const mat = new T.MeshLambertMaterial({ name: 'sedge', vertexColors: true, side: T.DoubleSide });
   const dummy = new T.Object3D();
+  function clump(mesh, x, s, h, col) {
+    dummy.position.set(x, height(x, s) - 0.06, -s);
+    dummy.scale.set(h, h, h);
+    dummy.rotation.y = rnd() * 6.28;
+    dummy.updateMatrix();
+    mesh.setMatrixAt(mesh.count, dummy.matrix);
+    mesh.setColorAt(mesh.count++, col.multiplyScalar(0.69 + 0.54 * rnd()));
+  }
   for (let start = -30; start < route.end + 30; start += 45) {
     const count = 445;
     const mesh = new T.InstancedMesh(g, mat, count);
@@ -180,16 +189,32 @@ export function scrub(scene) {
       const s = start + 45 * rnd(),
         a = (rnd() < 0.5 ? -1 : 1) * (2 + 22 * rnd() ** 2),
         x = route.line(s) + a;
-      const { y, edge, bed, wet } = route.section(s)(a);
+      const { edge, bed, wet } = route.section(s)(a);
       if (wet || edge < 0.28) continue;
       const h = 0.27 + rnd() ** 2 * 1.14;
-      dummy.position.set(x, y - 0.06, -s);
-      dummy.scale.set(h, h, h);
-      dummy.rotation.y = rnd() * 6.28;
-      dummy.updateMatrix();
-      mesh.setMatrixAt(mesh.count, dummy.matrix);
       const col = new T.Color(bed < 6 ? 0x719538 : rnd() < 0.46 ? 0xb79849 : 0x788137);
-      mesh.setColorAt(mesh.count++, col.multiplyScalar(0.69 + 0.54 * rnd()));
+      clump(mesh, x, s, h, col);
+    }
+    scene.add(mesh);
+  }
+  // Sedges grow in patches at the waterline. Follow the actual bank so
+  // even the small plants at the edge of a clump meet the ground.
+  for (const creek of route.creeks) {
+    const mesh = new T.InstancedMesh(g, mat, 480);
+    mesh.count = 0;
+    mesh.receiveShadow = true;
+    for (let j = 0; j < 1550 && mesh.count < 475; j++) {
+      const x = route.line(creek.s) + (rnd() - 0.5) * 74;
+      const s = creek.s + (rnd() - 0.5) * (2 * creek.half + 10);
+      const y = height(x, s) - creek.level;
+      if (y < -0.12 || y > 0.95 || route.section(s)(x - route.line(s)).edge < 3.5) continue;
+      for (let k = 0; k < 5; k++) {
+        const a = x + (rnd() - 0.5) * 1.9,
+          b = s + (rnd() - 0.5) * 1.3;
+        const z = height(a, b) - creek.level;
+        if (z < -0.18 || z > 1.2) continue;
+        clump(mesh, a, b, 0.59 + 0.85 * rnd(), new T.Color(z < 0.28 ? 0x697d2b : 0x95a03c));
+      }
     }
     scene.add(mesh);
   }
