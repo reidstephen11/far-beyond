@@ -69,20 +69,18 @@ try {
   await p.keyboard.press('m');
   assert.equal(await p.locator('#sound').getAttribute('aria-label'), 'Enable sound');
   await shot('01-ready');
-  await tap('.touch-pile-toggle');
-  await tap('[data-tap=range]');
-  await tap('[data-tap=precision]');
-  await tap('[data-tap=frontDiff]');
-  await tap('[data-tap=rearDiff]');
-  await shot('02-4wd');
-  for (const action of ['range', 'precision', 'frontDiff', 'rearDiff'])
-    await p
-      .locator('[data-tap=' + action + '][aria-pressed=true]')
-      .waitFor({ state: 'attached', timeout: 2500 });
-  await tap('.touch-pile-toggle');
+  // Range, crawl and the locks live in Tools, set at the start of a trip.
   await tap('[data-tap=toolMenu]');
+  for (const action of ['range', 'crawl', 'front', 'rear']) await tap('#kit [data-action=' + action + ']');
+  for (const action of ['range', 'crawl', 'front', 'rear'])
+    await p
+      .locator('#kit [data-action=' + action + '][aria-pressed=true]')
+      .waitFor({ state: 'attached', timeout: 2500 });
   await shot('03-tools');
   await tap('#close');
+  for (const mark of ['lowRange', 'precision', 'frontLocked', 'rearLocked'])
+    await p.locator('.touch-tools [data-mark=' + mark + '].on').waitFor({ state: 'attached', timeout: 2500 });
+  await shot('02-marks');
   await tap('[data-tap=pause]');
   await shot('04-pause');
   await tap('#scheme');
@@ -124,7 +122,7 @@ try {
   await tap('[data-tap=pause]');
   await tap('#again');
   await p.waitForTimeout(300);
-  assert.equal(await p.locator('[data-tap=range]').getAttribute('aria-pressed'), 'true');
+  await p.locator('.touch-tools [data-mark=lowRange].on').waitFor({ state: 'attached', timeout: 2500 });
   if (!ios) {
     const worker = await p.evaluate(async () =>
       Promise.race([

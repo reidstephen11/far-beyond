@@ -1605,7 +1605,8 @@ table.controls td {
   font-size: calc(12 * var(--u));
 }
 
-.touch-pile-toggle {
+.touch-pile-toggle,
+.touch-tools {
   display: flex;
   flex-direction: column;
   align-items: center;

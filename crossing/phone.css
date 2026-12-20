@@ -111,10 +111,6 @@ body {
     min-width: 34px;
     font-size: 20px;
   }
-  /* HAND lives in the 4WD pile: the fifth button takes a whole row. */
-  .touch-mode #ui .touch-pile .touch-hand {
-    grid-column: 1 / -1;
-  }
 }
 .touch-mode #ui .touch-top {
   gap: 5px;
@@ -247,5 +243,15 @@ body {
   }
   .touch-mode:has(.touch-controls:not(.stick-drive).pile-open) #ui .hud .prompts {
     visibility: hidden;
+  }
+}
+/* Small upright phones: Tools gained the handbrake, so tighten it to fit without scrolling. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .touch-mode #kit #options button {
+    min-height: 40px;
+    padding-block: 6px;
+  }
+  .touch-mode #kit p {
+    margin: 6px 0;
   }
 }

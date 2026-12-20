@@ -74,11 +74,11 @@ try {
   }
   const back = await run(p, () => window.farBeyondRun().vehicle.speed);
   assert.ok(back < -0.3, 'R and GAS should reverse, speed ' + back);
-  await tap('.touch-pile-toggle');
-  await tap('[data-tap=handbrake]');
-  assert.equal(await run(p, () => window.farBeyondRun().vehicle.parkBrake), true, 'HAND in the 4WD pile');
-  await tap('[data-tap=handbrake]');
-  await tap('.touch-pile-toggle');
+  await tap('[data-tap=toolMenu]');
+  await tap('#kit [data-action=park]');
+  assert.equal(await run(p, () => window.farBeyondRun().vehicle.parkBrake), true, 'Handbrake in Tools');
+  await tap('#kit [data-action=park]');
+  await tap('#close');
   // Layout: the shifter fits beside the pedals and inside the screen at every size, both schemes.
   for (const scheme of ['stick', 'pedals']) {
     for (const [width, height] of [
@@ -113,18 +113,6 @@ try {
       assert.ok(!r.overlap, 'shifter overlaps another button at ' + at);
       if (process.env.CAPTURE)
         await p.screenshot({ path: `${process.env.CAPTURE}${scheme}-${width}x${height}.jpg` });
-      // HAND now lives in the 4WD pile. It must open on screen and clear of the stick.
-      await tap('.touch-pile-toggle');
-      const hand = await p.evaluate(() => {
-        const h = document.querySelector('[data-tap=handbrake]').getBoundingClientRect();
-        const st = document.querySelector('.touch-stick-base').getBoundingClientRect();
-        const clear = h.right <= st.left || h.left >= st.right || h.bottom <= st.top || h.top >= st.bottom;
-        return { on: h.width > 0 && h.top >= 0 && h.right <= innerWidth, clear };
-      });
-      assert.ok(hand.on && hand.clear, 'HAND hidden or under the stick at ' + at);
-      if (process.env.CAPTURE)
-        await p.screenshot({ path: `${process.env.CAPTURE}${scheme}-${width}x${height}-4wd.jpg` });
-      await tap('.touch-pile-toggle');
     }
     // Switch to Joystick only from the phone settings in Pause.
     await tap('[data-tap=pause]');

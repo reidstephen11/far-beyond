@@ -719,7 +719,8 @@ async function play() {
     paused = !paused;
     dialog();
   }
-  const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
+  // Tools holds the settings chosen at the start of a trip, handbrake included (touch has no HAND button).
+  const actions = ['range', 'crawl', 'front', 'rear', 'park', 'tyres', 'winch', 'lights', 'view'];
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
   actions.push('target');
   let choosing = null;
@@ -734,6 +735,7 @@ async function play() {
       'P · Crawl ' + (v.precisionCrawl ? 'on' : 'off'),
       'Z · Front diff  ' + (v.differentials.front ? 'locked' : 'open'),
       'X · Rear diff  ' + (v.differentials.rear ? 'locked' : 'open'),
+      'Space · Handbrake  ' + (v.parkBrake ? 'on' : 'off'),
       'T · Tyres  ' + pressurePsi(v.condition) + ' psi',
       c.winch.attached ? 'E · Release cable' : 'E · Quick attach',
       'N · Lights ' + v.lights,
@@ -767,6 +769,7 @@ async function play() {
         v.precisionCrawl,
         v.differentials.front,
         v.differentials.rear,
+        v.parkBrake,
         pressurePsi(v.condition) < 36,
         c.winch.attached,
         v.lights !== 'off',

@@ -463,8 +463,9 @@ body #dialog:not(.arrival) p {
     grid-column: 1 / -1;
     margin: 0;
   }
+  /* Five across: Tools also holds the handbrake, and must fit without scrolling. */
   body.touch-mode #hud #kit #options {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
   body.touch-mode #hud #kit-status {
     display: flex;

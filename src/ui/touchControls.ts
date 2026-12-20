@@ -49,7 +49,6 @@ export class TouchControls {
   private readonly stickBase: HTMLElement;
   private readonly knob: HTMLElement;
   private readonly right: HTMLElement;
-  private readonly pileToggle: HTMLElement;
   /** Pointer ids holding each hold button down. */
   private readonly holds = new Map<HTMLElement, number>();
   private lastKey = '';
@@ -73,16 +72,8 @@ export class TouchControls {
       </div>
       <div class="touch-stick" aria-label="Steering"><div class="touch-stick-base"><p class="touch-stick-axis" aria-hidden="true"><span>GAS</span><span>BRAKE</span></p><div class="touch-stick-knob"></div></div></div>
       <div class="touch-right">
-        <div class="touch-pile touch-drive">
-          <button type="button" class="touch-btn" data-tap="range" data-state="lowRange">LOW</button>
-          <button type="button" class="touch-btn" data-tap="precision" data-state="precision">CRAWL</button>
-          <button type="button" class="touch-btn" data-tap="frontDiff" data-state="frontLocked">F LOCK</button>
-          <button type="button" class="touch-btn" data-tap="rearDiff" data-state="rearLocked">R LOCK</button>
-          <button type="button" class="touch-btn touch-hand" data-tap="handbrake" data-state="parkBrake">HAND</button>
-        </div>
         <div class="touch-grid touch-drive">
-          <button type="button" class="touch-btn touch-pile-toggle" aria-expanded="false" aria-label="Range, crawl, diff locks and handbrake">4WD<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i><i data-mark="parkBrake">H</i></span></button>
-          <button type="button" class="touch-btn" data-tap="toolMenu">TOOLS</button>
+          <button type="button" class="touch-btn touch-tools" data-tap="toolMenu" aria-label="Tools: range, crawl, diff locks, handbrake, tyres and lights">TOOLS<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i><i data-mark="parkBrake">H</i></span></button>
           <button type="button" class="touch-btn" data-tap="winch" title="Attach or release winch">WINCH</button>
           <button type="button" class="touch-btn" data-hold="winchIn" data-show="winchAttached">IN</button>
           <button type="button" class="touch-btn" data-hold="winchOut" data-show="winchAttached">OUT</button>
@@ -106,7 +97,6 @@ export class TouchControls {
     this.stickBase = this.el.querySelector('.touch-stick-base') as HTMLElement;
     this.knob = this.el.querySelector('.touch-stick-knob') as HTMLElement;
     this.right = this.el.querySelector('.touch-right') as HTMLElement;
-    this.pileToggle = this.el.querySelector('.touch-pile-toggle') as HTMLElement;
 
     // Long presses must not open the text-selection or context menu.
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -142,18 +132,6 @@ export class TouchControls {
       b.addEventListener('pointercancel', up);
       b.addEventListener('lostpointercapture', up);
     }
-
-    // 4WD opens the pile of drivetrain buttons above it, and closes it again.
-    this.pileToggle.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      this.pileToggle.classList.add('down');
-      const open = !this.el.classList.contains('pile-open');
-      this.el.classList.toggle('pile-open', open);
-      this.pileToggle.setAttribute('aria-expanded', String(open));
-      this.measure();
-    });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
-      this.pileToggle.addEventListener(type, () => this.pileToggle.classList.remove('down'));
 
     const zone = this.el.querySelector('.touch-stick') as HTMLElement;
     zone.addEventListener('pointerdown', (e) => {
@@ -227,9 +205,6 @@ export class TouchControls {
     const key = JSON.stringify(s);
     if (key === this.lastKey) return;
     this.lastKey = key;
-    const rangeButton = this.el.querySelector('[data-tap="range"]')!;
-    rangeButton.textContent = s.transferMode ?? 'LOW';
-    rangeButton.setAttribute('aria-label', `Change transfer case (${s.transferMode ?? 'range'})`);
     const tool = s.mode !== 'drive';
     this.el.classList.toggle('tool-mode', tool);
     const gear = this.el.querySelector('.touch-gear')!;
@@ -240,7 +215,7 @@ export class TouchControls {
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap]'))
       if (s.banned?.includes(b.dataset.tap!)) b.setAttribute('aria-disabled', 'true');
       else b.removeAttribute('aria-disabled');
-    // With the pile closed, the 4WD button's letters show which of its settings are on.
+    // The TOOLS button's letters show which drivetrain settings are on.
     for (const m of this.el.querySelectorAll<HTMLElement>('[data-mark]'))
       m.classList.toggle('on', s[m.dataset.mark as keyof TouchControlsState] === true);
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-show]')) {
@@ -262,8 +237,6 @@ export class TouchControls {
     const show = this.visible;
     this.el.classList.toggle('hidden', !show);
     if (!show) {
-      this.el.classList.remove('pile-open');
-      this.pileToggle.setAttribute('aria-expanded', 'false');
       for (const b of [...this.holds.keys()]) this.release(b);
       this.releaseStick();
     }
