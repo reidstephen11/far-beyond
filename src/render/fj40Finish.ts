@@ -409,18 +409,16 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     `,
     );
   }
-  // Centre and radius of each lens pair. Transform the bowed highlight
-  // with the vehicle, and leave the simulation in control of the bulbs.
-  for (const [index, x, y, r] of [
-    [8, 0.347, 0.515, 0.092],
-    [9, 0.55, 0.78, 0.047],
-  ]) {
-    const mat = mats[index];
-    Object.assign(mat, { envMap: probe, envMapIntensity: 0.42, roughness: 0.26 });
-    addFinish(
-      mat,
-      'lens',
-      `
+  // Bow the two headlamp highlights with the vehicle.
+  const mat = mats[8];
+  const x = 0.347,
+    y = 0.515,
+    r = 0.092;
+  Object.assign(mat, { envMap: probe, envMapIntensity: 0.42, roughness: 0.26 });
+  addFinish(
+    mat,
+    'lens',
+    `
       float radius=length(fjBend);
       float flute=.5+.5*cos(fjPoint.x*338.+fjPoint.y*15.);
       float band=.5+.5*cos(fjPoint.y*137.);
@@ -433,23 +431,22 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
       }
       diffuseColor.rgb*=mix(.79,1.02,flute*.72+band*.28);
     `,
-    );
-    reflect(
-      mat,
-      'headlamp-' + index,
-      `
+  );
+  reflect(
+    mat,
+    'headlamp',
+    `
       if(radius<1.){
         vec3 curve=normalize(normal+fjBend*.32);
         vec3 reflected=fjReflection(curve,vViewPosition,.45);
         outgoingLight+=reflected*(.14+.26*flute);
       }
     `,
-    );
-    const prev = mat.onBeforeCompile;
-    mat.onBeforeCompile = function (shader, renderer) {
-      prev.call(this, shader, renderer);
-      shader.uniforms.lampPos = { value: new T.Vector3(x, y, r) };
-    };
-  }
+  );
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (shader, renderer) {
+    prev.call(this, shader, renderer);
+    shader.uniforms.lampPos = { value: new T.Vector3(x, y, r) };
+  };
   return { ...state, dispose: () => soil.value.dispose() };
 }

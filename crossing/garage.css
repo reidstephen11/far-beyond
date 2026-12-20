@@ -551,10 +551,12 @@
   #preview {
     object-position: 68% 60%;
   }
-  /* Keep both the windscreen and rear bow in the phone crop. */
+  /* Leave room for the Willys windscreen and the FJ roof rack. */
+  #garage:has(#preview[src*='shortie']) #game-version,
   #garage .sheet:has(#willys-top) #game-version {
     top: 11px;
   }
+  #garage:has(#preview[src*='shortie']) #garage-settings,
   #garage .sheet:has(#willys-top) #garage-settings {
     top: 28px;
     min-height: 46px;
@@ -565,12 +567,18 @@
   #preview[src*='willys'] {
     object-position: 86% 60%;
   }
-  /* Fit the bull bar and tailgate between the phone edges, below Settings. */
+  /* Keep the full front bumper and tailgate in the phone crop. */
+  #preview[src*='shortie'],
   #preview[src*='rangie'] {
     height: min(48vh, 96vw);
     top: calc(49% - min(24vh, 48vw));
     object-position: 94% 55%;
     mask-image: linear-gradient(transparent, black 14% 83%, transparent);
+  }
+  /* Glasshouse looks down on the FJ from directly behind. */
+  #preview[src*='glasshouse/shortie'] {
+    object-position: center;
+    top: calc(45% - min(24vh, 48vw));
   }
   #garage .sheet {
     width: 390px;

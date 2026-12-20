@@ -2,7 +2,7 @@ import { crebDetail } from './crebDetail';
 import { jerryCan, numberPlate } from './bodyKit';
 import { ROUND_BEND, continuousTube } from './bodyRefinement';
 import * as THREE from 'three';
-import type { VehicleTuning } from '../data/vehicle';
+import { FJ40_FRONT_BUMPER, type VehicleTuning } from '../data/vehicle';
 import { FJ40_BODY_LIFT, FJ40_SNORKEL_HEAD } from '../data/vehicles';
 import { pal } from './colors';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
@@ -22,13 +22,6 @@ export const FJ40_GEAR_DROP = -0.12 + FJ40_BODY_LIFT;
 
 // The wider tread needs another 20 mm to clear the top carrier bracket.
 export const CREB_SPARE_Z = 2.065;
-
-/** Round driving lamps on the bull bar, in the game frame. They come on with high beam. */
-export const fj40DrivingLamps: { x: number; y: number; z: number }[] = [-0.55, 0.55].map((x) => ({
-  x,
-  y: 0.78,
-  z: -1.9,
-}));
 
 const trim = new THREE.Color('#343D37'),
   steel = new THREE.Color('#959B94'),
@@ -89,7 +82,7 @@ function shackle(b: VehicleBuilder, x: number, y: number, z: number, facing: num
  * A period steel bull bar ahead of the grille panel: a deep pan carrying the winch, a centre
  * hoop framing the grille and side loops that run above the headlamps out to the guards.
  */
-function bullBar(b: VehicleBuilder, tuning: VehicleTuning, lowWinch = false): void {
+function bullBar(b: VehicleBuilder, tuning: VehicleTuning): void {
   const face = tuning.winchMount.z; // the pan's front face carries the fairlead
   const back = NOSE - 0.12;
   const zc = (face + back) / 2;
@@ -136,16 +129,14 @@ function bullBar(b: VehicleBuilder, tuning: VehicleTuning, lowWinch = false): vo
     b.block(side * 0.85, 0.39, zc + 0.025, 0.075, 0.045, 0.11, bar, M.Metal, Z.Front, 0.005);
     b.block(side * 0.25, 0.39, zc, 0.075, 0.045, 0.11, bar, M.Metal, Z.Front, 0.005);
   }
-  // Winch on a cradle behind the pan; only its top and the roller fairlead show. The low
-  // mount (the Blender FJ40) sinks the drum into the pan, level with the fairlead, with the
-  // motor inside the bar: stood on top, the motor was in front of that car's left headlamp.
-  const wy = lowWinch ? 0.35 : 0.44;
+  // The earlier code-built 40 Series retains its touring bar.
+  const wy = 0.44;
   b.rod(v(-0.2, wy, back - 0.05), v(0.2, wy, back - 0.05), 0.075, trim);
   for (let i = 0; i < 13; i++)
     b.ring(-0.15 + i * 0.025, wy, back - 0.05, 0.074, 0.005, steel, M.Metal, 'x', Z.Front);
   for (const x of [-0.22, 0.22])
     b.block(x, wy, back - 0.05, 0.03, 0.17, 0.17, black, M.Rubber, Z.Front, 0.012);
-  if (!lowWinch) b.rod(v(-0.38, wy, back - 0.05), v(-0.24, wy, back - 0.05), 0.06, trim);
+  b.rod(v(-0.38, wy, back - 0.05), v(-0.24, wy, back - 0.05), 0.06, trim);
   const m = tuning.winchMount;
   b.block(m.x, m.y, face - 0.005, 0.38, 0.14, 0.02, steel, M.Metal, Z.Front, 0.006);
   b.block(m.x, m.y, face - 0.012, 0.22, 0.06, 0.015, black, M.Rubber, Z.Front);
@@ -401,7 +392,10 @@ export function addVehicleEquipment(
   /** Which front guard carries the aerial: -1 left, +1 right. */
   aerialSide: -1 | 1 = -1,
 ): void {
-  bullBar(b, tuning);
+  if (tuning.id === 'shortie') {
+    fj40Bumper(b);
+    fj40Winch(b, tuning);
+  } else bullBar(b, tuning);
   rearBumper(b, tuning);
   chassis(b);
   roofGear(b, standardRack);
@@ -454,28 +448,60 @@ function fj40Snorkel(b: VehicleBuilder): void {
   }
 }
 
-/** Two round lamps on stalks off the bull bar's hoop, lenses facing forward. */
-function fj40Spots(b: VehicleBuilder): void {
-  // Clear glass: a cream lens was the body's colour and read as an empty ring.
-  const lens = new THREE.Color('#E6ECEE');
-  for (const lamp of fj40DrivingLamps) {
-    // From the centre of the bar's side rail (y 0.69, z -1.794), so no end shows under it.
-    b.rod(v(lamp.x, 0.69, -1.794), v(lamp.x, lamp.y, lamp.z + 0.02), 0.014, bar, M.Metal, Z.Front);
-    b.slot = M.Metal;
-    b.tag = Z.Front;
-    b.push()
-      .translate(lamp.x, lamp.y, lamp.z + 0.03)
-      .rotate(Math.PI / 2, 0, 0);
-    b.geometry(new THREE.CylinderGeometry(0.05, 0.055, 0.07, crebDetail ? 48 : 12), bar);
-    b.pop();
-    // A round lens just proud of the housing's rim (a square one lay in the rim's plane).
-    b.slot = M.DrivingLamp;
-    b.push()
-      .translate(lamp.x, lamp.y, lamp.z - 0.009)
-      .rotate(Math.PI / 2, 0, 0);
-    b.geometry(new THREE.CylinderGeometry(0.047, 0.047, 0.008, crebDetail ? 48 : 16), lens);
-    b.pop();
+/** The stock bumper is in fj40.glb. Match it on the fallback body as well. */
+function fj40Bumper(b: VehicleBuilder): void {
+  const { cy, cz, hx, hy, hz } = FJ40_FRONT_BUMPER;
+  b.block(0, cy, cz, hx * 2, hy * 2, hz * 2, new THREE.Color('#c4c5c7'), M.Metal, Z.Front, 0.007);
+  for (const x of [-0.47, 0.47]) b.block(x, cy, -1.65, 0.09, 0.09, 0.24, black, M.Metal, Z.Trim);
+}
+
+/** Compact recovery winch on a separate plate over the factory bumper. */
+function fj40Winch(b: VehicleBuilder, tuning: VehicleTuning): void {
+  const { cy, cz, hy, hz } = FJ40_FRONT_BUMPER;
+  const face = cz - hz;
+  const top = cy + hy;
+  const m = tuning.winchMount;
+  const drum = m.z + 0.157;
+  // Support the drum below the grille and bolt through the recessed face of the bumper.
+  b.block(0, top + 0.008, drum, 0.606, 0.016, 0.209, bar, M.Metal, Z.Front);
+  for (const side of [-1, 1]) {
+    const x = side * 0.47;
+    for (const dy of [-0.037, 0.037]) {
+      b.rod(v(x, cy + dy, face + 0.009), v(x, cy + dy, face - 0.007), 0.016, trim, M.Metal, Z.Front);
+      b.rod(v(x, cy + dy, face - 0.006), v(x, cy + dy, face - 0.017), 0.011, steel, M.Metal, Z.Front);
+    }
+    b.block(side * 0.144, m.y + 0.005, drum, 0.024, 0.135, 0.143, bar, M.Metal, Z.Front, 0.011);
+    b.rod(
+      v(side * 0.126, m.y + 0.006, drum),
+      v(side * 0.134, m.y + 0.006, drum),
+      0.064,
+      black,
+      M.Metal,
+      Z.Front,
+    );
   }
+  b.rod(v(-0.13, m.y, drum), v(0.13, m.y, drum), 0.047, trim, M.Metal, Z.Front);
+  for (let i = -12; i <= 12; i++) b.ring(i * 0.01, m.y, drum, 0.047, 0.005, steel, M.Metal, 'x', Z.Front);
+  b.rod(v(-0.287, m.y, drum), v(-0.155, m.y, drum), 0.057, bar, M.Metal, Z.Front);
+  b.rod(v(0.155, m.y, drum), v(0.219, m.y, drum), 0.061, bar, M.Metal, Z.Front);
+  b.block(0.19, m.y + 0.064, drum, 0.015, 0.02, 0.062, steel, M.Metal, Z.Front, 0.005);
+
+  // Centre the rollers on the point the game's winch line actually leaves.
+  const z = m.z + 0.014;
+  for (const side of [-1, 1]) {
+    const x = m.x + side * 0.112,
+      y = m.y + side * 0.031;
+    b.block(x, m.y - 0.008, z + 0.029, 0.043, 0.116, 0.057, bar, M.Metal, Z.Front, 0.006);
+    b.rod(v(x, m.y - 0.046, z), v(x, m.y + 0.046, z), 0.014, steel, M.Metal, Z.Front);
+    b.rod(v(m.x - 0.098, y, z), v(m.x + 0.098, y, z), 0.014, steel, M.Metal, Z.Front);
+  }
+  b.rod(v(m.x, m.y, drum), m, 0.006, steel, M.Metal, Z.Front);
+  b.block(m.x, m.y - 0.007, m.z, 0.023, 0.026, 0.021, red, M.Paint, Z.Front, 0.004);
+  b.ring(m.x, m.y - 0.032, m.z - 0.007, 0.018, 0.006, red, M.Paint, 'z', Z.Front);
+  b.block(0, cy, face + 0.003, 0.37, 0.128, 0.014, black, M.Rubber, Z.Front);
+  numberPlate(b, 0, cy, face - 0.01, -1, 'FJ-40', black);
+  for (const x of [-0.162, 0.162])
+    b.rod(v(x, cy, face - 0.016), v(x, cy, face - 0.019), 0.005, steel, M.Metal, Z.Front);
 }
 
 /** A rubber flap hung just behind a tyre, its top tucked into the sill. */
@@ -574,22 +600,15 @@ function fj40RearBar(b: VehicleBuilder): void {
   b.pop();
 }
 
-/**
- * Touring kit on the Blender FJ40: the code car's bull bar (shackles and front plate) with the
- * winch sunk into it, driving lamps, a snorkel, mud flaps, a rear bar and a jerry can. The
- * rack is this car's own layout (fj40Rack), dropped onto its lower roof. The grille's TOYOTA
- * is the model's badge; a second one stroked over it was removed in v1.85.
- */
+/** Touring kit on the FJ40. The factory bumper and brackets are part of the model. */
 export function addFj40GlbEquipment(
   b: VehicleBuilder,
   tuning: VehicleTuning,
   wheel: THREE.BufferGeometry,
 ): void {
-  bullBar(b, tuning, true);
-  fj40Spots(b);
+  fj40Winch(b, tuning);
   fj40RearBar(b);
-  // Everything bolted to the body stands FJ40_BODY_LIFT higher with it; the bars are on the
-  // chassis at the height the winch and the tow point need.
+  // The snorkel, flaps, spare and can rise with the body.
   b.push().translate(0, FJ40_BODY_LIFT, 0);
   fj40Snorkel(b);
   for (const x of [-0.7, 0.7]) {

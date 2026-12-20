@@ -221,6 +221,27 @@ const HALF_BASE = 1.15;
 const MOUNT_Y = 0.32;
 const SUSPENSION_LIFT = 0.12;
 
+// Bounds of trim_bumper_front in fj40.glb after the 30 mm body offset.
+export const FJ40_FRONT_BUMPER = { cx: 0, cy: 0.13, cz: -1.8125, hx: 0.84, hy: 0.075, hz: 0.0475 };
+
+function fortySeriesBoxes(...front: VehicleTuning['bodyBoxes']): VehicleTuning['bodyBoxes'] {
+  return [
+    // Match the visible frame rails and transmission instead of filling the wheel wells.
+    { cx: -0.47, cy: 0.02, cz: 0.06, hx: 0.05, hy: 0.08, hz: 1.59 },
+    { cx: 0.47, cy: 0.02, cz: 0.06, hx: 0.05, hy: 0.08, hz: 1.59 },
+    { cx: 0, cy: 0.015, cz: -0.23, hx: 0.19, hy: 0.075, hz: 0.325 },
+    // Narrow floor, doors between the wheel openings, engine and rear tub.
+    { cx: 0, cy: 0.13, cz: 0.1, hx: 0.58, hy: 0.06, hz: 1.68 },
+    { cx: 0, cy: 0.47, cz: -0.045, hx: 0.8, hy: 0.34, hz: 0.54 },
+    { cx: 0, cy: 0.7, cz: -1.23, hx: 0.58, hy: 0.2, hz: 0.61 },
+    { cx: 0, cy: 0.49, cz: 1.17, hx: 0.58, hy: 0.3, hz: 0.65 },
+    // Bumpers and hardtop follow the drawn model, including their actual overhangs.
+    ...front,
+    { cx: 0, cy: 0.21, cz: 1.94, hx: 0.895, hy: 0.075, hz: 0.085 },
+    { cx: 0, cy: 1.19, cz: 0.62, hx: 0.76, hy: 0.5, hz: 1.19 },
+  ];
+}
+
 export const vehicleTuning: VehicleTuning = {
   id: 'shortie',
   transfer: 'partTime',
@@ -247,21 +268,11 @@ export const vehicleTuning: VehicleTuning = {
   damperCompression: 1.7,
   damperRelaxation: 2.6,
   maxSuspensionForce: 45000,
-  bodyBoxes: [
-    // Match the visible frame rails and transmission instead of filling the wheel wells.
-    { cx: -0.47, cy: 0.02, cz: 0.06, hx: 0.05, hy: 0.08, hz: 1.59 },
-    { cx: 0.47, cy: 0.02, cz: 0.06, hx: 0.05, hy: 0.08, hz: 1.59 },
-    { cx: 0, cy: 0.015, cz: -0.23, hx: 0.19, hy: 0.075, hz: 0.325 },
-    // Narrow floor, doors between the wheel openings, engine and rear tub.
-    { cx: 0, cy: 0.13, cz: 0.1, hx: 0.58, hy: 0.06, hz: 1.68 },
-    { cx: 0, cy: 0.47, cz: -0.045, hx: 0.8, hy: 0.34, hz: 0.54 },
-    { cx: 0, cy: 0.7, cz: -1.23, hx: 0.58, hy: 0.2, hz: 0.61 },
-    { cx: 0, cy: 0.49, cz: 1.17, hx: 0.58, hy: 0.3, hz: 0.65 },
-    // Bumpers and hardtop follow the drawn model, including their actual overhangs.
-    { cx: 0, cy: 0.22, cz: -1.98, hx: 0.92, hy: 0.08, hz: 0.095 },
-    { cx: 0, cy: 0.21, cz: 1.94, hx: 0.895, hy: 0.075, hz: 0.085 },
-    { cx: 0, cy: 1.19, cz: 0.62, hx: 0.76, hy: 0.5, hz: 1.19 },
-  ],
+  bodyBoxes: fortySeriesBoxes(
+    FJ40_FRONT_BUMPER,
+    // The winch and roller guides project only at the centre of the bumper.
+    { cx: 0, cy: 0.278, cz: -1.876, hx: 0.146, hy: 0.073, hz: 0.124 },
+  ),
   bumpRadius: 0.24,
   bodyFriction: 0.45,
   wheelImpactSpeed: 1.2,
@@ -352,6 +363,7 @@ export const vehicleTuning: VehicleTuning = {
 export const fortyTuning: VehicleTuning = {
   ...vehicleTuning,
   id: 'forty',
+  bodyBoxes: fortySeriesBoxes({ cx: 0, cy: 0.22, cz: -1.98, hx: 0.92, hy: 0.08, hz: 0.095 }),
   name: 'Short-wheelbase 4WD',
 };
 

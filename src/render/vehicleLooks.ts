@@ -11,7 +11,7 @@ import type { VehicleId, VehicleTuning } from '../data/vehicle';
 import { buildVehicleBody } from './vehicleBody';
 import { buildVehicleWheel } from './vehicleWheel';
 import { buildFj40GlbBody, buildFj40GlbWheel, fj40GlbActive, fj40GlbHeadlamps } from './fj40Glb';
-import { FJ40_GEAR_DROP, buildRackPlank, fj40DrivingLamps } from './vehicleEquipment';
+import { FJ40_GEAR_DROP, buildRackPlank } from './vehicleEquipment';
 import {
   WIDEN as PATROL_WIDEN,
   DRIVING_LAMP_X as PATROL_LAMP_X,
@@ -109,10 +109,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     },
     get lamps() {
       const glb = fj40GlbActive() ? fj40GlbHeadlamps() : [];
-      return {
-        head: glb.length === 2 ? glb : fortySeriesHeadlamps,
-        ...(fj40GlbActive() ? { roof: fj40DrivingLamps } : {}),
-      };
+      return { head: glb.length === 2 ? glb : fortySeriesHeadlamps };
     },
   },
   forty: {

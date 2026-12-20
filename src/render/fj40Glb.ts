@@ -82,7 +82,7 @@ function partName(o: THREE.Object3D): string {
 }
 
 function zoneOf(part: string): number {
-  if (part.startsWith('body_front')) return Z.Front;
+  if (part.startsWith('body_front') || part === 'trim_bumper_front') return Z.Front;
   if (part.startsWith('body_sides')) return Z.Sides;
   if (part.startsWith('body_rear')) return Z.Rear;
   if (part.startsWith('body_roof')) return Z.Roof;
@@ -182,14 +182,10 @@ function soupGeometry(s: Soup): THREE.BufferGeometry {
   return geo;
 }
 
-/**
- * Wheels, the code cabin and the moving axles stay out. The stock bumpers are left out too:
- * the touring bull bar and the rear bar take their place, and the two together z-fought. So
- * is the model's door-mounted spare carrier: the spare hangs on the swing-away carrier in
- * vehicleEquipment.ts.
- */
+// Keep the original front bumper and its brackets. Only the rear bumper and
+// spare carrier are replaced by the touring gear in vehicleEquipment.ts.
 const skipInBody =
-  /^(wheel_|interior_|chassis_axle|chassis_spring|trim_bumper_|trim_reflector|trim_spare_carrier)/;
+  /^(wheel_|interior_|chassis_axle|chassis_spring|trim_bumper_rear|trim_reflector|trim_spare_carrier)/;
 
 /** The GLB body in the game's attributes, with the code cabin, rack, roof spare and aerial. */
 export function buildFj40GlbBody(
