@@ -73,7 +73,7 @@ Tyres can go flat and the engine can fail. Water washes off mud, but the body st
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
 
-Tap **4WD** for low range, crawl and the diff locks. **Tools** opens the equipment menu. **Winch** shows recovery points. On smaller screens, use **List** to see all of them. Tap it again to release. **View** changes camera.
+Tap **4WD** for low range, crawl and the diff locks. **Tools** stays open while you make changes. Tap **Back to driving** when you're done. **Winch** shows recovery points. On smaller screens, use **List** to see all of them. Tap **Winch** again to release. **View** changes camera.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 

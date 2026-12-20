@@ -645,8 +645,9 @@ async function play() {
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
   actions.push('target');
   let choosing = null;
-  // Keep the input style from when the panel opened, even if a pad is connected.
-  let desktopTools = false;
+  // Only the TV returns to driving after a single tool choice.
+  const keepToolsOpen = !window.tvConvoy;
+  let showShortcuts = false;
   function drawTools() {
     const v = c.vehicle;
     $('kit-name').textContent = 'Field tools';
@@ -678,7 +679,7 @@ async function play() {
       b.textContent = off ? label.split('  ')[0] + ' · off' : label;
       b.setAttribute('aria-disabled', String(!!off));
       b.title = off || '';
-      if (desktopTools && !padMode) {
+      if (showShortcuts) {
         const key = document.createElement('kbd');
         key.textContent = shortcut;
         b.append(key);
@@ -719,12 +720,13 @@ async function play() {
     $('kit').hidden = !menu;
     releaseInputs();
     if (menu) {
-      desktopTools = !touch.visible && !window.tvConvoy;
-      $('kit-status').hidden = !desktopTools;
+      // The touch controls are covered once the panel opens. Remember the input style.
+      showShortcuts = !touch.visible && !padMode && !window.tvConvoy;
+      $('kit-status').hidden = !keepToolsOpen;
       $('kit-status').textContent = 'Stop to change range or tyre pressure.';
-      $('close').textContent = desktopTools && !padMode ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
+      $('close').textContent = showShortcuts ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
       $('kit').querySelector('p').textContent = touch.visible
-        ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
+        ? 'Hold IN to pull. Hold UPRIGHT after a rollover.'
         : padMode || window.tvConvoy
           ? 'D-pad to choose · Cross / A to use · Circle / B to close. Hold ↑ to winch in or ↓ to pay out.'
           : 'R pulls in, F pays out. Hold J to right a rolled truck.';
@@ -741,7 +743,7 @@ async function play() {
     // The anchor chooser can attach directly, so it must respect the same ban as E.
     if (key === 'target' && c.banned?.winch) key = 'winch';
     if (key === 'target') {
-      const fromTools = menu && desktopTools;
+      const fromTools = menu && keepToolsOpen;
       if (!menu) tools();
       const done = (message) => {
         if (fromTools) {
@@ -776,7 +778,7 @@ async function play() {
       if (!choosing) done('Face a tree, rock or truck within 30 m');
       return;
     }
-    if (menu && !desktopTools) tools();
+    if (menu && !keepToolsOpen) tools();
     const v = c.vehicle;
     let result;
     if (key === 'view') {
