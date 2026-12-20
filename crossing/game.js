@@ -644,6 +644,8 @@ async function play() {
   const actions = ['range', 'crawl', 'front', 'rear', 'tyres', 'winch', 'lights', 'view'];
   if (recoveryTools) actions.push('boards', 'behind', 'collect', 'target');
   let choosing = null;
+  // Keep the input style from when the panel opened, even if a pad is connected.
+  let desktopTools = false;
   function drawTools() {
     const v = c.vehicle;
     $('kit-name').textContent = 'Field tools';
@@ -653,7 +655,7 @@ async function play() {
       'Z · Front diff  ' + (v.differentials.front ? 'locked' : 'open'),
       'X · Rear diff  ' + (v.differentials.rear ? 'locked' : 'open'),
       'T · Tyres  ' + pressurePsi(v.condition) + ' psi',
-      c.winch.attached ? 'E · Release' : 'E · Attach winch',
+      c.winch.attached ? 'E · Release cable' : 'E · Quick attach',
       'N · Lights ' + v.lights,
       'C · View  ' + cameraPresets[chase.preset].label,
     ];
@@ -665,37 +667,45 @@ async function play() {
         'Y · Choose anchor',
       );
     }
-    $('options').replaceChildren(
-      ...actions.map((k, i) => {
-        const b = document.createElement('button');
-        const [shortcut, label] = labels[i].split(' · ');
-        // Switched off by a restriction challenge: say so instead of the setting.
-        const off = c.banned?.[k === 'target' ? 'winch' : k];
-        b.textContent = off ? label.split('  ')[0] + ' · off' : label;
-        if (off) {
-          b.setAttribute('aria-disabled', 'true');
-          b.title = off;
-        }
-        if (!touch.visible && !padMode && !window.tvConvoy) {
-          const key = document.createElement('kbd');
-          key.textContent = shortcut;
-          b.append(key);
-        }
-        const engaged = [
-          v.transfer.mode === '4L',
-          v.precisionCrawl,
-          v.differentials.front,
-          v.differentials.rear,
-          pressurePsi(v.condition) < 36,
-          c.winch.attached,
-          v.lights !== 'off',
-        ];
-        if (i < engaged.length) b.setAttribute('aria-pressed', String(engaged[i]));
-        b.classList.toggle('selected', i === selection);
-        b.onclick = () => act(k);
-        return b;
-      }),
-    );
+    // Keep the same controls under the pointer and preserve tab focus between changes.
+    actions.forEach((k, i) => {
+      const b = $('options').children[i] ?? document.createElement('button');
+      b.dataset.action = k;
+      const [shortcut, label] = labels[i].split(' · ');
+      // Switched off by a restriction challenge: say so instead of the setting.
+      const off = c.banned?.[k === 'target' ? 'winch' : k];
+      b.textContent = off ? label.split('  ')[0] + ' · off' : label;
+      b.setAttribute('aria-disabled', String(!!off));
+      b.title = off || '';
+      if (desktopTools) {
+        const key = document.createElement('kbd');
+        key.textContent = shortcut;
+        b.append(key);
+      }
+      const engaged = [
+        v.transfer.mode === '4L',
+        v.precisionCrawl,
+        v.differentials.front,
+        v.differentials.rear,
+        pressurePsi(v.condition) < 36,
+        c.winch.attached,
+        v.lights !== 'off',
+      ];
+      if (i < engaged.length) b.setAttribute('aria-pressed', String(engaged[i]));
+      b.classList.toggle('selected', i === selection);
+      b.onclick = () => {
+        selection = i;
+        act(k);
+      };
+      if (!b.isConnected) $('options').append(b);
+    });
+  }
+  function previewTools() {
+    // Show the selected camera, lights, boards and cable without advancing the truck or timer.
+    pose(c, 0, clamp(bucket / dt));
+    clearTyres(cam, c, chase.preset);
+    updateScenery?.(cam);
+    draw.render(scene, cam);
   }
   function tools() {
     if (paused || !active()) return;
@@ -705,6 +715,10 @@ async function play() {
     $('kit').hidden = !menu;
     releaseInputs();
     if (menu) {
+      desktopTools = !touch.visible && !padMode && !window.tvConvoy;
+      $('kit-status').hidden = !desktopTools;
+      $('kit-status').textContent = 'Stop to change range or tyre pressure.';
+      $('close').textContent = desktopTools ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
       $('kit').querySelector('p').textContent = touch.visible
         ? 'Stop to change range or tyre pressure. Hold IN to pull. Hold UPRIGHT after a rollover.'
         : padMode || window.tvConvoy
@@ -750,16 +764,22 @@ async function play() {
       return;
     }
     if (key === 'target') key = 'winch';
-    if (menu) tools();
+    if (menu && !desktopTools) tools();
     const v = c.vehicle;
+    let result;
     if (key === 'view') {
       chase.cyclePreset();
-      tell(cameraPresets[chase.preset].label);
+      result = cameraPresets[chase.preset].label;
     } else if (key === 'lights') {
       v.lights = nextHeadlightMode(v.lights);
       sound.lightSwitch(v.lights === 'high');
-      tell('Lights ' + v.lights);
-    } else tell(operate(c, key, sound));
+      result = 'Lights ' + v.lights;
+    } else result = operate(c, key, sound);
+    if (menu) {
+      $('kit-status').textContent = result;
+      drawTools();
+      previewTools();
+    } else tell(result);
   }
   function mute() {
     audio = !audio;
@@ -794,7 +814,7 @@ async function play() {
     },
     KeyQ: tools,
     Escape: pause,
-    Backspace: quickRetry,
+    Backspace: () => (menu ? tools() : quickRetry()),
     KeyV: () => chase.recenter(),
     Numpad5: () => chase.recenter(),
   };
@@ -816,7 +836,7 @@ async function play() {
     }
     selection = (selection + n + actions.length) % actions.length;
     drawTools();
-    $('options').children[selection]?.scrollIntoView({ block: 'nearest' });
+    $('options').children[selection].focus();
   }
   window.addEventListener('keydown', (e) => {
     if (preferences.open) return;
@@ -830,7 +850,10 @@ async function play() {
       if (['Escape', 'KeyQ', 'KeyY', 'Backspace'].includes(e.code)) tools();
       return;
     }
-    if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) return;
+    if (e.target.matches('#kit button') && ['Enter', 'Space'].includes(e.code)) {
+      if (e.repeat) e.preventDefault();
+      return;
+    }
     if (e.target.matches('#dialog button') && ['Enter', 'Space'].includes(e.code)) return;
     if (e.target.matches('textarea,input')) {
       if (e.code === 'Escape') {
@@ -849,7 +872,7 @@ async function play() {
         );
       else if (menu && e.code.startsWith('Arrow'))
         move({ ArrowUp: -2, ArrowDown: 2, ArrowLeft: -1, ArrowRight: 1 }[e.code]);
-      else if (e.code === 'Enter' || (menu && e.code === 'KeyE')) {
+      else if (e.code === 'Enter') {
         if (menu) act(actions[selection]);
         else if (!active()) reset();
         else if (paused) pause();

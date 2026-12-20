@@ -11,10 +11,10 @@ import { trackPicker, courses } from './postcards.js';
 import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
-import { requested, unavailable, explain } from '../challenges/challenge.js';
+import { requested, unavailable } from '../challenges/challenge.js';
 import { returnTrip, lookouts, returnDescription } from './return.js';
 import { track } from '../challenges/track.js';
-import { challengePicker, icon } from '../challenges/picker.js';
+import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
 const photos = import.meta.glob('../fraser/garage/*.jpg', { eager: true, query: '?url', import: 'default' });
@@ -210,14 +210,7 @@ export async function chooseVehicle() {
   });
   const free = row('modes', 'free-play', 'free', '', 'Free play', 'Explore at your own pace');
   const tow = row('modes', 'free-tow', 'quad', '', 'Free play + trailer', 'Tow the quad without a timer');
-  const challenge = row(
-    'modes',
-    'challenge',
-    'flag',
-    '',
-    'Challenges',
-    'Race the clock or start with a fault',
-  );
+  const challenge = row('modes', 'challenge', 'flag', '', 'Challenges', 'Time trial, Quad Run and more');
   const multiplayer = row(
     'modes',
     'multiplayer',
@@ -349,16 +342,13 @@ export async function chooseVehicle() {
     const active = room ? multiplayer : def ? challenge : params.has('trailer') ? tow : free;
     for (const b of [free, tow, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
     drive.querySelector('span').textContent = conflict ? 'Change challenge' : 'Drive';
+    const [title, detail] = def
+      ? challengeLabel(def, fleet[index][0])
+      : [active.querySelector('strong').textContent, active.querySelector('small').textContent];
     describe(
       mode,
-      room ? 'Multiplayer' : (def?.name ?? active.querySelector('strong').textContent),
-      room
-        ? invite || 'Room · ' + room
-        : conflict
-          ? 'Unavailable in the ' + fleet[index][1]
-          : def
-            ? explain(def, fleet[index][0], 'rule')
-            : active.querySelector('small').textContent,
+      room ? 'Multiplayer' : title,
+      room ? invite || 'Room · ' + room : conflict ? 'Unavailable in the ' + fleet[index][1] : detail,
     );
     const selected = forecast(params) ?? localWeather;
     describe(weather, selected.name, selected.detail);

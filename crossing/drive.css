@@ -288,13 +288,25 @@ body #hud #kit {
 #kit kbd {
   font: 700 0.88em var(--display);
   opacity: 0.8;
+  border: 1px solid currentColor;
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+#kit-status {
+  margin-top: 0.7em;
+  border-left: 3px solid var(--amber);
+  background: #ffac3912;
+  color: #ffda91;
+  padding: 0.55em 0.8em;
+  font: 600 clamp(14px, 1.15vw, 22px)/1.3 var(--body);
 }
 #hud #kit #options button:is(.selected, :hover, :focus-visible),
 #dialog:not(.arrival) button:is(:focus, :hover) {
   background: var(--amber);
   color: #121915;
 }
-#hud #kit #options:has(button:hover) button.selected:not(:hover) {
+#hud #kit #options:has(button:hover, button:focus-visible) button.selected:not(:hover, :focus-visible) {
   background: #ffffff12;
   color: inherit;
 }

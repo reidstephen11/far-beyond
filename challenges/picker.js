@@ -42,6 +42,13 @@ const paths = {
 
 export const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
 
+// Keep the local name on the clock and in the records, with one name in every menu.
+export function challengeLabel(def, truck) {
+  return def.id === 'hutrun'
+    ? ['Time trial', def.name + ' · Fastest to ' + (def.trip?.to ?? finish)]
+    : [def.name, explain(def, truck, 'rule')];
+}
+
 /** The URL holds the committed choice. Looking around the menu never changes a drive. */
 export function challengePicker({ garage, url, tv, vehicle, choose }) {
   const dialog = document.createElement('dialog');
@@ -96,11 +103,10 @@ export function challengePicker({ garage, url, tv, vehicle, choose }) {
       const def = requested(url.searchParams, id);
       button.setAttribute('aria-pressed', String(id === current));
       if (!def) continue;
-      button.querySelector('b').textContent = def.name;
+      const [title, rule] = challengeLabel(def, truck);
+      button.querySelector('b').textContent = title;
       button.disabled = !!unavailable({ def, vehicle: truck });
-      button.querySelector('small').textContent = button.disabled
-        ? 'Unavailable in the ' + name
-        : explain(def, truck, 'rule');
+      button.querySelector('small').textContent = button.disabled ? 'Unavailable in the ' + name : rule;
     }
     dialog.showModal();
     (dialog.querySelector('[aria-pressed="true"]:enabled') ?? choices[0]).focus();
