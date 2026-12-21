@@ -1,6 +1,7 @@
 // Run against npm run dev. Put a strip of real tree bark in front of the lens.
 // Right against the lens it clears everywhere. A little further out it clears
-// only where it covers the truck. Level with the truck or beyond it, it stays.
+// only where it covers the truck. Right beside the doors it stays 35% visible.
+// Check the same effect beside the quad trailer and leave the base solid.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -14,12 +15,13 @@ let distant = 0,
   beside = 0;
 try {
   for (const [track, preset, phone, plants] of [
-    ['wire', 'frontRight', false, ['bank leaves', 'grass']],
-    ['glasshouse', 'follow', true, ['grass']],
-    ['coffs', 'frontLeft', false, ['fern', 'sedge']],
     ['cape', 'follow', true, ['sedge']],
     ['tasmania', 'rear', false, ['fern', 'sedge']],
     ['fraser', 'frontRight', true, ['fern', 'sedge']],
+    ['wire', 'frontRight', false, ['bank leaves', 'grass']],
+    ['glasshouse', 'follow', true, ['grass']],
+    ['moab', 'follow', true, []],
+    ['coffs', 'frontLeft', false, ['fern', 'sedge']],
   ]) {
     const page = await browser.newPage({
       viewport: phone ? { width: 844, height: 390 } : { width: 1024, height: 576 },
@@ -34,7 +36,8 @@ try {
       await page.addInitScript(() =>
         localStorage.setItem('far-beyond-settings', JSON.stringify({ picture: 'low' })),
       );
-    await page.goto(base + '?vehicle=sooty80&track=' + track);
+    const rig = track === 'glasshouse' ? 'gq&trailer=quad' : 'sooty80';
+    await page.goto(base + '?vehicle=' + rig + '&track=' + track);
     await page.waitForFunction(() => window.farBeyondView && document.querySelector('#load').hidden, null, {
       timeout: 60000,
     });
@@ -44,6 +47,15 @@ try {
     const result = await page.evaluate(() => {
       const { T, scene, cam, draw, clearTyres, chase } = window.farBeyondView();
       const run = window.farBeyondRun();
+      // Keep the chosen angle, but put the camera far enough back that the
+      // foreground strip is clear of both vehicles even on the closer presets.
+      const target = new T.Vector3(run.x, run.y + 0.45, -run.s);
+      if (run.trailer) {
+        // Look along the tow so the side sample clears the trailer too.
+        cam.position.copy(target).add(new T.Vector3(0, 6, 16));
+      } else cam.position.sub(target).setLength(12).add(target);
+      cam.lookAt(target);
+      clearTyres(cam, run, chase.preset);
       const plants = new Map();
       scene.traverse(({ material }) => {
         if (material?.stencilFunc === T.NotEqualStencilFunc) plants.set(material.name, material);
@@ -54,10 +66,12 @@ try {
       geo.setAttribute('groundY', new T.InstancedBufferAttribute(new Float32Array([cam.position.y + 20]), 1));
       const strip = new T.InstancedMesh(geo, plants.get('bark'), 1);
       strip.renderOrder = 2;
+      strip.frustumCulled = false;
       strip.setColorAt(0, new T.Color('#ff00ff'));
       strip.setMatrixAt(0, cam.matrixWorld.clone().multiply(new T.Matrix4().makeTranslation(0, 0, -1.7)));
       const gl = draw.getContext(),
         pixel = new Uint8Array(4);
+      let baseY;
       function sample() {
         draw.render(scene, cam);
         function read(x, y = gl.drawingBufferHeight >> 1) {
@@ -66,6 +80,7 @@ try {
         }
         return {
           centre: read(gl.drawingBufferWidth >> 1),
+          foot: baseY && read(gl.drawingBufferWidth >> 1, baseY),
           side: read(gl.drawingBufferWidth >> 3),
           high: read(gl.drawingBufferWidth >> 3, (gl.drawingBufferHeight * 0.85) | 0),
         };
@@ -89,13 +104,59 @@ try {
       // Level with the truck, and well beyond it: stays beside it.
       const tyre = run.tyres[0];
       const truck = cam.position.distanceTo(new T.Vector3(tyre.x, tyre.h, -tyre.s));
-      const level = at(truck, 3);
-      const far = at(truck + 8, 3);
+      // Cover the same field of view at both distances.
+      const level = at(truck, truck / 2);
+      const far = at(truck + 8, (truck + 8) / 2);
+      // Park the strip across the door. Use a side camera and compare with
+      // the same pixels when the strip is absent and when it is solid.
+      // Isolate the vehicles for the low sample. A bank between the camera
+      // and the strip can otherwise hide the very bottom of the test trunk.
+      for (const obj of scene.children) {
+        if (obj.isLight || obj === strip || obj.name === 'Quad Run') continue;
+        if (!obj.getObjectByName('body-cabin-and-equipment')) obj.visible = false;
+      }
+      function besideBody(body) {
+        const origin = new T.Vector3().copy(body.translation());
+        const right = new T.Vector3(1, 0, 0).applyQuaternion(body.rotation());
+        const aim = origin.clone().add(new T.Vector3(0, 0.52, 0));
+        cam.position.copy(aim).addScaledVector(right, 6);
+        cam.lookAt(aim);
+        clearTyres(cam, run, 'follow');
+        const foot = aim.clone().addScaledVector(right, 1.32);
+        foot.y = run.tyres.reduce((sum, t) => sum + t.h, 0) / 4 + 0.08;
+        baseY = Math.floor(((foot.project(cam).y + 1) * gl.drawingBufferHeight) / 2);
+        strip.visible = false;
+        const bare = sample();
+        strip.visible = true;
+        const tree = at(4.68);
+        return { bare, ...tree };
+      }
+      const door = besideBody(run.vehicle.body);
+      const tow = run.trailer && besideBody(run.trailer.body);
       scene.remove(strip);
       strip.dispose();
       geo.dispose();
-      return { names: [...plants.keys()].sort(), original, lens, near, level, far };
+      return { names: [...plants.keys()].sort(), original, lens, near, level, far, door, tow };
     });
+    for (const body of track === 'glasshouse' ? ['door', 'tow'] : ['door']) {
+      const { bare, shown, unfiltered } = result[body];
+      if (body === 'door') {
+        assert.notDeepEqual(bare.foot, unfiltered.foot, track + ' missing trunk base');
+        assert.deepEqual(shown.foot, unfiltered.foot, track + ' faded trunk base');
+      }
+      const distances = bare.centre.slice(0, 3).map((c, i) => unfiltered.centre[i] - c);
+      assert.ok(
+        distances.some((d) => Math.abs(d) > 25),
+        track + ' missing strip at ' + body,
+      );
+      distances.forEach((d, i) => {
+        const expected = bare.centre[i] + 0.35 * d;
+        assert.ok(
+          Math.abs(shown.centre[i] - expected) <= 3,
+          track + ' ' + body + ' ' + JSON.stringify(result[body]),
+        );
+      });
+    }
     assert.deepEqual(result.names, ['bark', 'canopy', ...plants].sort(), track);
     const { original, lens, near, level, far } = result;
     assert.notDeepEqual(

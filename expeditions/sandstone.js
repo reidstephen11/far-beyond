@@ -262,9 +262,18 @@ function desert(scene, g, rnd) {
   const plants = bushes(g),
     m = new T.Object3D();
   const twig = new T.CylinderGeometry(0.28, 1, 1, 5);
-  const wood = new T.InstancedMesh(twig, new T.MeshLambertMaterial({ color: 0x68462d }), plants.length * 6);
+  const wood = new T.InstancedMesh(
+    twig,
+    new T.MeshLambertMaterial({ name: 'bark', color: 0x68462d }),
+    plants.length * 6,
+  );
   const leaf = new T.PlaneGeometry(2.75, 2.4);
-  const mat = new T.MeshLambertMaterial({ map: juniper(rnd), alphaTest: 0.28, side: T.DoubleSide });
+  const mat = new T.MeshLambertMaterial({
+    name: 'canopy',
+    map: juniper(rnd),
+    alphaTest: 0.28,
+    side: T.DoubleSide,
+  });
   const crowns = new T.InstancedMesh(leaf, mat, plants.length * 18);
   wood.count = crowns.count = 0;
   const up = new T.Vector3(0, 1, 0);

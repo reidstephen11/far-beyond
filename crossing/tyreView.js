@@ -7,9 +7,9 @@ import * as T from 'three';
 //    beside the truck, behind it or ahead of it stays whole.
 // 2. Plants practically touching the lens dissolve, so a bush the camera backs
 //    into never fills the screen.
-// 3. As a final guarantee, plants never draw over the truck's own pixels
-//    (stencil mark below).
-const PAD = 1.0; // Fully clear this far beyond the body.
+// 3. Leaves clear the vehicle completely. Nearby trunks stay 35% visible
+//    over it and become solid near the ground so the driver can judge gaps.
+const PAD = 1.0; // Clear foreground foliage this far beyond the body.
 const FADE = 0.5; // Then dissolve back to solid over this distance.
 const GROUND = 0.3; // Reach below the tyres to the ground they sit on.
 const visibility = `
@@ -20,6 +20,11 @@ uniform vec3 trailerCentre;
 uniform mat3 trailerAxes;
 uniform vec3 trailerSize;
 uniform vec4 drivingEye;
+#ifdef TREE_BARK
+// Looking along a trailer, the same tree can be close to one vehicle but
+// well in front of the other. Neither sightline may erase that obstacle.
+float trunkLimit = 1.0;
+#endif
 // How fully a plant at this depth along this ray hides the box. Zero for a
 // plant beside the box or beyond it.
 float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
@@ -35,10 +40,28 @@ float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
   float leave = min(min(hi.x, hi.y), hi.z);
   if (leave <= max(enter, 0.0)) return 0.0;
   // Rays that only graze the outer shell dissolve partly.
-  vec3 mid = origin + dir * (0.5 * (max(enter, 0.0) + leave));
+  float middle = 0.5 * (max(enter, 0.0) + leave);
+  vec3 mid = origin + dir * middle;
   vec3 beyond = abs(mid) - size;
   float cover = 1.0 - smoothstep(0.0, ${FADE.toFixed(2)}, max(max(beyond.x, beyond.y), beyond.z));
+  #ifdef TREE_BARK
+  // Keep the foot solid. Let the driver see both the trunk and the panels
+  // behind it, including where the trunk crosses a window or the bonnet.
+  vec3 here = origin + dir * depth;
+  vec3 body = size - ${PAD.toFixed(2)};
+  // Look down the trunk, so an overhead camera also sees the part above the bonnet.
+  vec3 up = viewMatrix[1].xyz * axes;
+  vec3 base = here - up * dot(here, up);
+  vec2 gap = abs(base.xz) - body.xz;
+  float nearBody = 1.0 - smoothstep(0.55, 1.5, max(gap.x, gap.y));
+  float height = here.y + body.y - ${GROUND.toFixed(2)};
+  float fade = 0.65 * smoothstep(0.20, 0.78, height);
+  float front = 1.0 - smoothstep(middle - 0.3, middle, depth);
+  trunkLimit = min(trunkLimit, mix(1.0, fade, nearBody));
+  return cover * front;
+  #else
   return cover * (1.0 - smoothstep(enter - 0.3, enter, depth));
+  #endif
 }
 `;
 const cutaway = `
@@ -46,12 +69,20 @@ const cutaway = `
 if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) < 0.001) {
   float depth = length(vViewPosition);
   vec3 ray = -vViewPosition / max(depth, 0.001);
-  float opening = max(sightline(ray, depth, truckCentre, truckAxes, truckSize),
-                      sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
+  float opening = sightline(ray, depth, truckCentre, truckAxes, truckSize);
+  opening = max(opening, sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
+  #ifdef TREE_BARK
+  opening = min(opening, trunkLimit);
+  #endif
   opening = max(opening, 1.0 - smoothstep(0.9, 1.6, depth));
+  #ifdef TREE_BARK
+  if (opening >= 1.0) discard;
+  diffuseColor.a *= 1.0 - opening;
+  #else
   // A fixed screen pattern fades the edge without translucent draw ordering.
   float threshold = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.005837))));
   if (opening > threshold) discard;
+  #endif
 }
 `;
 
@@ -116,6 +147,13 @@ export function tyreView(scene) {
     materials.add(mesh.material);
   });
   for (const material of materials) {
+    if (material.name === 'bark') {
+      // Blend after the body without sorting whole forest batches as glass.
+      // Keep depth testing and writing so trees behind the truck stay behind it.
+      material.defines = { ...material.defines, TREE_BARK: 1 };
+      material.blending = T.CustomBlending;
+      material.blendSrcAlpha = T.OneFactor;
+    }
     material.stencilFunc = T.NotEqualStencilFunc;
     material.stencilRef = 1;
     // All three stencil operations stay Keep. Plants never mark other plants.
@@ -186,7 +224,7 @@ export function tyreView(scene) {
   let view;
   return (camera, c, preset) => {
     const outside = preset !== 'cockpit' && c.phase !== 'finished';
-    for (const material of materials) material.stencilWrite = outside;
+    for (const material of materials) material.stencilWrite = outside && material.name !== 'bark';
     eye.w = 0;
     if (!outside) return;
     frame++;
