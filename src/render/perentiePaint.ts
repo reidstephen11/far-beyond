@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hash2 } from '../sim/world/rng';
+import { noise, wearTile } from './wornPaint';
 
 /** Australian Army finishes on the Perentie: flat green paint, olive canvas, black bars, galvanised chassis. */
 export const perentieColors = {
@@ -9,48 +9,11 @@ export const perentieColors = {
   galv: new THREE.Color('#8C908A'),
 };
 
-/** Seamless value noise in 0..1, `cols` by `rows` cells to the tile. */
-function noise(u: number, v: number, cols: number, rows: number): number {
-  const x = u * cols,
-    y = v * rows;
-  const i = Math.floor(x),
-    j = Math.floor(y);
-  const tx = THREE.MathUtils.smoothstep(x - i, 0, 1),
-    ty = THREE.MathUtils.smoothstep(y - j, 0, 1);
-  const at = (a: number, c: number) => hash2(a % cols, c % rows, cols * 7 + rows);
-  const row = (c: number) => THREE.MathUtils.lerp(at(i, c), at(i + 1, c), tx);
-  return THREE.MathUtils.lerp(row(j), row(j + 1), ty);
-}
-
 /** Uneven fading for the canvas: broad stains with a little wear, about 1. */
 export function canvasFade(x: number, z: number): number {
   const u = ((x + 4) / 8) % 1,
     v = ((z + 4) / 8) % 1;
   return 0.86 + 0.16 * noise(u, v, 23, 19) + 0.12 * noise(u, v, 71, 67);
-}
-
-/** One repeatable tile, 64 KiB. R: broad fading. G: rain streaks. B: fine brush and dust grain. */
-function enamelTile(): THREE.DataTexture {
-  const size = 128;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const u = x / size,
-        v = y / size,
-        i = (y * size + x) * 4;
-      pixels[i] = 255 * (0.55 * noise(u, v, 4, 4) + 0.3 * noise(u, v, 9, 9) + 0.15 * noise(u, v, 23, 23));
-      pixels[i + 1] = 255 * (0.65 * noise(u, v, 43, 3) + 0.35 * noise(u, v, 19, 2));
-      pixels[i + 2] = 255 * (0.5 * noise(u, v, 61, 61) + 0.5 * hash2(x, y, 31));
-      pixels[i + 3] = 255;
-    }
-  const map = new THREE.DataTexture(pixels, size, size);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
-  return map;
 }
 
 /**
@@ -59,7 +22,7 @@ function enamelTile(): THREE.DataTexture {
  * put as the truck moves, and only green paint takes it. The simulation's mud goes over the top.
  */
 export function perentieFinish(material: THREE.MeshPhysicalMaterial): void {
-  const map = enamelTile();
+  const map = wearTile();
   material.addEventListener('dispose', () => map.dispose());
   material.onBeforeCompile = (shader) => {
     shader.uniforms.armyEnamel = { value: map };

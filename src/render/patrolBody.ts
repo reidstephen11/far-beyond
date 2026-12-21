@@ -199,6 +199,69 @@ function cutAtSplit(source: THREE.BufferGeometry, above: boolean): THREE.BufferG
   return cut;
 }
 
+/**
+ * A GQ flare in grey plastic: a flat outer face over the tyre, sloping back to meet the panel.
+ * `band` gives the outline a set distance out from the wheel opening. Each face is a strip swept
+ * along it, smooth from end to end, with a crisp edge between one face and the next.
+ */
+function mouldedFlare(
+  b: VehicleBuilder,
+  band: (grow: number) => Vtx[],
+  side: number,
+  zone: number,
+  color: THREE.Color,
+): void {
+  // Distance out from the opening, and out from the body side.
+  type Section = [grow: number, out: number][];
+  const faces: Section[] = [
+    [
+      [0, -0.03],
+      [0, 0.056],
+    ],
+    [
+      [0, 0.056],
+      [0.004, 0.063],
+      [0.012, 0.065],
+      [0.03, 0.062],
+      [0.052, 0.046],
+      [0.07, 0.028],
+      [0.078, 0.016],
+    ],
+    [
+      [0.078, 0.016],
+      [0.078, -0.03],
+    ],
+  ];
+  const row = ([grow, out]: Section[number]) =>
+    rounded(band(grow), 12).map((p) => new THREE.Vector3(side * (SIDE + out), p.y, p.x));
+  b.slot = M.Rubber;
+  b.tag = zone;
+  for (const face of faces) {
+    const rows = face.map(row),
+      n = rows[0].length,
+      index: number[] = [];
+    for (let j = 1; j < rows.length; j++)
+      for (let i = 1; i < n; i++) {
+        const c = j * n + i,
+          a = c - n - 1;
+        if (side > 0) index.push(a, a + 1, c, a, c, c - 1);
+        else index.push(a, c, a + 1, a, c - 1, c);
+      }
+    const g = new THREE.BufferGeometry().setFromPoints(rows.flat());
+    g.setIndex(index);
+    g.computeVertexNormals();
+    b.geometry(g, color);
+  }
+  // Close both feet. They face opposite ways, so draw each from both sides.
+  const section = faces.flat().map(row);
+  for (const end of [0, section[0].length - 1])
+    for (let k = 2; k < section.length; k++) {
+      const [a, c, d] = [section[0][end], section[k - 1][end], section[k][end]];
+      b.tri(a, c, d, color);
+      b.tri(a, d, c, color);
+    }
+}
+
 function lowerBody(b: VehicleBuilder, gq: boolean): void {
   const { paint, lower, flare } = gq ? gqPaint : patrolColors;
   const wells: [number, number][] = [
@@ -235,11 +298,9 @@ function lowerBody(b: VehicleBuilder, gq: boolean): void {
   for (const side of [-1, 1]) {
     const x0 = side > 0 ? SIDE - 0.05 : -SIDE,
       x1 = x0 + 0.05;
-    if (gq) extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 2);
-    else {
-      extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'above');
-      extrudeX(b, upper, x0, x1, lower, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'below');
-    }
+    // The GQ is one colour, but is still cut here so its panels can fold along the crease.
+    extrudeX(b, upper, x0, x1, paint, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'above');
+    extrudeX(b, upper, x0, x1, lower, M.Paint, Z.Sides, 0.018, wells, 3, 0.8, 'below');
     for (const p of lowerParts) extrudeX(b, sideShape(p), x0, x1, lower, M.Paint, Z.Sides, 0.018, wells);
     // Flat-topped flares round the openings, standing out from the body.
     for (const axle of [-AXLE, AXLE]) {
@@ -252,16 +313,19 @@ function lowerBody(b: VehicleBuilder, gq: boolean): void {
       };
       const shape = sideShape([...band(gq ? 0.078 : 0.09).reverse(), ...band(0)]);
       // archPath runs back-to-front; the reversed outer run and the inner run close the band.
-      extrudeX(
-        b,
-        shape,
-        side > 0 ? SIDE - 0.03 : -SIDE - 0.065,
-        side > 0 ? SIDE + 0.065 : -SIDE + 0.03,
-        flare,
-        gq ? M.Paint : M.Rubber,
-        axle < 0 ? Z.Front : Z.Rear,
-        gq ? 0.032 : 0.025,
-      );
+      if (gq) {
+        mouldedFlare(b, band, side, axle < 0 ? Z.Front : Z.Rear, flare);
+      } else
+        extrudeX(
+          b,
+          shape,
+          side > 0 ? SIDE - 0.03 : -SIDE - 0.065,
+          side > 0 ? SIDE + 0.065 : -SIDE + 0.03,
+          flare,
+          M.Rubber,
+          axle < 0 ? Z.Front : Z.Rear,
+          0.025,
+        );
       // Dark wheelhouse: an inner wall and a roof over the tyre.
       const wellX = axle < 0 ? 0.38 : 0.59;
       b.block(side * wellX, 0.17, axle, 0.03, 0.5, ARCH.bottom * 2, well, M.Rubber, Z.Trim);
@@ -325,11 +389,8 @@ function bonnetAndFace(b: VehicleBuilder, gq: boolean): void {
     [CLIP.back, t],
     ...archPath(-AXLE, t),
   ];
-  if (gq) clip(upperClip, paint);
-  else {
-    clip(upperClip, paint, 'above');
-    clip(upperClip, lower, 'below');
-  }
+  clip(upperClip, paint, 'above');
+  clip(upperClip, lower, 'below');
   clip(
     [
       // Sharp in profile, like the clip's top back corner: rounded 4 cm it folded over itself and
@@ -734,6 +795,26 @@ function glasshouse(b: VehicleBuilder, side: number, gq: boolean): void {
     M.Paint,
     Z.Roof,
   );
+  if (gq) {
+    // The gutter's shadow, and the drip rail carrying on down the windscreen pillar.
+    const x = side * (SIDE - TUMBLE + 0.004);
+    b.rod(
+      v(x, ROOF - 0.035, SCREEN_TOP.z + 0.03),
+      v(x, ROOF - 0.035, TAIL - 0.03),
+      0.0045,
+      black,
+      M.Rubber,
+      Z.Roof,
+    );
+    b.rod(
+      v(x, ROOF - 0.022, SCREEN_TOP.z + 0.03),
+      v(side * (SIDE + 0.002), WAIST + 0.03, SCUTTLE + 0.045),
+      0.008,
+      paint,
+      M.Paint,
+      Z.Sides,
+    );
+  }
 }
 
 function sides(b: VehicleBuilder, gq: boolean): void {
@@ -792,12 +873,15 @@ function sides(b: VehicleBuilder, gq: boolean): void {
     }
     // The crease pressed along the body side at the two-colour line, in lengths that stop at
     // each shut line: one unbroken bead bridged the gaps between the panels.
-    for (const [from, to] of [
-      [F + 0.14, SCUTTLE - 0.03],
-      [SCUTTLE + 0.03, B_PILLAR - 0.005],
-      [B_PILLAR + 0.015, C_PILLAR - 0.05],
-      [C_PILLAR - 0.03, TAIL - 0.03],
-    ])
+    // The GQ's panels fold here instead (buildPatrolBody).
+    for (const [from, to] of gq
+      ? []
+      : [
+          [F + 0.14, SCUTTLE - 0.03],
+          [SCUTTLE + 0.03, B_PILLAR - 0.005],
+          [B_PILLAR + 0.015, C_PILLAR - 0.05],
+          [C_PILLAR - 0.03, TAIL - 0.03],
+        ])
       b.block(
         side * SIDE,
         SPLIT,
@@ -1089,6 +1173,10 @@ function rearEnd(b: VehicleBuilder, wheel: THREE.BufferGeometry, gq: boolean): v
   b.block(DOOR_SPLIT - 0.08, 0.6, z + 0.026, 0.09, 0.03, 0.012, chrome, M.Metal, Z.Rear, 0.005);
   if (gq) {
     gqRear(b);
+    // Rear wiper, parked along the foot of the narrow door's window.
+    b.rod(v(-0.49, 0.785, z), v(-0.49, 0.785, z + 0.022), 0.017, black, M.Rubber, Z.Rear);
+    b.rod(v(-0.49, 0.787, z + 0.02), v(-0.33, 0.835, z + 0.016), 0.006, black, M.Rubber, Z.Rear);
+    b.rod(v(-0.57, 0.83, z + 0.006), v(-0.235, 0.838, z + 0.006), 0.006, black, M.Rubber, Z.Rear);
     b.tag = Z.Rear;
     // Keep the spare round when the body is widened below.
     b.push(new THREE.Matrix4().makeScale(1 / WIDEN, 1, 1));
@@ -1175,6 +1263,46 @@ function chassis(b: VehicleBuilder): void {
     b.block(0, 0.14, (start + end) / 2, width, 0.03, end - start, black, M.Rubber, Z.Trim);
 }
 
+/**
+ * The GQ's body side: full below the crease and leaning in above it, so the crease catches the
+ * light from end to end. Both curves are parabolas, whose slope changes evenly, so the shading
+ * stays smooth across the panels' long triangles. Everything fixed to the sides moves with them. Worked out a triangle at a
+ * time, because the panels are cut along the crease and each side of it faces its own way.
+ */
+function foldSides(
+  pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+): void {
+  const bulge = 0.02,
+    n = new THREE.Vector3();
+  for (let tri = 0; tri < pos.count; tri += 3) {
+    const above = (pos.getY(tri) + pos.getY(tri + 1) + pos.getY(tri + 2)) / 3 > SPLIT;
+    for (let i = tri; i < tri + 3; i++) {
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        ax = Math.abs(x);
+      if (y < SILL - 0.001 || y > WAIST + 0.001 || ax <= 0.78) continue;
+      const u = Math.min(1, (ax - 0.78) / 0.06),
+        gain = u * u * (3 - 2 * u),
+        dg = u < 1 ? (6 * u * (1 - u)) / 0.06 : 0;
+      let bow: number, by: number;
+      if (above) {
+        const w = (y - SPLIT) / (WAIST - SPLIT);
+        bow = bulge * (1 - w) * (1 - 0.35 * w);
+        by = (bulge * (0.7 * w - 1.35)) / (WAIST - SPLIT);
+      } else {
+        const w = (y - SILL) / (SPLIT - SILL);
+        bow = bulge * w * (2 - w);
+        by = (bulge * 2 * (1 - w)) / (SPLIT - SILL);
+      }
+      pos.setX(i, x + Math.sign(x) * gain * bow);
+      const nx = normal.getX(i) / (1 + dg * bow);
+      n.set(nx, normal.getY(i) - Math.sign(x) * gain * by * nx, normal.getZ(i)).normalize();
+      normal.setXYZ(i, n.x, n.y, n.z);
+    }
+  }
+}
+
 export function buildPatrolBody(tuning: VehicleTuning, wheel: THREE.BufferGeometry): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const gq = tuning.id === 'gq';
@@ -1192,24 +1320,26 @@ export function buildPatrolBody(tuning: VehicleTuning, wheel: THREE.BufferGeomet
   const g = b.build();
   const pos = g.getAttribute('position'),
     normal = g.getAttribute('normal');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      ax = Math.abs(x),
-      t = (y - SILL) / (WAIST - SILL);
-    if (t <= 0 || t >= 1 || ax <= 0.78) continue;
-    const u = Math.min(1, (ax - 0.78) / 0.06),
-      gain = u * u * (3 - 2 * u),
-      dg = u < 1 ? (6 * u * (1 - u)) / 0.06 : 0;
-    const bow = 0.009 * Math.sin(Math.PI * t) - 0.008 * Math.sin(2 * Math.PI * t);
-    const by =
-      (0.009 * Math.PI * Math.cos(Math.PI * t) - 0.016 * Math.PI * Math.cos(2 * Math.PI * t)) /
-      (WAIST - SILL);
-    pos.setX(i, x + Math.sign(x) * gain * bow);
-    const nx = normal.getX(i) / (1 + dg * bow),
-      n = new THREE.Vector3(nx, normal.getY(i) - Math.sign(x) * gain * by * nx, normal.getZ(i)).normalize();
-    normal.setXYZ(i, n.x, n.y, n.z);
-  }
+  if (gq) foldSides(pos, normal);
+  else
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        ax = Math.abs(x),
+        t = (y - SILL) / (WAIST - SILL);
+      if (t <= 0 || t >= 1 || ax <= 0.78) continue;
+      const u = Math.min(1, (ax - 0.78) / 0.06),
+        gain = u * u * (3 - 2 * u),
+        dg = u < 1 ? (6 * u * (1 - u)) / 0.06 : 0;
+      const bow = 0.009 * Math.sin(Math.PI * t) - 0.008 * Math.sin(2 * Math.PI * t);
+      const by =
+        (0.009 * Math.PI * Math.cos(Math.PI * t) - 0.016 * Math.PI * Math.cos(2 * Math.PI * t)) /
+        (WAIST - SILL);
+      pos.setX(i, x + Math.sign(x) * gain * bow);
+      const nx = normal.getX(i) / (1 + dg * bow),
+        n = new THREE.Vector3(nx, normal.getY(i) - Math.sign(x) * gain * by * nx, normal.getZ(i)).normalize();
+      normal.setXYZ(i, n.x, n.y, n.z);
+    }
   // Widened evenly to the wagon's published 1,930 mm across the flares (side-right-1989.jpg,
   // front-34-1988.jpg). Normals are left alone: a 3.5% stretch barely turns them.
   for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) * WIDEN);
