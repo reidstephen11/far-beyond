@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleTuning } from '../data/vehicle';
 import { rangerCabin as cabin } from '../data/ranger';
 import {
@@ -10,9 +11,19 @@ import {
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
 import { cabFrame, mirrorInsert, outline, windscreenPost, face, press, smooth } from './bodyPanels';
-import { DOORS, rangerBonnet, rangerDoors, rangerGuard, rangerNose, sideAt, sweepNose } from './rangerShape';
+import {
+  DOORS,
+  lampFoot,
+  rangerBonnet,
+  rangerDoors,
+  rangerGuard,
+  rangerNose,
+  sideAt,
+  sweepNose,
+} from './rangerShape';
 import { projector } from './projector';
 import { mark } from './rangerFinish';
+import { rangerBumper } from './rangerBumper';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const [silver, black, trim, slate, alloy, bright, glass, amber, red, accent, steel] = [
@@ -61,6 +72,7 @@ function nose(b: Builder) {
     b.tag = Z.Front;
     const p = (x: number, y: number, z: number) => v(s * x, y, z);
     const housing = bumper.slice(2).map((edge, i) => {
+      if (!i) return lampFoot(s);
       const y = [0.391, 0.555, 0.704][i];
       return [p(0.48, y, -2.475), p(0.69, y, -2.442), p(0.835, y, -2.406), p(0.89, y - 0.005, -2.388), edge];
     });
@@ -75,31 +87,6 @@ function nose(b: Builder) {
       top.clone().lerp(bumper[4], 0.57),
       bumper[4],
     ];
-    const apron = [
-      [
-        p(0.51, 0.043, -2.431),
-        p(0.687, 0.043, -2.414),
-        p(0.801, 0.043, -2.394),
-        p(0.86, 0.043, -2.375),
-        bumper[0],
-      ],
-      [
-        p(0.51, 0.17, -2.485),
-        p(0.687, 0.17, -2.444),
-        p(0.83, 0.17, -2.414),
-        p(0.881, 0.17, -2.39),
-        bumper[1],
-      ],
-      [
-        p(0.51, 0.312, -2.483),
-        p(0.687, 0.312, -2.449),
-        p(0.83, 0.312, -2.418),
-        p(0.882, 0.312, -2.394),
-        bumper[1].clone().lerp(bumper[2], 0.64),
-      ],
-      housing[0],
-    ];
-    press(b, apron, v(s * 0.35, 0, -1), silver);
     press(b, housing, v(s * 0.35, 0, -1), black, M.Rubber);
     press(b, [housing[2].slice(0, 4), hood.slice(0, 4)], front, trim, M.Rubber);
     face(b, [housing[2][3], bumper[4], hood[3]], front, trim, M.Rubber);
@@ -150,12 +137,6 @@ function nose(b: Builder) {
       for (let j = 0; j < 6; j++)
         b.block(-s * (0.026 + j * 0.019), y, -0.027, 0.01, 0.014, 0.006, steel, M.Metal, Z.Front);
     }
-    // Slotted intake beside the lower lamp, set into the painted corner.
-    b.block(0.066 * s, -0.34, -0.003, 0.186, 0.134, 0.063, trim, M.Rubber, Z.Front, 0.03);
-    b.block(0.066 * s, -0.34, -0.032, 0.158, 0.103, 0.032, black, M.Rubber, Z.Front, 0.016);
-    for (const j of [-1, 0, 1])
-      b.block(0.026 * s, -0.34 + j * 0.028, -0.049, 0.07, 0.008, 0.011, slate, M.Metal, Z.Front);
-    projector(b, p(0.1, -0.34, -0.052), front, 0.041, 0.032, true, true);
     b.pop();
   }
   b.tag = Z.Front;
@@ -196,59 +177,8 @@ function nose(b: Builder) {
       b.block(0, 0, -0.004, 0.039, 0.014, 0.008, amber, M.Amber, Z.Front);
       b.pop();
     }
-    const arc = smooth([
-      p(0, 0.332, -2.492),
-      p(0.365, 0.338, -2.492),
-      p(0.473, 0.402, -2.492),
-      p(0.497, 0.48, -2.493),
-    ]);
-    const outer = arc.map((q) => v(q.x * 1.133, q.y * 1.38 - 0.184, -2.501));
-    press(b, [arc, outer], front, trim, M.Paint);
-    b.chain(arc, 0.008, slate, M.Metal, Z.Front);
-    // Wrap a single folded section from the grille shoulder down to the
-    // lower lip, closing the face and the two returns against the bumper.
-    const corners = [
-      [0.49, 0.575, 0.485, -2.509],
-      [0.464, 0.594, 0.397, -2.516],
-      [0.466, 0.612, 0.352, -2.521],
-      [0.535, 0.668, 0.188, -2.526],
-      [0.556, 0.682, 0.132, -2.523],
-      [0.55, 0.67, 0.074, -2.49],
-      [0.55, 0.635, 0.047, -2.459],
-    ];
-    const line = (t: number, d: number) =>
-      corners.map(([a, c, y, z]) => p(T.MathUtils.lerp(a, c, t), y, z + d));
-    const folds = [
-      line(0, 0.055),
-      line(0.03, 0.009),
-      line(0.18, 0),
-      line(0.84, 0.012),
-      line(0.99, 0.029),
-      line(1, 0.105),
-    ];
-    [black, slate, trim, slate, black].forEach((col, i) =>
-      press(b, [folds[i], folds[i + 1]], v((i - 2) * s, 0, -1), col, i === 2 ? M.Paint : M.Metal),
-    );
   }
-  b.block(0, 0.218, -2.43, 1.123, 0.246, 0.118, black, M.Rubber, Z.Front, 0.036);
-  for (let i = 0; i < 5; i++)
-    b.block(0, 0.178 + i * 0.032, -2.495, 1.108 - i * 0.03, 0.013, 0.026, trim, M.Paint, Z.Front);
-  b.block(0, 0.06, -2.369, 1.72, 0.104, 0.157, trim, M.Rubber, Z.Front, 0.044);
-  const plateRows = [
-    [0.575, 0.028, -2.4],
-    [0.6, 0.046, -2.498],
-    [0.622, 0.092, -2.541],
-    [0.628, 0.136, -2.539],
-    [0.605, 0.152, -2.5],
-  ].map(([x, y, z]) => [v(-x, y, z + 0.013), v(-0.413, y, z), v(0.413, y, z), v(x, y, z + 0.013)]);
-  [trim, alloy, alloy, trim].forEach((col, i) => press(b, plateRows.slice(i, i + 2), front, col, M.Paint));
-  for (const s of sides) {
-    // Tow eyes under the bright bar.
-    b.ring(s * 0.44, 0.022, -2.47, 0.03, 0.009, black, M.Metal, 'x', Z.Front);
-  }
-  b.block(0, 0.159, -2.522, 0.239, 0.034, 0.036, black, M.Rubber, Z.Front, 0.011);
-  b.block(0, 0.159, -2.541, 0.2, 0.012, 0.005, steel, M.Metal, Z.Front);
-  plate(b, 0.27, -2.525);
+  plate(b, 0.303, -2.583);
   mark(b, 'ford', v(0, 0.552, -2.548), v(-0.294, 0, 0), v(0, 0.12, 0));
 }
 
@@ -526,7 +456,7 @@ export function buildRangerBody(t: VehicleTuning, spare: T.BufferGeometry) {
   nose(b);
   doubleCab(b, t);
   canopy(b, spare);
-  return sweepNose(b.build());
+  return mergeGeometries([sweepNose(b.build()), rangerBumper(silver)]);
 }
 
 export function rangerWheel(t: VehicleTuning) {
