@@ -1,3 +1,4 @@
+import { fuelLabel } from './vehicleGauges';
 import { damageTuning } from '../data/damage';
 import type { HudStyle } from '../data/hudStyles';
 import type { SpeedUnits } from './crawlGauges';
@@ -270,17 +271,19 @@ export class Instruments {
       slide(this.tempSlide, heatShare(s.heat));
     }
     if (s.fuel !== null) {
-      const share = s.fuel / Math.max(1, s.tank);
+      const share = s.fuel / (s.tank || 1);
       turn(this.fuel, sweep(share));
       slide(this.fuelSlide, share);
-      // Tenths under 10 L, so a small ration (the On fumes challenge) reads true.
-      const litres = `${s.fuel < 9.95 ? s.fuel.toFixed(1) : Math.round(s.fuel)} L`;
+      const litres =
+        s.tank < 2
+          ? fuelLabel(s.fuel, s.tank)
+          : `${s.fuel < 9.95 ? s.fuel.toFixed(1) : Math.round(s.fuel)} L`;
       if (this.fuelValue && litres !== this.lastFuelText) {
         this.lastFuelText = litres;
         this.fuelValue.textContent = litres;
       }
     }
-    const hot = `${s.heat !== null && s.heat >= damageTuning.engine.heatWarn}|${s.fuel !== null && s.fuel / Math.max(1, s.tank) < 0.15}`;
+    const hot = `${s.heat !== null && s.heat >= damageTuning.engine.heatWarn}|${s.fuel !== null && s.fuel / (s.tank || 1) < 0.15}`;
     if (hot !== this.lastHot) {
       this.lastHot = hot;
       const [h, f] = hot.split('|');

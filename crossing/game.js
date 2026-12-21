@@ -543,6 +543,8 @@ async function play() {
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
     if (challenge) {
       state.run = challenge.hud(c, device === 'touch');
+      // On fumes starts full. Warn at 15% of the ration, not 15% of a road tank.
+      if (c.fuelRation) state.supplies.tank = c.fuelRation;
       if (state.run.tip && device === 'touch' && compact.matches) {
         // There is room for one short line above the cab. Restore the stage as soon as we move.
         state.run.tip = nearCreek() && wanted.id === 'hutrun' ? 'Follow the pale gravel upstream.' : smallTip;

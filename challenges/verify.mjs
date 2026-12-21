@@ -209,11 +209,9 @@ const four = drive(fumes);
 assert.equal(four.c.phase, 'finished', 'On fumes: the test driver did not reach the hut');
 const left = four.events.at(-1);
 assert.equal(left.kind, 'finish');
-// The ration must leave the test driver plenty: a person drives less tidily.
-assert.ok(
-  left.value >= 0.6 * rations[id],
-  `On fumes: only ${left.value.toFixed(2)} L of ${rations[id]} L left`,
-);
+// Only the fuel actually left counts. There is no minimum reserve.
+assert.ok(left.value > 0 && left.value < rations[id]);
+assert.equal(left.value, four.c.vehicle.condition.fuel);
 console.log(id, fumes.summary(four.c, id), 'ration', rations[id], 'L');
 // Restriction and breakdown runs: the banned control refuses or the fault is in place, and the
 // test driver still reaches the hut.

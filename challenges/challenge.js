@@ -6,35 +6,20 @@ import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
 import { course, points, splits, splitName, wire, route as currentRoute, restart } from './track.js';
+import { fuelAllowances } from './fuel.js';
 export { splits };
-/**
- * On fumes rations, litres above idle. About three and a half times what the test driver burns
- * in crawl from the river to the hut (FJ40 0.29, Perentie 0.12, Triton 0.14, Rodeo 0.11,
- * Wildtrak 0.19, GQ 0.27, Jeep 0.17, Sooty 0.28), so a hard drive without crawl still gets there (Wildtrak flat out 0.59).
- */
-const riverFuel = {
-  shortie: 1,
-  perentie: 0.5,
-  triton: 0.5,
-  rodeo: 0.4,
-  ranger: 0.7,
-  gq: 1,
-  jeep: 0.85,
-  willys: 0.5, // Estimate for the 2.2 L petrol four.
-  sooty80: 1,
-  rangie: 1, // Estimate for the loaded Rover V8.
+
+const fuelRoute = expedition?.key ?? currentRoute;
+export const rations = fuelAllowances(fuelRoute);
+const moabFuel = currentRoute === 'moab';
+const fuelScale = moabFuel ? 1000 : 100;
+const fuelAmount = (litres) => {
+  const units = Math.round(litres * fuelScale);
+  if (moabFuel) return (litres > 0 && !units ? '<1' : units) + ' mL';
+  return (litres > 0 && !units ? '<0.01' : (units / 100).toFixed(2)) + ' L';
 };
 
-// Cape York uses the longer trips’ fuel and breakdown rules. Moab uses the climbing rules.
 const longTrack = tas || fraser || expedition?.id === 'cape';
-export const rations = wire
-  ? riverFuel
-  : Object.fromEntries(
-      Object.entries(riverFuel).map(([id, litres]) => [
-        id,
-        Math.ceil(litres * (longTrack ? 3 : 1.3) * 10) / 10,
-      ]),
-    );
 const leakMinutes = wire ? 11 : longTrack ? 25 : 15;
 // Full-throttle low-range tests on Wire Ridge put these trucks close to the
 // Perentie (94% peak). Keep the existing settings on the three other climbs.
@@ -142,14 +127,17 @@ export const challenges = {
   fumes: {
     id: 'fumes',
     name: 'On fumes',
-    rule: 'Start with {fuel} L. Most left wins.',
-    tip: 'You start with {fuel} L. Idling is free. Finish with the most fuel left.',
+    rule: 'Start with {fuel}. Most left wins.',
+    tip: 'You start with {fuel}. Idling is free. Finish with the most fuel left.',
     score: 'fuel',
+    rations,
+    revised: () => true,
     over: (c) => (c.vehicle.condition.fuel <= 0 ? 'ran out of fuel' : ''),
     /** A small tank for every new run object, burnt only above idle (crossing/simulation.js). */
     prepare(c, vehicle) {
       c.idleFree = true;
-      c.vehicle.condition.fuel = rations[vehicle] ?? 0.5;
+      c.fuelRation = this.rations[vehicle];
+      c.vehicle.condition.fuel = c.fuelRation;
     },
   },
   opendiffs: {
@@ -248,7 +236,7 @@ export const challenges = {
 };
 /** Show the same fuel allowance in the garage and at the start. */
 export const explain = (def, vehicle, field = 'tip') =>
-  def[field].replace('{fuel}', String(rations[vehicle] ?? 0.5));
+  def.rations ? def[field].replace('{fuel}', fuelAmount(def.rations[vehicle])) : def[field];
 
 /** The challenge a link asks for (?challenge=), or null. */
 export function requested(params, id = params.get('challenge')) {
@@ -257,6 +245,7 @@ export function requested(params, id = params.get('challenge')) {
   const trip = returnTrip(params);
   if (!trip) return def;
   // The fixed lookout is known from the start, including on the shared trail.
+  if (id === 'fumes') return { ...def, trip, rations: fuelAllowances(fuelRoute, trip) };
   const back = { ...def, trip, revised: null };
   if (id === 'hutrun') {
     back.name = 'Return run';
@@ -326,9 +315,9 @@ const scores = {
   fuel: {
     value: (a, c) => c.vehicle.condition.fuel,
     lower: false,
-    round: (v) => Math.round(v * 100) / 100,
-    text: (l) => l.toFixed(2) + ' L left',
-    delta: (d) => (Math.abs(d) < 0.005 ? 'level' : sign(d) + Math.abs(d).toFixed(2) + ' L'),
+    round: (v) => Math.round(v * fuelScale) / fuelScale,
+    text: (l) => fuelAmount(l) + ' left',
+    delta: (d) => (Math.round(Math.abs(d) * fuelScale) === 0 ? 'level' : sign(d) + fuelAmount(Math.abs(d))),
   },
 };
 export const scoring = (def) => scores[def.score];
@@ -579,8 +568,18 @@ export function tracker(def, vehicle, store, weather, style) {
         : `A retry from a stop isn't counted. ${again} starts a new run.`;
       const earlier =
         def.revised?.(vehicle) &&
-        loadBest({ ...def, revised: null }, vehicle, store, path, undefined, style, difficulty);
-      const oldTime = earlier ? ` Earlier rules · ${formatTime(earlier.time)} (kept separately).` : '';
+        loadBest(
+          { ...def, revised: null },
+          vehicle,
+          store,
+          path,
+          def.rations ? weather : undefined,
+          style,
+          difficulty,
+        );
+      const oldTime = earlier
+        ? ` Earlier rules · ${def.rations ? k.text(earlier.value) + ' · ' : ''}${formatTime(earlier.time)} (kept separately).`
+        : '';
       return `${head} so far. ${retry}${oldTime}`;
     },
   };

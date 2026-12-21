@@ -521,7 +521,7 @@ export function step(c, i, dt = 1 / 60, sound) {
     const tyres = v.condition.tyres;
     tyres[c.leak.wheel] = Math.max(0, tyres[c.leak.wheel] - dt / c.leak.seconds);
   }
-  // On fumes takes only fuel burnt above idle from its ration, so a careful pace costs nothing.
+  // On fumes takes only fuel burnt above idle from its ration, so waiting costs nothing.
   const idle = c.idleFree && v.drivetrain.engineRunning ? v.tuning.engine.fuel.idleLitresPerHour / 3600 : 0;
   v.condition.fuel = Math.max(0, v.condition.fuel - Math.max(0, v.drivetrain.fuelRate - idle) * dt);
   read(c);
@@ -532,6 +532,7 @@ export function step(c, i, dt = 1 / 60, sound) {
     c.retryAt = Math.max(c.retryAt, at(c.s)[0]);
   // A rolled trailer also ends a run on the frame the truck reaches the finish.
   if (c.trailer?.tipped) c.reason = 'Trailer rolled';
+  else if (c.fuelRation && v.condition.fuel <= 0) c.reason = 'Ran out of fuel';
   else if (v.condition.engine <= 0) c.reason = wreckedBy(v.condition);
   else if (staged) staged.progress(c);
   else if (glass) progress(c);

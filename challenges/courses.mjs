@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 const params = new URLSearchParams({ track: process.env.TRACK });
 if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
 globalThis.location = { pathname: '/', search: '?' + params };
-const { challenges, tracker, splits, rations, unavailable } = await import('./challenge.js');
+const { challenges, tracker, splits, rations, unavailable, requested, explain, beats } =
+  await import('./challenge.js');
 const { points, track, wire } = await import('./track.js');
 const { expedition } = await import('../expeditions/route.js');
 const { glass, ends, line } = await import('../glasshouse/route.js');
@@ -80,7 +81,92 @@ assert.equal(
               ? 'Lookout run'
               : 'Hut run',
 );
-assert.equal(rations.jeep, longTrack ? 2.6 : shortClimb ? 1.2 : 0.85);
+// Check the actual garage selection, start, empty tank and saves without driving.
+const { lookouts } = await import('../crossing/return.js');
+const { fuelLabel, instrumentsNeedDetail } = await import('../src/ui/vehicleGauges.ts');
+const trucks = [
+  'shortie',
+  'perentie',
+  'triton',
+  'rodeo',
+  'ranger',
+  'gq',
+  'jeep',
+  'sooty80',
+  'willys',
+  'rangie',
+];
+assert.deepEqual(Object.keys(rations).sort(), trucks.slice().sort());
+const starts = [null, ...(glass ? lookouts : [{ id: '' }])];
+for (const back of starts) {
+  const options = new URLSearchParams(params);
+  if (back) options.set('direction', 'reverse');
+  if (back?.id) options.set('lookout', back.id);
+  const def = requested(options, 'fumes');
+  function startFuelRun() {
+    const c = atStart();
+    if (def.trip) {
+      c.s = c.retryAt = def.trip.origin;
+      c.x = def.trip.line(c.s);
+    }
+    return c;
+  }
+  if (fraser) assert.equal(def.rations.shortie, 0.65);
+  if (moab)
+    assert.equal(def.rations.shortie, obstacle === 'escalator' ? (back ? 0.035 : 0.07) : back ? 0.04 : 0.11);
+  for (const id of trucks) {
+    const run = tracker(def, id, null);
+    const c = startFuelRun();
+    run.update(c);
+    const tank = c.vehicle.condition.fuel;
+    assert.ok(tank > 0 && tank < 2 && c.idleFree);
+    assert.equal(c.fuelRation, tank);
+    const label = moab ? Math.round(tank * 1000) + ' mL' : tank.toFixed(2) + ' L';
+    assert.ok(explain(def, id, 'rule').includes(label));
+    assert.ok(run.hud(c).tip.includes(label));
+    assert.equal(run.hud(c).note, label + ' left');
+    assert.equal(instrumentsNeedDetail({ fuel: tank, tank, heat: 0.5, tyres: [] }), false);
+    assert.equal(instrumentsNeedDetail({ fuel: tank * 0.14, tank, heat: 0.5, tyres: [] }), true);
+    assert.equal(fuelLabel(0.0001, tank), '<1 mL');
+    c.vehicle.condition.fuel = 0;
+    c.phase = 'finished';
+    assert.equal(run.update(c), null);
+    assert.match(run.summary(c, id), /ran out of fuel/);
+    assert.equal(run.best, null);
+    const retry = startFuelRun();
+    run.update(retry);
+    assert.equal(retry.vehicle.condition.fuel, tank);
+  }
+  // A very small fuel advantage beats a faster time on the short Moab climbs only.
+  assert.equal(beats(def, { value: 0.012, time: 12 }, { value: 0.011, time: 10 }), moab);
+  if (fraser) {
+    const old = 'far-beyond-challenge-fraser-' + (back ? 'reverse-' : '') + 'fumes-shortie-rain';
+    const saved = JSON.stringify({
+      time: 214.4,
+      value: 2.49,
+      marks: splits.map(() => 2.49),
+      splits: splits.map(() => 0),
+    });
+    const records = new Map([[old, saved]]);
+    const run = tracker(
+      def,
+      'shortie',
+      { getItem: (k) => records.get(k), setItem: (k, v) => records.set(k, v) },
+      'rain',
+    );
+    const c = startFuelRun();
+    run.update(c);
+    assert.equal(run.best, null);
+    assert.match(run.summary(c, 'FJ40'), /Earlier rules · 2.49 L left/);
+    c.vehicle.condition.fuel -= 0.51;
+    c.phase = 'finished';
+    assert.ok(run.update(c).newBest);
+    assert.match(run.summary(c, 'FJ40'), /0.14 L left/);
+    assert.equal(records.get(old), saved);
+    assert.equal(records.size, 2);
+  }
+}
+console.log(track, trucks.length, 'trucks passed fuel checks for', starts.length, 'starts');
 for (const def of Object.values(challenges)) {
   assert.equal(unavailable({ def, vehicle: 'shortie' }), '');
   assert.equal(

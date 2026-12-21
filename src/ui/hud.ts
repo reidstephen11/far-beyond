@@ -12,7 +12,7 @@ import {
 import { HudPlacer } from './hudPlacer';
 import type { HeadlightMode } from '../data/headlights';
 import { railItems, touchNotice, warningView, type RailItem } from './alerts';
-import { VehicleGauges, type VehicleGaugeState } from './vehicleGauges';
+import { fuelLabel, VehicleGauges, type VehicleGaugeState } from './vehicleGauges';
 import { Instruments, type Lamp } from './instruments';
 import { damageTuning } from '../data/damage';
 import { defaultHudStyle, type HudStyle } from '../data/hudStyles';
@@ -831,12 +831,12 @@ export function lampsFor(s: HudState, touch = false): Lamp[] {
       });
     else if (sup.heat >= damageTuning.engine.heatWarn)
       out.push({ id: 'heat', text: 'TEMP HIGH', tone: 'amber', title: 'Engine running hot' });
-    if (sup.fuel / Math.max(1, sup.tank) < 0.15)
+    if (sup.fuel / (sup.tank || 1) < 0.15)
       out.push({
         id: 'fuel',
         text: 'FUEL LOW',
         tone: 'red',
-        title: `Fuel low: ${Math.round(sup.fuel)} L left`,
+        title: `Fuel low: ${fuelLabel(sup.fuel, sup.tank)} left`,
       });
     for (const t of sup.tyres) {
       const c = corner(t.front, t.left);
