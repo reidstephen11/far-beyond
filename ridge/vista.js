@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import { lightRidge } from './light.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
@@ -242,8 +243,7 @@ export function vista(scene, sun, flow, obstacles) {
   const pool = new T.PlaneGeometry(13, 29, 112, 220)
     .rotateX(-Math.PI / 2)
     .translate(0, profile(152) - 0.203, -152);
-  const p = pool.attributes.position,
-    wake = { value: new T.Vector3() };
+  const p = pool.attributes.position;
   pool.setAttribute(
     'deep',
     new T.Float32BufferAttribute(
@@ -252,17 +252,28 @@ export function vista(scene, sun, flow, obstacles) {
     ),
   );
   const water = new T.ShaderMaterial({
-    uniforms: { time, wake },
+    uniforms: { time, ...wheelUniforms() },
     transparent: true,
     depthWrite: false,
-    vertexShader: `attribute float deep; varying float d;varying vec3 w;void main(){w=position;d=deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float time;uniform vec3 wake;varying vec3 w;varying float d;
-  void main(){float r=length(w.xz-wake.xy);
+    vertexShader: `${tyreWater}
+      attribute float deep;
+      uniform float time;
+      varying vec3 w;
+      varying float d,wash;
+      void main(){
+        w=position; d=deep;
+        wash=tyreWash(w.xz,d,time);
+        w.y+=.22*wash;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+      }`,
+    fragmentShader: `${tyreFoam}
+uniform float time;varying float wash;varying vec3 w;varying float d;
+  void main(){
    float g=sin(18.*w.x+12.*w.z+time)*sin(26.*w.z-6.*w.x+time);
-   float v=normalize(cameraPosition-w).y+.026*g+.16*sin(r*21.-time*10.)*wake.z*exp(-r*.55);
+   float v=dot(normalize(cameraPosition-w),normalize(vec3(0.,1.,0.)+.62*waveTilt(w.xz,wash)))+.026*g+.16*wash;
    float f=pow(1.-clamp(v,0.,1.),3.);
    vec3 color=mix(vec3(.14,.053,.018),vec3(.53,.55,.51),f*(.62+.22*g));
-   gl_FragColor=vec4(color,.88*smoothstep(.0,.057,d+.007*g));
+   gl_FragColor=vec4(mix(color,vec3(.78,.63,.43),brokenFoam(wash,w.xz,time)),.88*smoothstep(.0,.057,d+.007*g));
    #include <colorspace_fragment>
   }`,
   });
@@ -270,6 +281,6 @@ export function vista(scene, sun, flow, obstacles) {
   return (t, c) => {
     flow(t, c);
     time.value = t;
-    wake.value.set(c.x, -c.s, Math.min(1, Math.abs(c.v) * 0.52 + c.spin));
+    updateWheels(water.uniforms, c, p.getY(0), false);
   };
 }

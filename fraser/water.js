@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import * as T from 'three';
 import { coast, creeks, end, height, line } from './route.js';
 import { grain } from '../tasmania/grain.js';
@@ -12,7 +13,7 @@ export function water(scene, sun) {
     source: {
       value: scene.userData.weather && scene.userData.weather.id !== 'clear' ? new T.Vector3() : sunward,
     },
-    truck: { value: new T.Vector3() },
+    ...wheelUniforms(),
     viewFog: { value: scene.fog.color },
     sunDepth: { value: null },
     sunSpace: { value: sun.shadow.matrix },
@@ -25,7 +26,11 @@ export function water(scene, sun) {
       depth = new Float32Array(pos.count),
       shore = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
-      const u = x + pos.getX(i),
+      // Keep the fine spacing near the drivable shore. The distant water
+      // can use longer triangles without adding more work on a phone.
+      const across = pos.getX(i) / w + 0.5;
+      const u =
+          x - w / 2 + (kind === 'CREEK' ? w * across : 0.36 * n * across + (w - 0.36 * n) * across ** 4),
         v = s + pos.getY(i);
       pos.setXYZ(i, u, y, -v);
       depth[i] = y - height(u, v);
@@ -39,10 +44,11 @@ export function water(scene, sun) {
       transparent: true,
       depthWrite: false,
       vertexShader: `
+        ${tyreWater}
         attribute float depth,shore;
         uniform float clock;
         varying vec3 w;
-        varying float d,edge,phase;
+        varying float d,edge,phase,wash;
         void main(){
           w=position;d=depth;edge=shore;
           phase=shore*.56+clock*1.58+.57*sin(w.z*.22+clock*.43)+.31*cos(w.z*.48);
@@ -51,12 +57,15 @@ export function water(scene, sun) {
             w.y+=waves*(.33*sin(phase)+.08*sin(phase*2.8+w.z*.3));
             w.y+=(1.-waves)*(.069+.117*sin(clock*1.36+w.z*.17)+.028*sin(w.z*.82));
           #endif
+          wash=tyreWash(w.xz,d,clock);
+          w.y+=.22*wash;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
         }`,
-      fragmentShader: `
+      fragmentShader: `${tyreFoam}
+
         varying vec3 w;
-        varying float d,edge,phase;
-        uniform vec3 source,truck,viewFog;
+        varying float d,edge,phase,wash;
+        uniform vec3 source,viewFog;
         uniform float clock,flow,density;
         uniform sampler2D grainMap;
         uniform highp sampler2DShadow sunDepth;
@@ -67,7 +76,7 @@ export function water(scene, sun) {
           vec3 n=texture2D(grainMap,p*.073+vec2(.013,-.011)*clock).rgb-.5;
           vec3 r=texture2D(grainMap,p*vec2(.112,.34)+.018*clock+n.r*.13).rgb-.5;
           float ripple=sin(8.*p.x+13.*p.y+r.r*4.+clock*1.57)*.042+r.g;
-          vec3 norm=normalize(vec3(.36*n.g+.32*r.b,1.,.49*ripple+.25*n.r));
+          vec3 norm=normalize(vec3(.36*n.g+.32*r.b,1.,.49*ripple+.25*n.r)+.62*waveTilt(w.xz,wash));
           vec3 reflected=reflect(-view,norm);
           float gloss=max(0.,dot(reflected,source));
           float fresnel=pow(clamp(1.-dot(view,norm),0.,1.),3.);
@@ -92,8 +101,6 @@ export function water(scene, sun) {
             vec3 canopy=mix(vec3(.028,.105,.071),vec3(.45,.71,.72),trees);
             col=mix(col,canopy,.29+.45*fresnel);
             col*=(.66+.69*lit);
-            float bow=length(w.xz-truck.xy);
-            foam=truck.z*(1.-smoothstep(.2,1.2,abs(bow-1.89+n.g)))*smoothstep(-.14,.25,r.b);
             foam+=.54*smoothstep(.23,.37,n.r+r.b*.43);
             opacity=mix(.38,.9,deep)+fresnel*.19;
             gloss*=.7+.3*lit;
@@ -110,6 +117,7 @@ export function water(scene, sun) {
             opacity=mix(.48,1.,smoothstep(-.11,.28,d));
             col=mix(col,vec3(.53,.74,.79),fresnel*.35);
           #endif
+          foam+=brokenFoam(wash,w.xz,clock)*(.9+.35*r.g);
           col+=vec3(1.,.8,.5)*(.32*pow(gloss,22.)+2.1*pow(gloss,340.));
           col=mix(col,vec3(.98,.99,.91),clamp(foam,0.,1.));
           float fog=distance(cameraPosition,w)*density;
@@ -129,14 +137,14 @@ export function water(scene, sun) {
     scene.add(mesh);
     sheets.push({ mesh, s, l });
   }
-  sheet('LAKE', 68, 20, 142, 150, 0, 96, 96);
+  sheet('LAKE', 68, 20, 142, 150, 0, 112, 260);
   for (const c of creeks)
     sheet('CREEK', line(c.s), c.s, 94, 54, c.level, 122, 96, c === creeks[0] ? -0.67 : 1.1);
-  sheet('SEA', coast(end) + 143, end - 6, 308, 440, 0, 320, 220);
+  sheet('SEA', coast(end) + 143, end - 6, 308, 440, 0, 112, 720);
   return (t, c) => {
     uniforms.clock.value = t;
     uniforms.density.value = scene.fog.density;
-    uniforms.truck.value.set(c.x, -c.s, Math.min(1, Math.abs(c.v) * 0.4, c.depth * 6));
+    updateWheels(uniforms, c);
     for (const { mesh, s, l } of sheets) mesh.visible = Math.abs(c.s - s) < l * 0.5 + 134;
   };
 }

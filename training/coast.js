@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import * as T from 'three';
 import { centre, height, shore } from './route.js';
 import { sandstoneMap } from '../crossing/sandstoneView.js';
@@ -16,12 +17,15 @@ export function coast(scene, obstacles) {
   const water = new T.Mesh(
     sea,
     new T.ShaderMaterial({
-      uniforms: { clock, grain },
+      uniforms: { clock, grain, ...wheelUniforms() },
       transparent: true,
-      vertexShader: `attribute float deep;uniform float clock;varying float d;varying vec3 p;
+      vertexShader: `${tyreWater}
+   varying float swell; attribute float deep;uniform float clock;varying float d;varying vec3 p;
    void main(){d=deep;p=position;p.y=.075*sin(clock*1.55-p.x*1.67+sin(p.z*.6)*.49)+.024*sin(p.x*2.6+p.z*1.7-clock);
+   swell=tyreWash(p.xz,d,clock); p.y+=.22*swell;
    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `uniform float clock;uniform sampler2D grain;varying vec3 p;varying float d;
+      fragmentShader: `${tyreFoam}
+uniform float clock;uniform sampler2D grain;varying float swell;varying vec3 p;varying float d;
    void main(){
     vec2 uv=p.xz;vec3 a=texture2D(grain,uv*.093+vec2(-clock*.041,.016*clock)).rgb-.5;
     vec3 b=texture2D(grain,uv*.37+a.xy*.09+vec2(-clock*.09,0.)).rgb-.5;
@@ -33,8 +37,8 @@ export function coast(scene, obstacles) {
     float wash=1.-smoothstep(.0,.095,depth+.06*b.g);
     float froth=wash+.86*smoothstep(.61,1.,crest+1.18*b.r)*(1.-smoothstep(.18,.96,depth));
     vec3 eye=normalize(cameraPosition-p);
-    float light=pow(max(0.,dot(reflect(-eye,normalize(vec3(ripple*.48,1.,b.g*.72))),normalize(vec3(-.71,.51,-.48)))),70.);
-    water=mix(water,vec3(.9,.98,.93),clamp(froth+.22*b.b,0.,1.))+light*.84;
+    float light=pow(max(0.,dot(reflect(-eye,normalize(vec3(ripple*.48,1.,b.g*.72)+.62*waveTilt(p.xz,swell))),normalize(vec3(-.71,.51,-.48)))),70.);
+    water=mix(water,vec3(.9,.98,.93),clamp(froth+.22*b.b+brokenFoam(swell,p.xz,clock),0.,1.))+light*.84;
     water=mix(water,vec3(.61,.78,.81),smoothstep(28.,105.,distance(cameraPosition,p)));
     gl_FragColor=vec4(water,.71+.27*smoothstep(.0,.29,depth));
     #include <colorspace_fragment>
@@ -44,7 +48,7 @@ export function coast(scene, obstacles) {
   water.renderOrder = 1;
   scene.add(water);
   vegetation(scene, obstacles, shore);
-  const wake = { value: new T.Vector3() };
+  const pools = [];
   for (const [s, y] of [
     [131, 5.073],
     [222, 5.035],
@@ -61,24 +65,37 @@ export function coast(scene, obstacles) {
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { clock, grain, wake },
-      vertexShader: `varying vec3 w;varying float d;attribute float deep;void main(){w=position;d=deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);}`,
-      fragmentShader: `uniform float clock;uniform sampler2D grain;uniform vec3 wake;varying float d;varying vec3 w;
+      uniforms: { clock, grain, ...wheelUniforms() },
+      vertexShader: `${tyreWater}
+      attribute float deep;
+      uniform float clock;
+      varying vec3 w;
+      varying float d,wash;
+      void main(){
+        w=position; d=deep;
+        wash=tyreWash(w.xz,d,clock);
+        w.y+=.22*wash;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+      }`,
+      fragmentShader: `${tyreFoam}
+uniform float clock;uniform sampler2D grain;varying float wash;varying float d;varying vec3 w;
    void main(){
     if(d<0.)discard;
     vec3 grainy=texture2D(grain,w.xz*.31+clock*.004).rgb-.5;
-    float r=length(w.xz-wake.xy);
-    float wv=.065*grainy.g+.11*sin(r*23.-clock*11.)*wake.z*exp(-.58*r);
-    float fres=pow(1.-clamp(normalize(cameraPosition-w).y+wv,0.,1.),3.);
+    float wv=.065*grainy.g+.16*wash;
+    float fres=pow(1.-clamp(dot(normalize(cameraPosition-w),normalize(vec3(0.,1.,0.)+.62*waveTilt(w.xz,wash)))+wv,0.,1.),3.);
     vec3 tint=${s < 150 ? 'vec3(.18,.056,.017)' : 'vec3(.077,.036,.018)'};
     gl_FragColor=vec4(mix(tint*(.89+.68*grainy.r),vec3(.53,.59,.55),fres*(.45+.61*grainy.g)),.12+.83*smoothstep(.0,.043,d));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.78,.63,.43),brokenFoam(wash,w.xz,clock));
     #include <colorspace_fragment>
    }`,
     });
+    pools.push({ m, y });
     scene.add(new T.Mesh(g, m));
   }
   return (t, c) => {
     clock.value = t;
-    wake.value.set(c.x, -c.s, Math.min(1, Math.abs(c.v) * 0.53 + c.spin));
+    updateWheels(water.material.uniforms, c, 0, false);
+    for (const { m, y } of pools) updateWheels(m.uniforms, c, y, false);
   };
 }

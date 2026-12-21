@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from './tyreWater.js';
 import { expedition } from '../expeditions/route.js';
 import { branchShape, leafSpray } from './treeShapes.js';
 import { shard } from '../crossing/rockForms.js';
@@ -141,15 +142,12 @@ export function creek(scene) {
     depth = [];
   for (let i = 0; i < p.count; i++) depth.push(-ground(p.getX(i), -p.getZ(i)));
   g.setAttribute('depth', new T.Float32BufferAttribute(depth, 1));
-  const t = { value: 0 },
-    car = { value: new T.Vector3() },
-    heading = { value: new T.Vector2() };
+  const t = { value: 0 };
   const light = scene.children.find((o) => o.isDirectionalLight);
   const mat = new T.ShaderMaterial({
     uniforms: {
       t,
-      car,
-      heading,
+      ...wheelUniforms(),
       canopySky: { value: null },
       lightDepth: { value: null },
       sunSpace: { value: light.shadow.matrix },
@@ -157,31 +155,26 @@ export function creek(scene) {
     transparent: true,
     depthWrite: false,
     vertexShader: `
+   ${tyreWater}
+   uniform float t;
    attribute float depth;
-   varying vec3 w; varying float d;
-   void main(){ w=position; d=depth; gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.); }
+   varying vec3 w; varying float d, wash;
+   void main(){
+     w=position; d=depth;
+     wash=tyreWash(w.xz,d,t);
+     w.y+=.22*wash;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+   }
   `,
-    fragmentShader: `
+    fragmentShader: `${tyreFoam}
+
    uniform highp sampler2DShadow lightDepth;
    uniform mat4 sunSpace;
-   varying vec3 w; varying float d; uniform samplerCube canopySky; uniform float t;uniform vec3 car;uniform vec2 heading;
+   varying vec3 w; varying float d; uniform samplerCube canopySky; uniform float t;varying float wash;
    void main(){
     vec2 a=w.xz;
-    // Disturb the water at the bumper and downstream of each tyre.
-    // Use distance along the direction of travel, never a radial pulse.
-    vec2 offset=a-car.xy;
-    float fore=dot(offset,heading);
-    float side=dot(offset,vec2(-heading.y,heading.x));
-    float tail=max(0.,1.62-fore);
-    float drift=tail*.14*heading.y;
-    float across=abs(side-drift);
     float grain=sin(a.y*23.+a.x*13.+t*4.)*sin(a.x*9.+t*3.);
-    float lip=abs(fore-1.95+.36*side*side+grain*.05);
-    float bow=(1.-smoothstep(.05,.36,lip))*(1.-smoothstep(.76,1.45,abs(side)));
-    float feather=abs(across-.86-tail*.30+grain*.16);
-    float wake=(1.-smoothstep(.03,.22+.052*tail,feather))*
-     smoothstep(0.,.65,tail)*(1.-smoothstep(1.,9.,tail));
-    float foam=car.z*(bow*.73+wake*(.42+.38*grain))*smoothstep(.04,.22,d);
+    float foam=brokenFoam(wash,w.xz,t)*(.9+.2*grain);
     float q=sin(a.x*5.+a.y*3.+t*3.+sin(a.y*9.))*.38+
       sin(a.y*19.+a.x*3.+t*2.8+sin(a.x*7.+t*4.))*.32+
       sin(a.x*12.+a.y*32.+t*6.)*.18+foam*.46;
@@ -193,7 +186,7 @@ export function creek(scene) {
     vec3 ref=mix(vec3(.09,.155,.115),vec3(.52,.77,.94),bank);
     // Sample the same treeline as the paint and glass. Broad ripples split
     // the reflected canopy while little patches of foam travel downstream.
-    vec3 bend=normalize(vec3(q*.125,1.,grain*.065+q*.08));
+    vec3 bend=normalize(vec3(q*.125,1.,grain*.065+q*.08)+.62*waveTilt(w.xz,wash));
     vec3 trees=textureCube(canopySky,reflect(-v,bend)).rgb;
     ref=mix(ref,trees,.77);
     vec3 c=mix(bed,ref,min(.92,sky*.83+.13*deep));
@@ -230,9 +223,7 @@ export function creek(scene) {
   scene.add(m);
   return (time, c) => {
     t.value = time;
-    car.value.set(c.x, -c.s, smooth(0.12, 2.8, abs(c.v)) * smooth(0.02, 0.24, c.depth));
-    const sign = c.v < 0 ? -1 : 1;
-    heading.value.set(sign * sin(c.yaw), -sign * cos(c.yaw));
+    updateWheels(mat.uniforms, c, p.getY(0));
   };
 }
 function canopy() {

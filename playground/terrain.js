@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import { tyrePrints } from './imprints.js';
 import * as T from 'three';
 import { run } from './sections.js';
@@ -144,21 +145,30 @@ export function puddles(scene) {
   const p = g.attributes.position;
   const depth = Float32Array.from({ length: p.count }, (_, i) => level - elevation(p.getX(i), -p.getZ(i)));
   g.setAttribute('poolDepth', new T.BufferAttribute(depth, 1));
-  const clock = { value: 0 },
-    wake = { value: new T.Vector3() };
+  const clock = { value: 0 };
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { clock, wake, soilNoise: { value: sandstoneMap() }, canopySky: { value: null } },
-    vertexShader: `attribute float poolDepth;varying float depth;varying vec3 w;void main(){depth=poolDepth;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);}`,
-    fragmentShader: `uniform sampler2D soilNoise;varying float depth;varying vec3 w;uniform float clock; uniform vec3 wake;uniform samplerCube canopySky;
+    uniforms: { clock, ...wheelUniforms(), soilNoise: { value: sandstoneMap() }, canopySky: { value: null } },
+    vertexShader: `${tyreWater}
+      attribute float poolDepth;
+      uniform float clock;
+      varying vec3 w;
+      varying float depth,wash;
+      void main(){
+        w=position; depth=poolDepth;
+        wash=tyreWash(w.xz,depth,clock);
+        w.y+=.22*wash;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+      }`,
+    fragmentShader: `${tyreFoam}
+uniform sampler2D soilNoise;varying float depth;varying vec3 w;uniform float clock; varying float wash;uniform samplerCube canopySky;
    void main(){
     vec3 v=normalize(cameraPosition-w);
-    float dist=length(w.xz-wake.xy);
     vec3 noise=texture2D(soilNoise,w.xz*.88+vec2(clock*.007,0.)).rgb-.5;
     float wave=sin(w.x*18.+w.z*25.+clock)*.006+noise.b*.073;
-    wave+=wake.z*exp(-dist*.6)*.16*sin(29.*dist-12.*clock);
-    vec3 n=normalize(vec3(wave,1.,wave*.43+noise.g*.052));
+    wave+=.16*wash;
+    vec3 n=normalize(vec3(wave,1.,wave*.43+noise.g*.052)+.62*waveTilt(w.xz,wash));
     vec3 reflected=textureCube(canopySky,reflect(-v,n),1.).rgb;
     float fresnel=pow(1.-clamp(dot(v,n),0.,1.),3.);
     vec3 tint=${run.b ? 'vec3(.072,.037,.017)' : 'vec3(.24,.073,.022)'};
@@ -166,7 +176,7 @@ export function puddles(scene) {
     tint*=.71+.23*margin+.29*noise.r;
     float glint=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.6,.78,-.31)))),96.);
     vec3 pool=mix(tint,reflected,.125+.71*fresnel)+vec3(.82,.57,.37)*glint;
-    gl_FragColor=vec4(pool,.22+.76*margin);
+    gl_FragColor=vec4(mix(pool,vec3(.78,.63,.43),brokenFoam(wash,w.xz,clock)),.22+.76*margin);
     #include <colorspace_fragment>
    }`,
   });
@@ -175,6 +185,6 @@ export function puddles(scene) {
   scene.add(pool);
   return (t, c) => {
     clock.value = t;
-    wake.value.set(c.x, -c.s, min(1, abs(c.v) * 0.4 + c.spin));
+    updateWheels(mat.uniforms, c, level, false);
   };
 }

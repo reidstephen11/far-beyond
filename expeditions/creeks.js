@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import * as T from 'three';
 import { grain } from '../tasmania/grain.js';
 import { expedition as route } from './route.js';
@@ -118,41 +119,25 @@ function crossing(scene, c, disturbance, height) {
     vertexShader: `
       attribute float depthInCreek;
       uniform float clock;
-      uniform vec4 hubs[6];
-      uniform vec2 travel;
+      ${tyreWater}
       varying float deep, wash;
       varying vec3 pt;
       void main(){
         deep=depthInCreek;
         pt=position;
-        wash=0.;
-        // The current breaks around stopped tyres too. Moving tyres push a
-        // crest ahead of them and leave a widening wake behind.
-        for(int i=0;i<6;i++){
-          vec2 r=pt.xz-hubs[i].xy;
-          if(hubs[i].z<=0. || dot(r,r)>25.) continue;
-          float ahead=dot(r,travel);
-          float side=abs(dot(r,vec2(-travel.y,travel.x)));
-          float radius=length(r*vec2(.78,1.));
-          float rings=sin(5.2*radius-clock*3.4)*max(0.,1.-radius/2.4);
-          float ridge=ahead+.78*side-.74;
-          float bow=exp(-ridge*ridge*3.8)*(1.-smoothstep(.45,1.8,side));
-          float trail=side+.38*ahead;
-          float wake=exp(-trail*trail*5.)*smoothstep(-4.5,-.5,ahead)*(1.-smoothstep(-.5,.1,ahead));
-          wash+=hubs[i].z*(.16*rings+hubs[i].w*(bow+.46*wake));
-        }
-        wash=clamp(wash,-.25,1.)*smoothstep(.02,.22,deep);
+        wash=tyreWash(pt.xz,deep,clock);
         pt.y+=.22*wash;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);
       }`,
-    fragmentShader: `uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook;varying float deep, wash;varying vec3 pt;
+    fragmentShader: `${tyreFoam}
+uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook;varying float deep, wash;varying vec3 pt;
       void main(){
         vec2 waves=pt.xz+texture2D(grainMap,pt.xz*.039).rg*1.25;
         vec2 f=waves*vec2(.115,.26);
         vec3 a=texture2D(grainMap,f+vec2(clock*speed*.088,clock*.012)).rgb;
         vec3 b=texture2D(grainMap,vec2(f.y+f.x,-f.x+f.y)*1.32+vec2(clock*speed*.23,-clock*.034)).rgb;
         vec3 v=normalize(cameraPosition-pt);
-        vec3 n=normalize(vec3((a.g+b.r-1.)*.22,1.,(b.g+a.r-1.)*.21));
+        vec3 n=normalize(vec3((a.g+b.r-1.)*.22,1.,(b.g+a.r-1.)*.21)+.62*waveTilt(pt.xz,wash));
         float fresnel=pow(1.-clamp(dot(n,v),0.,1.),3.);
         float glint=pow(max(dot(n,normalize(v+normalize(vec3(-.7,.9,.44)))),0.),180.);
         float farWater=brook*smoothstep(6.,22.,distance(cameraPosition,pt));
@@ -166,7 +151,7 @@ function crossing(scene, c, disturbance, height) {
         vec3 col=mix(pool,reflected,.12+.68*fresnel)+glint*.98;
         col+=vec3(.55)*smoothstep(.68,.87,a.b*.35+b.g*.65)*(1.-smoothstep(.23,.56,deep));
         float alpha=min(.98,.27+.24*depth+.36*mud+.49*fresnel+glint+.32*farWater);
-        float foam=clamp(wash*(.68+.6*a.g+.45*b.b),0.,1.);
+        float foam=clamp(brokenFoam(wash,pt.xz,clock)*(.68+.6*a.g+.45*b.b),0.,1.);
         col=mix(col,vec3(.82,.94,.91),foam);
         gl_FragColor=vec4(col,min(.99,alpha+.65*foam));
         #include <colorspace_fragment>
@@ -181,9 +166,7 @@ function crossing(scene, c, disturbance, height) {
 
 export function creekCountry(scene, obstacles, plants, barkMap, height) {
   const clock = { value: 0 },
-    hubs = Array.from({ length: 6 }, () => new T.Vector4()),
-    travel = new T.Vector2(),
-    disturbance = { clock, hubs: { value: hubs }, travel: { value: travel } },
+    disturbance = { clock, ...wheelUniforms() },
     water = route.creeks.map((c) => crossing(scene, c, disturbance, height));
   bridge(scene, obstacles, barkMap, height);
   const first = scene.children.length;
@@ -245,23 +228,6 @@ export function creekCountry(scene, obstacles, plants, barkMap, height) {
     clock.value = t;
     water.forEach((mesh, i) => (mesh.visible = abs(route.creeks[i].s - c.s) < 142));
     for (const item of groups) item.mesh.visible = abs(c.s - item.s) < 171;
-    if (!c.tyres) return; // The landscape is drawn once before the vehicle exists.
-    const dir = c.v < -0.1 ? -1 : 1;
-    travel.set(dir * sin(c.yaw), -dir * Math.cos(c.yaw));
-    const speed = Math.min(1, abs(c.v) * 0.42);
-    c.tyres.forEach((w, i) => {
-      const leading = dir > 0 ? i < 2 : i >= 2;
-      const push = Math.min(1, speed + 0.2 * c.spin);
-      hubs[i].set(w.x, -w.s, Math.min(1, w.depth * 6), push * (leading ? 1 : 0.52));
-    });
-    for (let i = 0; i < 2; i++) {
-      const wheel = c.trailer?.wheels[i];
-      const hub = hubs[i + 4];
-      if (!wheel?.contact) hub.set(0, 0, 0, 0);
-      else {
-        const { x, y, z } = wheel.contactPoint;
-        hub.set(x, z, Math.min(1, route.depth(x, -z, y) * 6), speed * 0.48);
-      }
-    }
+    updateWheels(disturbance, c);
   };
 }

@@ -1,3 +1,4 @@
+import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -64,15 +65,13 @@ export function pools(scene) {
       current: { value: 0 },
       rainAmount: { value: scene.userData.weather?.rain ?? 1 },
       boils: { value: rocks.map(([x, m]) => new T.Vector2(line(at(m)) + x, -at(m))) },
-      hubs: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
-      truck: { value: new T.Vector4() },
-      fwd: { value: new T.Vector2(0, 1) },
+      ...wheelUniforms(),
+      truck: { value: new T.Vector3() },
     },
     vertexShader: `
       uniform mat4 textureMatrix;
       attribute float depth;
-      uniform vec4 hubs[4];
-      uniform vec2 fwd;
+      ${tyreWater}
       uniform float time;
       varying vec4 mirror;
       varying vec3 world;
@@ -82,33 +81,18 @@ export function pools(scene) {
       void main(){
         world=(modelMatrix*vec4(position,1.)).xyz;
         mirror=textureMatrix*vec4(position,1.);
-        // A standing bow wave folds outwards at each front tyre.
-        float lift=0.;
-        if (depth>0.){
-          for(int i=0;i<4;i++){
-            vec2 r=world.xz-hubs[i].xy;
-            if(dot(r,r)>11.) continue;
-            float a=dot(fwd,r);
-            float d=dot(vec2(-fwd.y,fwd.x),r)*hubs[i].w;
-            float ridge=a+.82*abs(d)-.57;
-            float roll=.25*exp(-ridge*ridge*10.)*(1.-smoothstep(.12,1.18,abs(d)));
-            float curl=d-.3+.41*a;
-            roll+=.14*exp(-curl*curl*12.)*smoothstep(-2.,-.24,a)*(1.-smoothstep(.1,.68,a));
-            float ruffle=sin(24.*r.y+15.*r.x+time*12.)*cos(r.x*32.-time*18.);
-            lift+=hubs[i].z*(roll*(1.+.2*ruffle)+.018*ruffle*exp(-dot(r,r)));
-          }
-        }
-        crest=lift*smoothstep(0.,.14,depth);
+        crest=.22*tyreWash(world.xz,depth,time);
         world.y+=crest+current*.028*sin(6.*world.x-8.*time+sin(world.z*2.));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         bed=depth;
       }`,
-    fragmentShader: `
+    fragmentShader: `${tyreFoam}
+
       uniform sampler2D tDiffuse;
       uniform float rainAmount;
       uniform float time;
-      uniform vec4 truck;
-      uniform vec2 fwd;
+      uniform vec3 truck;
+      uniform vec2 travel;
       varying vec4 mirror;
       varying vec3 world;
       varying float bed, crest;
@@ -135,18 +119,15 @@ export function pools(scene) {
       }
       void main(){
         vec2 p=world.xz,v=p-truck.xy;
-        float along=dot(fwd,v), across=abs(dot(vec2(-fwd.y,fwd.x),v));
-        float wake=along+1.5*across-3.25;
-        float bow=exp(-abs(wake)*2.)*smoothstep(.2,1.,across);
-        float roll=exp(-abs(across-1.02)*2.)*smoothstep(-5.,-1.5,along)*(1.-smoothstep(.9,2.,along));
-        float wash=(bow+roll)*truck.z;
+        float along=dot(travel,v), across=abs(dot(vec2(-travel.y,travel.x),v));
+        float wash=brokenFoam(crest/.22,world.xz,time);
         vec2 drift=p-current*time*vec2(1.27,-.13);
         float chop=noise(drift*6.3+time*.91)+noise(drift*14.2-time*1.32)*.54;
         float ripple=rainAmount*(drop(p*1.21)+drop(p*1.53+.67));
         float w=sin(p.y*27.+2.8*noise(p*3.6)+time*1.45)+.49*cos(47.*p.y-6.*p.x-time*1.8);
         vec2 uv=mirror.xy/mirror.w;
-        float distort=.0018*w+.003*(chop-.71)+.010*ripple+wash*.024*sin(22.*wake+chop);
-        uv+=vec2(.61*distort,distort+.17*crest);
+        float distort=.0018*w+.003*(chop-.71)+.010*ripple+wash*.024*sin(22.*along+chop);
+        uv+=vec2(.61*distort,distort+.17*crest)+.027*waveTilt(world.xz,crest/.22).xz;
         vec3 reflected=texture2D(tDiffuse,uv).rgb;
         float distanceToEye=length(cameraPosition-world);
         float shallow=1.-smoothstep(.025,.46,bed);
@@ -170,7 +151,7 @@ export function pools(scene) {
         color+=.022*ripple+.067*max(ripple,0.)+.006*w;
         float ridge=smoothstep(.032,.24,crest*(.66+chop));
         color=mix(color,mix(vec3(.24,.102,.042),vec3(.86,.64,.37),smoothstep(.56,1.3,chop)),ridge);
-        color*=1.-.48*exp(-.76*across*across-.22*along*along)*truck.w;
+        color*=1.-.48*exp(-.76*across*across-.22*along*along)*truck.z;
         color=mix(color,vec3(.39,.455,.465),1.-exp(-.00058*distanceToEye*distanceToEye));
         gl_FragColor=vec4(max(vec3(.001),color),1.);
         #include <colorspace_fragment>
@@ -232,16 +213,8 @@ export function pools(scene) {
         0.026 + 0.008 * squall + 0.008 * band(m, 864, 955, 32) + 0.004 * band(m, 967, 1150, 25);
     rain?.(t, c, wind, squall);
     u.time.value = t;
-    const speed = Math.abs(c.v),
-      wet = Math.min(1, c.depth * 9);
-    u.truck.value.set(c.x, -c.s, wet * Math.min(1, speed * 0.32 + 0.34 * c.spin), wet);
-    const dir = c.v < -0.1 ? -1 : 1;
-    u.fwd.value.set(dir * Math.sin(c.yaw), -dir * Math.cos(c.yaw));
-    c.tyres.forEach((w, i) => {
-      const strength = Math.min(1, w.depth * 5) * Math.min(1, speed * 0.18 + 0.21 * c.spin);
-      const leads = dir > 0 ? i < 2 : i >= 2;
-      u.hubs.value[i].set(w.x, -w.s, strength * (leads ? 1 : 0.61), dir * (i % 2 ? 1 : -1));
-    });
+    u.truck.value.set(c.x, -c.s, Math.min(1, c.depth * 9));
+    updateWheels(u, c);
   };
 }
 
