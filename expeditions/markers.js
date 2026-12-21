@@ -122,6 +122,8 @@ export function waymarks(scene, obstacles, height) {
       if (abs(route.fork(s)) > 1 || (route.nearest(s) && abs(route.nearest(s).s - s) < 24)) continue;
       const g = groupAt(s, -6.2);
       post(g, 5.38);
+      // Turn the crossarms clear of the gums at Bramwell and Canal Creek.
+      if (s === 33 || s === 492) g.rotation.y = s === 33 ? Math.PI / 2 : 0.56;
       const cap = new T.Mesh(new T.BoxGeometry(1.3, 0.095, 0.12), timber);
       cap.position.y = 4.87;
       g.add(cap);

@@ -65,7 +65,9 @@ function valley(scene) {
         -26 +
         (peak + 26) * h +
         sin(h * 3.14) * (5 * sin(a * 26 + 12 * h) + 4 * cos(12 * a - 6 * h) + 3 * sin(78 * a - 17 * h));
-      p.setXYZ(i, radius * sin(a), y, -419 - radius * cos(a));
+      // Sink the open ends of each distant ridge behind the treeline.
+      const drop = 125 * T.MathUtils.smoothstep(abs(a), 1.67, 2.4);
+      p.setXYZ(i, radius * sin(a), y - drop, -419 - radius * cos(a));
       const c = dark
         .clone()
         .lerp(

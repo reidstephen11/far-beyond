@@ -134,7 +134,9 @@ export function forest(gum, rnd) {
     if (!left && ((s > 98 && s < 127) || (s > 173 && s < 214) || (s > 242 && s < 267) || s > 386)) continue;
     const a = (left ? -1 : 1) * (3.25 + 1.92 * rnd());
     if (side(a, s) < 3.1) continue;
-    gum(road(s) + a, s, (9 + 7 * rnd()) * (s > 210 ? 0.77 : 1));
+    // Two uphill limbs of the gum below Split Gully break through the shelf.
+    const trim = !left && abs(s - 343.16) < 0.1 ? { limbs: [1, 3] } : undefined;
+    gum(road(s) + a, s, (9 + 7 * rnd()) * (s > 210 ? 0.77 : 1), undefined, trim);
   }
   for (const [a, s] of [
     [3.14, 153],

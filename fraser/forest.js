@@ -62,6 +62,20 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
       side: T.DoubleSide,
     }),
   ];
+  // Check every leaf tip against the bend, including the foreshortening on the dunes.
+  const tip = new T.Vector3();
+  function clearTrack(x, s, w, rotation, side) {
+    const vertices = crown[0].attributes.position;
+    const turn = new T.Quaternion().setFromEuler(rotation);
+    const scale = new T.Vector3(w * 1.35, w, w);
+    let shift = 0;
+    for (let i = 0; i < vertices.count; i++) {
+      tip.fromBufferAttribute(vertices, i).multiply(scale).applyQuaternion(turn);
+      const station = s - tip.z;
+      shift = Math.max(shift, 3.7 * span(station) - side * (x + tip.x - line(station)));
+    }
+    return x + side * shift;
+  }
   const palm = frond(),
     tussock = sedge(),
     gtCrownPair = gtCrown(),
@@ -342,7 +356,9 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         const w = (4.5 + cover() * 6) * (lake ? 1.23 : beach ? 0.84 : 0.54);
         const y = height(x, s) + w * (0.14 + 0.27 * cover());
         const tint = color([0x374e2b, 0x536b32, 0x727e3a, 0x456234, 0x6c8441][j % 5]);
-        leaf(point(x, y, s), w * 1.35, w, w, tint, rot(cover() * 6.28, -0.28));
+        const rotation = rot(cover() * 6.28, -0.28);
+        if (lake || beach) x = clearTrack(x, s, w, rotation, lake ? 1 : -1);
+        leaf(point(x, y, s), w * 1.35, w, w, tint, rotation);
       }
     for (const mesh of [...group.children]) {
       if (!mesh.count) group.remove(mesh);

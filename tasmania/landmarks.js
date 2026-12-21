@@ -220,9 +220,28 @@ export function landmarks(scene, obstacles) {
       0.59 * rnd(),
     );
   }
-  box(rootX - 6.36, base + 0.58, ys + 2, 14, 0.97, 0.98, 0x887765, 0.14, 0, -0.32);
-  for (let j = 0; j < 10; j++)
-    box(rootX - j - 3, base + 1.19, ys + 2, 0.22, 2 + rnd() * 3, 0.23, 0x645748, 0.52, rnd(), 0);
+  // Lay the fallen tree along the divider. Only its root ball blocks the truck.
+  function limb(a, b, radius, colour) {
+    const direction = b.clone().sub(a);
+    const shape = new T.CylinderGeometry(radius * 0.78, radius, direction.length(), 10);
+    shape.applyQuaternion(
+      new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize()),
+    );
+    const mid = a.clone().lerp(b, 0.5);
+    piece(shape, mid.x, mid.y, -mid.z, 1, 1, 1, colour);
+  }
+  const root = new T.Vector3(rootX, base + 0.72, -ys);
+  const tip = new T.Vector3(rootX - 1.68, height(rootX - 1.68, ys + 13.6) + 0.18, -ys - 13.6);
+  limb(root, tip, 0.53, 0x72503b);
+  for (let j = 0; j < 10; j++) {
+    const joint = root.clone().lerp(tip, 0.18 + j * 0.08);
+    const reach = new T.Vector3(
+      (j % 2 ? 1 : -1) * (0.72 + 0.43 * cos(j)),
+      1.02 + 0.45 * sin(j * 2.4),
+      -0.51 - 0.36 * cos(j),
+    );
+    limb(joint, reach.add(joint), 0.135, 0x684834);
+  }
   solid(rootX, base + 0.83, ys, 3.22, 3.27, 2.86);
   for (const m of [747, 766, 788, 808]) bollard(m, 1, 1.56, splitX - line(at(m)) + 3.66);
   pack(719, 815);

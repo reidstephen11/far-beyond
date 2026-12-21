@@ -170,7 +170,13 @@ export function creekCountry(scene, obstacles, plants, barkMap, height) {
   bridge(scene, obstacles, barkMap, height);
   const first = scene.children.length;
   plants(scene, obstacles, (plant, rnd) => {
-    const gum = (x, s, h) => plant(x, s, h, height(x, s));
+    const gum = (x, s, h) => {
+      // Leave the solid trunks and the telegraph winch points in place.
+      let trim;
+      if (Math.abs(s - 33) < 0.3 && Math.abs(x + 3.74) < 0.3) trim = { girth: 0.82, removeStub: true };
+      if (Math.abs(s - 492) < 0.3 && Math.abs(x + 16.72) < 0.3) trim = { limbs: [3] };
+      plant(x, s, h, height(x, s), trim);
+    };
     for (let k = 0; k < 2180; k++) {
       const s = rnd() * (route.end + 100) - 50,
         a = (rnd() - 0.5) * 113;

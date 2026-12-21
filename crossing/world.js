@@ -350,7 +350,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     );
   }
   const rot = (a, b, c) => q.setFromEuler(new T.Euler(a, b, c, 'YXZ'));
-  function gum(x, s, h, base = ground(x, s)) {
+  function gum(x, s, h, base = ground(x, s), trim) {
     const foot = new T.Vector3(x, base - 0.4, -s);
     rootY = foot.y;
     const fork = foot
@@ -366,9 +366,9 @@ function plants(scene, obstacles, populate, maps = {}) {
     const knee = foot.clone().lerp(fork, 0.47);
     knee.x += 0.19 * sin(s * 6);
     knee.z += 0.2 * cos(x * 3);
-    branch(foot, knee, h * 0.026, bark);
+    branch(foot, knee, h * 0.026 * (trim?.girth ?? 1), bark);
     branch(knee, fork, h * 0.014, bark);
-    if (!glass && abs(x) < 14)
+    if (!glass && abs(x) < 14 && !trim?.removeStub)
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
     const tint = C(
       (tas
@@ -408,14 +408,21 @@ function plants(scene, obstacles, populate, maps = {}) {
       const limb = fork
         .clone()
         .add(new T.Vector3(cos(bend) * r * 0.51, h * (0.08 + 0.17 * rnd()), sin(bend) * r * 0.51));
-      if (near && j < 3) forks.push(collar.clone().lerp(limb, 0.52 + 0.16 * cos(a)));
+      const pruned = trim?.limbs?.includes(j);
+      // Keep secondary growth attached to the trunk when its parent is gone.
+      if (near && j < 3) forks.push(pruned ? collar : collar.clone().lerp(limb, 0.52 + 0.16 * cos(a)));
       const tip = limb
         .clone()
         .add(new T.Vector3(cos(a) * r * 0.46, h * (0.12 + 0.15 * rnd()), sin(a) * r * 0.46));
-      branch(collar, limb, h * (j < 3 ? 0.012 + 0.002 * cos(a) : 0.008), bark);
-      branch(limb, tip, h * 0.006, bark);
+      if (!pruned) {
+        branch(collar, limb, h * (j < 3 ? 0.012 + 0.002 * cos(a) : 0.008), bark);
+        branch(limb, tip, h * 0.006, bark);
+      }
       const w = h * (near ? (glass ? 0.33 : 0.39) : 0.66);
       for (let k = 0; k < (near ? 3 : 2); k++) {
+        // Draw the same random angles so pruning never moves later trees.
+        const rotation = rot(k === 2 ? -0.99 : rnd() * 0.92 - 0.44, a + k * 1.52, rnd() - 0.5);
+        if (pruned) continue;
         const yaw = a + k * 2.4;
         const spread = w * (0.9 + 0.12 * cos(yaw * 3 + s));
         leaf(
@@ -426,7 +433,7 @@ function plants(scene, obstacles, populate, maps = {}) {
           w * 0.74,
           spread,
           tint.clone().multiplyScalar(0.98 + 0.12 * sin(yaw)),
-          rot(k === 2 ? -0.99 : rnd() * 0.92 - 0.44, a + k * 1.52, rnd() - 0.5),
+          rotation,
         );
       }
     }

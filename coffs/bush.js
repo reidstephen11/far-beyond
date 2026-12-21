@@ -3,6 +3,14 @@ import { stream } from '../crossing/fracture.js';
 import { frond, sedge } from '../tasmania/forest.js';
 import { height, line, width, stages, end } from './route.js';
 
+const signs = stages.map((stage, i) => {
+  const s = stage.stop + 5.7;
+  const x = line(s) + (i % 2 ? -1 : 1) * (width(s) - 0.14);
+  const lift = ['stitch-up', 'cross-grain', 'last-orders'].includes(stage.id) ? 0.22 : 0;
+  return { x, s, stage, lift };
+});
+const raised = signs.filter((sign) => sign.lift);
+
 export function undergrowth(scene) {
   const rng = stream(8236),
     m = new T.Object3D(),
@@ -26,8 +34,15 @@ export function undergrowth(scene) {
       m.rotation.set(tip, angle, roll, 'YXZ');
       m.scale.set(w, h, l);
       m.updateMatrix();
+      // Keep the colour draw even for trimmed grass so the remaining bush stays put.
+      colour.setHex(tint).multiplyScalar(0.7 + rng() * 0.55);
+      if (
+        geo === grass[0] &&
+        raised.some((sign) => Math.abs(s - (sign.s - 0.13)) < 0.66 && Math.abs(x - sign.x) < 1.4)
+      )
+        return;
       mesh.setMatrixAt(mesh.count, m.matrix);
-      mesh.setColorAt(mesh.count++, colour.setHex(tint).multiplyScalar(0.7 + rng() * 0.55));
+      mesh.setColorAt(mesh.count++, colour);
     };
   }
   const fern = scatter(leaves, 6600),
@@ -98,9 +113,7 @@ export function markers(scene, obstacles) {
     return y;
   }
   const rng = stream(1932);
-  for (const [i, stage] of stages.entries()) {
-    const s = stage.stop + 5.7,
-      x = line(s) + (i % 2 ? -1 : 1) * (width(s) - 0.14);
+  for (const [i, { stage, s, x, lift }] of signs.entries()) {
     const y = post(x, s);
     const board = document.createElement('canvas');
     board.width = 832;
@@ -124,7 +137,7 @@ export function markers(scene, obstacles) {
     const map = new T.CanvasTexture(board);
     map.colorSpace = T.SRGBColorSpace;
     const front = new T.MeshLambertMaterial({ map });
-    beam(x, y + 1.11, s - 0.13, 2.05, 0.43, 0.095, [timber, timber, timber, timber, front, timber]);
+    beam(x, y + 1.11 + lift, s - 0.13, 2.05, 0.43, 0.095, [timber, timber, timber, timber, front, timber]);
   }
   for (const side of [-1, 1]) {
     const x = line(end) + side * 3.6;
