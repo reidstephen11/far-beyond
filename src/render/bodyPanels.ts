@@ -156,6 +156,39 @@ export function windscreenPost(
   b.rod(base, top, 0.011, lining, M.Rubber);
 }
 
+// A mirror pod in one piece, open at the back for the glass. Each ring is a
+// rounded rectangle further back; the last rings turn in to form the lip.
+// The panel below the seam is a different colour.
+type Ring = [z: number, halfWidth: number, halfHeight: number, r: number];
+export function mirrorPod(b: Builder, rings: Ring[], seam: number, upper: T.Color, lower: T.Color) {
+  b.tag = Z.Trim;
+  for (const up of [1, -1]) {
+    const points = rings.flatMap(([z, x, y, r]) =>
+      outline(
+        [
+          [seam, up * x],
+          [up * y, up * x, r],
+          [up * y, -up * x, r],
+          [seam, -up * x],
+        ],
+        (h, w) => new T.Vector3(w, h, z),
+      ),
+    );
+    const n = points.length / rings.length,
+      index: number[] = [];
+    for (let i = 1; i < n; i++) {
+      // Close the front, then join each ring to the one behind it.
+      if (i > 1) index.push(0, i, i - 1);
+      for (let k = i; k + n < points.length; k += n) index.push(k - 1, k, k + n, k - 1, k + n, k + n - 1);
+    }
+    const g = new T.BufferGeometry().setFromPoints(points);
+    g.setIndex(index);
+    g.computeVertexNormals();
+    b.slot = up > 0 ? M.Paint : M.Rubber;
+    b.geometry(g, up > 0 ? upper : lower);
+  }
+}
+
 // A dark lip, a recessed edge and a shallow convex face. Use the existing
 // sky reflection so the glass catches light without another camera.
 export function mirrorInsert(

@@ -12,11 +12,16 @@ export function banks(scene, trees, branch) {
   const { sin, cos, PI, abs } = Math;
   const verts = [],
     colors = [],
-    idx = [];
+    idx = [],
+    middles = [],
+    halves = [];
   const v = (p, c, f) => {
     colors.push(c.r * f, c.g * f, c.b * f);
     return verts.push(p.x, p.y, p.z) / 3 - 1;
   };
+  const strap = new T.Box3(),
+    middle = new T.Vector3(),
+    half = new T.Vector3();
   const point = (x, s, lift = 0) => new T.Vector3(x, ground(x, s) + lift, -s);
   const colour = (n) => new T.Color(n);
   const green = [0x607c36, 0x708922, 0xa4af37, 0x457039, 0x557429, 0x839938];
@@ -35,6 +40,7 @@ export function banks(scene, trees, branch) {
       const drop = length * (0.23 + 0.78 * age);
       const width = length * (0.022 + 0.043 * rand());
       const light = (0.72 + 0.66 * rand()) * (1.1 - age * 0.34);
+      const first = verts.length;
       let prev;
       for (let j = 0; j <= 6; j++) {
         const t = j / 6,
@@ -52,6 +58,14 @@ export function banks(scene, trees, branch) {
         if (j)
           for (let k = 0; k < 2; k++) idx.push(prev + k, a + k, prev + k + 1, a + k, a + k + 1, prev + k + 1);
         prev = a;
+      }
+      // Each strap clears on its own in front of the truck (crossing/tyreView.js).
+      strap.setFromArray(verts.slice(first));
+      strap.getCenter(middle);
+      strap.getSize(half).multiplyScalar(0.5);
+      for (let j = first; j < verts.length; j += 3) {
+        middles.push(...middle);
+        halves.push(...half);
       }
     }
   }
@@ -135,6 +149,8 @@ export function banks(scene, trees, branch) {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  g.setAttribute('sprayMiddle', new T.Float32BufferAttribute(middles, 3));
+  g.setAttribute('sprayHalf', new T.Float32BufferAttribute(halves, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));

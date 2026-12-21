@@ -10,7 +10,16 @@ import {
 } from './vehicleGeometry';
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
-import { cabFrame, mirrorInsert, outline, windscreenPost, face, press, smooth } from './bodyPanels';
+import {
+  cabFrame,
+  mirrorInsert,
+  mirrorPod,
+  outline,
+  windscreenPost,
+  face,
+  press,
+  smooth,
+} from './bodyPanels';
 import {
   DOORS,
   lampFoot,
@@ -277,10 +286,24 @@ function doubleCab(b: Builder, t: VehicleTuning) {
     b.push()
       .translate(1.048 * s, 0.933, -0.821)
       .rotate(0, -s * 0.216, 0);
-    b.block(0, 0, 0, 0.25, 0.161, 0.151, trim, M.Paint, Z.Trim, 0.063);
-    b.block(0, -0.043, -0.006, 0.252, 0.048, 0.144, black, M.Rubber, Z.Trim, 0.023);
-    b.block(0, -0.023, -0.076, 0.198, 0.013, 0.011, alloy, M.Lamp);
-    mirrorInsert(b, 0.215, 0.121, 0.083, 0.039, black);
+    // The glass and its frame sit inside the lip at the back of the pod.
+    mirrorPod(
+      b,
+      [
+        [-0.076, 0.089, 0.047, 0.03],
+        [-0.069, 0.105, 0.062, 0.038],
+        [-0.047, 0.118, 0.074, 0.042],
+        [-0.012, 0.124, 0.079, 0.042],
+        [0.076, 0.125, 0.081, 0.04],
+        [0.079, 0.122, 0.078, 0.039],
+        [0.062, 0.115, 0.071, 0.036],
+      ],
+      -0.019,
+      trim,
+      black,
+    );
+    b.block(0, -0.021, -0.076, 0.172, 0.013, 0.011, alloy, M.Lamp);
+    mirrorInsert(b, 0.226, 0.138, 0.064, 0.036, black);
     b.pop();
     b.block(0.929 * s, -0.019, 0.016, 0.208, 0.054, 2.188, trim, M.Rubber, Z.Trim, 0.025);
     b.block(1.026 * s, -0.029, 0.016, 0.014, 0.014, 2.106, steel, M.Metal);
