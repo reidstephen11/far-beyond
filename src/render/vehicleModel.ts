@@ -9,9 +9,10 @@ import { tyreDrop, type VehicleCondition } from '../sim/vehicle/condition';
 import { hash2 } from '../sim/world/rng';
 import { pal } from './colors';
 import { patchFog } from './fog';
-import { BodyZone, groupVehicleMaterials } from './vehicleGeometry';
+import { BodyZone, groupVehicleMaterials, VehicleMaterial as M } from './vehicleGeometry';
 import { vehicleLooks, type VehicleLook } from './vehicleLooks';
 import { StowedPlace } from './stowedBoards';
+import { markTyre } from './tyreMotion';
 import { wheelBack, withBrake } from './wheelBack';
 import { vehicles } from '../data/vehicles';
 import { VehicleSuspension } from './vehicleSuspension';
@@ -26,8 +27,18 @@ const RIM_RADIUS = 0.235;
 /** A detailed vehicle (its look picked by the tuning's id), driven by the simulation. */
 export class VehicleModel {
   private finish?: ReturnType<typeof finishFj40>;
+  private readonly exposures = Array.from({ length: 4 }, () => new THREE.Uniform(0));
   useReflections(cube: THREE.Texture): void {
     this.finish = finishFj40(this, cube);
+    // The detailed FJ40 finish replaces each road tyre material.
+    this.wheels.forEach(({ mesh }, i) => {
+      markTyre(
+        (mesh.material as THREE.Material[])[M.Rubber],
+        this.wheelGeo.userData.wheelFit,
+        this.tuning.wheelRadius,
+        this.exposures[i],
+      );
+    });
   }
   readonly root = new THREE.Group();
   readonly bodyGroup = new THREE.Group();
@@ -172,7 +183,11 @@ export class VehicleModel {
       const x = tuning.drawnWheels ? Math.sign(wheel.x) * tuning.drawnWheels.halfTrack : wheel.x;
       pivot.position.set(x, 0, wheel.z);
       const spin = new THREE.Group();
-      const mesh = new THREE.Mesh(this.wheelGeo, materials);
+      const wheelMaterials = materials.slice();
+      const rubber = patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98 }));
+      markTyre(rubber, spare.userData.wheelFit, tuning.wheelRadius, this.exposures[this.wheels.length]);
+      wheelMaterials[M.Rubber] = rubber;
+      const mesh = new THREE.Mesh(this.wheelGeo, wheelMaterials);
       mesh.castShadow = true;
       // The wheel is drawn outer face to +x: turn the left ones so theirs faces out too.
       const turned = x < 0;
@@ -414,6 +429,12 @@ export class VehicleModel {
     }
   }
 
+  turnWheel(i: number, angle: number, radiansPerSecond: number): void {
+    this.wheels[i].spin.rotation.x = -angle;
+    // Fixed 1/40 s exposure independent of display frame rate.
+    this.exposures[i].value = Math.min(1.8, Math.abs(radiansPerSecond) / 40);
+  }
+
   update(v: Vehicle, alpha: number, dt: number): void {
     this.finish?.update(v, dt);
     followBody(this.root, v, alpha);
@@ -425,7 +446,7 @@ export class VehicleModel {
     for (let i = 0; i < 4; i++) {
       const w = v.wheels[i];
       const ww = this.wheels[i];
-      ww.spin.rotation.x = -w.rotation;
+      this.turnWheel(i, w.rotation, dt > 0 ? w.turnRate : 0);
       // A tyre going down squashes flat where it meets the ground and bulges out at the sides.
       const drop = tyreDrop(v.condition, i, w.rotation);
       if (drop > 0.004)

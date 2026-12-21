@@ -138,44 +138,54 @@ export function spray(scene, peat = true) {
   const pool = Array.from({ length: limit }, () => ({})),
     rand = stream(428);
   let player,
-    live = 0,
-    emit = 0;
+    live = 0;
+  const emit = new Float64Array(4);
   return (c, dt, speed, sn, cs) => {
     if (c !== player) {
       player = c;
-      live = emit = 0;
+      live = 0;
+      emit.fill(0);
     }
     const dir = c.v < -0.1 ? -1 : 1;
     const force = Math.min(1, speed * 0.19 + Math.min(1, c.spin) * 0.37);
     sheet(c, force, sn, cs, dir);
-    const wet = c.tyres.some((w) => w.depth > 0.015);
-    if (wet || peat)
-      emit += dt * force * (wet ? limit * 1.75 : 135) * (speed > 0.62 || c.spin > 0.08 ? 1 : 0);
-    while (emit >= 1 && live < limit) {
-      emit--;
-      const i = Math.floor(rand() * 4),
-        w = c.tyres[i],
-        water = w.depth > 0.015;
-      if (!water && (!peat || !w.contact || (speed < 2 && c.spin < 0.12))) continue;
-      const lead = i < 2 === dir > 0;
-      const mist = water && rand() < 0.13;
-      const k = force * (lead ? 1 : 0.71);
-      const out = (i % 2 ? 1 : -1) * (water ? 0.55 + rand() * 3.1 : 0.27 + rand() * 0.85) * k;
-      const along = water && lead ? speed * (0.38 + rand() * 0.64) : -rand() * (0.72 + c.spin * 2.3);
-      const p = pool[live++];
-      p.x = w.x + 0.11 * cs * out + 0.28 * sn * dir;
-      p.z = -w.s + 0.11 * out * sn - 0.28 * cs * dir;
-      p.floor = w.h + w.depth;
-      p.y = p.floor + (water ? 0.048 : 0.14);
-      p.vx = cs * out + sn * along * dir;
-      p.vz = sn * out - cs * along * dir;
-      p.vy = water ? (0.7 + rand() * 3.73) * k : 0.42 + rand() * (0.78 + c.spin * 1.4);
-      p.mist = mist;
-      p.t = 0;
-      p.radius = mist ? 0.055 + rand() * 0.082 : 0.002 + rand() ** 3 * (water ? 0.012 : 0.018);
-      p.tone = mist ? 1.1 : water ? 0.19 + rand() * 0.78 : rand() * 0.22;
+    for (let i = 0; i < 4; i++) {
+      const w = c.tyres[i];
+      const water = w.depth > 0.015;
+      const slip = c.vehicle.wheels[i].treadSlip ?? 0;
+      const churn = Math.min(14, Math.abs(slip));
+      if (!water && (!peat || !w.contact || (speed < 2 && churn < 0.15))) continue;
+      const strength = water ? force : Math.min(1, speed * 0.19 + churn * 0.09);
+      if (water && speed <= 0.62 && c.spin <= 0.08) continue;
+      emit[i] += (dt * strength * (water ? limit * 1.75 : 135)) / 4;
+      const count = Math.min(Math.floor(emit[i]), limit - live);
+      emit[i] %= 1;
+      const throwDir = !water && churn > 0.15 ? Math.sign(slip) : dir;
+      for (let j = 0; j < count; j++) {
+        const lead = i < 2 === dir > 0;
+        const mist = water && rand() < 0.13;
+        const k = strength * (lead ? 1 : 0.71);
+        const out = (i % 2 ? 1 : -1) * (water ? 0.55 + rand() * 3.1 : 0.27 + rand() * 0.85) * k;
+        const along =
+          water && lead
+            ? speed * (0.38 + rand() * 0.64)
+            : water
+              ? -rand() * (0.72 + c.spin * 2.3)
+              : -0.72 * rand() - churn * (0.25 + 0.45 * rand());
+        const p = pool[live++];
+        p.x = w.x + 0.11 * cs * out + 0.28 * sn * throwDir;
+        p.z = -w.s + 0.11 * out * sn - 0.28 * cs * throwDir;
+        p.floor = w.h + w.depth;
+        p.y = p.floor + (water ? 0.048 : 0.14);
+        p.vx = cs * out + sn * along * throwDir;
+        p.vz = sn * out - cs * along * throwDir;
+        p.vy = water ? (0.7 + rand() * 3.73) * k : 0.42 + rand() * (0.78 + churn * 0.28);
+        p.mist = mist;
+        p.t = 0;
+        p.radius = mist ? 0.055 + rand() * 0.082 : 0.002 + rand() ** 3 * (water ? 0.012 : 0.018);
+        p.tone = mist ? 1.1 : water ? 0.19 + rand() * 0.78 : rand() * 0.22;
+      }
     }
-    emit %= 1;
     for (let i = 0; i < live;) {
       const p = pool[i];
       p.t += dt;

@@ -87,11 +87,20 @@ function bog(id, mode, range, gear, gas, surface = S.Mud) {
     v.wheels.map((w) => w.spin.toFixed(1)),
   );
   assert.ok(Math.abs(v.speed) < 0.01);
+  for (const w of v.wheels) {
+    assert.ok(Math.abs(w.turnRate * v.tuning.wheelRadius - w.treadSlip) < 0.05);
+    assert.ok(Math.abs(w.treadSlip - wheelSlip) < 0.05);
+  }
+  if (id === 'jeep' && mode === 'manual' && range === 'low' && gas === 1) {
+    const wheelRpm = (v.wheels[2].turnRate * 30) / Math.PI;
+    assert.ok(Math.abs(wheelRpm - 136) < 3);
+  }
   const heat = v.condition.engineHeat;
   const spin = v.wheels[2].spin;
   input.throttle = 0;
   for (let i = 0; i < 120; i++) step();
   assert.equal(v.drivetrain.wheelSlip, 0);
+  assert.ok(v.wheels.every((w) => w.treadSlip === 0));
   assert.ok(v.drivetrain.rpm < v.tuning.engine.redlineRpm * 0.6);
   physics.free();
   return { rpm, wheelSlip, fuel, heat, spin };

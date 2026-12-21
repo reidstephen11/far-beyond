@@ -575,7 +575,12 @@ export function online({ room, vehicle, scene, server, trip }) {
           t.wheels.map((w, i) => w.y - s.s[i]),
           s.st,
         );
-        s.r.forEach((r, i) => (p.model.wheels[i].spin.rotation.x = -r));
+        const elapsed = (now - (p.lastWheelFrame ?? now)) / 1000;
+        s.r.forEach((r, i) => {
+          const change = r + p.model.wheels[i].spin.rotation.x;
+          p.model.turnWheel(i, r, elapsed > 0 && elapsed < 0.2 ? change / elapsed : 0);
+        });
+        p.lastWheelFrame = now;
         if (recoveryTools) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
         p.tag.position.copy(root.position).y += 2.7;
         const w = p.winch;

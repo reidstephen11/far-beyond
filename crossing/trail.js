@@ -49,14 +49,14 @@ export function trail(scene) {
   clouds.renderOrder = 3;
   let index = 0,
     last = [],
-    player,
-    emit = 0;
+    player;
+  const emit = new Float64Array(6);
   return (c, dt) => {
     if (player !== c) {
       player = c;
       marks.count = index = particles.length = 0;
       last = [];
-      emit = 0;
+      emit.fill(0);
     }
     const mud =
       expedition || coffs
@@ -132,19 +132,11 @@ export function trail(scene) {
       }
     splash?.(c, dt, speed, sn, cs);
     if (tas) return; // Blackwater's spray also throws peat on dry ground.
-    emit += dt * (speed + c.spin * 5) * (c.depth > 0.025 ? 53 : mud ? 27 : prints ? 10 : 5);
-    while (emit >= 1) {
-      emit--;
-      if (particles.length >= n) {
-        emit = 0;
-        break;
-      }
-      const i = Math.floor(Math.random() * tyreCount),
-        w = i < 4 ? c.tyres[i] : patches[i - 4],
-        wet = w.depth > 0.015;
-      // The fans replace the truck's old spray. Keep dry dust and trailer drops.
-      if (splash && i < 4 && wet) continue;
-      if (!wet && !w.contact) continue;
+    for (let i = 0; i < tyreCount; i++) {
+      const w = i < 4 ? c.tyres[i] : patches[i - 4];
+      const wet = w.depth > 0.015;
+      // Water fans already handle the truck. Trailer wheels only roll.
+      if ((splash && i < 4 && wet) || (!wet && !w.contact)) continue;
       const level = expedition
         ? (expedition.waterAt(w.x, w.s) ?? w.h)
         : fraser
@@ -155,40 +147,52 @@ export function trail(scene) {
       const clod = mud && w.soft > 0.35;
       // Wet hard ground throws no dry dust. Keep mud clods and creek spray.
       if (c.weather?.rain && !wet && !clod) continue;
-      const spin = c.vehicle.wheels[i]?.spin ?? 0;
-      if (!wet && speed < (prints ? 1.05 : 2.3) && spin < 0.05) continue;
-      const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
-        back = Math.sign(c.v) * Math.random() * (clod ? 1.5 + 3 * spin : 1 + spin);
-      particles.push({
-        x: w.x,
-        y: wet ? level + 0.03 : w.h + 0.14,
-        s: w.s,
-        vx: cs * sideways - sn * back,
-        vs: -sn * sideways - cs * back,
-        clod,
-        floor: wet ? level : w.h - 0.05,
-        tint: fraser
-          ? 0xffe3b9
-          : clod
-            ? Math.random() < 0.55
-              ? 0x462315
-              : 0x74432c
-            : prints && w.soft > 0.35
-              ? 0xe2bc83
-              : 0xc99562,
-        vy: clod
-          ? 0.73 + Math.random() * (1.48 + 2 * spin)
-          : wet
-            ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
-            : 0.45 + Math.random() * 0.76,
-        wet,
-        t: 0,
-        r: clod
-          ? 0.012 + 0.039 * Math.random()
-          : wet
-            ? 0.006 + Math.random() ** 2 * 0.025
-            : 0.026 + Math.random() * 0.047,
-      });
+      const wheel = c.vehicle.wheels[i];
+      const slip = wheel?.treadSlip ?? 0;
+      const churn = Math.min(14, Math.abs(slip));
+      if (!wet && speed < (prints ? 1.05 : 2.3) && churn < 0.15) continue;
+      // Separate budgets prevent a spinning tyre spraying from an idle one.
+      emit[i] += (dt * (speed + churn) * (wet ? 53 : clod ? 27 : prints ? 10 : 5)) / tyreCount;
+      const count = Math.min(Math.floor(emit[i]), n - particles.length);
+      emit[i] %= 1;
+      const dir = Math.sign(churn > 0.15 ? slip : c.v);
+      const angle = c.yaw + (wheel?.steer ?? 0);
+      const sx = Math.sin(angle),
+        cx = Math.cos(angle);
+      for (let k = 0; k < count; k++) {
+        const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
+          back = dir * (Math.random() * (clod ? 1.5 : 1) + churn * (0.25 + 0.45 * Math.random()));
+        particles.push({
+          x: w.x,
+          y: wet ? level + 0.03 : w.h + 0.14,
+          s: w.s,
+          vx: cx * sideways - sx * back,
+          vs: -sx * sideways - cx * back,
+          clod,
+          floor: wet ? level : w.h - 0.05,
+          tint: fraser
+            ? 0xffe3b9
+            : clod
+              ? Math.random() < 0.55
+                ? 0x462315
+                : 0x74432c
+              : prints && w.soft > 0.35
+                ? 0xe2bc83
+                : 0xc99562,
+          vy: clod
+            ? 0.73 + Math.random() * (1.48 + 0.32 * churn)
+            : wet
+              ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
+              : 0.45 + Math.random() * (0.76 + 0.16 * churn),
+          wet,
+          t: 0,
+          r: clod
+            ? 0.012 + 0.039 * Math.random()
+            : wet
+              ? 0.006 + Math.random() ** 2 * 0.025
+              : 0.026 + Math.random() * 0.047,
+        });
+      }
     }
     let j = 0;
     matrix.rotation.set(0, 0, 0);

@@ -126,6 +126,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
+- `node_modules/.bin/vite-node checks/tyreDirt.mjs` checks dirt thrown by a spinning tyre and grip lost on churned ground. With the development server running, `node checks/tyreMotion.mjs` checks that the sidewall marks blur and sharpen with wheel speed.
 - `node_modules/.bin/vite-node checks/wheelspin.mjs` checks free wheelspin and loaded engines across the fleet, then holds four trucks still in mud to check revs, fuel use and heat.
 - With the development server running, `node checks/tyreView.mjs` checks all seven tracks. Nearby trunks stay 35% visible over the truck or trailer and solid at the base. Leaves beside the tyres stay visible. Leaves blocking the truck or trailer and plants against the camera clear completely. The check includes Low picture mode on a phone-sized screen.
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.

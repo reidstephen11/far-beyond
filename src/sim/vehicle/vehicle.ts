@@ -106,6 +106,9 @@ export interface WheelState {
   compression: number;
   /** Accumulated spin (rad). */
   rotation: number;
+  /** Actual wheel rotation in rad/s and signed powered slip at the tread in m/s. */
+  turnRate: number;
+  treadSlip: number;
   /** Steering angle (rad, + = right). */
   steer: number;
   /** 0..1 how much the wheel is spinning beyond grip. */
@@ -408,6 +411,8 @@ export class Vehicle {
       shown: t.suspensionRestLength,
       compression: 0,
       rotation: 0,
+      turnRate: 0,
+      treadSlip: 0,
       steer: 0,
       spin: 0,
       slide: 0,
@@ -1567,6 +1572,8 @@ export class Vehicle {
           : Math.max(slip, w.spin * 25 * smoothstep(1.5, 4.2, Math.abs(this.speed)));
       const extra = powered ? rate * dt * (this.drivetrain.gear < 0 ? -1 : 1) : 0;
       this.wheelRotationDelta[i] = w.skid > 0 ? 0 : rolling + extra;
+      w.turnRate = dt > 0 ? this.wheelRotationDelta[i] / dt : 0;
+      w.treadSlip = dt > 0 && !w.skid ? (extra * this.tuning.wheelRadius) / dt : 0;
       this.rawWheelRotation[i] = rotation;
       w.rotation += this.wheelRotationDelta[i];
       w.load = w.contact ? Math.min(this.tuning.maxSuspensionForce, c.wheelSuspensionForce(i) ?? 0) : 0;
@@ -1613,6 +1620,7 @@ export class Vehicle {
           : (this.wheelRotationDelta[i] + this.wheelRotationDelta[j]) / 2;
       a.rotation += delta - this.wheelRotationDelta[i];
       b.rotation += delta - this.wheelRotationDelta[j];
+      a.turnRate = b.turnRate = dt > 0 ? delta / dt : 0;
     }
     this.senseBodyContact(dt, vel, ang, com);
     if (this.bodyContact.peer) this.softenPeerPush(vel, ang);
