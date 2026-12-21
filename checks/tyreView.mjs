@@ -2,6 +2,8 @@
 // Right against the lens it clears everywhere. A little further out it clears
 // only where it covers the truck. Right beside the doors it stays 35% visible.
 // Check the same effect beside the quad trailer and leave the base solid.
+// A spray of leaves across a door and hanging below it clears as a whole. The
+// same spray ahead of the bumper stays.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -17,7 +19,7 @@ try {
   for (const [track, preset, phone, plants] of [
     ['cape', 'follow', true, ['sedge']],
     ['tasmania', 'rear', false, ['fern', 'sedge']],
-    ['fraser', 'frontRight', true, ['fern', 'sedge']],
+    ['fraser', 'frontRight', true, ['fern', 'grass-tree-crown', 'sedge']],
     ['wire', 'frontRight', false, ['bank leaves', 'grass']],
     ['glasshouse', 'follow', true, ['grass']],
     ['moab', 'follow', true, []],
@@ -72,13 +74,14 @@ try {
       const gl = draw.getContext(),
         pixel = new Uint8Array(4);
       let baseY;
-      function sample() {
+      function sample(x = 0, y = 0) {
         draw.render(scene, cam);
         function read(x, y = gl.drawingBufferHeight >> 1) {
           gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
           return [...pixel];
         }
         return {
+          spot: read(x, y),
           centre: read(gl.drawingBufferWidth >> 1),
           foot: baseY && read(gl.drawingBufferWidth >> 1, baseY),
           side: read(gl.drawingBufferWidth >> 3),
@@ -107,6 +110,36 @@ try {
       // Cover the same field of view at both distances.
       const level = at(truck, truck / 2);
       const far = at(truck + 8, (truck + 8) / 2);
+      // One spray of leaves, filled in so that every pixel of it counts.
+      const leaf = new T.PlaneGeometry();
+      leaf.setAttribute('groundY', geo.attributes.groundY);
+      const spray = new T.InstancedMesh(leaf, plants.get('canopy'), 1);
+      spray.renderOrder = 2;
+      spray.frustumCulled = false;
+      spray.setColorAt(0, new T.Color('#ff00ff'));
+      function leavesAt(centre, size) {
+        const alpha = spray.material.alphaTest;
+        spray.material.alphaTest = 0;
+        strip.visible = false;
+        spray.setMatrixAt(
+          0,
+          new T.Matrix4().compose(centre, cam.quaternion, new T.Vector3(size, size, size)),
+        );
+        spray.instanceMatrix.needsUpdate = true;
+        const spot = centre.clone().project(cam);
+        const x = Math.floor(((spot.x + 1) * gl.drawingBufferWidth) / 2),
+          y = Math.floor(((spot.y + 1) * gl.drawingBufferHeight) / 2);
+        const bare = sample(x, y);
+        scene.add(spray);
+        const shown = sample(x, y);
+        clearTyres(cam, run, 'cockpit');
+        const unfiltered = sample(x, y);
+        clearTyres(cam, run, 'follow');
+        scene.remove(spray);
+        spray.material.alphaTest = alpha;
+        strip.visible = true;
+        return { bare, shown, unfiltered };
+      }
       // Park the strip across the door. Use a side camera and compare with
       // the same pixels when the strip is absent and when it is solid.
       // Isolate the vehicles for the low sample. A bank between the camera
@@ -124,35 +157,41 @@ try {
         clearTyres(cam, run, 'follow');
         const foot = aim.clone().addScaledVector(right, 1.32);
         foot.y = run.tyres.reduce((sum, t) => sum + t.h, 0) / 4 + 0.08;
+        const foot0 = foot.clone();
         baseY = Math.floor(((foot.project(cam).y + 1) * gl.drawingBufferHeight) / 2);
         strip.visible = false;
         const bare = sample();
         strip.visible = true;
         const tree = at(4.68);
-        // Use an opaque strip of canopy at the same depth as the near tyre.
-        strip.material = plants.get('canopy');
-        const alpha = strip.material.alphaTest;
-        strip.material.alphaTest = 0;
-        const leaves = at(4.68);
-        strip.material.alphaTest = alpha;
-        strip.material = plants.get('bark');
-        return { bare, leaves, ...tree };
+        // From the middle of the door down past the tyres, close to the panels.
+        const across = aim.clone().addScaledVector(right, 1.32);
+        across.y = (aim.y + foot0.y) / 2;
+        const hanging = leavesAt(across, 2.2 * (aim.y - foot0.y));
+        // The same distance away, but ahead of the bumper.
+        const ahead = new T.Vector3(0, 0, -4.6).applyQuaternion(body.rotation());
+        const clear = leavesAt(aim.clone().add(ahead).lerp(cam.position, 0.22), 0.8);
+        return { bare, hanging, clear, ...tree };
       }
       const door = besideBody(run.vehicle.body);
       const tow = run.trailer && besideBody(run.trailer.body);
       scene.remove(strip);
       strip.dispose();
       geo.dispose();
+      spray.dispose();
+      leaf.dispose();
       return { names: [...plants.keys()].sort(), original, lens, near, level, far, door, tow };
     });
     for (const body of track === 'glasshouse' ? ['door', 'tow'] : ['door']) {
-      const { bare, shown, unfiltered } = result[body];
+      const { bare, shown, unfiltered, hanging } = result[body];
+      const at = track + ' ' + body;
+      assert.notDeepEqual(hanging.bare.centre, hanging.unfiltered.centre, at + ' missing leaves over panels');
+      assert.deepEqual(hanging.bare.centre, hanging.shown.centre, at + ' leaves blocked panels');
+      assert.notDeepEqual(hanging.bare.foot, hanging.unfiltered.foot, at + ' missing leaves below panels');
+      assert.deepEqual(hanging.bare.foot, hanging.shown.foot, at + ' leaves cut off along the sill');
       if (body === 'door') {
-        const { leaves } = result[body];
-        assert.notDeepEqual(bare.foot, leaves.unfiltered.foot, track + ' missing leaves');
-        assert.deepEqual(leaves.unfiltered.foot, leaves.shown.foot, track + ' leaves beside tyre vanished');
-        assert.notDeepEqual(bare.centre, leaves.unfiltered.centre, track + ' missing leaves over door');
-        assert.deepEqual(bare.centre, leaves.shown.centre, track + ' leaves blocked door');
+        const { clear } = result[body];
+        assert.notDeepEqual(clear.bare.spot, clear.unfiltered.spot, track + ' missing leaves ahead');
+        assert.deepEqual(clear.unfiltered.spot, clear.shown.spot, track + ' leaves ahead of truck vanished');
         assert.notDeepEqual(bare.foot, unfiltered.foot, track + ' missing trunk base');
         assert.deepEqual(shown.foot, unfiltered.foot, track + ' faded trunk base');
       }

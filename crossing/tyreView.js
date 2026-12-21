@@ -1,13 +1,19 @@
 import * as T from 'three';
 
 // Outside views keep the truck readable through vegetation, and nothing else.
-// Leaves use the visible truck and trailer pixels marked by markVehicle.
+// A spray, frond or tuft of leaves hanging in front of the truck or trailer
+// clears as a whole. Cutting it along the panels leaves its ends sticking out
+// as if they grew from under the truck. Leaves beside the truck stay.
+// The pixels marked by markVehicle catch the few leaves that brush the panels.
 // Only bark uses a padded box so nearby trunks remain partly visible.
 // Plants touching the camera lens clear independently of vehicle position.
 const PAD = 1.0;
 const FADE = 0.5; // Then dissolve back to solid over this distance.
 const GROUND = 0.3; // Reach below the tyres to the ground they sit on.
-const visibility = `
+// A spray dissolves over this distance just outside the body. Keep it short: a
+// parked camera holds any spray caught halfway, and its dots show on a phone.
+const SPRAY = 0.12;
+const boxes = `
 uniform vec3 truckCentre;
 uniform mat3 truckAxes;
 uniform vec3 truckSize;
@@ -15,7 +21,77 @@ uniform vec3 trailerCentre;
 uniform mat3 trailerAxes;
 uniform vec3 trailerSize;
 uniform vec4 drivingEye;
-#ifdef TREE_BARK
+`;
+// Work out once per spray how fully it hides a vehicle, so every leaf on it
+// clears together. Batches carry a spray in each instance. Plants merged into
+// one mesh carry the middle of each spray and half its size in attributes.
+const sprays = `
+varying float sprayOpening;
+#ifdef USE_INSTANCING
+uniform vec3 sprayMiddle;
+uniform vec3 sprayHalf;
+#else
+attribute vec3 sprayMiddle;
+attribute vec3 sprayHalf;
+#endif
+float hides(vec3 spray, mat3 reach, vec3 centre, mat3 axes, vec3 size) {
+  if (size.x <= 0.0) return 0.0;
+  // Take the padding meant for trunks back off the box.
+  vec3 body = size - vec3(${PAD.toFixed(2)}, ${(PAD + GROUND / 2).toFixed(2)}, ${PAD.toFixed(2)});
+  vec3 origin = -(centre + axes[1] * ${(GROUND / 2).toFixed(2)}) * axes;
+  float depth = max(length(spray), 0.001);
+  vec3 dir = spray * axes / depth;
+  // Leaves thin out before the edges of their bounds. Seen from the lens
+  // they cover a wider area the further the truck stands behind them.
+  vec3 u = reach[0] * axes, v = reach[1] * axes, w = reach[2] * axes;
+  vec3 spread = 0.8 * sqrt(u * u + v * v + w * w) / depth;
+  vec3 edge = body + ${SPRAY.toFixed(2)};
+  // Find the stretch along this sightline where the two overlap.
+  float away = length(centre), round = length(edge);
+  float enter = max(0.0, away - round), leave = away + round;
+  vec3 a = dir - spread, b = -dir - spread;
+  a = mix(a, vec3(1e-4), lessThan(abs(a), vec3(1e-4)));
+  b = mix(b, vec3(1e-4), lessThan(abs(b), vec3(1e-4)));
+  vec3 s = (edge - origin) / a, t = (edge + origin) / b;
+  for (int i = 0; i < 3; i++) {
+    if (a[i] > 0.0) leave = min(leave, s[i]); else enter = max(enter, s[i]);
+    if (b[i] > 0.0) leave = min(leave, t[i]); else enter = max(enter, t[i]);
+  }
+  if (leave <= enter) return 0.0;
+  float middle = 0.5 * (enter + leave);
+  vec3 gap = abs(origin + dir * middle) - body - spread * middle;
+  float cover = 1.0 - smoothstep(0.0, ${SPRAY.toFixed(2)}, max(max(gap.x, gap.y), gap.z));
+  return cover * (1.0 - smoothstep(middle - ${SPRAY.toFixed(2)}, middle, depth));
+}
+`;
+const spray = `
+sprayOpening = 0.0;
+if (distance(cameraPosition, drivingEye.xyz) < 0.001) {
+  #ifdef USE_INSTANCING
+  mat4 placed = instanceMatrix;
+  #else
+  mat4 placed = mat4(1.0);
+  #endif
+  // Most of the forest stops here, beyond the truck.
+  vec3 middle = (modelViewMatrix * (placed * vec4(sprayMiddle, 1.0))).xyz;
+  if (-middle.z < drivingEye.w && dot(sprayHalf, sprayHalf) > 0.0) {
+    mat3 turn = mat3(modelViewMatrix);
+    mat3 reach = mat3(
+      turn * placed[0].xyz * sprayHalf.x,
+      turn * placed[1].xyz * sprayHalf.y,
+      turn * placed[2].xyz * sprayHalf.z
+    );
+    sprayOpening = max(
+      hides(middle, reach, truckCentre, truckAxes, truckSize),
+      hides(middle, reach, trailerCentre, trailerAxes, trailerSize)
+    );
+  }
+}
+`;
+const visibility = `${boxes}
+#ifndef TREE_BARK
+varying float sprayOpening;
+#else
 // Looking along a trailer, the same tree can be close to one vehicle but
 // well in front of the other. Neither sightline may erase that obstacle.
 float trunkLimit = 1.0;
@@ -68,6 +144,7 @@ if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) <
   if (opening >= 1.0) discard;
   diffuseColor.a *= 1.0 - opening;
   #else
+  opening = max(opening, sprayOpening);
   // A fixed screen pattern fades the edge without translucent draw ordering.
   float threshold = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.005837))));
   if (opening > threshold) discard;
@@ -119,23 +196,29 @@ function fit(root, box) {
 }
 
 export function tyreView(scene) {
-  const boxes = [0, 1].map(() => ({
+  const solids = [0, 1].map(() => ({
     centre: new T.Vector3(),
     axes: new T.Matrix3(),
     size: new T.Vector3(),
   }));
-  const [truck, trailer] = boxes;
+  const [truck, trailer] = solids;
   const eye = new T.Vector4(0, 0, 0, 0);
   // Wire Ridge bank leaves are one mesh. Island forests are nested in
   // sections, often with one material shared by dozens of different patches.
-  const plants = new Set(['bark', 'canopy', 'bank leaves', 'grass', 'fern', 'sedge']);
-  const materials = new Set();
+  const plants = new Set(['bark', 'canopy', 'bank leaves', 'grass', 'fern', 'sedge', 'grass-tree-crown']);
+  // Each material with the bounds of the single spray its batches repeat.
+  const materials = new Map();
   scene.traverse((mesh) => {
     if (!plants.has(mesh.material?.name)) return;
     mesh.renderOrder = 2;
-    materials.add(mesh.material);
+    if (!materials.has(mesh.material)) materials.set(mesh.material, new T.Box3());
+    if (!mesh.isInstancedMesh) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    materials.get(mesh.material).union(mesh.geometry.boundingBox);
   });
-  for (const material of materials) {
+  for (const [material, bounds] of materials) {
+    const middle = bounds.getCenter(new T.Vector3()),
+      half = bounds.getSize(new T.Vector3()).multiplyScalar(0.5);
     if (material.name === 'bark') {
       // Blend after the body without sorting whole forest batches as glass.
       // Keep depth testing and writing so trees behind the truck stay behind it.
@@ -160,6 +243,17 @@ export function tyreView(scene) {
       shader.uniforms.trailerAxes = { value: trailer.axes };
       shader.uniforms.trailerSize = { value: trailer.size };
       shader.uniforms.drivingEye = { value: eye };
+      if (material.name !== 'bark') {
+        shader.uniforms.sprayMiddle = { value: middle };
+        shader.uniforms.sprayHalf = { value: half };
+        shader.vertexShader =
+          boxes +
+          sprays +
+          shader.vertexShader.replace(
+            '#include <clipping_planes_vertex>',
+            '#include <clipping_planes_vertex>\n' + spray,
+          );
+      }
       shader.fragmentShader =
         visibility +
         shader.fragmentShader.replace(
@@ -213,7 +307,7 @@ export function tyreView(scene) {
   let view;
   return (camera, c, preset) => {
     const outside = preset !== 'cockpit' && c.phase !== 'finished';
-    for (const material of materials) material.stencilWrite = outside && material.name !== 'bark';
+    for (const material of materials.keys()) material.stencilWrite = outside && material.name !== 'bark';
     eye.w = 0;
     if (!outside) return;
     frame++;
@@ -230,9 +324,9 @@ export function tyreView(scene) {
         fitted.delete(root);
         continue;
       }
-      if (top !== scene || !root.visible || used === boxes.length) continue;
-      if (place(root, boxes[used])) used++;
+      if (top !== scene || !root.visible || used === solids.length) continue;
+      if (place(root, solids[used])) used++;
     }
-    for (let i = used; i < boxes.length; i++) boxes[i].size.set(0, 0, 0);
+    for (let i = used; i < solids.length; i++) solids[i].size.set(0, 0, 0);
   };
 }

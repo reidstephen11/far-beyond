@@ -192,6 +192,9 @@ export function understorey(scene, lo = -6, hi = 157, b = 0) {
       triangle(right, left, pt(X, Y, 0.021), col);
     }
   }
+  // The fallen leaves lie flat on the ground and never need to clear.
+  const middles = points.map(() => 0),
+    halves = [...middles];
   for (let i = 0; i < (lo < 0 ? 295 : 185); i++) {
     const s = lo + (hi - lo) * random(),
       dir = random() < 0.5 ? -1 : 1;
@@ -199,6 +202,7 @@ export function understorey(scene, lo = -6, hi = 157, b = 0) {
       y = height(x, s);
     const size = 0.36 + 0.91 * random();
     const green = new T.Color(0x4e672e).lerp(new T.Color(0x8da448), random());
+    const first = points.length;
     for (let j = 0; j < 67; j++) {
       const a = j * 2.39996 + random() * 0.32,
         r = (0.15 + 0.72 * random()) * size,
@@ -214,10 +218,20 @@ export function understorey(scene, lo = -6, hi = 157, b = 0) {
       triangle(p, q, l, tint);
       triangle(l, q, tip, tint);
     }
+    // A tussock clears as a whole in front of the truck (crossing/tyreView.js).
+    const tussock = new T.Box3().setFromArray(points.slice(first));
+    const middle = tussock.getCenter(new T.Vector3()),
+      half = tussock.getSize(new T.Vector3()).multiplyScalar(0.5);
+    for (let j = first; j < points.length; j += 3) {
+      middles.push(...middle);
+      halves.push(...half);
+    }
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.setAttribute('sprayMiddle', new T.Float32BufferAttribute(middles, 3));
+  geo.setAttribute('sprayHalf', new T.Float32BufferAttribute(halves, 3));
   geo.computeVertexNormals();
   const cover = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   cover.name = 'forest floor';
