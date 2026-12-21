@@ -496,6 +496,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   // Set a rolled truck down clear of banks and rocks, not inside them.
   jack.step(v, !!i.jack, dt, physics.R, heightAt, bodyBlockedIn(physics.world, physics.R, v));
   if (jack.state === 'righting') winch.detach();
+  if (c.tools.planks.placed.length) c.tools.planks.pressBoards(v, dt);
   c.trailer?.step(dt);
   physics.step();
   v.postStep(dt);

@@ -162,7 +162,7 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 
 **Choose anchor** lists the points within reach on all seven tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
 
-Stop to place boards. They grip the track until collected. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
+Stop to place boards. The orange boards follow the tyres and settle against the ground or the next rock step. Under a moving tyre they can tip a few degrees and shift up to 12 cm. Steel channels and aluminium ladders stay put. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Press Square/X for online multiplayer, then Cross/A to drive. Friends open the shared Glasshouse link and press Drive. All drivers need the same track. Press the selected mode again to return to solo. The TV reads the room name from `resources/app/crew.txt` (1–32 letters, digits, dashes or underscores). Only TVs with this file show the online button. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
@@ -242,6 +242,8 @@ Pause for a hint. Retry takes you back to the clearing at the foot of the curren
 | [The Vice](https://reidstephen11.github.io/far-beyond/?track=coffs&start=the-vice) | Two tight bends put the rear wheels close to the rock faces. |
 | [Cross Grain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=cross-grain) | Both sides of the rock island lead to a pair of sloping steps. |
 | [Last Orders](https://reidstephen11.github.io/far-beyond/?track=coffs&start=last-orders) | The road changes tilt between each pair of ledges. |
+
+Run `node_modules/.bin/vite-node coffs/boards.mjs` to check board placement on the six climbs, including a reverse recovery. Use `node_modules/.bin/vite-node glasshouse/boards.mjs` to check movement, pickup and recall across vehicles.
 
 The original driving script still aims for the lines from the first version of Sawtooth Spur. It can stall or roll on the rebuilt climbs. Leave those attempts intact as a comparison.
 

@@ -41,6 +41,9 @@ export const WallSide = { Ahead: 1, Behind: 2, Right: 4, Left: 8 } as const;
 /** The wall check's rays start this far above the wheel's mounting point (m). */
 const WALL_LIFT = 1.2;
 
+/** Along the tread in radii, shared with recovery board placement. */
+export const treadSamples = [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -0.95, 0.95] as const;
+
 /**
  * Samples the round tyre footprint so a downward ray finds logs before the hub reaches them,
  * and looks along it for a wall: the far edge of a hole a wheel has dropped into (v2.01).
@@ -77,7 +80,7 @@ export class WheelContacts {
       { side: WallSide.Right, along: 0, across: out },
       { side: WallSide.Left, along: 0, across: -out },
     ];
-    this.samples = [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -0.95, 0.95].map((fraction) => ({
+    this.samples = treadSamples.map((fraction) => ({
       offset: r * fraction,
       rise: r * (1 - Math.sqrt(1 - fraction * fraction)),
     }));

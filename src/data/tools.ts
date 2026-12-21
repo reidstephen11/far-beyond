@@ -71,6 +71,10 @@ export const boardKinds: Record<BoardKind, BoardDef> = {
     friction: 1.0,
   },
 };
+// The tyre footprint spans the ramp and the first row of teeth. Spreading
+// that rise keeps four tyres meeting the teeth together from hitting a wall.
+export const maxtraxRamp = { height: 0.04, length: 0.2 };
+
 const boardsByVehicle: Record<string, BoardKind> = {
   perentie: 'channel',
   unimog: 'channel',

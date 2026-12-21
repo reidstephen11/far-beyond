@@ -4,28 +4,26 @@ import { drawBoard } from '../src/render/boards.ts';
 import { boardKindOf, boardKinds } from '../src/data/tools.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
+import { boardCollider } from '../src/sim/tools/planks.ts';
+import { seatMaxtrax } from './maxtrax.js';
 import { ground as height } from '../crossing/drive.js';
 
 // Sample the actual wheel surface, including sandstone, but skip tree trunks,
-// other boards and vehicles. A board wedged into a rut stays put under load.
+// other boards and vehicles. Only the moulded boards give under load.
 function layBoards(kit, v, physics) {
   const top = v.body.translation().y + 2;
   const mask = groups(Groups.DYNAMIC, Groups.TERRAIN | Groups.STATIC);
+  const ray = new physics.R.Ray({ x: 0, y: top, z: 0 }, { x: 0, y: -1, z: 0 });
+  const solid = (col) => physics.colliderSurface.get(col.handle) !== SurfaceId.Wood;
   const probe = (x, z) => {
-    const ray = new physics.R.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 });
-    const hit = physics.world.castRay(
-      ray,
-      12,
-      true,
-      undefined,
-      mask,
-      undefined,
-      undefined,
-      (col) => physics.colliderSurface.get(col.handle) !== SurfaceId.Wood,
-    );
+    ray.origin.x = x;
+    ray.origin.z = z;
+    const hit = physics.world.castRay(ray, 12, true, undefined, mask, undefined, undefined, solid);
     return hit ? top - hit.timeOfImpact : height(x, -z);
   };
-  kit.place(v, physics, probe, ({ x, z, yaw, pitch }, board) => {
+  kit.place(v, physics, probe, (pose, board) => {
+    if (board === boardKinds.maxtrax) return seatMaxtrax(v, pose, board, probe);
+    const { x, z, yaw, pitch } = pose;
     const half = board.width / 2;
     // Match the cross slope as well as the climb. The local +X axis points
     // across the board and +Z along it, even when reversing.
@@ -144,7 +142,7 @@ export function boards(scene, id) {
         m.quaternion.fromArray(a, 3).normalize();
         if (!shapes[i]) {
           shapes[i] = world.createCollider(
-            physics.R.ColliderDesc.cuboid(size.colliderWidth / 2, size.thickness / 2, size.length / 2)
+            boardCollider(physics.R, size)
               .setCollisionGroups(groups(Groups.DYNAMIC, 0xffff))
               .setFriction(size.friction),
           );

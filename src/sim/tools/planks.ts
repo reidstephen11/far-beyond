@@ -1,12 +1,20 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { boardKindOf, boardKinds, plankTuning as P, type BoardDef, type BoardKind } from '../../data/tools';
+import {
+  boardKindOf,
+  boardKinds,
+  maxtraxRamp,
+  plankTuning as P,
+  type BoardDef,
+  type BoardKind,
+} from '../../data/tools';
 import { SurfaceId } from '../../data/surfaces';
-import { Groups, groups, type Physics } from '../physics';
+import { Groups, groups, type Physics, type Rapier } from '../physics';
 import type { Vehicle } from '../vehicle/vehicle';
 import { rotate, type Quat } from '../vehicle/math';
 import { poseOf, type PosedBody } from '../bodyPose';
 
 export interface PlankPose {
+  wheel: number;
   x: number;
   y: number;
   z: number;
@@ -16,12 +24,20 @@ export interface PlankPose {
   pitch: number;
 }
 
-type SeatBoard = (pose: PlankPose, board: BoardDef) => { y: number; rotation: Quat };
+interface BoardSeat {
+  x?: number;
+  y: number;
+  z?: number;
+  rotation: Quat;
+  press?: (body: RAPIER.RigidBody, vehicle: Vehicle, wheel: number, dt: number) => void;
+}
+type SeatBoard = (pose: PlankPose, board: BoardDef) => BoardSeat;
 
 export interface PlacedPlank extends PosedBody {
   id: number;
   body: RAPIER.RigidBody;
   kind: BoardKind;
+  press?: BoardSeat['press'];
 }
 
 /** Height of whatever is under (x, z): terrain, rocks, lips, logs. */
@@ -68,7 +84,7 @@ export class PlankKit {
       const steer = v.wheels[i]?.steer ?? 0;
       const sign = this.behind ? -1 : 1;
       // The wheel's own forward, in the body frame (steer turns it about +y), then the world's.
-      const f = rotate(q, -Math.sin(steer) * sign, 0, -Math.cos(steer) * sign);
+      const f = rotate(q, Math.sin(steer) * sign, 0, -Math.cos(steer) * sign);
       const fl = Math.hypot(f.x, f.z) || 1;
       const dx = f.x / fl;
       const dz = f.z / fl;
@@ -85,7 +101,7 @@ export class PlankKit {
       const ends = Math.max(y0, y1);
       const y = Math.max((y0 + y1) / 2, ym, ends - 0.25) + B.thickness / 2 + 0.03;
       const pitch = Math.atan2(y1 - y0, B.length);
-      poses.push({ x: cx, y, z: cz, yaw: Math.atan2(dx, dz), pitch });
+      poses.push({ wheel: i, x: cx, y, z: cz, yaw: Math.atan2(dx, dz), pitch });
     }
     return poses;
   }
@@ -101,12 +117,25 @@ export class PlankKit {
     const poses = this.previewPoses(v, probe);
     const kind = boardKindOf(v.tuning.id);
     for (const pose of poses) {
-      const body = createPlankBody(physics, pose, boardKinds[kind], seat);
-      this.placed.push({ id: this.nextId++, body, kind, ...poseOf(body) });
+      const seated = seat?.(pose, boardKinds[kind]);
+      const body = createPlankBody(physics, pose, boardKinds[kind], seated);
+      this.placed.push({ id: this.nextId++, body, kind, press: seated?.press, ...poseOf(body) });
       this.carried--;
     }
     this.previewing = false;
     return true;
+  }
+
+  /** After the wheels have found this step's contacts, before the world advances. */
+  pressBoards(v: Vehicle, dt: number): void {
+    const c = v.controller;
+    for (let i = 0; i < v.wheels.length; i++) {
+      if (!c.wheelIsInContact(i)) continue;
+      const body = c.wheelGroundObject(i)?.parent();
+      if (!body?.isKinematic()) continue;
+      const board = this.placed.find((pl) => pl.body === body);
+      board?.press?.(body, v, i, dt);
+    }
   }
 
   /** Placed planks within pick-up range of the vehicle. */
@@ -150,11 +179,24 @@ export class PlankKit {
   }
 }
 
+/** Match the thin entry ramps at both ends, including other players’ boards. */
+export function boardCollider(R: Rapier, B: BoardDef): RAPIER.ColliderDesc {
+  const w = B.colliderWidth / 2,
+    h = B.thickness / 2,
+    l = B.length / 2;
+  if (B !== boardKinds.maxtrax) return R.ColliderDesc.cuboid(w, h, l);
+  const vertices: number[] = [];
+  for (const x of [-w, w])
+    for (const end of [-1, 1])
+      vertices.push(x, -h, end * l, x, maxtraxRamp.height - h, end * l, x, h, end * (l - maxtraxRamp.length));
+  return R.ColliderDesc.convexHull(Float32Array.from(vertices))!;
+}
+
 export function createPlankBody(
   physics: Physics,
   pose: PlankPose,
   B: BoardDef,
-  seat?: SeatBoard,
+  seated?: BoardSeat,
 ): RAPIER.RigidBody {
   const R = physics.R;
   const cy = Math.cos(pose.yaw / 2);
@@ -163,10 +205,12 @@ export function createPlankBody(
   const sp = Math.sin(-pose.pitch / 2);
   // yaw about y, then pitch about local x.
   const q = { w: cy * cp, x: cy * sp, y: sy * cp, z: -sy * sp };
-  const seated = seat?.(pose, B);
+
   const body = physics.world.createRigidBody(
     seated
-      ? R.RigidBodyDesc.fixed().setTranslation(pose.x, seated.y, pose.z).setRotation(seated.rotation)
+      ? (seated.press ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed())
+          .setTranslation(seated.x ?? pose.x, seated.y, seated.z ?? pose.z)
+          .setRotation(seated.rotation)
       : R.RigidBodyDesc.dynamic()
           .setTranslation(pose.x, pose.y + 0.05, pose.z)
           .setRotation(q)
@@ -175,7 +219,7 @@ export function createPlankBody(
           .setCcdEnabled(true),
   );
   const c = physics.world.createCollider(
-    R.ColliderDesc.cuboid(B.colliderWidth / 2, B.thickness / 2, B.length / 2)
+    boardCollider(R, B)
       .setMass(B.mass)
       .setFriction(B.friction)
       .setCollisionGroups(groups(Groups.DYNAMIC, 0xffff)),
