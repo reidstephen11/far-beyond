@@ -1,13 +1,22 @@
 import * as T from 'three';
+import { BodyZone as Z, VehicleBuilder as Builder, VehicleMaterial as M } from './vehicleGeometry';
+import { press, smooth } from './bodyPanels';
 import {
-  BodyZone as Z,
-  VehicleBuilder as Builder,
-  VehicleMaterial as M,
-  type VehicleMaterialId,
-} from './vehicleGeometry';
-import { outline, press, smooth } from './bodyPanels';
+  closed,
+  curve,
+  dense,
+  even,
+  lay,
+  rounded,
+  sheet,
+  shifted,
+  through,
+  well,
+  type Line,
+  type Surface,
+} from './measuredPanels';
 import { projector } from './projector';
-import { rangerCorner, rangerLampFoot, through } from './rangerShape';
+import { rangerCorner, rangerLampFoot } from './rangerShape';
 
 /**
  * The lower half of the Ranger's front: the wide grey surround, the silver bar, the painted corners
@@ -15,9 +24,6 @@ import { rangerCorner, rangerLampFoot, through } from './rangerShape';
  * photographs of the front credited in rangerShape.ts, so unlike the rest of the nose it is drawn where it
  * belongs and is not bent afterwards. Lines are drawn as [distance from the centreline, height].
  */
-type Line = [x: number, y: number][];
-type Surface = (x: number, y: number) => T.Vector3;
-
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const mix = T.MathUtils.lerp,
   ease = T.MathUtils.smoothstep;
@@ -32,109 +38,6 @@ const [grey, silver, shade, black, trim, moulding, steel] = [
   '#3b434b',
   '#808991',
 ].map((c) => new T.Color(c));
-
-/** Points along a line no further apart than `step`. */
-function dense(line: Line, step = 0.03): Line {
-  return line.flatMap(([x, y], i) => {
-    if (!i) return [[x, y]] as Line;
-    const [px, py] = line[i - 1],
-      n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / step));
-    return Array.from({ length: n }, (_, k): [number, number] => [
-      mix(px, x, (k + 1) / n),
-      mix(py, y, (k + 1) / n),
-    ]);
-  });
-}
-/** A smooth curve through a line's points, and a line with its corners rounded off. */
-const curve = (line: Line): Line => smooth(line.map(([x, y]) => v(x, y, 0))).map((p) => [p.x, p.y]);
-const rounded = (corners: [number, number, number?][]): Line =>
-  outline(corners, (x, y) => v(x, y, 0)).map((p) => [p.x, p.y]);
-/** The same number of points, evenly spaced, on any line. */
-function even(line: Line, n: number): Line {
-  const run = [0];
-  for (let i = 1; i < line.length; i++)
-    run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-  return Array.from({ length: n + 1 }, (_, k) => {
-    const at = (run[run.length - 1] * k) / n,
-      i = Math.max(
-        1,
-        run.findIndex((r) => r >= at - 1e-9),
-      ),
-      t = (at - run[i - 1]) / (run[i] - run[i - 1] || 1);
-    return [mix(line[i - 1][0], line[i][0], t), mix(line[i - 1][1], line[i][1], t)];
-  });
-}
-/** A line moved sideways; positive goes to the left of its direction of travel. */
-const shifted = (line: Line, by: number, closed = false): Line =>
-  line.map(([x, y], i) => {
-    const n = line.length;
-    const a = line[closed ? (i + n - 1) % n : Math.max(0, i - 1)],
-      c = line[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
-    const dx = c[0] - a[0],
-      dy = c[1] - a[1],
-      l = Math.hypot(dx, dy) || 1;
-    return [x - (dy / l) * by, y + (dx / l) * by];
-  });
-
-/** One pressed panel of any outline, lying on a curved surface, with holes cut through it. */
-function sheet(
-  b: Builder,
-  s: number,
-  edge: Line,
-  at: Surface,
-  color: T.Color,
-  slot: VehicleMaterialId = M.Paint,
-  holes: Line[] = [],
-  size = 0.045,
-) {
-  const flat = (line: Line) => line.map(([x, y]) => new T.Vector2(x, y));
-  const points = [edge, ...holes].flat(),
-    positions: number[] = [],
-    normals: number[] = [];
-  const step = 0.0015;
-  const put = ([x, y]: Line[number]) => {
-    const across = at(x + step, y).sub(at(x - step, y)),
-      rise = at(x, y + step).sub(at(x, y - step));
-    positions.push(...at(x, y).toArray());
-    normals.push(...rise.cross(across).multiplyScalar(s).normalize().toArray());
-  };
-  // Halve the longest edge until all are short. Neighbours split a shared edge at the same places.
-  const add = (p: Line[number], q: Line[number], r: Line[number]): void => {
-    const [a, c, d] = [p, q, r].map((e) => at(...e));
-    const pq = a.distanceTo(c),
-      qr = c.distanceTo(d),
-      rp = d.distanceTo(a),
-      worst = Math.max(pq, qr, rp);
-    if (worst <= size) {
-      for (const e of s > 0 ? [p, r, q] : [p, q, r]) put(e);
-      return;
-    }
-    if (pq < worst) return qr === worst ? add(q, r, p) : add(r, p, q);
-    const m: Line[number] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    add(p, m, r);
-    add(m, q, r);
-  };
-  for (const [i, j, k] of T.ShapeUtils.triangulateShape(flat(edge), holes.map(flat))) {
-    const [p, q, r] = [points[i], points[j], points[k]];
-    const turn = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    if (turn > 0) add(p, q, r);
-    else add(p, r, q);
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-  b.slot = slot;
-  b.geometry(g, color);
-}
-
-const lay = (line: Line, at: Surface, back = 0) => line.map(([x, y]) => at(x, y).add(v(0, 0, back)));
-const closed = (line: Line): Line => [...line, line[0]];
-/** Sides of a hole, from its edge back to `depth`, facing the middle of it. */
-function well(b: Builder, rim: T.Vector3[], floor: T.Vector3[], color: T.Color, slot: VehicleMaterialId) {
-  const middle = rim.reduce((sum, p) => sum.add(p), v(0, 0, 0)).divideScalar(rim.length);
-  for (let i = 1; i < rim.length; i++)
-    press(b, [rim.slice(i - 1, i + 1), floor.slice(i - 1, i + 1)], middle.clone().sub(rim[i]), color, slot);
-}
 
 // --- The grey surround -----------------------------------------------------------------------
 /** The front seen from above, from the number plate to the bottom of a leg. */
