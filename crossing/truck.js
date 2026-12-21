@@ -82,7 +82,9 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     Object.assign(model.body.material[M.Glass], { opacity: 0.8, envMapIntensity: 1.45, metalness: 0.38 });
   }
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
-  if ((tas || rain) && globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
+  // Dry dust and creek rinses change the same colours as mud in the rain.
+  // Send just the dirt levels instead of recolouring the entire truck each time.
+  if (globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
   const coat = tas || rain ? panels(model, rain, tas) : null;
   const cast = vehicleLight(renderer, scene, model);
   // The landscape shadows are cached. Don't bake a parked truck into the road.

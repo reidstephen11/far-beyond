@@ -244,9 +244,11 @@ async function play() {
         tas && !phone ? Math.max(1.4, devicePixelRatio) : devicePixelRatio,
         Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight)),
       ) * scale;
-    draw.setPixelRatio(pictureRatio(ratio, innerWidth, innerHeight));
-    // Keep the displayed size in window pixels even when Retina or the frame rate changes the render size.
-    draw.setSize(innerWidth, innerHeight);
+    // Set both together. setPixelRatio followed by setSize reallocates the
+    // canvas twice, just when a struggling phone needs a cheaper frame.
+    draw.setDrawingBufferSize(innerWidth, innerHeight, pictureRatio(ratio, innerWidth, innerHeight));
+    draw.domElement.style.width = innerWidth + 'px';
+    draw.domElement.style.height = innerHeight + 'px';
   }
   resize();
   window.addEventListener('resize', resize);
@@ -259,9 +261,10 @@ async function play() {
     water(t, c);
   }
   const clearTyres = tyreView(scene);
+  const continuous = ridge && !tas && !fraser && !training && !run;
   const scenery = window.tvConvoy
     ? null
-    : sceneryQuality(scene, draw, ridge && !tas && !fraser && !training && !run);
+    : sceneryQuality(scene, draw, continuous, phone && continuous && !expedition);
   scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
@@ -1165,7 +1168,8 @@ async function play() {
     };
   }
   const dt = 1 / 60;
-  const due = tas && phone ? phoneFrames() : null;
+  // A 12 ms cutoff would discard every other refresh on a 90 Hz phone.
+  const due = phone ? phoneFrames() : null;
   let lastVista = 0,
     resizePending = false;
   function frame(now) {
@@ -1194,6 +1198,7 @@ async function play() {
       // Changing the drawing buffer erases it. Do this only on a frame that
       // will immediately draw the new size, never after presenting a frame.
       if (resizePending) {
+        if (phone) scenery?.set(preferences.low, scale < 1);
         resize();
         resizePending = false;
       }

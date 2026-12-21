@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { sceneryQuality } from '../crossing/sceneryQuality.js';
 
-for (const course of ['wire', 'glasshouse', 'island']) {
+for (const course of ['wire', 'glasshouse', 'island', 'phone']) {
   const scene = new T.Scene();
   const sun = new T.DirectionalLight();
   sun.shadow.mapSize.set(3072, 3072);
@@ -22,14 +22,18 @@ for (const course of ['wire', 'glasshouse', 'island']) {
   const grass = plant('sedge', new T.BufferGeometry());
   const fern = plant('fern', new T.PlaneGeometry(1, 1, 2, 7));
   const full = fern.geometry.index;
-  const settings = sceneryQuality(scene, renderer, course !== 'island');
+  const water = new T.Mesh();
+  water.name = 'Blackwater';
+  if (course === 'island') scene.add(water);
+  const phone = course === 'phone';
+  const settings = sceneryQuality(scene, renderer, course !== 'island', phone);
   const driver = plant('driver', new T.BoxGeometry());
   const detail = road.geometry.index;
   const count = scene.children.length;
   let tiles;
   for (const low of [false, true, true, false, true, false]) {
     settings.set(low);
-    if (course === 'wire' && renderer.shadowMap.needsUpdate) {
+    if ((course === 'wire' || phone) && renderer.shadowMap.needsUpdate) {
       settings.update(camera);
       assert.equal(road.visible, true);
     }
@@ -39,18 +43,33 @@ for (const course of ['wire', 'glasshouse', 'island']) {
     assert.equal(driver.parent, scene);
     assert.equal(road.geometry.index, detail);
     if (course === 'island') {
+      assert.equal(water.userData.lowDetail, low);
       assert.equal(grass.geometry.drawRange.count, low ? 42 : Infinity);
       assert.equal(fern.geometry.index.count, low ? 48 : full.count);
       assert.equal(fern.geometry.index.array.at(-2), fern.geometry.attributes.position.count - 1);
       if (!low) assert.equal(fern.geometry.index, full);
     } else {
-      if (low) tiles ??= scene.children.length;
+      const reduced = low || phone;
+      if (reduced) tiles ??= scene.children.length;
       assert.equal(scene.children.length, tiles ?? count);
-      assert.equal(road.visible, !low);
+      assert.equal(road.visible, !reduced);
       assert.equal(
         scene.children.filter((m) => m.material === road.material && m.visible).length,
-        low ? 3 : 1,
+        reduced ? 3 : 1,
       );
+    }
+  }
+  if (course === 'island') {
+    // Under load, Auto keeps the cached shadows and can restore all the
+    // blades and fronds when the player resets picture quality.
+    const cache = (sun.shadow.map = { dispose: () => assert.fail('Reallocated shadows') });
+    for (const slow of [true, true, false]) {
+      settings.set(false, slow);
+      assert.equal(water.userData.lowDetail, slow);
+      assert.equal(grass.geometry.drawRange.count, slow ? 42 : Infinity);
+      assert.equal(fern.geometry.index.count, slow ? 48 : full.count);
+      assert.equal(sun.shadow.map, cache);
+      assert.equal(renderer.shadowMap.needsUpdate, false);
     }
   }
 }

@@ -29,8 +29,9 @@ function foliage(scene) {
 }
 
 // Capture just the landscape, before any trucks, boards or other drivers are added.
-// Wire Ridge, Glasshouse and Coffs Harbour have the continuous road grid used by tvScenery.
-export function sceneryQuality(scene, renderer, continuous) {
+// On the long forest tracks, phones also limit distant detail in Auto. Keep
+// the normal shadow resolution and the original road under the wheels.
+export function sceneryQuality(scene, renderer, continuous, limitDistance = false) {
   const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
   const original = shadow.mapSize.clone();
   const fixedSun = continuous && !scene.getObjectByName('ford terrain').userData.wide;
@@ -40,15 +41,13 @@ export function sceneryQuality(scene, renderer, continuous) {
   let patches = null;
   let low = false;
   return {
-    set(value) {
+    set(value, slow = false) {
+      // The islands already draw the forest in sections. Ease the work on
+      // fronds and reflections without reallocating shadows during a drive.
+      plants?.(value || slow);
+      if (water) water.userData.lowDetail = value || slow;
       if (value === low) return;
       low = value;
-      plants?.(low);
-      if (water) water.userData.lowDetail = low;
-      if (low && landscape) {
-        patches = tvScenery(scene, landscape);
-        landscape = null;
-      }
       shadow.mapSize.copy(original);
       if (low) shadow.mapSize.setScalar(Math.min(1024, original.x, original.y));
       // A cached shadow keeps its original allocation until the target is released.
@@ -57,9 +56,16 @@ export function sceneryQuality(scene, renderer, continuous) {
       shadow.needsUpdate = renderer.shadowMap.needsUpdate = true;
     },
     update(camera) {
+      // Wait for the loading-time reflection and vehicle shadow setup to
+      // finish with the original meshes. Split the saved landscape only once.
+      const reduced = limitDistance || low;
+      if (reduced && landscape) {
+        patches = tvScenery(scene, landscape);
+        landscape = null;
+      }
       // Wire Ridge bakes shadows once for the whole course, including distant trees.
       const baking = fixedSun && renderer.shadowMap.needsUpdate;
-      patches?.(camera, low && !baking);
+      patches?.(camera, reduced && !baking);
     },
   };
 }
