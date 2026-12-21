@@ -12,7 +12,7 @@ import { patchFog } from './fog';
 import { BodyZone, groupVehicleMaterials, VehicleMaterial as M } from './vehicleGeometry';
 import { vehicleLooks, type VehicleLook } from './vehicleLooks';
 import { StowedPlace } from './stowedBoards';
-import { blurTread } from './tyreMotion';
+import { blurTread, TyreBlur } from './tyreMotion';
 import { wheelBack, withBrake } from './wheelBack';
 import { vehicles } from '../data/vehicles';
 import { VehicleSuspension } from './vehicleSuspension';
@@ -28,6 +28,8 @@ const RIM_RADIUS = 0.235;
 export class VehicleModel {
   private finish?: ReturnType<typeof finishFj40>;
   private readonly exposures = Array.from({ length: 4 }, () => new THREE.Uniform(0));
+  /** Smooth sleeves over each spinning tread. */
+  readonly tyreBlurs: TyreBlur[] = [];
   useReflections(cube: THREE.Texture): void {
     this.finish = finishFj40(this, cube);
     // The detailed FJ40 finish replaces each road tyre material.
@@ -192,6 +194,10 @@ export class VehicleModel {
       // The wheel is drawn outer face to +x: turn the left ones so theirs faces out too.
       const turned = x < 0;
       if (turned) mesh.rotation.y = Math.PI;
+      const blur = new TyreBlur(this.wheelGeo, spare.userData.wheelFit, tuning.wheelRadius, M.Rubber);
+      patchFog(blur.mesh.material, 'tyre-blur');
+      mesh.add(blur.mesh);
+      this.tyreBlurs.push(blur);
       spin.add(mesh);
       pivot.add(spin);
       this.root.add(pivot);
@@ -264,6 +270,8 @@ export class VehicleModel {
       levels[BodyZone.Glass] = avg * 0.45;
       levels[6] = Math.min(0.8, d.wheels * 0.8);
     } else this.applyDirt(c);
+    const soil = pal('dirtTrack').clone().lerp(pal('mud'), c.mudShare);
+    for (const blur of this.tyreBlurs) blur.dirty(soil, Math.min(0.8, d.wheels * 0.8));
     this.applyBodyDamage(c.dents);
   }
 
@@ -433,6 +441,8 @@ export class VehicleModel {
     this.wheels[i].spin.rotation.x = -angle;
     // Fixed 1/40 s exposure independent of display frame rate.
     this.exposures[i].value = Math.min(1.8, Math.abs(radiansPerSecond) / 40);
+    // A squashed tyre no longer matches the round sleeve.
+    this.tyreBlurs[i].set(this.exposures[i].value, this.wheels[i].mesh.geometry === this.wheelGeo);
   }
 
   update(v: Vehicle, alpha: number, dt: number): void {
