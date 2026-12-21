@@ -4,7 +4,7 @@
  * once, and no fixed set of positions keeps them apart on every screen and stick side.
  * After the stylesheets have placed everything, this slides any panel that would sit on
  * something already placed to the nearest clear spot (CSS `translate`, so the stylesheet's
- * own transforms are kept). The thumb controls, the top buttons and the compass never move.
+ * own transforms are kept). The thumb controls, Menu and the compass never move.
  * Panels are placed in order of importance, so the first ones stay home.
  */
 
@@ -160,11 +160,11 @@ export class HudPlacer {
     return out;
   }
 
-  /** Fixed: the thumb controls, the top buttons, the view buttons and the compass. */
+  /** Fixed: the thumb controls, Menu, the compass and convoy status. */
   private fixed(): HTMLElement[] {
     return [
       ...document.querySelectorAll<HTMLElement>(
-        '.touch-controls .touch-btn, .touch-stick-base, .touch-shifter, .camera-help button, .inst-compass',
+        '.touch-controls .touch-btn, .instrument-row button, .touch-stick-base, .touch-shifter, .inst-compass, #online',
       ),
     ];
   }

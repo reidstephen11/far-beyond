@@ -246,6 +246,9 @@ export class Hud {
       <div class="mission paper hidden"><small></small><strong></strong><span class="mission-clock"></span></div>
       </div>
       <div class="prompts"></div>
+      <div class="instrument-row">
+        <button type="button" class="touch-btn" data-tap="pause" aria-controls="dialog" hidden>Menu</button>
+      </div>
       <div class="camera-help paper">
         <span class="camera-hint">Drag to orbit · Scroll to zoom</span>
         <button type="button" class="camera-preset" aria-label="Camera view" title="Cycle wheel-placement views: C / hold L1 + click right stick">View<span class="camera-preset-name">: <span>Follow</span></span> <kbd>C</kbd></button>
@@ -262,7 +265,7 @@ export class Hud {
     rail.setAttribute('aria-live', 'polite');
     rail.innerHTML = '<div class="alerts"></div>';
     this.stack.insertBefore(rail, this.stack.firstChild);
-    this.instruments = new Instruments(this.el, this.stack);
+    this.instruments = new Instruments(this.el.querySelector<HTMLElement>('.instrument-row')!, this.stack);
     this.gauges = new CrawlGauges(this.el);
     this.placer = new HudPlacer(this.el);
     this.runEl = this.el.querySelector('.crawl-run') as HTMLElement;

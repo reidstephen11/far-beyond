@@ -297,9 +297,9 @@ export function touchControlsTable(
     ['Placing boards / choosing anchor', 'Joystick, then USE to confirm or BACK to cancel'],
     ['Orbit camera', 'Drag a finger on the view'],
     ['Camera distance', 'Pinch with two fingers on the view'],
-    ['Cycle views / recenter camera', 'View and ⟲ (Reset view), top right'],
-    ['Map / pause', 'MAP and II, top left (tap outside the map to close it)'],
-    ['Full screen', '⛶, top left, where the browser allows it'],
-    ['Headlights', 'LIGHTS, top left: off, low beam, high beam'],
+    ['Open menu', 'Menu, between the instruments and compass'],
+    ['Cycle views / recenter camera', 'Menu → View or Reset view'],
+    ['Sound / full screen', 'Menu → sound or full screen, where available'],
+    ['Headlights', 'Tools → Lights'],
   ];
 }

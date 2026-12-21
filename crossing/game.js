@@ -103,9 +103,7 @@ async function play() {
   const touch = new TouchControls($('ui'), {
     touchPress(a) {
       padMode = false;
-      if (a === 'pause') pause();
-      else if (a === 'toolMenu') tools();
-      else if (a === 'sound') mute();
+      if (a === 'toolMenu') tools();
       else if (a === 'winch' && !c.winch.attached) act('target');
       else if (a === 'shiftUp' || a === 'shiftDown') changeGear(a === 'shiftUp' ? 1 : -1);
       else act(touchActions[a] ?? a);
@@ -120,14 +118,6 @@ async function play() {
     },
   });
   touch.el.inert = true;
-  // Use the same symbols on the phone and the desktop without reducing the touch targets.
-  for (const id of ['pause', 'sound']) {
-    const button = touch.el.querySelector('[data-tap=' + id + ']');
-    const glyph = $(id).querySelector('svg').cloneNode(true);
-    glyph.querySelector('[id]')?.removeAttribute('id');
-    glyph.setAttribute('aria-hidden', 'true');
-    button.replaceChildren(glyph);
-  }
   let pedals = false,
     right = false;
   try {
@@ -205,6 +195,8 @@ async function play() {
   const hud = new Hud($('ui'), (action) =>
     act({ precision: 'crawl', frontDiff: 'front', rearDiff: 'rear' }[action]),
   );
+  const phoneMenu = hud.el.querySelector('[data-tap=pause]');
+  phoneMenu.onclick = pause;
   hud.onCameraPreset = () => act('view');
   hud.onCameraReset = () => chase.recenter();
   let paused = false,
@@ -441,7 +433,13 @@ async function play() {
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free play', 5000);
-  else if (carryOn) hud.toast('Carrying on from ' + stopName(carryOn.at) + ' · Pause to start again', 5000);
+  else if (carryOn)
+    hud.toast(
+      'Carrying on from ' +
+        stopName(carryOn.at) +
+        (phone ? ' · Menu to start again' : ' · Pause to start again'),
+      5000,
+    );
   const challengeNote = document.createElement('p');
   challengeNote.id = 'challenge-note';
   challengeNote.hidden = true;
@@ -481,6 +479,7 @@ async function play() {
       gear: gearLabel(v.drivetrain),
       banned: Object.keys(c.banned ?? {}).map((k) => touchName[k] ?? k),
     });
+    phoneMenu.hidden = !touch.visible;
   }
   const active = () => c.phase === 'ready' || c.phase === 'driving';
   const discovered = new Set();
@@ -505,7 +504,7 @@ async function play() {
       : document.body.classList.contains('touch-mode')
         ? 'touch'
         : 'keyboard';
-    hud.cameraHelp(device, !menu, true, chase.preset, v.manualGearbox);
+    hud.cameraHelp(device, !menu && !touch.visible, true, chase.preset, v.manualGearbox);
     hud.cockpitView = chase.preset === 'cockpit';
     const ahead = cam.getWorldDirection(direction);
     const state = buildHudState({
@@ -625,6 +624,11 @@ async function play() {
       }
       showScore();
       if (pastStart(c) && c.phase !== 'finished') $('again').textContent = 'Retry for practice';
+    }
+    if (!$('phoneSettings').hidden) {
+      $('title').textContent = 'Menu';
+      $('view-name').textContent = cameraPresets[chase.preset].label;
+      showFullscreenChoice();
     }
     if (padMode) $(paused ? 'resume' : 'again').focus();
     releaseInputs();
@@ -890,13 +894,35 @@ async function play() {
       if (['view', 'lights', 'winch', 'boards', 'behind', 'collect'].includes(key)) previewTools();
     } else tell(result);
   }
+  function showFullscreenChoice() {
+    const full = $('phone-fullscreen');
+    full.hidden =
+      !document.fullscreenElement &&
+      (!document.fullscreenEnabled ||
+        matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+    full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  }
+  document.addEventListener('fullscreenchange', showFullscreenChoice);
+  $('phone-fullscreen').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      $('phone-fullscreen').hidden = true;
+    }
+  };
+  $('phone-view').onclick = () => {
+    chase.cyclePreset(true);
+    $('view-name').textContent = cameraPresets[chase.preset].label;
+  };
+  $('phone-reset').onclick = () => {
+    chase.recenter();
+    $('view-name').textContent = cameraPresets[chase.preset].label;
+  };
   function mute() {
     audio = !audio;
-    const speaker = touch.el.querySelector('[data-tap="sound"]');
-
-    speaker.setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
     $('wave').setAttribute('d', audio ? 'M17 8q4 4 0 8m3-11q6 7 0 14' : 'm17 10 5 5m0-5-5 5');
-    speaker.querySelector('path:last-child').setAttribute('d', $('wave').getAttribute('d'));
+    $('phone-sound').textContent = audio ? 'Mute sound' : 'Enable sound';
     $('sound').setAttribute('aria-label', audio ? 'Mute sound' : 'Enable sound');
   }
   for (const [id, fn] of Object.entries({
@@ -905,6 +931,7 @@ async function play() {
     retry: quickRetry,
     again: reset,
     sound: mute,
+    'phone-sound': mute,
     camera: () => act('view'),
 
     tools,

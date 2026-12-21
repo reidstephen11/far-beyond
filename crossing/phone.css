@@ -112,12 +112,6 @@ body {
     font-size: 20px;
   }
 }
-.touch-mode #ui .touch-top {
-  gap: 5px;
-}
-.touch-mode #ui .touch-top button {
-  padding: 0 8px;
-}
 .touch-mode #ui .touch-right {
   gap: 6px;
 }
@@ -125,7 +119,7 @@ body {
   width: min(312px, 45vw);
   left: 50%;
   transform: translateX(-50%);
-  top: calc(max(env(safe-area-inset-top), 8px) + 48px);
+  top: calc(max(env(safe-area-inset-top), 8px) + 72px);
   padding: 6px 12px;
   background: linear-gradient(95deg, #101b16db, #101b16a6);
   border-radius: 2px 8px 8px 2px;
@@ -139,7 +133,7 @@ body {
 }
 @media (orientation: portrait) {
   .touch-mode #logbook {
-    top: calc(max(env(safe-area-inset-top), 8px) + 50px);
+    top: calc(max(env(safe-area-inset-top), 8px) + 72px);
     width: min(400px, 94vw);
   }
   .touch-mode #ui .touch-pile {
@@ -149,7 +143,7 @@ body {
 @media (max-height: 465px) and (orientation: landscape) {
   .touch-mode #ui[data-hud='dash'] .hud-stack {
     left: max(8px, env(safe-area-inset-left));
-    top: calc(max(8px, env(safe-area-inset-top)) + 125px);
+    top: var(--below-row);
   }
   .touch-mode #ui[data-hud='dash'] .hud-stack .mission {
     display: none;
@@ -160,7 +154,7 @@ body {
   .touch-mode #ui .touch-right {
     bottom: max(6px, env(safe-area-inset-bottom));
   }
-  .touch-mode #ui[data-hud='dash'] .inst-cluster {
+  .touch-mode #ui[data-hud='dash'] .hud {
     --speedo: 63px;
     --dial: 40px;
   }
@@ -218,7 +212,7 @@ body {
 }
 @media (max-width: 720px) and (orientation: landscape) {
   .touch-mode #logbook {
-    top: 42px;
+    top: calc(max(8px, env(safe-area-inset-top)) + 62px);
     width: 39vw;
   }
   .touch-mode #logbook p {
@@ -299,7 +293,7 @@ body.touch-mode #ui[data-hud='dash'] .crawl-gauges.auto-tilt.grounded::after {
   body.touch-mode #ui[data-hud='dash'] .hud .crawl-run:has(.run-tip:empty):has(strong:empty) {
     left: max(8px, env(safe-area-inset-left));
     transform: none;
-    top: calc(max(8px, env(safe-area-inset-top)) + var(--speedo) + 68 * var(--u));
+    top: var(--below-row);
   }
   body.touch-mode #ui[data-hud='dash'] .hud .crawl-run:has(.run-tip:empty) strong {
     font-size: calc(15 * var(--u));

@@ -56,7 +56,7 @@ export class TouchControls {
   constructor(
     root: HTMLElement,
     private readonly input: {
-      touchPress(action: Action | 'sound'): void;
+      touchPress(action: Action): void;
       touchHold(action: Action, pressed: boolean): void;
       touchJoystick(x: number, y: number): void;
     },
@@ -64,12 +64,6 @@ export class TouchControls {
     this.el = document.createElement('div');
     this.el.className = 'touch-controls hidden';
     this.el.innerHTML = `
-      <div class="touch-top">
-        <button type="button" class="touch-btn" data-tap="pause" aria-label="Pause">II</button>
-        <button type="button" class="touch-btn" data-tap="sound" aria-label="Mute sound">SOUND</button>
-        <button type="button" class="touch-btn" data-tap="lights" data-state="lightsOn" title="Headlights: off, low beam, high beam">LIGHTS</button>
-        <button type="button" class="touch-btn touch-fullscreen" aria-label="Full screen" hidden>⛶</button>
-      </div>
       <div class="touch-stick" aria-label="Steering"><div class="touch-stick-base"><p class="touch-stick-axis" aria-hidden="true"><span>GAS</span><span>BRAKE</span></p><div class="touch-stick-knob"></div></div></div>
       <div class="touch-right">
         <div class="touch-grid touch-drive">
@@ -104,7 +98,7 @@ export class TouchControls {
     // or the map's background) and close it again.
     this.el.addEventListener('touchend', (e) => e.cancelable && e.preventDefault(), { passive: false });
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap]')) {
-      const actions = (b.dataset.tap as string).split(' ') as (Action | 'sound')[];
+      const actions = (b.dataset.tap as string).split(' ') as Action[];
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         for (const a of actions) this.input.touchPress(a);
@@ -150,13 +144,6 @@ export class TouchControls {
     zone.addEventListener('pointerup', end);
     zone.addEventListener('pointercancel', end);
     zone.addEventListener('lostpointercapture', end);
-
-    const full = this.el.querySelector('.touch-fullscreen') as HTMLButtonElement;
-    full.hidden = !document.fullscreenEnabled;
-    full.addEventListener('pointerup', () => {
-      if (document.fullscreenElement) void document.exitFullscreen();
-      else void document.documentElement.requestFullscreen?.().catch(() => undefined);
-    });
 
     this.setActive(isTouchDevice());
   }

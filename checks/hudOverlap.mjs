@@ -28,7 +28,8 @@ const groups = {
   lamps: '.inst-lamps .lamp',
   stack: '.hud-stack > .paper:not(.hidden), .alert-rail .alerts > *',
   notices: '.notices .toasts > *, .notices .discovery > *',
-  buttons: '.touch-controls .touch-btn, .touch-stick-base, .touch-shifter, .camera-help button',
+  buttons:
+    '.touch-controls .touch-btn, .instrument-row button, .touch-stick-base, .touch-shifter, .camera-help button',
 };
 const failures = [];
 try {

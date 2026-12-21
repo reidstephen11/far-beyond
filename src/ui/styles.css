@@ -1466,13 +1466,6 @@ table.controls td {
   touch-action: none;
 }
 
-.touch-top {
-  top: max(calc(10 * var(--u)), env(safe-area-inset-top));
-  left: max(calc(12 * var(--u)), env(safe-area-inset-left));
-  display: flex;
-  gap: calc(6 * var(--u));
-}
-
 .touch-btn {
   min-width: calc(44 * var(--u));
   height: calc(42 * var(--u));
@@ -1848,26 +1841,6 @@ body.touch-mode:has(.alert-rail .toast) .discovery {
   max-width: min(calc(220 * var(--u)), 40vw);
 }
 
-.touch-mode .camera-help {
-  top: max(calc(10 * var(--u)), env(safe-area-inset-top));
-  right: max(calc(12 * var(--u)), env(safe-area-inset-right));
-  bottom: auto;
-  display: flex;
-  gap: calc(6 * var(--u));
-  padding: calc(4 * var(--u));
-}
-
-.touch-mode .camera-help .camera-hint,
-.touch-mode .camera-help kbd {
-  display: none;
-}
-
-.touch-mode .camera-help button {
-  margin: 0;
-  padding: calc(6 * var(--u)) calc(8 * var(--u));
-  font-size: calc(13 * var(--u));
-}
-
 .touch-mode .crawl-gauges,
 .touch-mode .hud.cockpit .crawl-gauges {
   right: auto;
@@ -1893,31 +1866,7 @@ body.touch-mode:has(.alert-rail .toast) .discovery {
   transform-origin: top left;
 }
 
-.touch-mode .hud.cockpit .camera-help {
-  bottom: auto;
-  right: max(calc(12 * var(--u)), env(safe-area-inset-right));
-  padding: calc(4 * var(--u));
-}
-
-.touch-mode .hud.cockpit .camera-help button {
-  font-size: calc(13 * var(--u));
-}
-
 @media (orientation: portrait) {
-  /* The top row and the camera buttons share one line: short labels, no gaps to spare. */
-  .touch-top {
-    gap: calc(4 * var(--u));
-  }
-
-  .touch-mode .camera-help .camera-preset-name,
-  .touch-mode .camera-help .camera-reset-label {
-    display: none;
-  }
-
-  .touch-mode .camera-help .camera-reset-icon {
-    display: inline;
-  }
-
   .touch-mode .compass {
     top: max(calc(60 * var(--u)), calc(env(safe-area-inset-top) + calc(50 * var(--u))));
     width: 64vw;
@@ -2474,39 +2423,6 @@ body.touch-mode:has(.alert-rail .toast) .discovery {
     text-overflow: ellipsis;
   }
 
-  .touch-mode .touch-top {
-    gap: calc(4 * var(--u));
-  }
-
-  .touch-mode .touch-top .touch-btn {
-    height: calc(34 * var(--u));
-    min-width: calc(36 * var(--u));
-    padding: 0 calc(7 * var(--u));
-    font-size: calc(12 * var(--u));
-  }
-
-  .touch-mode .camera-help {
-    gap: calc(4 * var(--u));
-    padding: calc(2 * var(--u));
-  }
-
-  .touch-mode .camera-help .camera-preset-name,
-  .touch-mode .camera-help .camera-reset-label,
-  .touch-mode .camera-help kbd {
-    display: none;
-  }
-
-  .touch-mode .camera-help .camera-reset-icon {
-    display: inline;
-  }
-
-  .touch-mode .camera-help button {
-    min-width: calc(36 * var(--u));
-    height: calc(32 * var(--u));
-    padding: 0 calc(8 * var(--u));
-    font-size: calc(13 * var(--u));
-  }
-
   .touch-mode .hud-readout {
     display: flex;
     flex-direction: column;
@@ -2674,25 +2590,6 @@ body.touch-mode:has(.alert-rail .toast) .discovery {
  * Compact phone HUD: the car and the track stay in the middle. One slim readout, a thin
  * compass, smaller thumbs, pitch/roll only when the lean is risky. Desktop is unchanged.
  */
-.touch-mode .touch-top .touch-btn {
-  height: calc(30 * var(--u));
-  min-width: calc(32 * var(--u));
-  padding: 0 calc(6 * var(--u));
-  font-size: calc(11 * var(--u));
-}
-
-.touch-mode .camera-help {
-  gap: calc(4 * var(--u));
-  padding: calc(2 * var(--u));
-}
-
-.touch-mode .camera-help button {
-  min-width: calc(32 * var(--u));
-  height: calc(30 * var(--u));
-  padding: 0 calc(7 * var(--u));
-  font-size: calc(12 * var(--u));
-}
-
 .touch-mode .compass {
   top: max(calc(8 * var(--u)), env(safe-area-inset-top));
   height: calc(22 * var(--u));
@@ -3269,10 +3166,6 @@ body.touch-mode:has(.alert-rail .toast) .discovery {
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
-  .touch-mode .hud.cockpit .camera-help {
-    padding: calc(2 * var(--u));
-  }
-
   .touch-mode .hud-readout .course-hint strong {
     overflow: hidden;
     white-space: nowrap;

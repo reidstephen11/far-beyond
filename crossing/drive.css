@@ -140,7 +140,7 @@ body #ui[data-hud='dash'] .hud .camera-help button {
   font-family: var(--body);
   border-radius: 2px;
 }
-body.touch-mode #ui[data-hud='dash'] .touch-controls .touch-btn {
+body.touch-mode #ui[data-hud='dash'] .touch-btn {
   font: 700 15px/1 var(--display);
   letter-spacing: 0.055em;
   border-radius: 4px;
@@ -152,7 +152,6 @@ body.touch-mode #ui[data-hud='dash'] .touch-controls .touch-btn {
 }
 body.touch-mode
   #ui[data-hud='dash']
-  .touch-controls
   .touch-btn:is([aria-pressed='true'], [aria-expanded='true'], .held, :active) {
   background: var(--amber);
   color: #101714;
@@ -160,16 +159,6 @@ body.touch-mode
 }
 body.touch-mode #ui .touch-controls .touch-btn[aria-disabled='true'] {
   opacity: 0.35;
-}
-body.touch-mode #ui .touch-top svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vertical-align: middle;
 }
 body.touch-mode #ui .touch-stick-base {
   border: 1px solid #fff7de85;
@@ -186,7 +175,7 @@ body.touch-mode #ui .touch-stick-axis {
   letter-spacing: 0.08em;
 }
 body.touch-mode #online {
-  top: calc(max(8px, env(safe-area-inset-top)) + 35px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
   left: 50%;
   right: auto;
   transform: translateX(-50%);
@@ -385,11 +374,20 @@ body #dialog:not(.arrival) p {
   color: #fff6e2;
   background: #ffffff12;
 }
-#dialog:not(.arrival) #phoneSettings {
+body.touch-mode #dialog:not(.arrival) {
+  align-content: safe center;
+  padding: max(12px, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(6vw, env(safe-area-inset-left));
+}
+#dialog:not(.arrival) #phoneSettings:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: min(320px, 86vw, 100%);
+  gap: 3px;
   margin: 0 0 10px;
 }
 #dialog:not(.arrival) #phoneSettings button {
-  margin-right: 4px;
+  padding-inline: 4px;
   color: #f0cb93;
 }
 #dialog:not(.arrival) button:focus {
@@ -449,8 +447,13 @@ body #dialog:not(.arrival) p {
     font-size: 15px;
     margin: 4px 0 12px;
   }
-  body #dialog:not(.arrival) #phoneSettings {
+  body #dialog:not(.arrival) #phoneSettings:not([hidden]) {
     margin: 0;
+  }
+  body.touch-mode #dialog:not(.arrival) p {
+    margin: 0 0 6px;
+    max-width: 100%;
+    line-height: 1.2;
   }
   /* Keep the result and the exit in view together on short phone screens. */
   body.touch-mode #hud #kit {
