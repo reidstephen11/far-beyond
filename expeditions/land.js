@@ -103,18 +103,49 @@ export function surfaceHeight(g) {
 
 function soilMaterial(map, axle) {
   const mat = new T.MeshLambertMaterial({ map, vertexColors: true });
+  const chute = new T.Vector3(route.line(381), route.waterAt(0, 381), -381);
   mat.customProgramCacheKey = () => 'expedition-' + route.id;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.chute = { value: chute };
     shader.uniforms.axle = axle;
     shader.uniforms.grit = { value: grain() };
     shader.vertexShader =
-      'varying vec3 soilPoint;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsoilPoint=position;');
-    shader.fragmentShader =
-      'varying vec3 soilPoint; uniform vec4 axle; uniform sampler2D grit;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
+      'uniform vec3 chute; varying float clay; varying vec3 soilPoint;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
         `
+        #include <begin_vertex>
+        soilPoint=position;
+        vec2 offset=abs(position.xz-chute.xz);
+        clay=(1.-smoothstep(2.6,4.8,offset.x))*(1.-smoothstep(4.,7.,offset.y))
+          *(1.-smoothstep(.43,.88,normal.y));
+      `,
+      );
+    shader.fragmentShader =
+      'uniform vec3 chute; varying float clay; varying vec3 soilPoint; uniform vec4 axle; uniform sampler2D grit;\n' +
+      // Project the texture up the clay faces. Leave a dark tide mark at the
+      // waterline and pale, broken layers where the banks have dried out.
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
+        #include <map_fragment>
+        if(clay>0.){
+          vec3 local=soilPoint-chute;
+          vec2 face=vec2(local.x - clamp(local.x,-1.,1.)*(local.z-3.5),local.y);
+          vec3 erosion=texture2D(grit,face*vec2(.14,.29)).rgb-.5;
+          float height=local.y+.24*erosion.r+.065*erosion.g+.025*erosion.b;
+          float dry=smoothstep(.14,.25,height)+.22*smoothstep(.65,.71,height);
+          vec3 tint=mix(vec3(.33,.25,.18),vec3(1.35,1.74,2.04),dry);
+          float layer=texture2D(grit,vec2(face.x*.08,height*1.1)).r;
+          tint*=.62+.61*layer+.76*erosion.r+.64*erosion.g+.36*erosion.b;
+          diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,face*.36).rgb*tint,clay);
+        }
+      `,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `
       #include <color_fragment>
       vec2 d=soilPoint.xz*vec2(1.,-1.)-axle.xy;
       float gap=length(max(vec2(0.),abs(vec2(dot(d,axle.wz*vec2(1.,-1.)),dot(d,axle.zw)))-vec2(.54,1.1)));
@@ -122,7 +153,7 @@ function soilMaterial(map, axle) {
       vec3 dust=texture2D(grit,soilPoint.xz*.051).rgb-.5;
       diffuseColor.rgb*=1.+dot(dust,vec3(.36,.18,.13));
     `,
-      );
+        );
   };
   return mat;
 }

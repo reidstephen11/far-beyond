@@ -76,7 +76,31 @@ if (id === 'cape') {
   assert.equal(r.surface(road(273), 273), S.Rock);
   assert.ok(ground(road(377), 377) - ground(road(379), 379) > 3);
   assert.ok(ground(road(377) + r.fork(377), 377) < ground(road(377), 377));
-  assert.ok(depth(0, 389) > 0.5 && depth(0, 382) < 0.05 && depth(0, 395) < 0.05);
+  // Follow the actual triangles down both Wrangler wheel tracks. The steep
+  // entry should run out into shallow mud without a second bank at its foot.
+  const { jeepTuning } = await import('../src/data/jeep.ts');
+  const chute = (a, s) => height(road(s) + a, s);
+  for (const a of [0, ...jeepTuning.wheels.filter((w) => w.front).map((w) => w.x)]) {
+    assert.ok(chute(a, 377) - chute(a, 379) > 3);
+    let lowest = Infinity;
+    for (let s = 378; s <= 384; s += 0.1) {
+      const y = chute(a, s);
+      lowest = Math.min(lowest, y);
+      assert.ok(y - lowest < 0.06, 'Uphill kick below the drop');
+      if (s < 380.5) continue;
+      const water = r.waterAt(road(s) + a, s) - y;
+      assert.ok(water > 0 && water < 0.4);
+      assert.equal(r.surface(road(s) + a, s), S.SoftBed);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const s of [380, 381, 382, 383, 384]) {
+      assert.ok(chute(side * 1, s) - chute(0, s) < 0.12);
+      assert.ok(chute(side * 2.1, s) - chute(0, s) > 3);
+    }
+    assert.ok(depth(side * 2.1, 388) > 0.5);
+  }
+  assert.ok(depth(0, 389) > 0.5 && depth(0, 395) < 0.05);
 } else {
   assert.equal(r.stages.length, 1);
   assert.equal(r.obstacle.id, climb);

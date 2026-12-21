@@ -33,7 +33,7 @@ export const stages = [
     stop: 335,
     id: 'gunshot',
     name: 'Gunshot Creek',
-    hint: 'Straight on is the drop. The rutted track on the right goes around the chute.',
+    hint: 'Line up straight before the drop. The narrow mud chute leads to the creek. Take the right fork to go around.',
     back: 'Take the left fork to climb around the drop. The wall is straight ahead',
   },
   {
@@ -107,6 +107,31 @@ export function flow(_x, s, out) {
 }
 export const fork = (s) => 11.8 * band(s, 370, 417, 21);
 const { sin, cos, abs, min, max } = Math;
+// The straight entry cuts through the near bank. Roll the bottom of the
+// face into a flooded wheel track, then open the walls at the creek.
+function gunshot(s, a, y, level, ruts, wav) {
+  const blend = band(s, 376, 385, 3) * (1 - ramp(2.4, 5, abs(a)));
+  if (!blend) return y;
+  const lip = 1 - ramp(374.7, 379.15, s);
+  const face = 1 - ramp(377.56, 378.9, s);
+  const foot = 1 - ramp(378.1, 380.45, s);
+  const floor =
+    level -
+    0.09 +
+    1.81 * lip +
+    2.05 * face +
+    foot -
+    0.22 * ramp(380, 387, s) -
+    (0.06 + 0.13 * lip) * ruts +
+    0.022 * wav;
+  const mouth = ramp(383.5, 388, s);
+  const width = 1.26 + 0.08 * sin(1.7 * s + a) + 0.045 * wav + 1.8 * mouth;
+  const wall = ramp(width, width + 0.65, abs(a));
+  const rim = 0.38 - 0.23 * (s - 377) + 0.22 * wav + 0.19 * sin(4 * a + s);
+  const cut = floor + wall * max(0, rim - floor);
+  return y + (cut - y) * blend;
+}
+
 export function section(s) {
   const c = nearest(s),
     t = c ? s - c.s : 0,
@@ -186,7 +211,7 @@ export function section(s) {
         dry *
         (1.08 + 0.59 * sin(s * 0.16 + x * 0.52) + 0.38 * cos(x * 0.63 - s * 0.27) + 0.18 * wav) +
       dry * ramp(3, 18, edge) * (2.7 + 2.2 * cos(x * 0.21 + s * 0.12));
-    const y =
+    let y =
       floor +
       bank +
       relief * (1 - 0.91 * flat) +
@@ -196,6 +221,7 @@ export function section(s) {
           0.078 * u * min(1, 3 / max(1, d)) * cos(s * 0.26) * dry -
           groove -
           wash);
+    if (c?.s === 389 && t < 0) y = gunshot(s, a, y, c.level, ruts, wav);
     const wet = c && y < c.level && bed < 7;
     const type = wet
       ? c.s === 273
