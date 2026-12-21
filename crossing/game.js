@@ -1005,21 +1005,34 @@ async function play() {
   function pan(dx, dy) {
     chase.orbit(chase.preset === 'cockpit' ? dx : -dx, dy);
   }
-  let drag;
+  // Only touches that start on the scenery count. The pedals capture their own fingers.
+  const pointers = new Map();
+  canvas.style.touchAction = 'none';
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
-    drag = e;
+    pointers.set(e.pointerId, e);
   };
   canvas.onpointermove = (e) => {
-    if (drag && e.pointerId === drag.pointerId && !menu) {
+    const drag = pointers.get(e.pointerId);
+    if (!drag) return;
+    pointers.set(e.pointerId, e);
+    if (menu || paused) return;
+    if (pointers.size === 2 && e.pointerType === 'touch' && chase.preset !== 'cockpit') {
+      const [a, b] = pointers.values();
+      const other = a === e ? b : a;
+      if (other.pointerType !== 'touch') return;
+      const gap = (p) => Math.max(24, Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY));
+      chase.pinch(gap(e) / gap(drag));
+    } else if (pointers.size === 1) {
       const dx = (e.clientX - drag.clientX) * 0.006;
       const dy = (e.clientY - drag.clientY) * 0.006;
       if (e.pointerType === 'touch') pan(dx, dy);
       else chase.orbit(dx, dy);
-      drag = e;
     }
   };
-  canvas.onlostpointercapture = () => (drag = null);
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+    pointers.delete(e.pointerId);
+  };
   canvas.onwheel = (e) => chase.zoom(Math.sign(e.deltaY));
   const down = (...names) => Number(names.some((k) => keys.has(k)));
   let padPrev = [];

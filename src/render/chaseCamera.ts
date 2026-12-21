@@ -104,6 +104,10 @@ export class ChaseCamera {
     this.initialised = false;
   }
 
+  pinch(scale: number): void {
+    this.distance = THREE.MathUtils.clamp(this.distance / scale, C.minDistance, C.maxDistance);
+  }
+
   zoom(steps: number): void {
     this.distance = THREE.MathUtils.clamp(this.distance + steps * C.zoomStep, C.minDistance, C.maxDistance);
   }
