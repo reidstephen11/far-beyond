@@ -170,7 +170,7 @@ try {
   await press(0);
   await expectSetup(keys, 'wire');
   assert.equal(args(keys).get('room'), 'map-check');
-  assert.match(await keys.innerText('#vehicle'), /Perentie/);
+  assert.match(await keys.innerText('#vehicle'), /Perentie/i);
   assert.deepEqual(errors, []);
   console.log('Keyboard, simulated controller, room and Perentie passed');
 } finally {

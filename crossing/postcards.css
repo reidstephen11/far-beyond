@@ -1,7 +1,7 @@
 /* The photograph and map share one full screen. Keep the garage's other pages
    and both single-track editions on their own scaled layouts. */
 #garage.postcards {
-  --gold: #ffc45e;
+  --gold: #ff935f;
   --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
   --top: max(3.5vh, env(safe-area-inset-top));
   --bottom: max(6.5vh, env(safe-area-inset-bottom));
@@ -10,7 +10,7 @@
   --logo: min(8.4vw, 15vh);
   --map: min(36vw, 54vh);
   --pin: clamp(5px, calc(var(--map) * 0.026), 16px);
-  background: #0d211c;
+  background: #1c1612;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -42,9 +42,9 @@
 }
 #garage.postcards .print::after {
   background:
-    linear-gradient(0deg, #0c1916 2%, #0d211c 27%, #0b171570 40%, transparent 57%),
-    linear-gradient(90deg, #0d211c 19%, #0e261ec7 34%, #13231c16 62%, transparent 80%),
-    linear-gradient(#08150e4a, transparent 24%);
+    linear-gradient(0deg, #151210 2%, #1c1612 27%, #14100e70 40%, transparent 57%),
+    linear-gradient(90deg, #1c1612 19%, #1f1815c7 34%, #1f1a1716 62%, transparent 80%),
+    linear-gradient(#110e0c4a, transparent 24%);
 }
 #garage.postcards .sheet .trail-title {
   display: block;
@@ -53,14 +53,15 @@
   left: var(--edge);
 }
 #garage.postcards .trail-title svg {
-  width: var(--logo);
+  /* The logo is wide: about 3.5 times as wide as it is tall. */
+  width: calc(var(--logo) * 2);
   height: auto;
 }
 #garage.postcards #menu-title {
   position: absolute;
-  top: calc(var(--top) + var(--logo) * 0.35);
+  top: calc(var(--top) + var(--logo) * 0.29);
   transform: translateY(-50%);
-  left: calc(var(--edge) + var(--logo) + 1.8vw);
+  left: calc(var(--edge) + var(--logo) * 2 + 1.8vw);
   font-size: min(2.75vw, 5vh);
 }
 #garage.postcards #back {
@@ -90,7 +91,7 @@
   top: 44%;
   transform: translateY(-50%);
   background: center/contain no-repeat;
-  filter: drop-shadow(0 3px 9px #0615116b);
+  filter: drop-shadow(0 3px 9px #110c0a6b);
   touch-action: manipulation;
 }
 /* Wire Ridge and Sawtooth Spur share a district. Link the second dot to the coast. */
@@ -111,7 +112,7 @@
   height: var(--pin);
   transform: translate(-50%, -50%);
   background: var(--cream);
-  border: clamp(1px, 0.14vw, 3px) solid #10251e;
+  border: clamp(1px, 0.14vw, 3px) solid #1f1916;
   border-radius: 50%;
   cursor: pointer;
 }
@@ -128,16 +129,16 @@
 .track-map i.selected {
   background: var(--gold);
   z-index: 1;
-  box-shadow: 0 0 0 1px #13261d;
+  box-shadow: 0 0 0 1px #211b18;
 }
 .track-map i.selected::after {
   width: calc(var(--pin) * 2.05);
   height: calc(var(--pin) * 2.05);
   border: clamp(1.5px, 0.16vw, 4px) solid var(--gold);
   box-shadow:
-    0 0 0 1px #10231fbd,
-    inset 0 0 0 1px #10231fbd,
-    0 0 0 calc(var(--pin) * 0.45) #ffc45e4d;
+    0 0 0 1px #1e1815bd,
+    inset 0 0 0 1px #1e1815bd,
+    0 0 0 calc(var(--pin) * 0.45) #ff935f4d;
 }
 .track-caption {
   position: absolute;
@@ -145,8 +146,8 @@
   bottom: var(--above);
   max-width: 36%;
   text-shadow:
-    0 2px 9px #0c1815,
-    0 1px 3px #0c1815;
+    0 2px 9px #15110f,
+    0 1px 3px #15110f;
 }
 .track-caption span {
   display: block;
@@ -174,13 +175,14 @@
   height: 8vh;
   min-height: 44px;
   padding: 0 1.8vw;
-  font: 700 clamp(18px, 2.2vw, 50px)/1 var(--display);
-  background: var(--gold);
+  font: 700 clamp(18px, 2.2vw, 50px)/1 var(--head);
+  text-transform: uppercase;
+  background: var(--cta);
   color: var(--ink);
   border-radius: 0.65vw;
 }
 #garage.postcards #select-track:hover {
-  background: var(--butter);
+  background: #ffa77a;
 }
 #select-track svg {
   width: 3vw;
@@ -202,8 +204,8 @@
   overflow: hidden;
   padding: 0;
   isolation: isolate;
-  background: #142721;
-  box-shadow: 0 5px 12px #08120c66;
+  background: #221c19;
+  box-shadow: 0 5px 12px #0f0c0b66;
   border-radius: 0.65vw;
 }
 .postcard-row button img,
@@ -222,11 +224,11 @@
   z-index: -2;
 }
 .postcard-row button::before {
-  background: linear-gradient(0deg, #08130ff5, #0b171396 38%, #0b181326 83%);
+  background: linear-gradient(0deg, #100d0bf5, #14100e96 38%, #14110f26 83%);
   z-index: -1;
 }
 .postcard-row button::after {
-  box-shadow: inset 0 0 0 1px #fff6e157;
+  box-shadow: inset 0 0 0 1px #fff6e957;
 }
 .postcard-row button:hover::after {
   box-shadow: inset 0 0 0 2px var(--cream);
@@ -242,7 +244,8 @@
   position: absolute;
   left: 7%;
   bottom: 12%;
-  font: normal min(1.79vw, 3.85vh)/1.1 var(--serif);
+  font: 700 min(1.79vw, 3.85vh)/1.1 var(--serif);
+  text-transform: uppercase;
   color: inherit;
   text-transform: none;
   letter-spacing: -0.035em;
@@ -254,7 +257,7 @@
   left: 7%;
   font: 700 min(1.6vw, 3vh)/1.1 var(--display);
   padding: 0.15em 0.34em;
-  background: #0b221ddb;
+  background: #1c1511db;
   border-radius: 0.25em;
 }
 .postcard-row button[aria-pressed='true'] span {
@@ -318,11 +321,15 @@
     object-position: 54% 50%;
   }
   #garage.postcards .print::after {
-    background: linear-gradient(#0b211ced, transparent 22%, transparent 34%, #0d211c 61%);
+    background: linear-gradient(#1b1411ed, transparent 22%, transparent 34%, #1c1612 61%);
+  }
+  #garage.postcards .trail-title svg {
+    width: calc(var(--logo) * 1.75);
   }
   #garage.postcards #menu-title {
-    font-size: min(5.8vw, 4.4vh);
-    left: calc(var(--edge) + var(--logo) + 3vw);
+    top: calc(var(--top) + var(--logo) * 0.25);
+    font-size: min(5vw, 4vh);
+    left: calc(var(--edge) + var(--logo) * 1.75 + 3vw);
   }
   #garage.postcards #back {
     padding: 0 3vw;

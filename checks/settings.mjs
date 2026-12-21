@@ -81,7 +81,7 @@ try {
     assert.ok(fit[1] <= fit[0] + 1);
     await photograph(t, 'panel' + width);
     await t.tap('#about-game');
-    assert.equal(await t.locator('#preferences-about details').count(), 4);
+    assert.equal(await t.locator('#preferences-about details').count(), 6);
     assert.match(await t.innerText('#preferences-about'), /Mapzen/);
     await t.tap('#preferences-done');
     await t.tap('#preferences-done');

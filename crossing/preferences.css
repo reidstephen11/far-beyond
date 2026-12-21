@@ -7,11 +7,11 @@
   align-items: center;
   padding: 0 17px;
   min-height: 44px;
-  background: #12211ded;
-  border: 1px solid #fff6e166;
+  background: #1d1816ed;
+  border: 1px solid #fff6e966;
   border-radius: 9px;
   font: 600 17px/1 var(--body);
-  color: #fff6e1;
+  color: #fff6e9;
 }
 #garage #garage-settings[hidden],
 #preferences [hidden],
@@ -25,13 +25,13 @@
   display: block;
   margin-top: 3px;
   font: 600 12px/1 var(--body);
-  color: #ffda91;
+  color: #ff935f;
 }
 #garage-settings svg {
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: #ffda91;
+  stroke: #ff935f;
   stroke-width: 1.8;
 }
 @media (orientation: landscape) and (max-height: 550px) {
@@ -56,16 +56,16 @@
   max-height: min(94dvh, 760px);
   padding: 0 26px 20px;
   overscroll-behavior: contain;
-  color: #fff6e1;
-  background: #12241f;
+  color: #fff6e9;
+  background: #1f1a17;
   color-scheme: dark;
-  border: 1px solid #96a99790;
+  border: 1px solid #a49e9b90;
   border-radius: 18px;
   box-shadow: 0 16px 60px #0009;
   font: 600 16px/1.35 var(--body);
 }
 #preferences::backdrop {
-  background: #07110fd9;
+  background: #0e0b0ad9;
   backdrop-filter: blur(5px);
 }
 #preferences header,
@@ -78,25 +78,24 @@
 #preferences header {
   position: sticky;
   top: 0;
-  background: #12241f;
+  background: #1f1a17;
   z-index: 1;
   padding: 18px 0 12px;
-  border-bottom: 1px solid #fff6e12b;
+  border-bottom: 1px solid #fff6e92b;
 }
 #preferences :is(h2, h3, p) {
   margin: 0;
 }
 #preferences h2 {
-  font:
-    normal 33px/1.14 Georgia,
-    serif;
-  letter-spacing: -0.025em;
+  font: 700 33px/1.14 var(--head);
+  letter-spacing: 0;
+  text-transform: uppercase;
   margin-top: 3px;
 }
 #preferences :is(legend, small, h3) {
   padding: 0;
   font: 700 12px/1.25 var(--body);
-  color: #ffca79;
+  color: #ff9f6e;
   text-transform: uppercase;
   letter-spacing: 0.13em;
 }
@@ -114,7 +113,7 @@
   min-height: 44px;
 }
 #preferences input {
-  accent-color: #ffda91;
+  accent-color: #ff935f;
   cursor: pointer;
   margin: 0;
   width: 100%;
@@ -122,14 +121,14 @@
   height: 42px;
 }
 #preferences output {
-  color: #ffda91;
+  color: #ff935f;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 #preferences button {
   color: inherit;
-  background: #223a32;
-  border: 1px solid #fff6e144;
+  background: #332c29;
+  border: 1px solid #fff6e944;
   border-radius: 9px;
   cursor: pointer;
   font: inherit;
@@ -138,16 +137,16 @@
   touch-action: manipulation;
 }
 #preferences button:hover {
-  background: #324c43;
+  background: #453d39;
 }
 #preferences :focus-visible {
-  outline: 2px solid #ffecc1;
+  outline: 2px solid #ffd9c4;
   outline-offset: 2px;
 }
 #preferences button[aria-pressed='true'],
 #preferences #preferences-done {
-  color: #1e261a;
-  background: #ffda91;
+  color: #1c1511;
+  background: #ff763a;
 }
 #preferences .choices {
   display: flex;
@@ -159,15 +158,15 @@
 }
 #preferences #difficulty-next {
   margin-top: 4px;
-  color: #ffda91;
+  color: #ff935f;
 }
 #preferences p {
-  color: #d8e3d8;
+  color: #e0dddb;
   font-size: 15px;
   line-height: 1.42;
 }
 #preferences footer {
-  border-top: 1px solid #fff6e12b;
+  border-top: 1px solid #fff6e92b;
   margin-top: 18px;
   padding-top: 14px;
 }
@@ -178,13 +177,13 @@
 #preferences #defaults {
   background: none;
   border: 0;
-  color: #d8e3d8;
+  color: #e0dddb;
 }
 #preferences-about :is(h3, p) {
   margin-top: 13px;
 }
 #preferences-about a {
-  color: #ffda91;
+  color: #ff935f;
 }
 #preferences details {
   margin: 7px 0 0;
@@ -192,7 +191,7 @@
 #preferences summary {
   cursor: pointer;
   padding: 10px 0;
-  color: #ffda91;
+  color: #ff935f;
 }
 #preferences pre {
   line-height: 1.5;
@@ -277,5 +276,5 @@
 }
 #garage #garage-settings:active,
 #preferences button:active {
-  border-color: #ffda91;
+  border-color: #ff935f;
 }

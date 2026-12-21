@@ -16,6 +16,8 @@
     "@dimforge/rapier3d-compat": "0.21.0",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
     "three": "0.186.1"
   },
   "devDependencies": {
