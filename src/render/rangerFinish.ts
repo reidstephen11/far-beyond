@@ -1,3 +1,4 @@
+import { touringWear } from './wornPaint';
 import * as T from 'three';
 import { VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { rangerCabin } from '../data/ranger';
@@ -216,4 +217,5 @@ export function rangerFinish(material: T.MeshPhysicalMaterial) {
   material.map = new T.CanvasTexture(canvas);
   material.map.colorSpace = T.SRGBColorSpace;
   material.map.anisotropy = 8;
+  touringWear(material, [-1.635, 1.635], 0.45);
 }

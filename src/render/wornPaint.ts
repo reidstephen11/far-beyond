@@ -42,15 +42,20 @@ export function wearTile(): THREE.DataTexture {
  * A touring truck's gloss paint: slightly wavy reflections, a film of dry dust along the lower
  * panels and behind the wheels, and a little haze on top. For trucks whose decals share the paint
  * texture: plain panels carry a UV of -1, so badges, plates and dials stay clean. It is projected
- * in the truck's own metres and leaves the simulation's mud and damage on top.
+ * in the truck's own metres; `dust` thins the film, and  leaves the simulation's the simulation's mud and damage on top.
  */
-export function touringWear(material: THREE.MeshPhysicalMaterial, axles: readonly [number, number]): void {
+export function touringWear(
+  material: THREE.MeshPhysicalMaterial,
+  axles: readonly [number, number],
+  dust = 1,
+): void {
   const map = wearTile();
   material.addEventListener('dispose', () => map.dispose());
   const before = material.onBeforeCompile;
   material.onBeforeCompile = function (shader, renderer) {
     before.call(this, shader, renderer);
     shader.uniforms.roadTile = { value: map };
+    shader.uniforms.roadDusty = { value: dust };
     shader.uniforms.roadAxles = { value: new THREE.Vector2(...axles) };
     shader.vertexShader =
       'attribute float tag;\nvarying vec3 vRoadPos;\nvarying vec3 vRoadFace;\nvarying float vRoadBody;\n' +
@@ -68,6 +73,7 @@ export function touringWear(material: THREE.MeshPhysicalMaterial, axles: readonl
       varying float vRoadBody;
       uniform sampler2D roadTile;
       uniform vec2 roadAxles;
+      uniform float roadDusty;
       ` +
       shader.fragmentShader
         .replace(
@@ -94,7 +100,7 @@ export function touringWear(material: THREE.MeshPhysicalMaterial, axles: readonl
           float low = upright * (1.0 - smoothstep(edge - 0.52, edge + 0.14, vRoadPos.y));
           float streak = texture2D(roadTile, roadUv * vec2(1.4, 0.5)).g - 0.5;
           float film = smoothstep(0.7, 0.95, roadFace.y) * (0.13 + 0.25 * max(0.0, roadBroad.r + 0.3 * roadFine.b));
-          roadDust = roadOn * clamp(0.44 * low * (1.0 - 0.7 * max(0.0, streak)) + film + 0.05 * upright, 0.0, 0.6);
+          roadDust = roadOn * clamp(0.44 * low * (1.0 - 0.7 * max(0.0, streak)) + film + 0.05 * upright, 0.0, 0.6) * roadDusty;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.14, 0.105), roadDust);
         }`,
         )

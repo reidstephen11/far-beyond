@@ -180,7 +180,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     finish: rangerFinish,
     springs: 'leaf',
     suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.42, rear: 0.324, axleX: 0.55 } },
-    lamps: { head: [-0.794, 0.794].map((x) => ({ x, y: 0.548, z: -2.47 })) },
+    lamps: { head: [-0.767, 0.767].map((x) => ({ x, y: 0.548, z: -2.32 })) },
   },
   rodeo: {
     name: 'holden-rodeo-lx',
