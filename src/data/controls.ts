@@ -297,7 +297,7 @@ export function touchControlsTable(
     ['Placing boards / choosing anchor', 'Joystick, then USE to confirm or BACK to cancel'],
     ['Orbit camera', 'Drag a finger on the view'],
     ['Camera distance', 'Pinch with two fingers on the view'],
-    ['Open menu', 'Menu, between the instruments and compass'],
+    ['Open menu', 'Menu, top right'],
     ['Cycle views / recenter camera', 'Menu → View or Reset view'],
     ['Sound / full screen', 'Menu → sound or full screen, where available'],
     ['Headlights', 'Tools → Lights'],

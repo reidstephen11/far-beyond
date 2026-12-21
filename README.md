@@ -80,7 +80,7 @@ Tyres can go flat and the engine can fail. Water washes off mud, but the body st
 ## Phone
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer.
-Tap **Menu** between the instruments and compass to pause. Change or reset the view, mute sound, try separate pedals, switch hands or go full screen where supported. Tap **Resume** to keep driving.
+Tap **Menu** at the top right to pause. Change or reset the view, mute sound, try separate pedals, switch hands or go full screen where supported. Tap **Resume** to keep driving.
 
 Tap **Tools** for low range, crawl, diff locks, tyre pressure and lights. The letters on the button show low range, crawl, front and rear locks and the handbrake. Faults and the handbrake still show on the dash. Tap **Back to driving** when you're done. **View** changes camera.
 

@@ -107,7 +107,11 @@ export class HudPlacer {
   private pending = false;
 
   constructor(private readonly hud: HTMLElement) {
-    this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.place());
+    // Placement can start watching new panels. Let the browser finish reporting sizes first.
+    this.observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => requestAnimationFrame(() => this.place()));
     addEventListener('resize', () => this.request());
   }
 

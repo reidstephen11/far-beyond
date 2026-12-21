@@ -51,8 +51,9 @@ try {
     const convoy = await page.locator('#online').boundingBox();
     assert.ok(convoy.y >= button.y + button.height);
     assert.ok(compass.width >= 80);
-    assert.ok(dials.y < 16 && dials.x + dials.width <= button.x && button.x + button.width <= compass.x);
-    assert.ok(button.width >= 44 && button.height >= 44 && compass.x + compass.width <= width);
+    assert.ok(dials.y < 16 && dials.x + dials.width < compass.x && compass.x + compass.width < button.x);
+    assert.ok(button.width >= 44 && button.height >= 44 && button.x + button.width === width - 8);
+    if (width > height) assert.ok(Math.abs(compass.x + compass.width / 2 - width / 2) < 1);
     for (const part of [button, compass])
       assert.ok(Math.abs(part.y + part.height / 2 - dials.y - dials.height / 2) < 2);
     assert.equal(await page.locator('.camera-help:visible, #hud nav:visible').count(), 0);
