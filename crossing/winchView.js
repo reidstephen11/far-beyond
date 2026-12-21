@@ -10,61 +10,48 @@ const symbols = {
 };
 const icon = (kind) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + symbols[kind] + '"/></svg>';
 
-// Frame the whole fan once, with room for the list and the attach bar.
-// Browsing points only moves the cable. It never rotates or zooms the scene.
+// Look straight down with the front of the truck up the screen. The same
+// number of pixels always means the same distance, even on a tall phone.
 function frame(origin, forward, points, bounds) {
-  const camera = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.06, 440);
-  camera.position.copy(origin).addScaledVector(forward, -7);
-  camera.position.y += 9;
-  const elevations = [origin, ...points].map((p) => {
-    const v = new T.Vector3().subVectors(p, camera.position);
-    return Math.atan2(v.y, v.dot(forward));
-  });
-  const pitch = (Math.min(...elevations) + Math.max(...elevations)) / 2;
-  camera.lookAt(camera.position.clone().add(forward));
-  camera.rotateX(pitch);
+  const right = new T.Vector3(-forward.z, 0, forward.x);
+  const offsets = points.map((p) => new T.Vector3().subVectors(p, origin));
+  const sides = offsets.map((d) => d.dot(right));
+  const left = Math.min(-3, ...sides);
+  const width = Math.max(3, ...sides) - left;
+  const depth = Math.max(8, ...offsets.map((d) => d.dot(forward)));
+  const scale = Math.max(
+    1,
+    Math.min(
+      (bounds.right - bounds.left - 64) / width,
+      (bounds.bottom - bounds.top - 56) / (depth + 5),
+      Math.min(innerHeight, innerWidth) / 14,
+    ),
+  );
+  const x = (bounds.left + bounds.right) / 2 - (left + width / 2) * scale;
+  const y = (bounds.top + bounds.bottom + (depth - 5) * scale) / 2;
+  const camera = new T.OrthographicCamera(
+    -x / scale,
+    (innerWidth - x) / scale,
+    y / scale,
+    (y - innerHeight) / scale,
+    0.1,
+    150,
+  );
+  camera.position.copy(origin);
+  camera.position.y += 42;
+  camera.up.copy(forward);
+  camera.lookAt(origin);
   camera.updateMatrixWorld();
-  const project = (p) => new T.Vector3().copy(p).project(camera);
-  const start = project(origin);
-  const projected = [start, ...points.map(project)];
-  const left = Math.min(...projected.map((p) => p.x));
-  const right = Math.max(...projected.map((p) => p.x));
-  const bottom = Math.min(...projected.map((p) => p.y));
-  const top = Math.max(...projected.map((p) => p.y));
-  const width = innerWidth - bounds.left;
-  const height = bounds.bottom - bounds.top;
-  const zoom = (camera.zoom = Math.min(
-    1.42,
-    (2 * (width - 74)) / (innerWidth * Math.max(0.01, right - left)),
-    (2 * Math.max(10, height - 54)) / (innerHeight * Math.max(0.01, top - bottom)),
-  ));
-  // Centre the truck where possible. Only shift it when a wide pull needs room.
-  const shift = T.MathUtils.clamp(
-    0,
-    37 - (width + left * zoom * innerWidth) / 2,
-    (width - right * zoom * innerWidth) / 2 - 37,
-  );
-  const foot = Math.min(
-    bounds.bottom - 0.5 * (start.y - bottom) * zoom * innerHeight,
-    (bounds.top + bounds.bottom) / 2 + 0.25 * (top - start.y) * zoom * innerHeight + 50,
-  );
-  camera.setViewOffset(
-    innerWidth,
-    innerHeight,
-    -bounds.left / 2 - shift,
-    ((1 - start.y * zoom) * innerHeight) / 2 - foot,
-    innerWidth,
-    innerHeight,
-  );
-  return camera;
+  return { camera, x, y, scale };
 }
 
 export function winchView(c, render, close, pad, touch) {
   const v = c.vehicle,
     m = v.tuning.winchMount;
   const origin = new T.Vector3().copy(v.localToWorld(m.x, m.y, m.z));
-  const f = v.forward(),
-    forward = new T.Vector3(f.x, 0, f.z).normalize();
+  const f = v.forward();
+  const forward = new T.Vector3(f.x, 0, f.z).normalize();
+  if (!forward.lengthSq()) forward.set(0, 0, -1);
   // targets() puts recovery points on other trucks first, then nearest first.
   const all = targets(c).map(({ anchor, d }, i) => {
     const delta = new T.Vector3().subVectors(anchor.point, origin);
@@ -87,15 +74,20 @@ export function winchView(c, render, close, pad, touch) {
   root.id = 'winch-view';
   root.setAttribute('aria-label', 'Choose anchor');
   root.innerHTML = `
-    <svg class="cable" aria-hidden="true"><line/><line/><circle r="5"/></svg>
+    <svg class="cable" aria-hidden="true">
+      <g class="ranges"><circle/><circle/><circle/></g>
+      <line/><line/><circle class="mount" r="4"/>
+    </svg>
     <div class="pins"></div>
     <aside>
       <header>Choose anchor <span></span></header>
       <div class="sectors" aria-label="Direction"></div>
       <div class="points"></div>
     </aside>
-    <button class="toggle" aria-expanded="false">List</button>
+    <button class="toggle" aria-expanded="false"></button>
+    <div class="map-title">Winch points</div>
     <button class="cancel" aria-label="Cancel">×</button>
+    <div class="map-filters"></div>
     <footer>
       <button class="prev" aria-label="Previous winch point">‹</button>
       <div class="readout" aria-live="polite"><b></b><span></span></div>
@@ -105,14 +97,26 @@ export function winchView(c, render, close, pad, touch) {
   document.body.append(root);
   const find = (s) => root.querySelector(s);
   const attach = () => close(selected.anchor);
+  const sectors = find('.sectors');
+  const filters = find('.map-filters');
   const toggle = (open) => {
     root.classList.toggle('expanded', open);
     find('.toggle').setAttribute('aria-expanded', String(open));
-    find('.toggle').textContent = open ? 'Map' : 'List';
+    find('.toggle').textContent = open ? 'Map' : 'List · ' + list.length;
+    // Upright phones have room to filter and zoom without opening the list.
+    const onMap = !open && getComputedStyle(filters).display !== 'none';
+    if (onMap && sectors.parentNode !== filters) filters.append(sectors);
+    if (!onMap && sectors.parentNode === filters) find('.points').before(sectors);
     if (open) selected.row.scrollIntoView({ block: 'nearest' });
   };
+  function showReadout(item) {
+    find('.readout b').textContent = item.number + ' · ' + item.anchor.label;
+    find('.readout span').textContent = item.distance + '  ·  ' + item.direction;
+  }
   function show(item, scroll = true) {
     selected = item;
+    item.pin.hidden = false;
+    spacePins();
     for (const entry of all) {
       for (const button of [entry.row, entry.pin])
         button.setAttribute('aria-pressed', String(entry === item));
@@ -121,8 +125,7 @@ export function winchView(c, render, close, pad, touch) {
       line.setAttribute('x2', item.x);
       line.setAttribute('y2', item.y);
     }
-    find('.readout b').textContent = item.number + ' · ' + item.anchor.label;
-    find('.readout span').textContent = item.distance + '  ·  ' + item.direction;
+    showReadout(item);
     if (scroll) item.row.scrollIntoView({ block: 'nearest' });
   }
   function move(n, across = false) {
@@ -135,7 +138,8 @@ export function winchView(c, render, close, pad, touch) {
     const row = (item.row = document.createElement('button'));
     pin.className = 'pin';
     pin.tabIndex = -1;
-    pin.textContent = number;
+    pin.hidden = true;
+    pin.innerHTML = '<b>' + number + '</b>';
     const name = number + ' · ' + anchor.label + ' · ' + distance + ' · ' + direction;
     pin.setAttribute('aria-label', name);
     pin.title = name;
@@ -156,26 +160,36 @@ export function winchView(c, render, close, pad, touch) {
       toggle(false);
       find('.hook').focus();
     };
-    row.onpointerenter = () => pin.classList.add('highlight');
-    row.onpointerleave = () => pin.classList.remove('highlight');
+
     pin.onpointerenter = () => row.classList.add('highlight');
     pin.onpointerleave = () => row.classList.remove('highlight');
     find('.points').append(row);
     find('.pins').append(pin);
   }
-  // Keep the numbers and positions fixed. Crowded points remain directly
-  // selectable in the list, even if two points lie on the very same ray.
+  // Never cover the chosen anchor, the truck or the cable with another
+  // button. Even points on top of one another are available by list or arrow.
+  let mount;
   function spacePins() {
-    const occupied = [preferred(list)];
-    const spacing = Math.max(48, Math.min(78, innerWidth * 0.046));
+    const occupied = [];
+    const size = selected.pin.offsetWidth;
+    const end = new T.Vector3(selected.x, selected.y, 0);
+    // Lift a short pull's number off the bumper. Keep the cable endpoint exact.
+    const short = mount.distanceTo(end) < size * 0.85;
+    selected.pin.classList.toggle('short', short);
+    occupied.push({ x: end.x, y: end.y - (short ? size * 0.75 : 0) });
+    const pull = new T.Line3(mount, end);
+    const nearest = new T.Vector3();
     for (const item of all) {
-      const hidden = !list.includes(item);
-      item.row.hidden = item.pin.hidden = hidden;
-      if (hidden) continue;
-      const crowded =
-        item !== occupied[0] && occupied.some((o) => Math.hypot(o.x - item.x, o.y - item.y) < spacing);
-      item.pin.classList.toggle('dot', crowded);
-      if (!crowded && item !== occupied[0]) occupied.push(item);
+      item.row.hidden = !list.includes(item);
+      if (item === selected) continue;
+      item.pin.classList.remove('short');
+      const point = new T.Vector3(item.x, item.y, 0);
+      pull.closestPointToPoint(point, true, nearest);
+      item.pin.hidden =
+        item.row.hidden ||
+        point.distanceTo(nearest) < size * 0.72 ||
+        occupied.some((o) => Math.abs(o.x - item.x) < size && Math.abs(o.y - item.y) < size);
+      if (!item.pin.hidden) occupied.push(item);
     }
   }
   for (const sector of ['All', 'Left', 'Ahead', 'Right']) {
@@ -188,47 +202,53 @@ export function winchView(c, render, close, pad, touch) {
       list = matches;
       for (const b of find('.sectors').children) b.setAttribute('aria-pressed', String(b === button));
       find('header span').textContent = list.length;
-      spacePins();
-      show(list.includes(selected) ? selected : preferred(list));
+      selected = list.includes(selected) ? selected : preferred(list);
+      refresh();
     };
     find('.sectors').append(button);
   }
   find('header span').textContent = all.length;
   function refresh() {
     const compact = find('.toggle').offsetWidth > 0;
-    if (!compact) toggle(false);
-    const camera = frame(
+    toggle(compact && root.classList.contains('expanded'));
+    // On short screens use the space between the corner buttons as well.
+    const wide = compact && innerHeight < 420 && innerWidth >= 480;
+    const gutter = wide ? find('.toggle').getBoundingClientRect().right : 0;
+    const { camera, x, y, scale } = frame(
       origin,
       forward,
-      all.map((t) => t.anchor.point),
+      list.map((t) => t.anchor.point),
       {
-        left: compact ? 0 : find('aside').getBoundingClientRect().right,
-        top: find('.cancel').getBoundingClientRect().bottom,
-        bottom: find('footer').getBoundingClientRect().top - Math.min(116, innerHeight * 0.14),
+        left: compact ? gutter : find('aside').getBoundingClientRect().right,
+        right: innerWidth - gutter,
+        top: wide ? 0 : find('.cancel').getBoundingClientRect().bottom,
+        bottom: find('footer').getBoundingClientRect().top - filters.offsetHeight,
       },
     );
     render(camera);
-    function project(point) {
-      const p = new T.Vector3().copy(point).project(camera);
-      return { x: ((1 + p.x) * innerWidth) / 2, y: ((1 - p.y) * innerHeight) / 2 };
-    }
-    const a = project(origin);
+    mount = new T.Vector3(x, y, 0);
     for (const line of root.querySelectorAll('line')) {
-      line.setAttribute('x1', a.x);
-      line.setAttribute('y1', a.y);
+      line.setAttribute('x1', x);
+      line.setAttribute('y1', y);
     }
-    find('circle').setAttribute('cx', a.x);
-    find('circle').setAttribute('cy', a.y);
+    find('.mount').setAttribute('cx', x);
+    find('.mount').setAttribute('cy', y);
+    root.querySelectorAll('.ranges circle').forEach((circle, i) => {
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', (i + 1) * 10 * scale);
+    });
     for (const item of all) {
-      Object.assign(item, project(item.anchor.point));
+      const p = new T.Vector3().copy(item.anchor.point).project(camera);
+      item.x = ((1 + p.x) * innerWidth) / 2;
+      item.y = ((1 - p.y) * innerHeight) / 2;
       item.pin.style.left = item.x + 'px';
       item.pin.style.top = item.y + 'px';
     }
-    spacePins();
     show(selected);
   }
-  find('.prev').onclick = () => move(-1);
-  find('.next').onclick = () => move(1);
+  find('.prev').onclick = () => move(-1, true);
+  find('.next').onclick = () => move(1, true);
   find('.toggle').onclick = () => toggle(!root.classList.contains('expanded'));
   find('.cancel').onclick = () => close();
   root.oncancel = (e) => {
@@ -241,6 +261,7 @@ export function winchView(c, render, close, pad, touch) {
     key.textContent = pad ? '× / A' : 'Enter';
     find('.hook').append(key);
   }
+  showReadout(selected);
   root.showModal();
   find('.hook').focus();
   refresh();

@@ -395,14 +395,18 @@ export class Hud {
       finishHour: e?.finishHour ?? null,
       heading: s.heading,
       pois: s.pois,
-      lamps: lampsFor(s),
+      lamps: lampsFor(s, touch),
     });
     const showGauges =
       this.gaugeMode === 'on' ||
       (this.gaugeMode === 'auto' &&
         (touch ? phoneTiltRisk(s.gauges) : s.range === 'low' || s.precisionCrawl || this.cockpitView));
     this.gauges.visible = showGauges;
-    if (showGauges) this.gauges.update(s.gauges);
+    if (showGauges) {
+      this.gauges.el.classList.toggle('auto-tilt', this.gaugeMode === 'auto');
+      this.gauges.el.classList.toggle('grounded', s.gauges.bodyContact);
+      this.gauges.update(s.gauges);
+    }
     // On a phone held upright the panels below make room for these (see styles.css).
     this.el.classList.toggle('with-gauges', showGauges);
     this.el.classList.toggle('with-progress', !!s.gates || !!s.run);
@@ -752,12 +756,16 @@ const gaugePalettes: Record<HudStyle, Parameters<CrawlGauges['setPalette']>[0]> 
 
 const corner = (front: boolean, left: boolean) => `${front ? 'F' : 'R'}${left ? 'L' : 'R'}`;
 
+// The phone already shows these settings in Tools and on the touch controls.
+// Keep the handbrake, driveline warnings and every fault on the driving screen.
+const toolSettings = new Set(['centre', 'low', 'flock', 'rlock', 'crawl', 'lights', 'winch', 'trail']);
+
 /**
  * The lamps: what is switched on first (range, lockers, crawl, handbrake, lights, winch,
  * tyres let down), then what is wrong (engine, heat, fuel, tyres, damage, the trailer).
  * Nothing shows while all is off and well.
  */
-export function lampsFor(s: HudState): Lamp[] {
+export function lampsFor(s: HudState, touch = false): Lamp[] {
   const out: Lamp[] = [];
   if (s.transfer?.fullTime && s.transfer.centreLocked)
     out.push({ id: 'centre', text: 'C LOCK', tone: 'amber', title: 'Centre diff locked' });
@@ -873,7 +881,7 @@ export function lampsFor(s: HudState): Lamp[] {
     });
   else if (t?.state === 'towing' && t.overloaded)
     out.push({ id: 'trailer', text: 'OVERLOAD', tone: 'amber', title: 'Trailer overloaded' });
-  return out;
+  return touch ? out.filter((lamp) => !toolSettings.has(lamp.id)) : out;
 }
 
 /** Set an element's text only when it changed: an equal write still dirties the page's layout. */

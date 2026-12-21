@@ -529,10 +529,13 @@ export function tracker(def, vehicle, store, weather, style) {
       return !a.over && !a.result;
     },
     /** The HUD's run panel: name, clock and a short note. */
-    hud(c) {
+    hud(c, touch = false) {
       const a = follow(c);
       const r = a.result;
       const next = climb?.features[a.feature];
+      // The rule stays in Pause. Only quiet the title and old split/best
+      // on phones, never a live score, a fault or an instruction to return.
+      const brief = touch && c.phase === 'driving' && c.time >= 5;
       let note;
       if (a.over) note = 'not counted';
       else if (next !== undefined && direction * (c.s - next) > 0.65)
@@ -540,10 +543,11 @@ export function tracker(def, vehicle, store, weather, style) {
       else if (r) note = r.newBest ? 'new best' : k.delta(r.value - r.previous.value);
       else if (def.score !== 'time') note = k.text(k.value(a, c));
       else if (def.note) note = def.note(c);
+      else if (brief && c.time - (a.last?.time ?? 0) >= 5) note = '';
       else if (a.last) note = a.last.name + (a.last.delta == null ? '' : '  ' + formatDelta(a.last.delta));
       else note = !path ? 'any lookout' : best ? 'best ' + formatTime(best.time) : 'no best yet';
       return {
-        name: def.name,
+        name: brief ? '' : def.name,
         seconds: r ? r.time : c.time,
         points: 0,
         note,

@@ -542,7 +542,7 @@ async function play() {
     if (staged && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
     if (challenge) {
-      state.run = challenge.hud(c);
+      state.run = challenge.hud(c, device === 'touch');
       if (state.run.tip && device === 'touch' && compact.matches) {
         // There is room for one short line above the cab. Restore the stage as soon as we move.
         state.run.tip = nearCreek() && wanted.id === 'hutrun' ? 'Follow the pale gravel upstream.' : smallTip;

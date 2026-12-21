@@ -10,7 +10,7 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   height: 100%;
   max-width: none;
   max-height: none;
-  overflow: hidden;
+  overflow: clip;
   border: 0;
   --edge: max(2vw, env(safe-area-inset-left), env(safe-area-inset-right));
   --rail: clamp(280px, 23vw, 480px);
@@ -18,7 +18,13 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   --centre: calc(50% + (var(--rail) + var(--edge)) / 2);
   color: #fff6e2;
   font: 600 clamp(15px, 1.25vw, 28px)/1 var(--body);
-  background: linear-gradient(#09130f70, transparent 25%, transparent 74%, #07140db3);
+  background: radial-gradient(
+    ellipse closest-side at var(--centre) 50%,
+    #0715110a 18%,
+    #05130f66 100%,
+    #04110ee0 160%
+  );
+  --target: clamp(44px, 3.6vw, 64px);
 }
 #winch-view::backdrop {
   background: none;
@@ -143,6 +149,8 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   display: none;
 }
 #winch-view .cable {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -157,43 +165,71 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   stroke-width: 3;
   stroke-dasharray: 7 7;
 }
-#winch-view circle {
+#winch-view .mount {
   fill: var(--amber);
   stroke: #17130e;
   stroke-width: 2;
 }
+#winch-view .ranges {
+  fill: none;
+  stroke: #fff6d945;
+  stroke-dasharray: 5 5;
+}
 #winch-view .pin {
-  z-index: 1;
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 1.95em;
-  height: 1.95em;
-  min-width: 36px;
-  min-height: 36px;
-  font: 700 1.15em var(--display);
-  border: 2px solid #fff7e1;
+  width: var(--target);
+  height: var(--target);
+  background: none;
   border-radius: 50%;
-  box-shadow: 0 2px 7px #000a;
 }
-#winch-view .dot:not([aria-pressed='true'], .highlight, :hover) {
-  min-width: 0;
-  min-height: 0;
-  height: 10px;
-  width: 10px;
-  font-size: 0;
-  z-index: 0;
+#winch-view .pin b {
+  display: grid;
+  place-items: center;
+  width: 64%;
+  height: 64%;
+  background: #0b1916ed;
+  border: 1.5px solid #fff7e1;
+  border-radius: 50%;
+  font: 700 1em/1 var(--display);
+  box-shadow: 0 2px 6px #0009;
 }
-#winch-view button[aria-pressed='true'],
+#winch-view button:not(.pin)[aria-pressed='true'],
 #winch-view .hook {
   background: var(--amber);
   color: #101713;
   border-color: var(--amber);
 }
-#winch-view .pin[aria-pressed='true'] {
-  z-index: 2;
-  outline: 2px solid var(--amber);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 6px #141812cc;
+#winch-view .pin[aria-pressed='true'] b {
+  width: 76%;
+  height: 76%;
+  background: var(--amber);
+  color: #101713;
+  font-size: 1.2em;
+  border: 2px solid #141812;
+  box-shadow:
+    0 0 0 2px var(--amber),
+    0 3px 9px #000b;
+}
+#winch-view .map-title {
+  display: none;
+  position: absolute;
+  top: max(2vh, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font: italic 800 1.35em/44px var(--display);
+  text-shadow:
+    0 1px 4px #000,
+    0 1px 12px #000;
+}
+#winch-view :is(footer, .toggle, .cancel, aside) {
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow:
+    0 3px 15px #0005,
+    0 0 0 1px #fff2;
 }
 #winch-view footer {
   display: flex;
@@ -204,7 +240,7 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   transform: translateX(-50%);
   background: var(--night);
   gap: 1px;
-  box-shadow: 0 5px 20px #0004;
+  min-height: 56px;
 }
 #winch-view footer > button:not(.hook) {
   font: 600 2em var(--body);
@@ -243,7 +279,8 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  #winch-view button:enabled:is(:hover, .highlight) {
+  #winch-view .pin:not([aria-pressed='true']):hover b,
+  #winch-view button:not(.pin):enabled:is(:hover, .highlight) {
     background: #fff5dd;
     color: var(--metal);
     z-index: 3;
@@ -271,18 +308,18 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
     display: grid;
     left: var(--edge);
     right: auto;
-    width: 4em;
+    width: 5em;
     font-size: 1em;
     z-index: 6;
   }
   #winch-view.expanded .toggle {
-    left: min(380px, calc(100% - var(--edge) - 4em));
+    left: min(380px, calc(100% - var(--edge) - 5em));
     color: var(--amber);
   }
   #winch-view.expanded header {
-    padding-right: 3em;
+    padding-right: 4em;
   }
-  #winch-view.expanded :is(.cancel, footer) {
+  #winch-view.expanded :is(.cancel, footer, .pins, .cable) {
     visibility: hidden;
   }
   #winch-view footer {
@@ -306,4 +343,46 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   #winch-view .hook kbd {
     display: none;
   }
+}
+
+@media (max-width: 840px) and (min-height: 420px) {
+  #winch-view:not(.expanded) .map-title {
+    display: block;
+  }
+}
+#winch-view .map-filters {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 840px) and (min-height: 500px) {
+  #winch-view .map-filters {
+    display: block;
+    position: absolute;
+    bottom: calc(max(2vh, env(safe-area-inset-bottom)) + 64px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--night);
+    border-radius: 9px;
+    width: min(94%, 460px);
+    overflow: hidden;
+    height: 44px;
+  }
+  #winch-view.expanded .map-filters {
+    visibility: hidden;
+  }
+  #winch-view .map-filters .sectors {
+    margin: 0;
+    height: 100%;
+  }
+}
+#winch-view .pin.short {
+  transform: translate(-50%, -125%);
+}
+#winch-view .pin.short::after {
+  content: '';
+  position: absolute;
+  top: 88%;
+  width: 3px;
+  height: 37%;
+  background: var(--amber);
+  box-shadow: 0 0 0 1px #0009;
 }

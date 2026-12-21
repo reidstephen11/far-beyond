@@ -81,7 +81,9 @@ Tyres can go flat and the engine can fail. Water washes off mud, but the body st
 
 Turn the phone sideways for the widest view. Push the stick up to drive, pull down to brake or reverse and move it sideways to steer. Pause to try separate pedals or switch hands.
 
-Tap **4WD** for low range, crawl and the diff locks. **Tools** stays open while you make changes. Tap **Back to driving** when you're done. **Winch** shows recovery points. On smaller screens, use **List** to see all of them. Tap **Winch** again to release. **View** changes camera.
+Tap **Tools** for low range, crawl, diff locks, tyre pressure and lights. The letters on the button show low range, crawl, front and rear locks and the handbrake. Faults and the handbrake still show on the dash. Tap **Back to driving** when you're done. **View** changes camera.
+
+Tap **Winch** for an overhead view with the truck facing up. Pick a number to preview the pull. When several points are close together, use the arrows or **List** to reach every one. **Left**, **Ahead** and **Right** zoom in on that direction. Tap **Attach**, then hold **In** or **Out** to adjust the cable. Tap **Release** to unhook.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 

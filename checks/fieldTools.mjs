@@ -106,7 +106,7 @@ try {
   await press('e');
   await press('q');
   await press('y');
-  await picker.locator('.pin:not(.dot):not([aria-pressed=true])').first().click();
+  await picker.locator('.pin:visible:not([aria-pressed=true])').first().click();
   await picker.locator('.hook').click();
   assert.ok(await cable());
   assert.ok(await p.isHidden('#kit'));
@@ -116,23 +116,44 @@ try {
     [390, 844],
     [844, 390],
     [320, 568],
+    [329, 673],
+    [692, 290],
     [940, 560],
     [1280, 720],
   ]) {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(180);
     const bad = await picker.evaluate((root) => {
-      const controls = root.querySelector('footer').getBoundingClientRect();
-      const left = root.querySelector('aside').getBoundingClientRect().right;
-      return [...root.querySelectorAll('.pin')]
-        .filter((pin) => {
-          const box = pin.getBoundingClientRect();
-          return box.left < left || box.right > innerWidth || box.top < 0 || box.bottom > controls.top;
-        })
-        .map((pin) => pin.textContent);
+      const fixed = [...root.querySelectorAll('aside,.toggle,.cancel,footer,.map-filters')];
+      const taken = fixed.map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+      const bad = [];
+      for (const pin of root.querySelectorAll('.pin:not([hidden])')) {
+        const box = pin.getBoundingClientRect();
+        if (
+          box.width < 44 ||
+          box.height < 44 ||
+          box.left < 0 ||
+          box.top < 0 ||
+          box.right > innerWidth ||
+          box.bottom > innerHeight ||
+          taken.some(
+            (r) => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top,
+          )
+        )
+          bad.push(pin.textContent);
+        taken.push(box);
+      }
+      return bad;
     });
     assert.deepEqual(bad, [], 'Misplaced pins at ' + width + ' × ' + height);
+    assert.ok(await selected.isVisible());
     if (await picker.locator('.toggle').isVisible()) {
+      await picker.locator('.toggle').click();
+      // A crowded anchor may be omitted from the map until explicitly chosen.
+      const hidden = await picker.locator('.pin[hidden]').first().textContent();
+      await points.nth(Number(hidden) - 1).click();
+      assert.equal(await selected.textContent(), hidden);
+      assert.ok(await selected.isVisible());
       await picker.locator('.toggle').click();
       await points.nth(1).click();
       assert.equal(await selected.textContent(), '2');

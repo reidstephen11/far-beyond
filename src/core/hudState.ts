@@ -305,10 +305,11 @@ export function buildHudState(i: HudInputs): HudState {
           ? { keys: g.interact ?? 'E', text: 'Hitch the trailer' }
           : { keys: 'Stop', text: 'Stop to hitch the trailer' },
       );
-    else if (t.winch.attached) {
+    // Touch already labels the three controls directly under the driver's thumb.
+    else if (t.winch.attached && !touch) {
       prompts.push({ keys: `${g.winchIn} / ${g.winchOut}`, text: 'Winch in / out' });
       prompts.push({ keys: g.winch ?? 'E', text: 'Detach winch' });
-    } else if (i.anchorInReach && Math.abs(v.speed) < 1.5)
+    } else if (!touch && i.anchorInReach && Math.abs(v.speed) < 1.5)
       prompts.push({
         keys: g.winch ?? 'E',
         text: (i.anchorCount ?? 1) > 1 ? `Choose a winch anchor (${i.anchorCount} in reach)` : 'Attach winch',

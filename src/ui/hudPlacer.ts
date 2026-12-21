@@ -153,10 +153,10 @@ export class HudPlacer {
       const el = q(s);
       if (el) out.push({ el });
     }
-    // Then the stage and hint lines and the tilt gauges, if there is room for them.
-    for (const el of lines.filter((el) => !kept(el))) out.push({ el, hangs: true, spare: true });
+    // Keep tilt warnings ahead of the stage and hint lines.
     const gauges = q('.crawl-gauges');
     if (gauges) out.push({ el: gauges, spare: true });
+    for (const el of lines.filter((el) => !kept(el))) out.push({ el, hangs: true, spare: true });
     return out;
   }
 
@@ -190,6 +190,9 @@ export class HudPlacer {
       u.el.classList.remove('hud-crowded');
     }
     const taken = this.obstacles(fixed);
+    // On an upright phone the bonnet starts about two fifths down. Optional
+    // panels must fit above it, even if there's space between the thumb controls.
+    const bonnet = innerHeight > innerWidth ? innerHeight * 0.4 : innerHeight;
     const homes = units.map((u) => (visible(u.el) ? boxOf(u.el) : null));
     const offsets = new Map<HTMLElement, [number, number]>();
     let chain: [number, number] = [0, 0];
@@ -199,9 +202,10 @@ export class HudPlacer {
       const [sx, sy] = u.hangs ? chain : [0, 0];
       const start = shift(home, sx, sy);
       let move: [number, number] = [sx, sy];
-      const onScreen = start.x >= 0 && start.y >= 0 && start.r <= innerWidth && start.b <= innerHeight;
+      const limit = u.spare && !u.el.matches('.crawl-gauges:not(.auto-tilt)') ? bonnet : innerHeight;
+      const onScreen = start.x >= 0 && start.y >= 0 && start.r <= innerWidth && start.b <= limit;
       if (!onScreen || taken.some((t) => hits(start, t))) {
-        const spot = clearSpot(start, taken, innerWidth, innerHeight);
+        const spot = clearSpot(start, taken, innerWidth, limit);
         if (spot) move = [sx + spot[0], sy + spot[1]];
         else if (u.spare) {
           u.el.classList.add('hud-crowded');

@@ -1,5 +1,5 @@
 // Phone HUD crowding: a Clean sheet run with the truck rolled on its side, so the run clock,
-// the tilt gauges, the recovery prompts, the 4WD lamps and the manual gearbox all show at once.
+// the tilt gauges, the recovery prompts, damage warnings and the manual gearbox all show at once.
 // Held upright and sideways, stick on either side. Fails if any two of them overlap.
 // Needs the dev server (window.farBeyondRun). OUT=folder saves screenshots.
 import assert from 'node:assert/strict';
@@ -52,7 +52,12 @@ try {
       await p.evaluate(() => {
         const c = window.farBeyondRun();
         c.phase = 'driving';
+        c.time = 12;
         const v = c.vehicle;
+        v.differentials.front = v.differentials.rear = true;
+        v.lights = 'high';
+        v.condition.engine = 0.65;
+        v.condition.tyres[2] = v.condition.tyreTarget[2] = 0;
         const q = v.body.rotation();
         const t = v.body.translation();
         const a = (80 * Math.PI) / 360;
@@ -69,32 +74,18 @@ try {
         );
       });
       await p.waitForTimeout(3000);
-      // Freeze the frame, with a full row of lamps like a locked, aired-down, damaged truck.
-      await p.evaluate(() => {
-        window.requestAnimationFrame = () => 0;
-      });
-      await p.waitForTimeout(200);
-      await p.evaluate(() => {
-        document.querySelector('.inst-lamps').innerHTML = [
-          'C LOCK',
-          'LOW',
-          'F LOCK',
-          'R LOCK',
-          'HIGH BEAM',
-          '18 psi',
-          'ENGINE 60%',
-        ]
-          .map((t) => `<span class="lamp amber">${t}</span>`)
-          .join('');
-      });
-      await p.waitForTimeout(100);
+      const lamps = await p.locator('.inst-lamps').innerText();
+      assert.match(lamps, /FLAT RL/);
+      assert.match(lamps, /ENGINE 65%/);
+      assert.doesNotMatch(lamps, /LOCK|HIGH BEAM/);
       if (out) await p.screenshot({ path: `${out}/${label.replace(/ /g, '-')}.png` });
       const state = await p.evaluate(() => ({
         run: document.querySelector('.crawl-run').innerText.replace(/\s+/g, ' '),
         prompts: document.querySelectorAll('.prompts .prompt').length,
         gauges: !document.querySelector('.crawl-gauges').closest('.hidden,[hidden]'),
       }));
-      assert.match(state.run, /Clean sheet/, `${label}: no run clock`);
+      assert.match(state.run, /0:1\d\.\d.*hits?/, `${label}: no clock or live score`);
+      assert.doesNotMatch(state.run, /Clean sheet/);
       assert.ok(state.prompts >= 1, `${label}: no recovery prompt`);
       assert.ok(state.gauges, `${label}: no tilt gauges`);
       const boxes = await p.evaluate((groups) => {

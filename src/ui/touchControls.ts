@@ -74,7 +74,7 @@ export class TouchControls {
       <div class="touch-right">
         <div class="touch-grid touch-drive">
           <button type="button" class="touch-btn touch-tools" data-tap="toolMenu" aria-label="Tools: range, crawl, diff locks, handbrake, tyres and lights">TOOLS<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i><i data-mark="parkBrake">H</i></span></button>
-          <button type="button" class="touch-btn" data-tap="winch" title="Attach or release winch">WINCH</button>
+          <button type="button" class="touch-btn" data-tap="winch" data-state="winchAttached" title="Attach or release winch">WINCH</button>
           <button type="button" class="touch-btn" data-hold="winchIn" data-show="winchAttached">IN</button>
           <button type="button" class="touch-btn" data-hold="winchOut" data-show="winchAttached">OUT</button>
           <button type="button" class="touch-btn touch-wide" data-hold="jack" data-show="jackAvailable">UPRIGHT</button>
@@ -207,6 +207,8 @@ export class TouchControls {
     this.lastKey = key;
     const tool = s.mode !== 'drive';
     this.el.classList.toggle('tool-mode', tool);
+    const winch = this.el.querySelector('[data-tap="winch"]')!;
+    winch.textContent = s.winchAttached ? 'RELEASE' : 'WINCH';
     const gear = this.el.querySelector('.touch-gear')!;
     gear.textContent = s.gear ?? '';
     gear.setAttribute('aria-label', 'Gear ' + (s.gear ?? ''));
