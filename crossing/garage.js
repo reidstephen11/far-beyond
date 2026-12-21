@@ -607,7 +607,7 @@ export async function chooseVehicle() {
       }
       location.assign(quickPlayURL());
     };
-    function action(key) {
+    function action(key, controller = false) {
       if (switching) return;
       if (preferences.open) return preferences.pad(key);
       if (picker.dialog.open) return picker.pad(key);
@@ -623,9 +623,14 @@ export async function chooseVehicle() {
       else if (key === 'drive') {
         if (items().includes(document.activeElement)) document.activeElement.click();
         else if (main) start();
-      } else if (main && (key === 'ArrowLeft' || key === 'ArrowRight'))
-        selectTruck(index + (key === 'ArrowRight' ? 1 : -1));
-      else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
+      } else if (main && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+        const right = key === 'ArrowRight';
+        if (tv || controller) {
+          if (document.activeElement === vehicle) selectTruck(index + (right ? 1 : -1));
+          else if (document.activeElement === drive || document.activeElement === quick)
+            (right ? drive : quick).focus();
+        } else selectTruck(index + (right ? 1 : -1));
+      } else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
     }
     function keys(e) {
       if (preferences.open || e.altKey || e.metaKey || e.ctrlKey) return;
@@ -679,7 +684,7 @@ export async function chooseVehicle() {
       else if (pressed(15) || pad.axes[0] > 0.6) key = 'ArrowRight';
       if (last === 0 && key) {
         garage.classList.add('pad');
-        action(key);
+        action(key, true);
       }
       last = key;
     }

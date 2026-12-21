@@ -322,6 +322,10 @@ body:not(.touch-mode)
 body:not(.touch-mode) #hud #kit #close:hover {
   background: #fff1;
 }
+#hud #kit #close:is(.selected, :focus-visible) {
+  background: var(--amber);
+  color: #171514;
+}
 body.touch-mode #hud #kit button {
   touch-action: pan-y;
 }

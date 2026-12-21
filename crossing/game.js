@@ -769,6 +769,7 @@ async function play() {
     }
     labels.push(c.winch.attached ? 'Y · Change anchor' : 'Y · Choose anchor');
     // Keep the same controls under the pointer and preserve tab focus between changes.
+    $('close').classList.toggle('selected', selection === actions.length);
     actions.forEach((k, i) => {
       const b = $('options').children[i] ?? document.createElement('button');
       b.dataset.action = k;
@@ -820,6 +821,7 @@ async function play() {
     $('kit').hidden = !menu;
     releaseInputs();
     if (menu) {
+      if (selection === actions.length) selection = 0;
       // The touch controls are covered once the panel opens. Remember the input style.
       showShortcuts = !touch.visible && !padMode && !window.tvConvoy;
       $('kit-status').hidden = false;
@@ -972,9 +974,16 @@ async function play() {
       choosing.move(Math.sign(n), Math.abs(n) === 1);
       return;
     }
-    selection = (selection + n + actions.length) % actions.length;
+    const end = actions.length;
+    // The full-width return button sits beneath both columns.
+    if (selection === end) selection = n > 0 ? 0 : end - 1;
+    else selection = selection + n < 0 ? end : Math.min(end, selection + n);
     drawTools();
-    $('options').children[selection].focus();
+    (selection === end ? $('close') : $('options').children[selection]).focus();
+  }
+  function useSelection() {
+    if (selection === actions.length) tools();
+    else act(actions[selection]);
   }
   window.addEventListener('keydown', (e) => {
     if (preferences.open) return;
@@ -1019,7 +1028,7 @@ async function play() {
       else if (menu && e.code.startsWith('Arrow'))
         move({ ArrowUp: -2, ArrowDown: 2, ArrowLeft: -1, ArrowRight: 1 }[e.code]);
       else if (e.code === 'Enter') {
-        if (menu) act(actions[selection]);
+        if (menu) useSelection();
         else if (!active()) reset();
         else if (paused) pause();
       } else if (binding[e.code]) act(binding[e.code]);
@@ -1113,7 +1122,7 @@ async function play() {
         else if (btn(4) && edge(11) && !choosing) act('view');
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) {
-          if (!choosing) act(actions[selection]);
+          if (!choosing) useSelection();
           else choosing.attach();
         } else
           for (const [k, inc] of [

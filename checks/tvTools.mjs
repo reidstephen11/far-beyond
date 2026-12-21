@@ -37,6 +37,25 @@ try {
       }
     }, index);
   await p.waitForTimeout(1200);
+  const focused = () => p.evaluate(() => document.activeElement.id);
+  const truck = () => p.locator('#vehicle strong').innerText();
+  const original = await truck();
+  await tap(14);
+  assert.equal(await focused(), 'quick-play');
+  await tap(15);
+  assert.equal(await focused(), 'start-drive');
+  assert.equal(await truck(), original);
+  await tap(13);
+  assert.equal(await focused(), 'drive-mode');
+  await tap(13);
+  assert.equal(await focused(), 'vehicle');
+  await tap(15);
+  assert.notEqual(await truck(), original);
+  await tap(14);
+  assert.equal(await truck(), original);
+  await tap(12);
+  await tap(12);
+  assert.equal(await focused(), 'start-drive');
   await tap(0);
   await p.waitForSelector('#garage', { state: 'detached' });
   await p.waitForSelector('#load', { state: 'hidden' });
@@ -54,6 +73,24 @@ try {
   }
   await tap(1);
   assert.ok(await p.isHidden('#kit'));
+  await tap(4);
+  for (let i = 0; i < 8 && (await focused()) !== 'close'; i++) await tap(13);
+  assert.equal(await focused(), 'close');
+  assert.ok(await p.isVisible('#close.selected'));
+  await tap(0);
+  assert.ok(await p.isHidden('#kit'));
+  console.log('Selected Back to driving with the D-pad and Cross');
+  await p.goto(url);
+  await p.waitForSelector('#garage');
+  await p.waitForTimeout(400);
+  await tap(14);
+  assert.equal(await focused(), 'quick-play');
+  await Promise.all([
+    p.waitForURL((u) => u.searchParams.has('challenge') && u.searchParams.has('vehicle')),
+    p.evaluate(() => Object.assign(window.pad.buttons[0], { pressed: true, value: 1 })),
+  ]);
+  await p.waitForSelector('.crawl-run strong');
+  console.log('Controller started Quick Play');
   assert.deepEqual(errors, []);
   console.log('Both diff locks changed without closing Tools. Circle closed it.');
 } finally {
