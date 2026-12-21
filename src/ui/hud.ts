@@ -458,7 +458,7 @@ export class Hud {
       setText(this.courseHint.querySelector('small')!, s.courseHint.controls);
     }
     setText(this.planksEl, `${s.planksCarried}/${s.planksTotal}`);
-    this.drawMission(s.episode);
+    this.drawMission(s.episode, touch);
     this.drawSupplies(s.supplies);
     this.drawTrailer(s.trailer ?? null);
     this.winchEl.classList.toggle('shown', s.winchAttached);
@@ -528,9 +528,13 @@ export class Hud {
     for (const item of items) this.alertsEl.appendChild(alertElement(item));
   }
 
-  private drawMission(e: EpisodeHud | null): void {
+  private drawMission(e: EpisodeHud | null, touch: boolean): void {
     const now = performance.now();
-    const place = e ? `${e.mission}|${e.urgent}` : '';
+    // A changing distance (494 m to go, 72 / 1200 m) isn't a new stage.
+    // Keep the exact distance on the card while it's visible.
+    const mission = e?.mission ?? '';
+    const stage = touch ? mission.replace(/\b\d+(?:\s*\/\s*\d+)?\s+m\b/, '') : mission;
+    const place = e ? `${stage}|${e.urgent}` : '';
     if (place !== this.lastMissionPlace) {
       this.lastMissionPlace = place;
       this.missionRevealUntil = now + MISSION_FADE_MS;
