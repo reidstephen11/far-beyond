@@ -73,6 +73,13 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.65 });
   }
+  if (id === 'perentie') {
+    // Flat enamel only picks up a faint sheen. The glass and mirrors reflect like the others.
+    Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.18 });
+    Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.6 });
+    Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
+    Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.75 });
+  }
   if (id === 'sooty80' || id === 'rangie') {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.52 });
     Object.assign(model.body.material[M.Glass], { opacity: 0.79, envMapIntensity: 1.1, metalness: 0.28 });
