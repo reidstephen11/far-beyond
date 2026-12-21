@@ -1,15 +1,10 @@
 import * as T from 'three';
 
 // Outside views keep the truck readable through vegetation, and nothing else.
-// 1. A plant clears only where it stands between the lens and the truck or
-//    trailer: the parts that cover a box fitted to the vehicle, a little wider
-//    than its body and reaching down to the ground under the tyres. A tree
-//    beside the truck, behind it or ahead of it stays whole.
-// 2. Plants practically touching the lens dissolve, so a bush the camera backs
-//    into never fills the screen.
-// 3. Leaves clear the vehicle completely. Nearby trunks stay 35% visible
-//    over it and become solid near the ground so the driver can judge gaps.
-const PAD = 1.0; // Clear foreground foliage this far beyond the body.
+// Leaves use the visible truck and trailer pixels marked by markVehicle.
+// Only bark uses a padded box so nearby trunks remain partly visible.
+// Plants touching the camera lens clear independently of vehicle position.
+const PAD = 1.0;
 const FADE = 0.5; // Then dissolve back to solid over this distance.
 const GROUND = 0.3; // Reach below the tyres to the ground they sit on.
 const visibility = `
@@ -24,7 +19,6 @@ uniform vec4 drivingEye;
 // Looking along a trailer, the same tree can be close to one vehicle but
 // well in front of the other. Neither sightline may erase that obstacle.
 float trunkLimit = 1.0;
-#endif
 // How fully a plant at this depth along this ray hides the box. Zero for a
 // plant beside the box or beyond it.
 float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
@@ -44,7 +38,6 @@ float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
   vec3 mid = origin + dir * middle;
   vec3 beyond = abs(mid) - size;
   float cover = 1.0 - smoothstep(0.0, ${FADE.toFixed(2)}, max(max(beyond.x, beyond.y), beyond.z));
-  #ifdef TREE_BARK
   // Keep the foot solid. Let the driver see both the trunk and the panels
   // behind it, including where the trunk crosses a window or the bonnet.
   vec3 here = origin + dir * depth;
@@ -59,27 +52,19 @@ float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
   float front = 1.0 - smoothstep(middle - 0.3, middle, depth);
   trunkLimit = min(trunkLimit, mix(1.0, fade, nearBody));
   return cover * front;
-  #else
-  // Leaves inside the padded box can cover the tyre's contact patch even
-  // when they are level with the body. Fade through the box to its far edge.
-  if (depth <= middle) return cover;
-  vec3 gap = abs(origin + dir * depth) - size;
-  return 1.0 - smoothstep(0.0, ${FADE.toFixed(2)}, max(max(gap.x, gap.y), gap.z));
-  #endif
 }
+#endif
 `;
 const cutaway = `
 // Only the driving camera, and only plants nearer than the far side of the box.
 if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) < 0.001) {
   float depth = length(vViewPosition);
+  float opening = 1.0 - smoothstep(0.9, 1.6, depth);
+  #ifdef TREE_BARK
   vec3 ray = -vViewPosition / max(depth, 0.001);
-  float opening = sightline(ray, depth, truckCentre, truckAxes, truckSize);
-  opening = max(opening, sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
-  #ifdef TREE_BARK
-  opening = min(opening, trunkLimit);
-  #endif
-  opening = max(opening, 1.0 - smoothstep(0.9, 1.6, depth));
-  #ifdef TREE_BARK
+  float bark = sightline(ray, depth, truckCentre, truckAxes, truckSize);
+  bark = max(bark, sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
+  opening = max(opening, min(bark, trunkLimit));
   if (opening >= 1.0) discard;
   diffuseColor.a *= 1.0 - opening;
   #else

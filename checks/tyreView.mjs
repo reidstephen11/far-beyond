@@ -150,7 +150,9 @@ try {
       if (body === 'door') {
         const { leaves } = result[body];
         assert.notDeepEqual(bare.foot, leaves.unfiltered.foot, track + ' missing leaves');
-        assert.deepEqual(bare.foot, leaves.shown.foot, track + ' leaves beside tyre stayed');
+        assert.deepEqual(leaves.unfiltered.foot, leaves.shown.foot, track + ' leaves beside tyre vanished');
+        assert.notDeepEqual(bare.centre, leaves.unfiltered.centre, track + ' missing leaves over door');
+        assert.deepEqual(bare.centre, leaves.shown.centre, track + ' leaves blocked door');
         assert.notDeepEqual(bare.foot, unfiltered.foot, track + ' missing trunk base');
         assert.deepEqual(shown.foot, unfiltered.foot, track + ' faded trunk base');
       }
