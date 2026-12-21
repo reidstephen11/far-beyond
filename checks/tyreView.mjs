@@ -4,6 +4,8 @@
 // Check the same effect beside the quad trailer and leave the base solid.
 // A spray of leaves across a door and hanging below it clears as a whole. The
 // same spray ahead of the bumper stays.
+// Last, park beside a real grass tree on Fraser Island. Its flower spike must
+// clear exactly when its crown does, and only forest may show through its trunk.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -13,13 +15,168 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'],
 });
 const errors = [];
+async function grassTree() {
+  const page = await browser.newPage({ viewport: { width: 768, height: 432 } });
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Carry on from a stop saved beside the tree.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'far-beyond-progress:fraser:rangie',
+      JSON.stringify({ at: 172, branch: 0, retries: 0, shortcut: false, when: Date.now() }),
+    ),
+  );
+  await page.goto(base + '?vehicle=rangie&track=fraser');
+  await page.waitForFunction(() => window.farBeyondView && document.querySelector('#load').hidden, null, {
+    timeout: 60000,
+  });
+  await page.waitForTimeout(1100);
+  const { trunk, sweep } = await page.evaluate(() => {
+    const { T, scene, cam, draw, clearTyres } = window.farBeyondView();
+    const run = window.farBeyondRun(),
+      { body } = run.vehicle;
+    const place = (x, y, z) =>
+      new T.Vector3(x, y, z).applyQuaternion(body.rotation()).add(body.translation());
+    const eye = cam.clone();
+    eye.fov = 40;
+    eye.updateProjectionMatrix();
+    const aim = place(-2.5, 0.6, 0);
+    eye.position.copy(place(4, 1.7, 8.5));
+    eye.lookAt(aim);
+    // The spiked tree nearest the line from the lens to the truck, and its own crown.
+    const line = new T.Line3(eye.position.clone(), place(0, 0.6, 0));
+    const spot = new T.Vector3(),
+      near = new T.Vector3();
+    function parts(name) {
+      const found = [];
+      scene.traverse((mesh) => {
+        // Trunks turn up twice, once for the solid pass and once for the faded pass.
+        if (!mesh.isInstancedMesh || mesh.material.name !== name) return;
+        if (name === 'bark' && mesh.geometry.type === 'CylinderGeometry') return;
+        for (let i = 0; i < mesh.count; i++) {
+          spot.fromArray(mesh.instanceMatrix.array, i * 16 + 12);
+          found.push({ mesh, i, spot: spot.clone() });
+        }
+      });
+      return found;
+    }
+    const closest = (list, far) => list.reduce((a, b) => (far(b.spot) < far(a.spot) ? b : a));
+    const spike = closest(parts('grass-tree-scape'), (p) =>
+      line.closestPointToPoint(p, true, near).distanceTo(p),
+    );
+    const beside = (p) => Math.hypot(p.x - spike.spot.x, p.z - spike.spot.z);
+    const crown = closest(parts('grass-tree-crown'), beside);
+    // Several grass trees can share a clump. Take them together to see past the trunks.
+    const clump = (name) => parts(name).filter(({ spot }) => beside(spot) < 3);
+    const trunks = clump('bark'),
+      tops = [...clump('grass-tree-crown'), ...clump('grass-tree-scape')];
+    const none = new T.Matrix4().makeScale(0, 0, 0);
+    const gl = draw.getContext(),
+      size = gl.drawingBufferWidth * gl.drawingBufferHeight * 4;
+    // Draw with or without the cutaway, leaving out some parts of the tree.
+    function picture(preset, ...without) {
+      const kept = without.map(({ mesh, i }) => {
+        const m = new T.Matrix4();
+        mesh.getMatrixAt(i, m);
+        mesh.setMatrixAt(i, none);
+        mesh.instanceMatrix.needsUpdate = true;
+        return m;
+      });
+      clearTyres(eye, run, preset);
+      draw.render(scene, eye);
+      const pixels = new Uint8Array(size);
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      without.forEach(({ mesh, i }, k) => {
+        mesh.setMatrixAt(i, kept[k]);
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+      return pixels;
+    }
+    const apart = (a, b, i) =>
+      Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+
+    // Through the trunk: a mix of its bark and the same view without it, and nothing else.
+    const trunk = { pixels: 0, stray: 0, most: 0 };
+    {
+      const shown = picture('follow', ...tops);
+      const behind = picture('follow', ...tops, ...trunks);
+      const solid = picture('cockpit', ...tops);
+      const bare = picture('cockpit', ...tops, ...trunks);
+      for (let i = 0; i < size; i += 4) {
+        // Skip pixels where another plant cleared as well.
+        if (apart(solid, bare, i) < 25 || apart(behind, bare, i) > 0) continue;
+        trunk.pixels++;
+        let stray = 0;
+        for (let j = i; j < i + 3; j++) {
+          const low = Math.min(behind[j], solid[j]),
+            high = Math.max(behind[j], solid[j]);
+          stray = Math.max(stray, low - shown[j], shown[j] - high);
+          if (high - low > 25)
+            trunk.most = Math.max(trunk.most, (shown[j] - behind[j]) / (solid[j] - behind[j]));
+        }
+        if (stray > 3) trunk.stray++;
+      }
+    }
+
+    // Swing the camera around the tree until the truck is no longer behind it.
+    // Leave out every other plant, so nothing else covers this crown and spike.
+    scene.traverse((mesh) => {
+      if (mesh.isInstancedMesh && mesh !== spike.mesh && mesh !== crown.mesh) mesh.layers.disableAll();
+    });
+    for (const { mesh, i } of [spike, crown]) {
+      for (let j = 0; j < mesh.count; j++) if (j !== i) mesh.setMatrixAt(j, none);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    const sweep = [];
+    for (let turn = 0; turn < 2.5; turn += 0.3) {
+      const around = spike.spot.clone().sub(aim).setY(0).normalize();
+      around.applyAxisAngle(new T.Vector3(0, 1, 0), turn);
+      eye.position.copy(spike.spot).addScaledVector(around, 4);
+      eye.position.y = aim.y + 1.6;
+      eye.lookAt(spike.spot);
+      const shown = picture('follow'),
+        whole = picture('cockpit');
+      const step = {};
+      for (const [name, part] of Object.entries({ crown, spike })) {
+        const missing = picture('cockpit', part);
+        let pixels = 0,
+          cleared = 0;
+        for (let i = 0; i < size; i += 4) {
+          if (apart(whole, missing, i) < 25) continue;
+          pixels++;
+          if (apart(shown, whole, i) > 3) cleared++;
+        }
+        step[name] = { pixels, cleared: cleared / pixels };
+      }
+      sweep.push(step);
+    }
+    return { trunk, sweep };
+  });
+  const report = JSON.stringify({ trunk, sweep });
+  assert.ok(trunk.pixels > 200, 'the grass tree trunk is not in view ' + report);
+  assert.ok(trunk.stray < trunk.pixels * 0.01, 'sky or bare ground shows through the trunk ' + report);
+  assert.ok(trunk.most > 0.1, 'the grass tree trunk vanished ' + report);
+  for (const { crown, spike } of sweep) {
+    assert.ok(crown.pixels > 200 && spike.pixels > 100, 'the grass tree is not in view ' + report);
+    assert.ok(Math.abs(crown.cleared - spike.cleared) < 0.15, 'the spike and crown parted ' + report);
+  }
+  assert.ok(
+    sweep.some((s) => s.spike.cleared > 0.99),
+    'the spike never cleared ' + report,
+  );
+  assert.ok(
+    sweep.some((s) => s.spike.cleared < 0.01),
+    'the spike never came back ' + report,
+  );
+  console.log('fraser grass tree clear', trunk);
+  await page.close();
+}
 let distant = 0,
   beside = 0;
 try {
   for (const [track, preset, phone, plants] of [
     ['cape', 'follow', true, ['sedge']],
     ['tasmania', 'rear', false, ['fern', 'sedge']],
-    ['fraser', 'frontRight', true, ['fern', 'grass-tree-crown', 'sedge']],
+    ['fraser', 'frontRight', true, ['fern', 'grass-tree-crown', 'grass-tree-scape', 'sedge']],
     ['wire', 'frontRight', false, ['bank leaves', 'grass']],
     ['glasshouse', 'follow', true, ['grass']],
     ['moab', 'follow', true, []],
@@ -59,10 +216,13 @@ try {
       cam.lookAt(target);
       clearTyres(cam, run, chase.preset);
       const plants = new Map();
+      let faded;
       scene.traverse(({ material }) => {
-        if (material?.stencilFunc === T.NotEqualStencilFunc) plants.set(material.name, material);
+        if (material?.stencilFunc !== T.NotEqualStencilFunc) return;
+        if (material.name === 'bark' && material.transparent) faded = material;
+        else plants.set(material.name, material);
       });
-      if (!plants.has('bark')) throw Error('Tree trunks have no view protection');
+      if (!plants.has('bark') || !faded) throw Error('Tree trunks have no view protection');
       const geo = new T.PlaneGeometry(8, 4);
       // Tasmanian bark has a wind effect. Hold the test strip still at the lens.
       geo.setAttribute('groundY', new T.InstancedBufferAttribute(new Float32Array([cam.position.y + 20]), 1));
@@ -70,6 +230,14 @@ try {
       strip.renderOrder = 2;
       strip.frustumCulled = false;
       strip.setColorAt(0, new T.Color('#ff00ff'));
+      // Like every trunk, draw the solid part first and the faded part after the forest.
+      const over = new T.InstancedMesh(geo, faded, 0);
+      over.instanceMatrix = strip.instanceMatrix;
+      over.instanceColor = strip.instanceColor;
+      over.count = 1;
+      over.renderOrder = 2.5;
+      over.frustumCulled = false;
+      strip.add(over);
       strip.setMatrixAt(0, cam.matrixWorld.clone().multiply(new T.Matrix4().makeTranslation(0, 0, -1.7)));
       const gl = draw.getContext(),
         pixel = new Uint8Array(4);
@@ -244,6 +412,7 @@ try {
     console.log(track, preset, 'clear', result.names);
     await page.close();
   }
+  await grassTree();
   assert.ok(distant > 0, 'no track showed the distant strip');
   assert.ok(beside > 0, 'no track showed the strip level with the truck');
   assert.deepEqual(errors, []);

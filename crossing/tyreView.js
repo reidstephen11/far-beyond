@@ -25,9 +25,14 @@ uniform vec4 drivingEye;
 // Work out once per spray how fully it hides a vehicle, so every leaf on it
 // clears together. Batches carry a spray in each instance. Plants merged into
 // one mesh carry the middle of each spray and half its size in attributes.
+// A flower spike carries the box of the crown it grows from, so both clear at once.
 const sprays = `
 varying float sprayOpening;
-#ifdef USE_INSTANCING
+#ifdef SPRAY_BOX
+attribute mat4 sprayBox;
+const vec3 sprayMiddle = vec3(0.0);
+const vec3 sprayHalf = vec3(1.0);
+#elif defined(USE_INSTANCING)
 uniform vec3 sprayMiddle;
 uniform vec3 sprayHalf;
 #else
@@ -67,7 +72,9 @@ float hides(vec3 spray, mat3 reach, vec3 centre, mat3 axes, vec3 size) {
 const spray = `
 sprayOpening = 0.0;
 if (distance(cameraPosition, drivingEye.xyz) < 0.001) {
-  #ifdef USE_INSTANCING
+  #ifdef SPRAY_BOX
+  mat4 placed = sprayBox;
+  #elif defined(USE_INSTANCING)
   mat4 placed = instanceMatrix;
   #else
   mat4 placed = mat4(1.0);
@@ -141,8 +148,13 @@ if (vViewPosition.z < drivingEye.w && distance(cameraPosition, drivingEye.xyz) <
   float bark = sightline(ray, depth, truckCentre, truckAxes, truckSize);
   bark = max(bark, sightline(ray, depth, trailerCentre, trailerAxes, trailerSize));
   opening = max(opening, min(bark, trunkLimit));
+  #ifdef SOLID_BARK
+  // Leave this gap for the second pass, once the forest behind it is drawn.
+  if (opening > 0.0) discard;
+  #else
   if (opening >= 1.0) discard;
   diffuseColor.a *= 1.0 - opening;
+  #endif
   #else
   opening = max(opening, sprayOpening);
   // A fixed screen pattern fades the edge without translucent draw ordering.
@@ -195,6 +207,48 @@ function fit(root, box) {
   return true;
 }
 
+// Copy a batch of trunks in small squares, so that only the few near the lens
+// are drawn twice.
+const SQUARE = 20;
+function squares(mesh, material) {
+  const cells = new Map(),
+    colour = new T.Color(),
+    at = mesh.instanceMatrix.array;
+  for (let i = 0; i < mesh.count; i++) {
+    const key = Math.floor(at[i * 16 + 12] / SQUARE) + ',' + Math.floor(at[i * 16 + 14] / SQUARE);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(i);
+  }
+  const attributes = Object.entries(mesh.geometry.attributes);
+  const each = attributes.some(([, a]) => a.isInstancedBufferAttribute);
+  return [...cells.values()].map((indices) => {
+    let geometry = mesh.geometry;
+    if (each) {
+      // The wind in Tasmania reads the foot of each tree from its own list.
+      geometry = new T.BufferGeometry().setIndex(mesh.geometry.index);
+      for (const [name, a] of attributes) {
+        let part = a;
+        if (a.isInstancedBufferAttribute) {
+          part = new T.InstancedBufferAttribute(new Float32Array(indices.length * a.itemSize), a.itemSize);
+          indices.forEach((index, i) => part.copyAt(i, a, index));
+        }
+        geometry.setAttribute(name, part);
+      }
+    }
+    const copy = new T.InstancedMesh(geometry, material, indices.length);
+    indices.forEach((index, i) => {
+      copy.instanceMatrix.copyAt(i, mesh.instanceMatrix, index);
+      if (!mesh.instanceColor) return;
+      mesh.getColorAt(index, colour);
+      copy.setColorAt(i, colour);
+    });
+    copy.computeBoundingSphere();
+    // Wind can bend a tree outside its resting bounds.
+    copy.boundingSphere.radius += 1;
+    return copy;
+  });
+}
+
 export function tyreView(scene) {
   const solids = [0, 1].map(() => ({
     centre: new T.Vector3(),
@@ -205,14 +259,27 @@ export function tyreView(scene) {
   const eye = new T.Vector4(0, 0, 0, 0);
   // Wire Ridge bank leaves are one mesh. Island forests are nested in
   // sections, often with one material shared by dozens of different patches.
-  const plants = new Set(['bark', 'canopy', 'bank leaves', 'grass', 'fern', 'sedge', 'grass-tree-crown']);
+  const plants = new Set([
+    'bark',
+    'canopy',
+    'bank leaves',
+    'grass',
+    'fern',
+    'sedge',
+    'grass-tree-crown',
+    'grass-tree-scape',
+  ]);
   // Each material with the bounds of the single spray its batches repeat.
   const materials = new Map();
+  const trunks = [];
   scene.traverse((mesh) => {
     if (!plants.has(mesh.material?.name)) return;
     mesh.renderOrder = 2;
     if (!materials.has(mesh.material)) materials.set(mesh.material, new T.Box3());
     if (!mesh.isInstancedMesh) return;
+    if (mesh.material.name === 'bark') trunks.push(mesh);
+    if (mesh.geometry.hasAttribute('sprayBox'))
+      mesh.material.defines = { ...mesh.material.defines, SPRAY_BOX: 1 };
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     materials.get(mesh.material).union(mesh.geometry.boundingBox);
   });
@@ -220,11 +287,7 @@ export function tyreView(scene) {
     const middle = bounds.getCenter(new T.Vector3()),
       half = bounds.getSize(new T.Vector3()).multiplyScalar(0.5);
     if (material.name === 'bark') {
-      // Blend after the body without sorting whole forest batches as glass.
-      // Keep depth testing and writing so trees behind the truck stay behind it.
-      material.defines = { ...material.defines, TREE_BARK: 1 };
-      material.blending = T.CustomBlending;
-      material.blendSrcAlpha = T.OneFactor;
+      material.defines = { ...material.defines, TREE_BARK: 1, SOLID_BARK: 1 };
     }
     material.stencilFunc = T.NotEqualStencilFunc;
     material.stencilRef = 1;
@@ -261,6 +324,40 @@ export function tyreView(scene) {
           '#include <clipping_planes_fragment>\n' + cutaway,
         );
     };
+  }
+
+  // Bark is drawn before the leaves, the sky and the trunks behind it. Blending
+  // it there would show the empty backdrop through a faded trunk. Draw the solid
+  // part as usual, then the faded part after everything that can show through it.
+  const faded = new Map(),
+    late = [];
+  for (const mesh of trunks) {
+    const bark = mesh.material;
+    if (!faded.has(bark)) {
+      const material = bark.clone();
+      material.onBeforeCompile = bark.onBeforeCompile;
+      material.customProgramCacheKey = bark.customProgramCacheKey;
+      material.defines = { ...bark.defines };
+      delete material.defines.SOLID_BARK;
+      material.transparent = true;
+      material.blending = T.CustomBlending;
+      material.blendSrcAlpha = T.OneFactor;
+      // Sit just behind the solid part, so it is never drawn twice over water or mist.
+      material.polygonOffset = true;
+      material.polygonOffsetFactor = material.polygonOffsetUnits = 1;
+      faded.set(bark, material);
+    }
+    // A group keeps these out of the low picture mode, which splits the scene's own batches.
+    const group = new T.Group();
+    group.name = 'faded trunks';
+    for (const copy of squares(mesh, faded.get(bark))) {
+      copy.receiveShadow = mesh.receiveShadow;
+      // After the water and the truck's glass, before dust and spray.
+      copy.renderOrder = 2.5;
+      group.add(copy);
+      late.push(copy);
+    }
+    mesh.parent.add(group);
   }
 
   // Fitted boxes are refreshed now and then: the suspension moves and some
@@ -301,20 +398,24 @@ export function tyreView(scene) {
       for (let j = 0; j < 3; j++)
         corner.addScaledVector(columns[j], (i >> j) & 1 ? box.size.getComponent(j) : -box.size.getComponent(j));
       eye.w = Math.max(eye.w, -corner.z + FADE + 1);
+      reach = Math.max(reach, corner.length() + FADE);
     }
     return true;
   }
-  let view;
+  let view, reach;
   return (camera, c, preset) => {
     const outside = preset !== 'cockpit' && c.phase !== 'finished';
     for (const material of materials.keys()) material.stencilWrite = outside && material.name !== 'bark';
     eye.w = 0;
-    if (!outside) return;
+    if (!outside) {
+      for (const copy of late) copy.visible = false;
+      return;
+    }
     frame++;
     camera.updateMatrixWorld();
     view = camera.matrixWorldInverse;
     // At least the lens zone below.
-    eye.copy(camera.position).w = 2;
+    eye.copy(camera.position).w = reach = 2;
     let used = 0;
     for (const root of marked) {
       let top = root;
@@ -328,5 +429,10 @@ export function tyreView(scene) {
       if (place(root, solids[used])) used++;
     }
     for (let i = used; i < solids.length; i++) solids[i].size.set(0, 0, 0);
+    // Only trunks between the lens and the far side of a vehicle can fade.
+    for (const copy of late) {
+      const { center, radius } = copy.boundingSphere;
+      copy.visible = center.distanceTo(camera.position) < radius + reach;
+    }
   };
 }
