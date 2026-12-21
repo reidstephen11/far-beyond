@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
-import { perentieColors } from './perentiePaint';
+import { canvasFade, perentieColors } from './perentiePaint';
 import { continuousTube } from './bodyRefinement';
 
 const FRONT = -0.7,
@@ -47,14 +47,19 @@ function skin(
 ): void {
   for (const layer of [0, 1]) {
     const p: number[] = [],
+      tint: number[] = [],
       idx: number[] = [];
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const v = point(i / nu, j / nv).addScaledVector(normal, layer ? -0.007 : 0);
         p.push(v.x, v.y, v.z);
+        const fade = layer ? 1 : canvasFade(v.x, v.z + v.y);
+        const c = layer ? inside : color;
+        tint.push(c.r * fade, c.g * fade, c.b * fade);
       }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
     const a = new THREE.Vector3().fromArray(p, 0),
       c = new THREE.Vector3().fromArray(p, 3),
       d = new THREE.Vector3().fromArray(p, (nu + 1) * 3);
@@ -200,12 +205,12 @@ export function addCanvasHoops(b: VehicleBuilder): void {
  * legs stopped on the canvas and nothing reached the body.
  */
 export function addTiltRack(b: VehicleBuilder): void {
-  const out = HALF + 0.085;
+  const out = HALF + 0.07;
   for (const z of TILT_RACK_Z) {
     b.block(0, 1.56, z, 2 * out + 0.03, 0.03, 0.045, bar, M.Metal, Z.Roof, 0.004);
     for (const side of [-1, 1]) {
       continuousTube(b, [v(side * out, 1.56, z), v(side * out, 0.84, z)], 0.016, bar, Z.Roof, M.Metal);
-      b.block(side * out, 0.815, z, 0.075, 0.05, 0.11, bar, M.Metal, Z.Roof, 0.004);
+      b.block(side * out, 0.815, z, 0.05, 0.05, 0.11, bar, M.Metal, Z.Roof, 0.004);
     }
   }
   for (const x of [-0.54, 0.54])

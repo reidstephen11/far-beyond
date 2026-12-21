@@ -14,6 +14,7 @@ import {
   TILT_BOARD_Z,
   TILT_RACK_Z,
 } from './perentieCanvas';
+import { press } from './bodyPanels';
 import { mirrorHead, stalk } from './mirrors';
 import { armyPlate, jerryCan } from './bodyKit';
 import { extrudeX, extrudeZ, sideShape, rounded, type Vtx } from './bodyShapes';
@@ -37,13 +38,66 @@ const black = new THREE.Color('#1F2320'),
 const red = new THREE.Color('#AE3029'),
   amber = new THREE.Color('#E39B37'),
   lens = new THREE.Color('#E3E4CD');
-const glass = new THREE.Color('#A9BDB6'),
+const glass = new THREE.Color('#82958E'),
   white = new THREE.Color('#E8E6DC');
 
 /** Body sides, wheel openings and the main heights (vehicle frame). */
 const SIDE = 0.895;
 const WAIST = 0.78;
 const SILL = 0.07;
+/**
+ * The Land Rover shoulder: above a crease the sides roll in towards the waist, on the doors and
+ * the tub alike. The wings finish level with the crease.
+ */
+const CREASE = 0.585,
+  ROLL = 0.028;
+const rollAt = (y: number) => {
+  const t = Math.min(1, Math.max(0, (y - CREASE) / (WAIST - CREASE)));
+  return ROLL * (0.35 * t + 0.65 * t * t);
+};
+/** The body side's face at height y. */
+const sideAt = (y: number) => SIDE - rollAt(y);
+/** Heights that follow the rolled shoulder from the crease to the waist. */
+const SHOULDER = Array.from({ length: 7 }, (_, i) => CREASE + ((WAIST - CREASE) * i) / 6);
+
+/** An upright slab of body side from `inner` out to the rolled face plus `proud`. */
+function sideSlab(
+  b: VehicleBuilder,
+  side: number,
+  z0: number,
+  z1: number,
+  inner: number,
+  proud: number,
+  color: THREE.Color,
+  slot: number,
+  zone: number,
+  bevel: number,
+): void {
+  const outline = [
+    new THREE.Vector2(side * inner, SILL),
+    new THREE.Vector2(side * (SIDE + proud), SILL),
+    ...SHOULDER.map((y) => new THREE.Vector2(side * (sideAt(y) + proud), y)),
+    new THREE.Vector2(side * inner, WAIST),
+  ];
+  extrudeZ(b, new THREE.Shape(outline), z0, z1, color, slot, zone, bevel);
+}
+
+/** Domed rivets along a body side at height y, or down it at one z. */
+function rivets(b: VehicleBuilder, side: number, points: [y: number, z: number][], zone: number): void {
+  b.slot = M.Paint;
+  b.tag = zone;
+  for (const [y, z] of points) {
+    b.push()
+      .translate(side * (sideAt(y) + 0.0014), y, z)
+      .rotate(0, 0, (-side * Math.PI) / 2);
+    b.geometry(new THREE.ConeGeometry(0.0075, 0.003, 7, 1, true), paint);
+    b.pop();
+  }
+}
+const spaced = (from: number, to: number, step: number) => {
+  const n = Math.round((to - from) / step);
+  return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+};
 const ARCH = { radius: 0.51, cy: -0.05 };
 /**
  * The wheel openings (v1.92): flat-topped, with radiused corners and sides that splay out to the
@@ -108,6 +162,7 @@ function archPanel(
   const outer = side * SIDE,
     inner = side * (SIDE - 0.05);
   const steps = 72;
+  const crease = Math.min(top, CREASE);
   const low = (z: number) => openingAt(o, z - axle);
   b.slot = M.Paint;
   b.tag = zone;
@@ -117,21 +172,31 @@ function archPanel(
     const ya = low(za),
       yb = low(zb);
     const a = { x: outer, y: ya, z: za },
-      c = { x: outer, y: top, z: zb };
+      c = { x: outer, y: crease, z: zb };
     const bb = { x: outer, y: yb, z: zb },
-      d = { x: outer, y: top, z: za };
+      d = { x: outer, y: crease, z: za };
     if (side < 0) b.quad(a, bb, c, d, paint);
     else b.quad(d, c, bb, a, paint);
     const ai = { ...a, x: inner },
       bi = { ...bb, x: inner },
-      ci = { ...c, x: inner },
-      di = { ...d, x: inner };
+      ci = { ...c, x: inner, y: top },
+      di = { ...d, x: inner, y: top };
     if (side > 0) b.quad(ai, bi, ci, di, paint);
     else b.quad(di, ci, bi, ai, paint);
     if (side > 0) b.quad(a, ai, bi, bb, paint);
     else b.quad(bb, bi, ai, a, paint);
+    if (top > CREASE) continue; // The waist shelf covers the top of a rolled side.
     if (side > 0) b.quad(d, c, ci, di, paint);
     else b.quad(di, ci, c, d, paint);
+  }
+  if (top > CREASE) {
+    const along = spaced(start, end, 0.12);
+    press(
+      b,
+      SHOULDER.map((y) => along.map((z) => new THREE.Vector3(side * sideAt(y), y, z))),
+      new THREE.Vector3(side, 0, 0),
+      paint,
+    );
   }
   // The eyebrow: a moulding along the flat and down both corners to the sill, painted with the
   // body (the photographs' are camouflaged with it), a shade darker so its edge reads.
@@ -377,7 +442,17 @@ function frontEnd(b: VehicleBuilder): void {
 
 function windscreen(b: VehicleBuilder): void {
   // Scuttle with its two vent flaps, then the upright frame and its wipers.
-  b.block(0, 0.7, SCUTTLE, 1.8, 0.16, 0.1, paint, M.Paint, Z.Front, 0.012);
+  const upper = SHOULDER.map((y) => new THREE.Vector2(sideAt(y) + 0.005, y));
+  extrudeZ(
+    b,
+    new THREE.Shape([...upper, ...upper.map((p) => new THREE.Vector2(-p.x, p.y)).reverse()]),
+    SCUTTLE - 0.05,
+    SCUTTLE + 0.05,
+    paint,
+    M.Paint,
+    Z.Front,
+    0.01,
+  );
   for (const x of [-0.38, 0.38]) {
     b.block(x, 0.7, SCUTTLE - 0.058, 0.44, 0.1, 0.02, paint, M.Paint, Z.Front, 0.008);
     b.block(x, 0.752, SCUTTLE - 0.062, 0.44, 0.008, 0.016, black, M.Rubber, Z.Front);
@@ -415,30 +490,23 @@ function doors(b: VehicleBuilder): void {
     len = back - front;
   for (const side of [-1, 1]) {
     // Steel lower door with external hinges, push-button handle and a sill below.
+    sideSlab(b, side, front, back, SIDE - 0.05, 0.01, paint, M.Paint, Z.Sides, 0.008);
+    // The bulkhead post between the wing and the door. Daylight showed through here.
     b.block(
-      side * (SIDE - 0.01),
-      (SILL + WAIST) / 2,
-      mid,
-      0.04,
-      WAIST - SILL,
-      len,
-      paint,
-      M.Paint,
+      side * (SIDE - 0.04),
+      (SILL + CREASE) / 2,
+      SCUTTLE + 0.012,
+      0.07,
+      CREASE - SILL,
+      0.05,
+      black,
+      M.Rubber,
       Z.Sides,
-      0.01,
     );
+    // Shadow line under the door, over the sill.
+    b.block(side * (SIDE - 0.012), SILL + 0.001, mid, 0.036, 0.01, len, black, M.Rubber, Z.Sides);
     for (const z of [front - 0.004, back + 0.004])
-      b.block(
-        side * (SIDE + 0.008),
-        (SILL + WAIST) / 2,
-        z,
-        0.008,
-        WAIST - SILL,
-        0.008,
-        black,
-        M.Rubber,
-        Z.Sides,
-      );
+      sideSlab(b, side, z - 0.004, z + 0.004, SIDE - 0.05, 0.004, black, M.Rubber, Z.Sides, 0);
     for (const y of [0.24, 0.62]) {
       b.block(side * (SIDE + 0.016), y, front + 0.04, 0.03, 0.08, 0.11, paint, M.Paint, Z.Sides, 0.006);
       b.rod(
@@ -450,16 +518,38 @@ function doors(b: VehicleBuilder): void {
         Z.Sides,
       );
     }
-    b.block(side * (SIDE + 0.016), 0.68, back - 0.1, 0.022, 0.045, 0.13, rubber, M.Rubber, Z.Sides, 0.006);
-    b.block(side * (SIDE + 0.03), 0.68, back - 0.06, 0.012, 0.022, 0.028, steel, M.Metal, Z.Sides, 0.004);
+    b.block(
+      side * (sideAt(0.68) + 0.016),
+      0.68,
+      back - 0.1,
+      0.022,
+      0.045,
+      0.13,
+      rubber,
+      M.Rubber,
+      Z.Sides,
+      0.006,
+    );
+    b.block(
+      side * (sideAt(0.68) + 0.03),
+      0.68,
+      back - 0.06,
+      0.012,
+      0.022,
+      0.028,
+      steel,
+      M.Metal,
+      Z.Sides,
+      0.004,
+    );
     b.block(side * (SIDE - 0.025), 0.02, mid, 0.05, 0.1, len + 0.12, paint, M.Paint, Z.Sides, 0.008);
     // Canvas door top: a frame round a clear window (the glass hides in the driver's view).
     // The waist shelf: the door's top, from the cab's side out to the body's.
     b.block(
-      (side * (CAB + SIDE)) / 2,
+      (side * (CAB - 0.02 + SIDE - ROLL + 0.016)) / 2,
       WAIST - 0.004,
       mid,
-      SIDE - CAB + 0.04,
+      SIDE - ROLL + 0.016 - (CAB - 0.02),
       0.03,
       len,
       paint,
@@ -470,36 +560,70 @@ function doors(b: VehicleBuilder): void {
     const x = side * (CAB - 0.012);
     const y0 = WAIST - 0.01,
       y1 = SCREEN_TOP + 0.05;
-    const z0 = front + 0.01,
-      z1 = back - 0.01;
+    const z1 = back - 0.01;
     const wy0 = 0.93,
       wy1 = 1.29,
-      wz0 = front + 0.17,
       wz1 = back - 0.1;
-    const frame = (ya: number, yb: number, za: number, zb: number) =>
-      b.block(x, (ya + yb) / 2, (za + zb) / 2, 0.024, yb - ya, zb - za, canvas, M.Fabric, Z.Sides, 0.008);
-    frame(y0, wy0, z0, z1);
-    frame(wy1, y1, z0, z1);
-    frame(wy0, wy1, z0, wz0);
-    frame(wy0, wy1, wz1, z1);
-    b.block(
-      x + side * 0.01,
-      (wy0 + wy1) / 2,
-      (wz0 + wz1) / 2,
-      0.006,
-      wy1 - wy0,
-      wz1 - wz0,
-      glass,
-      M.Glass,
-      Z.Glass,
+    // The front edge follows the raked windscreen post, which used to poke through the canvas.
+    const rake = (y: number) => front + 0.018 + Math.max(0, y - WAIST) * (0.1 / (SCREEN_TOP - WAIST));
+    const window = (grow: number): Vtx[] => [
+      [rake(wy0) + 0.1 - grow, wy0 - grow, 0.035],
+      [wz1 + grow, wy0 - grow, 0.035],
+      [wz1 + grow, wy1 + grow, 0.035],
+      [rake(wy1) + 0.1 - grow, wy1 + grow, 0.035],
+    ];
+    const pane = (
+      shape: THREE.Shape,
+      at: number,
+      thick: number,
+      color: THREE.Color,
+      slot: number,
+      zone: number,
+    ) => extrudeX(b, shape, x + side * at - thick / 2, x + side * at + thick / 2, color, slot, zone, 0);
+    pane(
+      sideShape(
+        [
+          [rake(y0), y0],
+          [z1, y0],
+          [z1, y1],
+          [rake(y1), y1],
+        ],
+        [window(0)],
+      ),
+      0,
+      0.024,
+      canvas,
+      M.Fabric,
+      Z.Sides,
     );
+    // A stitched binding holds the clear window in.
+    pane(
+      sideShape(window(0.022), [window(0)]),
+      0.013,
+      0.005,
+      canvas.clone().multiplyScalar(0.74),
+      M.Fabric,
+      Z.Sides,
+    );
+    pane(sideShape(window(0.004)), 0.01, 0.006, glass, M.Glass, Z.Glass);
     // Door mirror: an arm bolted to the upper hinge, cranked out and up, and a square black
     // head on a ball joint.
-    b.block(side * (SIDE + 0.012), 0.74, front + 0.04, 0.025, 0.07, 0.08, black, M.Metal, Z.Sides, 0.008);
+    b.block(
+      side * (sideAt(0.74) + 0.012),
+      0.74,
+      front + 0.04,
+      0.025,
+      0.07,
+      0.08,
+      black,
+      M.Metal,
+      Z.Sides,
+      0.008,
+    );
     stalk(
       b,
       [
-        { x: side * (SIDE + 0.02), y: 0.74, z: front + 0.04 },
+        { x: side * (sideAt(0.74) + 0.02), y: 0.74, z: front + 0.04 },
         { x: side * (SIDE + 0.11), y: 0.76, z: front + 0.02 },
         { x: side * (SIDE + 0.15), y: 0.96, z: front },
       ],
@@ -517,10 +641,10 @@ function rearBody(b: VehicleBuilder): void {
     // which the tilt's bows, the rack's feet and the roll bar's braces stand on, and the rope
     // cleats the tilt is lashed to.
     b.block(
-      (side * (CAB - 0.09 + SIDE + 0.01)) / 2,
+      (side * (CAB - 0.09 + SIDE - ROLL + 0.012)) / 2,
       WAIST + 0.012,
       (B_PILLAR + TAIL) / 2,
-      SIDE + 0.01 - (CAB - 0.09),
+      SIDE - ROLL + 0.012 - (CAB - 0.09),
       0.025,
       TAIL - B_PILLAR,
       paint,
@@ -529,10 +653,10 @@ function rearBody(b: VehicleBuilder): void {
       0.008,
     );
     for (let z = B_PILLAR + 0.16; z < TAIL - 0.05; z += 0.32) {
-      b.block(side * (SIDE + 0.012), 0.66, z, 0.016, 0.03, 0.05, steel, M.Metal, Z.Sides);
+      b.block(side * (sideAt(0.66) + 0.007), 0.66, z, 0.016, 0.03, 0.05, steel, M.Metal, Z.Sides);
       b.rod(
-        { x: side * (SIDE + 0.02), y: 0.67, z: z - 0.02 },
-        { x: side * (SIDE + 0.03), y: 0.71, z },
+        { x: side * (sideAt(0.66) + 0.015), y: 0.67, z: z - 0.02 },
+        { x: side * (sideAt(0.66) + 0.025), y: 0.71, z },
         0.006,
         steel,
         M.Metal,
@@ -542,17 +666,27 @@ function rearBody(b: VehicleBuilder): void {
     // Rear corner panels beside the tailgate, with Army-pattern lamp clusters low down.
     // From the tailgate's edge to the body side: 0.11 m panels at 0.79 left a 5 cm slit open
     // at each corner (v1.90).
-    b.block(
-      (side * (GATE + SIDE)) / 2,
-      (SILL + WAIST) / 2,
-      TAIL,
-      SIDE - GATE,
-      WAIST - SILL,
-      0.05,
-      paint,
-      M.Paint,
-      Z.Rear,
-      0.01,
+    sideSlab(b, side, TAIL - 0.025, TAIL + 0.025, GATE, 0, paint, M.Paint, Z.Rear, 0.01);
+    // Rivets where the tub's skin meets its end posts and capping, clear of the stowage locker.
+    rivets(
+      b,
+      side,
+      [
+        ...spaced(B_PILLAR + 0.1, TAIL - 0.09, 0.098).map((z): [number, number] => [0.755, z]),
+        ...[B_PILLAR + 0.045, TAIL - 0.045].flatMap((z) =>
+          spaced(0.12, 0.72, 0.075)
+            .filter((y) => z < 1 || y > 0.55 || y < 0.24)
+            .map((y): [number, number] => [y, z]),
+        ),
+      ],
+      Z.Sides,
+    );
+    // And down the back edge of the wing.
+    rivets(
+      b,
+      side,
+      spaced(0.12, 0.54, 0.07).map((y): [number, number] => [y, SCUTTLE - 0.035]),
+      Z.Front,
     );
     b.block(side * 0.76, 0.2, TAIL + 0.035, 0.13, 0.18, 0.04, black, M.Rubber, Z.Rear, 0.01);
     b.block(side * 0.76, 0.24, TAIL + 0.058, 0.1, 0.06, 0.012, red, M.Red, Z.Rear, 0.005);
@@ -664,7 +798,7 @@ function rearBody(b: VehicleBuilder): void {
  * paint by two clamps.
  */
 function tailgateTools(b: VehicleBuilder): void {
-  const wood = new THREE.Color('#8A6A44'),
+  const wood = new THREE.Color('#735B3D'),
     head = new THREE.Color('#41463F');
   const z = TAIL + 0.075;
   const clamp = (x: number, y: number) =>

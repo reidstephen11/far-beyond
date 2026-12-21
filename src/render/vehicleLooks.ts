@@ -26,6 +26,7 @@ import { rodeoFinish } from './rodeoFinish';
 import { buildTritonBody, tritonBoards, tritonWheel } from './tritonBody';
 import { tritonFinish } from './tritonSigns';
 import { buildPerentieBody, buildPerentiePlank, buildPerentieWheel } from './perentieBody';
+import { perentieFinish } from './perentiePaint';
 import { buildCamelBody, buildCamelPlank } from './camelBody';
 import { buildCamelWheel } from './camelWheel';
 import { buildHiluxBody, buildHiluxPlank, buildHiluxWheel } from './hiluxBody';
@@ -211,6 +212,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     body: buildPerentieBody,
     wheel: buildPerentieWheel,
     plank: buildPerentiePlank,
+    finish: perentieFinish,
     // Army enamel is flat: no clearcoat and a dull sheen.
     paint: { roughness: 0.72, metalness: 0.05, clearcoat: 0, clearcoatRoughness: 1 },
     springs: 'coil',
