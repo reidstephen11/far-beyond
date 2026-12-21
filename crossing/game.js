@@ -745,8 +745,6 @@ async function play() {
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
   actions.push('target');
   let choosing = null;
-  // Only the TV returns to driving after a single tool choice.
-  const keepToolsOpen = !window.tvConvoy;
   let showShortcuts = false;
   function drawTools() {
     const v = c.vehicle;
@@ -824,7 +822,7 @@ async function play() {
     if (menu) {
       // The touch controls are covered once the panel opens. Remember the input style.
       showShortcuts = !touch.visible && !padMode && !window.tvConvoy;
-      $('kit-status').hidden = !keepToolsOpen;
+      $('kit-status').hidden = false;
       $('kit-status').textContent = 'Stop to change range or tyre pressure.';
       $('close').textContent = showShortcuts ? 'Back to driving  ·  Q or Esc' : 'Back to driving';
       $('kit').querySelector('p').textContent = touch.visible
@@ -845,7 +843,7 @@ async function play() {
     // The anchor chooser can attach directly, so it must respect the same ban as E.
     if (key === 'target' && c.banned?.winch) key = 'winch';
     if (key === 'target') {
-      const fromTools = menu && keepToolsOpen;
+      const fromTools = menu;
       if (!menu) tools();
       const done = (message) => {
         if (fromTools) {
@@ -880,7 +878,6 @@ async function play() {
       if (!choosing) done('Face a tree, rock or truck within 30 m');
       return;
     }
-    if (menu && !keepToolsOpen) tools();
     const v = c.vehicle;
     let result;
     if (key === 'view') {
