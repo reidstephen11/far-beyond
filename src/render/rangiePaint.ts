@@ -171,6 +171,30 @@ export function print(
   b.uvs.splice(i, 12, l, d, r, d, r, t, l, d, r, t, l, t);
 }
 
+/** Letters on a curved panel: `at` gives the point for a share of the way along them, and up them. */
+export function printOn(
+  b: VehicleBuilder,
+  id: Print,
+  zone: number,
+  at: (along: number, rise: number) => THREE.Vector3,
+) {
+  const [u, v, w, h] = prints[id],
+    columns = 10,
+    rows = 2;
+  b.tag = zone;
+  b.slot = M.Paint;
+  for (let i = 0; i < columns; i++)
+    for (let j = 0; j < rows; j++) {
+      const [l, r] = [i / columns, (i + 1) / columns],
+        [d, t] = [j / rows, (j + 1) / rows],
+        k = b.uvs.length;
+      b.quad(at(l, d), at(r, d), at(r, t), at(l, t), new THREE.Color('white'));
+      const [x0, x1] = [l, r].map((n) => (u + n * w) / 1024),
+        [y0, y1] = [d, t].map((n) => 1 - (v + (1 - n) * h) / 1024);
+      b.uvs.splice(k, 12, x0, y0, x1, y0, x1, y1, x0, y0, x1, y1, x0, y1);
+    }
+}
+
 export function rangiePlate(b: VehicleBuilder, x: number, y: number, z: number, dir: number) {
   const zone = dir > 0 ? Z.Rear : Z.Front;
   b.push()

@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
-import { extrudeX, extrudeZ, sideShape } from './bodyShapes';
+import { extrudeX, sideShape } from './bodyShapes';
 import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { print, rangiePlate, rangieColors as C } from './rangiePaint';
-import { NOSE, ROOF_EDGE, TAIL, wAt } from './rangieBody';
+import { quilt, through } from './measuredPanels';
+import { GUTTER, NOSE, TAIL } from './rangieShape';
 import { mountSpare, spareRadius, spareSidewall } from './spares';
 import { buildStowedPair } from './stowedBoards';
 
 type V = { x: number; y: number; z: number };
+type Pt = [number, number];
 const v = (x: number, y: number, z: number): V => ({ x, y, z });
 /** Height of the rack's deck slats, 60 mm over the roof's crown (a literal: rangieBody imports this file). */
 const DECK = 1.345;
@@ -23,7 +25,7 @@ function shackle(b: VehicleBuilder, x: number, y: number, z: number, facing: num
 // ARB 3430020, scaled from the Classic's front, side and fitted views.
 // https://arbeurope.com/land-rover-range-rover-classic-1970-1996/bumpers-protection-equipment/
 const UPRIGHT = 0.405,
-  EDGE = 0.894,
+  EDGE = 0.845,
   DECK_Y = 0.173,
   RAIL_Y = 0.495;
 const wingSlope = 0.108 / (EDGE - UPRIGHT);
@@ -68,7 +70,7 @@ function barWing(b: VehicleBuilder, side: number, face: number) {
     0.002,
   );
   // Close the return between the front guard and the end cap.
-  b.block(side * 0.863, DECK_Y - 0.005, NOSE + 0.068, 0.064, 0.01, 0.14, powder, M.Metal, Z.Front);
+  b.block(side * 0.814, DECK_Y - 0.005, NOSE + 0.068, 0.064, 0.01, 0.14, powder, M.Metal, Z.Front);
 
   // The plate bracket and small enamel badge follow the sweep of the wings.
   const centre = side < 0 ? 0.645 : 0.519;
@@ -253,12 +255,12 @@ function bullBar(b: VehicleBuilder, tuning: VehicleTuning): void {
   continuousTube(
     b,
     [
-      [-0.852, DECK_Y, end],
-      [-0.852, RAIL_Y, end],
+      [-0.8, DECK_Y, end],
+      [-0.8, RAIL_Y, end],
       [-UPRIGHT, RAIL_Y, rail],
       [UPRIGHT, RAIL_Y, rail],
-      [0.852, RAIL_Y, end],
-      [0.852, DECK_Y, end],
+      [0.8, RAIL_Y, end],
+      [0.8, DECK_Y, end],
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
     0.0245,
     powder,
@@ -358,7 +360,7 @@ function bayStrap(b: VehicleBuilder, bay: V): void {
     floorTop = 0.165,
     face = bay.x + 0.141,
     top = bay.y + 0.392,
-    wall = -0.815;
+    wall = -0.79;
   const pts = [
     v(bay.x + 0.2, floorTop + 0.02, bay.z),
     v(face, bay.y - 0.2, bay.z),
@@ -381,10 +383,10 @@ function bayStrap(b: VehicleBuilder, bay: V): void {
 /** The gutter-mounted rack: clamps on the rails, a slatted deck and a tube rail round it. */
 function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeometry): void {
   const front = 0.0,
-    back = TAIL - 0.22,
+    back = 1.97,
     hx = 0.7,
     rail = DECK + 0.12;
-  const gutter = wAt(ROOF_EDGE) + 0.018;
+  const gutter = GUTTER + 0.012;
   for (const side of [-1, 1]) {
     for (const z of [0.08, 0.75, 1.4, back - 0.06]) {
       b.block(side * gutter, 1.228, z, 0.03, 0.05, 0.07, C.bar, M.Metal, Z.Roof, 0.006);
@@ -443,8 +445,8 @@ function rack(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
   b.block(0.31, DECK + 0.256, 0.424, 0.035, 0.024, 0.149, C.bar, M.Rubber, Z.Roof, 0.01);
   jerryCan(b);
   // Whip aerial on the right wing by the screen.
-  b.block(0.8, 0.615, -0.72, 0.05, 0.03, 0.05, C.rubber, M.Rubber, Z.Front);
-  b.rod(v(0.8, 0.62, -0.72), v(0.82, 1.5, -0.68), 0.005, C.bar);
+  b.block(0.745, 0.676, -0.72, 0.045, 0.03, 0.045, C.rubber, M.Rubber, Z.Front, 0.01);
+  b.rod(v(0.745, 0.68, -0.72), v(0.765, 1.5, -0.68), 0.005, C.bar);
 }
 
 // A pressed can in a bolted cradle. The straps clear the handles and cap.
@@ -505,6 +507,140 @@ export function buildRangiePlank(index: number): THREE.BufferGeometry {
 }
 
 /**
+ * The outer face of the pressed-steel Rostyle wheel (wheelBack draws the inner side). A deep barrel
+ * steps down to a dished disc. The disc has five broad spokes and, between them, five rounded pockets,
+ * each with a wheel nut in the bottom and a slot at the rim.
+ */
+function rostyle(b: VehicleBuilder): void {
+  const spin = (points: Pt[], color: THREE.Color) => {
+    b.push().rotate(0, 0, -Math.PI / 2);
+    b.geometry(
+      new THREE.LatheGeometry(
+        points.map(([r, x]) => new THREE.Vector2(r, x)),
+        40,
+      ),
+      color,
+    );
+    b.pop();
+  };
+  b.tag = Z.Trim;
+  b.slot = M.Paint;
+  const EDGE_R = 0.172,
+    HUB_R = 0.029;
+  spin(
+    [
+      [0.2105, 0.1075],
+      [0.201, 0.1035],
+      [0.1925, 0.0985],
+      [0.1895, 0.088],
+      [0.188, 0.066],
+      [0.179, 0.058],
+      [0.1735, 0.048],
+      [0.166, 0.042],
+    ],
+    C.wheel,
+  );
+  const face = through([
+    [HUB_R, 0.0885],
+    [0.055, 0.0865],
+    [0.09, 0.0785],
+    [0.13, 0.0665],
+    [0.16, 0.055],
+    [EDGE_R, 0.0445],
+  ]);
+  const floor = through([
+    [0.05, 0.048],
+    [0.115, 0.045],
+    [0.165, 0.0465],
+  ]);
+  // One fifth of the disc, laid out from the middle of its pocket: `a` out from the hub, `t` across.
+  const MID = 0.112,
+    half = Math.PI / 5;
+  const inWedge = (a: number, t: number) => {
+    const r = Math.hypot(a, t);
+    return r > HUB_R && r < EDGE_R && Math.abs(Math.atan2(t, a)) < half;
+  };
+  const inPocket = (grow: number) => (a: number, t: number) => {
+    const r = Math.hypot(a, t),
+      R = 0.018;
+    const wide = 0.021 + (r - 0.062) * 0.33;
+    const dr = Math.max(0.062 + R - r, r - (0.158 - R)),
+      dt = Math.abs(t) - (wide - R);
+    return Math.hypot(Math.max(dr, 0), Math.max(dt, 0)) < R + grow;
+  };
+  const reach = (inside: (a: number, t: number) => boolean, q: number): Pt => {
+    let near = 0,
+      far = 0.2;
+    for (let i = 0; i < 26; i++) {
+      const mid = (near + far) / 2;
+      if (inside(MID + mid * Math.cos(q), mid * Math.sin(q))) near = mid;
+      else far = mid;
+    }
+    return [MID + near * Math.cos(q), near * Math.sin(q)];
+  };
+  const corner = (r: number) => Math.atan2(r * Math.sin(half), r * Math.cos(half) - MID);
+  const turns = [0, 0.3, 0.62, corner(EDGE_R), 1.25, 1.55, 1.85, 2.15, 2.45, 2.75, corner(HUB_R)];
+  const round = [...turns, Math.PI, ...turns.slice(1).map((q) => 2 * Math.PI - q)].sort((m, n) => m - n);
+  round.push(2 * Math.PI);
+  const rings = [
+    { inside: inWedge, x: face },
+    { inside: inPocket(0.008), x: face },
+    { inside: inPocket(0.003), x: (r: number) => face(r) - 0.0015 },
+    { inside: inPocket(0), x: (r: number) => face(r) - (face(r) - floor(r)) * 0.3 },
+    { inside: inPocket(-0.004), x: (r: number) => floor(r) + 0.001 },
+    { inside: inPocket(-0.008), x: floor },
+  ];
+  for (let i = 0; i < 5; i++) {
+    const turn = (i * 2 * Math.PI) / 5,
+      c = Math.cos(turn),
+      s = Math.sin(turn);
+    const put = ([a, t]: Pt, x: number) => new THREE.Vector3(x, a * c - t * s, a * s + t * c);
+    quilt(
+      b,
+      [
+        ...rings.map(({ inside, x }) =>
+          round.map((q) => {
+            const p = reach(inside, q);
+            return put(p, x(Math.hypot(...p)));
+          }),
+        ),
+        round.map(() => put([MID, 0], floor(MID))),
+      ],
+      1,
+      C.wheel,
+    );
+    const slot = [
+      [0.1375, -0.0155],
+      [0.1375, 0.0155],
+      [0.1475, 0.0165],
+      [0.1475, -0.0165],
+    ].map(([a, t]) => put([a, t], floor(a) + 0.0008));
+    b.slot = M.Rubber;
+    b.quad(slot[3], slot[2], slot[1], slot[0], C.rubber);
+    b.slot = M.Metal;
+    const nut = put([0.0885, 0], 0.052);
+    b.push()
+      .translate(nut.x, nut.y, nut.z)
+      .rotate(0, 0, -Math.PI / 2);
+    b.geometry(new THREE.CylinderGeometry(0.0105, 0.0125, 0.02, 6), C.steel);
+    b.pop();
+  }
+  // The black cap in the middle, and the tyre valve in the barrel. (The cap is not rubber: wheelBack
+  // takes the smallest full ring of rubber for the tyre's bead.)
+  b.slot = M.Metal;
+  spin(
+    [
+      [0.031, 0.087],
+      [0.0305, 0.0915],
+      [0.027, 0.0935],
+      [0, 0.0945],
+    ],
+    C.bar,
+  );
+  b.rod(v(0.054, 0.146, 0.106), v(0.083, 0.144, 0.1045), 0.0045, C.rubber, M.Rubber, Z.Trim);
+}
+
+/**
  * A 205 R16 road tyre on the pressed-steel 6 × 16 Rostyle wheel: a silver dished disc with
  * five slots round the hub, five nuts and a plain centre cap.
  */
@@ -557,15 +693,6 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
       b.pop();
       b.pop();
     }
-  const circle = (cx: number, cy: number, rr: number, n: number) =>
-    Array.from(
-      { length: n },
-      (_, i) =>
-        new THREE.Vector2(
-          cx + rr * Math.cos((i * Math.PI * 2) / n),
-          cy + rr * Math.sin((i * Math.PI * 2) / n),
-        ),
-    );
   for (const side of [-1, 1]) {
     for (const [x, rr] of [
       [0.112, 0.246],
@@ -573,66 +700,8 @@ export function buildRangieWheel(tuning: VehicleTuning): THREE.BufferGeometry {
       [0.11, 0.317],
     ])
       b.ring(side * x, 0, 0, rr, 0.0025, tyre.clone().multiplyScalar(1.45), M.Rubber, 'x');
-    // Rim flange.
-    b.ring(side * (w * 0.5 - 0.004), 0, 0, rimR, 0.012, C.wheel, M.Paint, 'x');
-    if (side < 0) continue; // wheelBack builds the inner barrel and brake.
-    b.ring(0.09, 0, 0, 0.19, 0.006, C.chrome, M.Metal, 'x');
-    b.ring(0.076, 0, 0, 0.181, 0.006, C.steel, M.Metal, 'x');
-    // The dished disc with five slots, set in from the tyre's face.
-    const disc = new THREE.Shape(circle(0, 0, rimR - 0.012, 32));
-    for (let i = 0; i < 5; i++) {
-      const a = (i * Math.PI * 2) / 5 + Math.PI / 2;
-      const c = Math.cos(a),
-        s = Math.sin(a);
-      const pts: THREE.Vector2[] = [];
-      for (let k = 0; k <= 8; k++) {
-        const t = Math.PI / 2 + (k / 8) * Math.PI;
-        pts.push(new THREE.Vector2(0.114 * c + 0.024 * Math.cos(a + t), 0.114 * s + 0.024 * Math.sin(a + t)));
-      }
-      for (let k = 0; k <= 8; k++) {
-        const t = -Math.PI / 2 + (k / 8) * Math.PI;
-        pts.push(new THREE.Vector2(0.144 * c + 0.032 * Math.cos(a + t), 0.144 * s + 0.032 * Math.sin(a + t)));
-      }
-      disc.holes.push(new THREE.Path(pts.reverse()));
-    }
-    disc.holes.push(new THREE.Path(circle(0, 0, 0.045, 12).reverse()));
-    b.push()
-      .translate(side * (w * 0.5 - 0.04), 0, 0)
-      .rotate(0, Math.PI / 2, 0);
-    extrudeZ(b, disc, -0.008, 0.008, C.wheel, M.Paint, Z.Trim, 0.004);
-    b.pop();
-    b.ring(0.075, 0, 0, 0.091, 0.004, C.steel, M.Metal, 'x');
-    b.slot = M.Paint;
-    b.push()
-      .translate(side * (w * 0.5 - 0.022), 0, 0)
-      .rotate(0, 0, -Math.PI / 2);
-    b.geometry(new THREE.CylinderGeometry(0.07, 0.085, 0.036, 16), C.wheel);
-    b.pop();
-    for (let i = 0; i < 5; i++) {
-      const a = ((i + 0.5) / 5) * Math.PI * 2;
-      b.rod(
-        v(0.072, Math.cos(a) * 0.0825, Math.sin(a) * 0.0825),
-        v(0.096, Math.cos(a) * 0.0825, Math.sin(a) * 0.0825),
-        0.018,
-        C.bar,
-        M.Metal,
-      );
-      b.slot = M.Metal;
-      b.push()
-        .translate(side * (w * 0.5 - 0.004), Math.cos(a) * 0.0825, Math.sin(a) * 0.0825)
-        .rotate(0, 0, -Math.PI / 2);
-      b.geometry(new THREE.CylinderGeometry(0.012, 0.014, 0.02, 6), C.steel);
-      b.pop();
-    }
-    // Plain domed centre cap (full-time four-wheel drive: no free-wheeling hubs).
-    b.slot = M.Metal;
-    b.push()
-      .translate(side * (w * 0.5 + 0.004), 0, 0)
-      .rotate(0, 0, -Math.PI / 2);
-    b.geometry(new THREE.CylinderGeometry(0.04, 0.05, 0.03, 24), C.bar);
-    b.pop();
-    b.ring(0.122, 0, 0, 0.035, 0.003, C.chrome, M.Metal, 'x');
-    b.rod(v(0.121, 0, 0), v(0.127, 0, 0), 0.03, C.steel, M.Metal);
+    b.ring(side * (w * 0.5 - 0.004), 0, 0, rimR + 0.006, 0.006, C.wheel, M.Paint, 'x');
   }
+  rostyle(b);
   return cleanGeometry(b.build());
 }

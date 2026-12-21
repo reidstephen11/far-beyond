@@ -166,7 +166,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     springs: 'coil',
     suspension: { coilInboard: 0.4, radiusArmAxleX: 0.34, radiusArmChassisX: 0.4, rearDamperOffset: -0.08 },
     lamps: {
-      head: [-0.56, 0.56].map((x) => ({ x, y: 0.335, z: -2.072 })),
+      head: [-0.527, 0.527].map((x) => ({ x, y: 0.348, z: -1.95 })),
       // The two driving lamps on the bar come on with high beam.
       roof: RANGIE_DRIVING_LAMPS,
     },

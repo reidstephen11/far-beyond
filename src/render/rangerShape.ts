@@ -2,6 +2,7 @@ import * as T from 'three';
 import { type VehicleBuilder as Builder, VehicleMaterial as M, BodyZone as Z } from './vehicleGeometry';
 import { bendBody } from './bendBody';
 import { press } from './bodyPanels';
+import { through } from './measuredPanels';
 
 // The Ranger's painted lower body, measured off these photographs of the current shape:
 // https://commons.wikimedia.org/wiki/File:2024_Ford_Ranger_V6_Limited_(Argentina),_side.jpg
@@ -19,29 +20,6 @@ const sides = [-1, 1];
 export const DOORS = [-0.915, 0.155, 1.066];
 const SILL = 0.026;
 
-/** A smooth line through [z, value] stations. */
-export function through(stations: [number, number][]) {
-  const last = stations.length - 1;
-  const slope = (i: number) => {
-    const a = stations[Math.max(0, i - 1)],
-      c = stations[Math.min(last, i + 1)];
-    return (c[1] - a[1]) / (c[0] - a[0]);
-  };
-  return (z: number) => {
-    if (z <= stations[0][0]) return stations[0][1];
-    if (z >= stations[last][0]) return stations[last][1];
-    const i = stations.findIndex(([at]) => at > z) - 1;
-    const [z0, a] = stations[i],
-      [z1, c] = stations[i + 1],
-      d = z1 - z0,
-      t = (z - z0) / d;
-    return (
-      a * (1 + 2 * t) * (1 - t) ** 2 +
-      c * t * t * (3 - 2 * t) +
-      d * (slope(i) * t * (1 - t) ** 2 - slope(i + 1) * t * t * (1 - t))
-    );
-  };
-}
 const plan = through([
   [-2.41, 0.9],
   [-2.38, 0.911],
