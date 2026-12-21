@@ -9,7 +9,7 @@ import * as T from 'three';
 //    into never fills the screen.
 // 3. As a final guarantee, plants never draw over the truck's own pixels
 //    (stencil mark below).
-const PAD = 0.25; // Fully clear this far beyond the body.
+const PAD = 1.0; // Fully clear this far beyond the body.
 const FADE = 0.5; // Then dissolve back to solid over this distance.
 const GROUND = 0.3; // Reach below the tyres to the ground they sit on.
 const visibility = `
