@@ -327,8 +327,8 @@ async function play() {
     trip?.name ??
     ((s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]));
   const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
-  const spawn = ([at, side]) => {
-    const drive = create(R, obstacles, id, at, side, weather, trip, tuning);
+  const spawn = ([at, side], churn) => {
+    const drive = create(R, obstacles, id, at, side, weather, trip, tuning, churn);
     drive.vehicle.difficulty = preferences.difficulty;
     drive.vehicle.setGearboxMode(preferences.gearbox);
     // Manual starts in first, not neutral, so the first press of GAS moves off and starts the clock fairly.
@@ -341,6 +341,7 @@ async function play() {
   else if (carryOn)
     initial = trip ? trip.spot(carryOn.at) : glass ? grid(carryOn.at, 0, carryOn.branch) : [carryOn.at, 0];
   let c = spawn(initial);
+  c.vehicle.env.churn.restore((resume ?? carryOn)?.churn);
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (trip) c.retryAt = trip.origin;
   else if (glass || ((expedition || coffs) && net)) c.retryAt = start;
@@ -361,15 +362,22 @@ async function play() {
   /** Keep the solo run's last stop on the device; forget it at the finish or back at the start. */
   const progressKey = () => [c.retryAt, c.retries || 0, c.retryBranch ?? 0, !!c.shortcut].join(':');
   let kept = carryOn ? progressKey() : '';
-  function keepProgress() {
+  let savedRevision = 0, nextSave = 0;
+  function keepProgress(flush = false) {
     if (!ownProgress) return;
     const passed = c.phase !== 'finished' && (trip ? pastStart(c) : c.retryAt > home[0] + 0.5);
     const now = passed ? progressKey() : '';
-    if (now === kept) return;
+    const churn = c.vehicle.env.churn;
+    // Save a new stop immediately. Between stops, batch damage rather than
+    // serialising every touched square on every physics step.
+    if (now === kept && (!passed || churn.revision === savedRevision || (!flush && performance.now() < nextSave))) return;
     kept = now;
-    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0, !!c.shortcut);
+    savedRevision = churn.revision;
+    nextSave = performance.now() + 2000;
+    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0, !!c.shortcut, churn.snapshot());
     else forgetStop(trackId, id);
   }
+  window.addEventListener('pagehide', () => keepProgress(true));
   net?.attach(c, resume);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
   if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
@@ -383,6 +391,7 @@ async function play() {
   touch.el.inert = false;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      keepProgress(true);
       releaseInputs();
       if (!paused && !menu && c.phase === 'driving') pause();
     }
@@ -694,7 +703,9 @@ async function play() {
       return;
     }
     old.physics.free();
-    c = spawn(spot);
+    // A checkpoint replaces the truck, but the ground still belongs to
+    // this attempt. Starting the entire course again gets untouched ground.
+    c = spawn(spot, retry && pastStart(old) ? v.env.churn : undefined);
     if (trip) {
       c.retryAt = later ? old.retryAt : trip.origin;
       if (glass) c.retryBranch = trip.branch;

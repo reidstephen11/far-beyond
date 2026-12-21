@@ -97,6 +97,7 @@ export function create(
   weather,
   trip,
   tuning = vehicles[id].tuning,
+  churn = new ChurnMap(),
 ) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
@@ -248,7 +249,7 @@ export function create(
     {
       wetness: wetness(run?.wetness ?? 0.25, weather?.rain ?? 0),
       waterLevelOffset: 0,
-      churn: new ChurnMap(),
+      churn,
       skidGrip: tas ? bogland.skidGrip : undefined,
     },
   );

@@ -33,8 +33,28 @@ const churnable: Partial<Record<SurfaceId, Churnable>> = {
 
 export class ChurnMap {
   private readonly cells = new Map<number, number>();
+  /** Changes only when a wheel leaves more damage to save. */
+  revision = 0;
   /** The most churned square so far (0..1). */
   peak = 0;
+
+  /** Only touched squares belong in a checkpoint. Older saves have none. */
+  snapshot(): [number, number][] {
+    // Three decimals keep a long track's save small; grip loss is unaffected.
+    return Array.from(this.cells, ([key, value]) => [key, Math.round(value * 1000) / 1000 || 0.001]);
+  }
+
+  restore(snapshot: unknown): void {
+    if (!Array.isArray(snapshot)) return;
+    for (const entry of snapshot) {
+      if (!Array.isArray(entry)) continue;
+      const [key, value] = entry;
+      if (!Number.isInteger(key) || key < 0 || key > 0xffffffff) continue;
+      if (!Number.isFinite(value) || value <= 0 || value > 1) continue;
+      this.cells.set(key, value);
+      this.peak = Math.max(this.peak, value);
+    }
+  }
 
   private key(x: number, z: number): number {
     return (Math.floor(x / CELL) + 32768) * 65536 + (Math.floor(z / CELL) + 32768);
@@ -81,7 +101,10 @@ export class ChurnMap {
     const add = c.rate * wet * (spin * SPIN_RATE * dt + Math.abs(speed) * dt * ROLL_RATE);
     if (add <= 0) return;
     const k = this.key(x, z);
-    const v = Math.min(1, (this.cells.get(k) ?? 0) + add);
+    const previous = this.cells.get(k) ?? 0;
+    if (previous === 1) return;
+    const v = Math.min(1, previous + add);
+    this.revision++;
     this.cells.set(k, v);
     this.peak = Math.max(this.peak, v);
   }

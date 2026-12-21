@@ -12,7 +12,7 @@ import { patchFog } from './fog';
 import { BodyZone, groupVehicleMaterials, VehicleMaterial as M } from './vehicleGeometry';
 import { vehicleLooks, type VehicleLook } from './vehicleLooks';
 import { StowedPlace } from './stowedBoards';
-import { markTyre } from './tyreMotion';
+import { blurTread } from './tyreMotion';
 import { wheelBack, withBrake } from './wheelBack';
 import { vehicles } from '../data/vehicles';
 import { VehicleSuspension } from './vehicleSuspension';
@@ -32,7 +32,7 @@ export class VehicleModel {
     this.finish = finishFj40(this, cube);
     // The detailed FJ40 finish replaces each road tyre material.
     this.wheels.forEach(({ mesh }, i) => {
-      markTyre(
+      blurTread(
         (mesh.material as THREE.Material[])[M.Rubber],
         this.wheelGeo.userData.wheelFit,
         this.tuning.wheelRadius,
@@ -185,7 +185,7 @@ export class VehicleModel {
       const spin = new THREE.Group();
       const wheelMaterials = materials.slice();
       const rubber = patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98 }));
-      markTyre(rubber, spare.userData.wheelFit, tuning.wheelRadius, this.exposures[this.wheels.length]);
+      blurTread(rubber, spare.userData.wheelFit, tuning.wheelRadius, this.exposures[this.wheels.length]);
       wheelMaterials[M.Rubber] = rubber;
       const mesh = new THREE.Mesh(this.wheelGeo, wheelMaterials);
       mesh.castShadow = true;

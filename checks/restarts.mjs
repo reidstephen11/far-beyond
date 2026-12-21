@@ -35,13 +35,29 @@ try {
   await p.click('#again');
   assert.equal((await state(p)).stop, 10);
   assert.ok(!p.url().includes('start='));
-  await p.evaluate(() => (window.farBeyondRun().retryAt = 76));
+  const churned = [[2147516416, 0.75]];
+  // Settling tyres add faint churn of their own; follow the planted square.
+  const churn = () =>
+    p.evaluate(() => window.farBeyondRun().vehicle.env.churn.snapshot().filter(([k]) => k === 2147516416));
+  await p.evaluate((cells) => {
+    const c = window.farBeyondRun();
+    c.vehicle.env.churn.restore(cells);
+    c.retryAt = 76;
+  }, churned);
   await p.waitForFunction(() => localStorage.getItem('far-beyond-progress:wire-ridge:jeep'));
   await reload(p);
   assert.equal((await state(p)).stop, 76);
+  assert.deepEqual(await churn(), churned, 'churn restored after reload');
+  // Retry from the checkpoint keeps the churned ground.
+  await p.keyboard.press('Escape');
+  await p.click('#again');
+  assert.equal((await state(p)).stop, 76);
+  assert.deepEqual(await churn(), churned, 'churn kept on checkpoint retry');
   await p.keyboard.press('Escape');
   await p.getByText('Back to the river', { exact: true }).click();
   assert.equal(await p.evaluate(() => localStorage.getItem('far-beyond-progress:wire-ridge:jeep')), null);
+  assert.deepEqual(await churn(), [], 'restart clears churn');
+  assert.ok((await p.evaluate(() => window.farBeyondRun().vehicle.env.churn.peak)) < 0.75);
   await p.keyboard.press('Escape');
   await p.click('#change-vehicle');
   await p.waitForSelector('#setup');

@@ -1,4 +1,4 @@
-// Run against the development server. Compare the same sidewall at rest and at speed.
+// Run against the development server. Compare the same tyre at rest and at speed.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 const base = process.env.URL || 'http://127.0.0.1:5173/far-beyond/';
@@ -25,7 +25,9 @@ try {
       model.useDirtShader();
       const test = new T.Scene();
       const root = model.wheels[1].spin;
-      test.add(root, new T.HemisphereLight(0xffffff, 0xffffff, 3));
+      const sun = new T.DirectionalLight(0xffffff, 5);
+      sun.position.set(1, 2, 1);
+      test.add(root, sun, new T.HemisphereLight(0xffffff, 0xffffff, 1));
       const camera = new T.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.01, 4);
       camera.position.x = 2;
       camera.lookAt(0, 0, 0);
@@ -42,13 +44,25 @@ try {
       const still = frame(0),
         moving = frame(14.3),
         stopped = frame(0);
-      const changes = moving.pixels.filter((x, i) => Math.abs(still.pixels[i] - x) > 24).length;
+      // Inspect the band halfway between bead and tread for bright paint.
+      const bead = model.wheels[1].mesh.geometry.userData.wheelFit.bead;
+      const radius = 300 * (bead + v.tuning.wheelRadius) / 2;
+      let brightest = 0;
+      for (let i = 0; i < 360; i++) {
+        const a = i * Math.PI / 180;
+        const x = Math.floor(150 + radius * Math.cos(a));
+        const y = Math.floor(150 + radius * Math.sin(a));
+        const red = 4 * (x + 300 * y);
+        brightest = Math.max(brightest, still.pixels[red], moving.pixels[red]);
+      }
+      const changes = moving.pixels.filter((x, i) => Math.abs(still.pixels[i] - x) > 8).length;
       const restored = still.pixels.every((x, i) => stopped.pixels[i] === x);
       draw.dispose();
-      return { changes, restored };
+      return { changes, restored, brightest };
     });
-    console.log(id, result.changes, result.restored, errors);
+    console.log(id, result, errors);
     assert.deepEqual(errors, []);
+    assert.ok(result.brightest < 120, id + ' has bright sidewall markings');
     assert.ok(result.changes > 100 && result.restored);
   }
 } finally {

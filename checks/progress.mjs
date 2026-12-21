@@ -28,6 +28,8 @@ assert.equal(savedStop('fraser', 'shortie'), null);
 assert.equal(savedStop('fraser', 'ranger').at, 200);
 assert.equal(savedStop('tasmania', 'shortie').shortcut, true);
 assert.equal(savedStop('glasshouse', 'jeep').branch, 2);
+saveStop('coffs', 'jeep', 120, 0, 1, false, [[2147516416, 0.75]]);
+assert.deepEqual(savedStop('coffs', 'jeep').churn, [[2147516416, 0.75]]);
 box.set('far-beyond-progress', JSON.stringify({ ...old, when: Date.now() - 8 * 86400000 }));
 assert.equal(savedStop('fraser', 'shortie'), null);
 globalThis.localStorage = null;

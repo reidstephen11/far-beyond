@@ -53,8 +53,12 @@ export function trail(scene) {
   const emit = new Float64Array(6);
   return (c, dt) => {
     if (player !== c) {
+      // Keep the old tyre marks at a checkpoint. Never draw a line from
+      // the last contact patch to the newly spawned truck.
+      const churn = c.vehicle.env?.churn;
+      if (!churn || churn !== player?.vehicle.env?.churn) marks.count = index = 0;
       player = c;
-      marks.count = index = particles.length = 0;
+      particles.length = 0;
       last = [];
       emit.fill(0);
     }

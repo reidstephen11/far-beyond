@@ -63,4 +63,10 @@ for (const [surface, remaining] of [
   assert.equal(map.grip(1, 1, surface), remaining);
   assert.equal(map.grip(3, 1, surface), 1);
   assert.equal(new ChurnMap().grip(1, 1, surface), 1);
+  // A checkpoint save brings the same grip back after a reload.
+  const restored = new ChurnMap();
+  restored.restore(JSON.parse(JSON.stringify(map.snapshot())));
+  assert.equal(restored.grip(1, 1, surface), remaining);
+  restored.restore([[-1, 1], [5, 2], 'x', [7.5, 0.5]]);
+  assert.equal(restored.snapshot().length, map.snapshot().length);
 }
