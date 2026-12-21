@@ -5,6 +5,7 @@ import * as T from 'three';
 export function wheelUniforms() {
   return {
     hubs: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)) },
+    truck: { value: new T.Vector4(0, 0, 0, 0) },
     travel: { value: new T.Vector2() },
     towTravel: { value: new T.Vector2(0, -1) },
     drift: { value: new T.Vector2() },
@@ -15,20 +16,27 @@ export function wheelUniforms() {
 // Some shallow pools are visual only. Use their actual surface height there,
 // leaving the depth used for grip, flooding and scoring alone.
 const flow = { x: 0, z: 0 };
-export function updateWheels({ hubs, travel, towTravel, drift, churn }, c, level, flowing = true) {
+export function updateWheels({ hubs, truck, travel, towTravel, drift, churn }, c, level, flowing = true) {
   if (!c.tyres) return;
   const dir = c.v < -0.1 ? -1 : 1;
   travel.value.set(dir * Math.sin(c.yaw), -dir * Math.cos(c.yaw));
   const speed = Math.min(1, Math.abs(c.v) * 0.42);
-  let wet = null;
+  let wet = null,
+    depthSum = 0;
   for (let i = 0; i < 4; i++) {
     const w = c.tyres[i];
     const leading = dir > 0 ? i < 2 : i >= 2;
     const depth = level == null ? w.depth : Math.max(0, level - w.h);
+    depthSum += depth;
     churn.value.setComponent(i, c.vehicle?.wheels[i]?.spin ?? c.spin);
     hubs.value[i].set(w.x, -w.s, Math.min(1, depth * 6), speed * (leading ? 1 : 0.52));
     if (depth > 0) wet = hubs.value[i];
   }
+  // Paperbark's bow wave depends on the truck alone. A wet trailer can still
+  // leave its own wake after the truck has climbed out of the creek.
+  const depth = depthSum / 4;
+  const push = T.MathUtils.smoothstep(Math.abs(c.v), 0.12, 2.8) * T.MathUtils.smoothstep(depth, 0.02, 0.24);
+  truck.value.set(c.x, -c.s, push, Math.min(1, depth * 9));
   // The trailer can be travelling across the truck's path in a turn.
   towTravel.value.copy(travel.value);
   let towSpeed = speed;
@@ -66,52 +74,75 @@ export const tyreWater = `
   uniform vec4 hubs[6];
   uniform vec2 travel, towTravel, drift;
   uniform vec4 churn;
-  float tyreWash(vec2 point, float depth, float seconds) {
+  varying float nearWheel;
+  float tyreWash(vec2 point, float depth) {
+    nearWheel=0.;
     if(depth<=0. || dot(travel,travel)<.5) return 0.;
     float wash=0.;
     for(int i=0;i<6;i++){
       vec2 r=point-hubs[i].xy;
       if(hubs[i].z<=0. || dot(r,r)>25.) continue;
+      nearWheel=1.;
       vec2 forward=i<4 ? travel : towTravel;
       float spin=i<4 ? churn[min(i,3)] : 0.;
-      // The crest stays at the wheel. The stream carries older ripples
-      // and the trailing arms of the wake farther downstream.
+      // Keep the lift local to the tyres, as in Blackwater. The long bow
+      // and wake are drawn separately so they don't follow the mesh edges.
       float distanceOut=length(r);
       vec2 swept=r-drift*min(.88,.18*distanceOut);
-      float radius=length(swept);
-      float rings=sin(5.2*radius-seconds*3.4+.7*float(i))*max(0.,1.-radius/2.4);
       float ahead=dot(r,forward);
       vec2 right=vec2(-forward.y,forward.x);
       float side=abs(dot(r,right));
-      float grain=sin(14.*r.x+9.*r.y-seconds*8.)*cos(11.*r.y+seconds*6.);
-      float ridge=ahead+.78*side-.74+.05*grain;
-      float bow=exp(-ridge*ridge*3.8)*(1.-smoothstep(.45,1.8,side));
-      float curl=side-.31+.41*ahead;
-      float roll=exp(-curl*curl*12.)*smoothstep(-2.,-.24,ahead)*(1.-smoothstep(.1,.68,ahead));
-      float tail=max(0.,-dot(swept,forward));
-      float trail=abs(dot(swept,right))-.38*tail+.09*grain;
-      float wake=(1.-smoothstep(.04,.53+.05*tail,abs(trail)))*
-        smoothstep(0.,.6,tail)*(1.-smoothstep(1.,4.4,tail));
-      float spray=spin*exp(-dot(r,r))*(.26+.16*grain);
-      wash+=hubs[i].z*(.16*rings+spray+hubs[i].w*
-        (bow*(1.+.17*grain)+.36*roll+.48*wake))*(1.-smoothstep(4.,5.,distanceOut));
+      float ridge=ahead+.82*side-.57;
+      float roll=exp(-ridge*ridge*10.)*(1.-smoothstep(.12,1.18,side));
+      float curl=abs(dot(swept,right))-.3+.41*ahead;
+      roll+=.56*exp(-curl*curl*12.)*smoothstep(-2.,-.24,ahead)*(1.-smoothstep(.1,.68,ahead));
+      if(i>=4){
+        float tail=max(0.,-dot(swept,forward));
+        float trail=abs(dot(swept,right))-.38*tail;
+        roll+=(1.-smoothstep(.04,.53+.05*tail,abs(trail)))*
+          smoothstep(0.,.6,tail)*(1.-smoothstep(1.,4.4,tail));
+      }
+      float churnLift=spin*exp(-dot(r,r))*.32;
+      wash+=hubs[i].z*(churnLift+hubs[i].w*roll)*(1.-smoothstep(4.,5.,distanceOut));
     }
-    return clamp(wash,-.25,1.)*smoothstep(.0,.22,depth);
+    return min(wash,1.)*smoothstep(.0,.22,depth);
   }
 `;
 
-// Foam breaks into patches on the crest. Dark troughs keep the reflected
-// water visible between waves, even in the brown pools.
+// The original Wire Ridge bow curves around the bumper and the two arms
+// feather out behind it. Each track supplies irregular detail from its water.
 export const tyreFoam = `
-  // Tilt the reflection with the raised water, including the troughs.
-  vec3 waveTilt(vec2 point, float wave) {
-    vec3 surface=vec3(point.x,.22*wave,point.y);
-    vec3 n=cross(dFdx(surface),dFdy(surface));
-    return vec3(n.x,0.,n.z)*sign(n.y)*inversesqrt(max(dot(n,n),1.e-16));
-  }
-  float brokenFoam(float wave, vec2 p, float seconds) {
-    if(wave<=0.) return 0.;
-    float fleck=sin(p.x*18.+p.y*29.-seconds*5.)*sin(p.y*11.-p.x*23.+seconds*3.);
-    return clamp(wave*(.89+.43*fleck)+.13*smoothstep(.24,.72,wave+fleck*.26),0.,1.);
+  uniform vec4 truck;
+  uniform vec2 travel, drift;
+  uniform vec4 hubs[6];
+  varying float nearWheel;
+  float wakeFoam(float wash, vec2 p, float depth, float seconds, float grain) {
+    float froth=wash*(.21+.17*grain);
+    // A ripple can fit between two vertices on the lake. Draw the rings
+    // on the surface and skip this loop away from wet wheels.
+    if(nearWheel>0. && depth>0.){
+      float rings=0.;
+      for(int i=0;i<6;i++){
+        vec2 r=p-hubs[i].xy;
+        if(hubs[i].z<=0. || dot(r,r)>9.) continue;
+        float radius=length(r-drift*min(.24,.17*length(r)));
+        float pulse=sin(8.*radius-seconds*3.4+.7*float(i)+.62*grain);
+        rings=max(rings,hubs[i].z*smoothstep(.15,1.,pulse)*(1.-smoothstep(.2,2.1,radius)));
+      }
+      froth+=.065*rings*smoothstep(0.,.13,depth);
+    }
+    if(truck.z<=0. || depth<=.04) return froth;
+    vec2 offset=p-truck.xy;
+    float fore=dot(offset,travel);
+    vec2 right=vec2(-travel.y,travel.x);
+    float side=dot(offset,right);
+    float tail=max(0.,1.62-fore);
+    float across=abs(side-.07*tail*dot(drift,right));
+    float lip=abs(fore-1.95+.36*side*side+grain*.05);
+    float bow=(1.-smoothstep(.05,.36,lip))*(1.-smoothstep(.76,1.45,abs(side)));
+    float feather=abs(across-.86-tail*.30+grain*.16);
+    float wake=(1.-smoothstep(.03,.22+.052*tail,feather))*
+      smoothstep(0.,.65,tail)*(1.-smoothstep(1.,9.,tail));
+    return max(froth,truck.z*(bow*.73+wake*(.42+.38*grain))*smoothstep(.04,.22,depth));
   }
 `;

@@ -57,8 +57,8 @@ export function water(scene, sun) {
             w.y+=waves*(.33*sin(phase)+.08*sin(phase*2.8+w.z*.3));
             w.y+=(1.-waves)*(.069+.117*sin(clock*1.36+w.z*.17)+.028*sin(w.z*.82));
           #endif
-          wash=tyreWash(w.xz,d,clock);
-          w.y+=.22*wash;
+          wash=tyreWash(w.xz,d);
+          w.y+=.08*wash;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
         }`,
       fragmentShader: `${tyreFoam}
@@ -76,7 +76,7 @@ export function water(scene, sun) {
           vec3 n=texture2D(grainMap,p*.073+vec2(.013,-.011)*clock).rgb-.5;
           vec3 r=texture2D(grainMap,p*vec2(.112,.34)+.018*clock+n.r*.13).rgb-.5;
           float ripple=sin(8.*p.x+13.*p.y+r.r*4.+clock*1.57)*.042+r.g;
-          vec3 norm=normalize(vec3(.36*n.g+.32*r.b,1.,.49*ripple+.25*n.r)+.62*waveTilt(w.xz,wash));
+          vec3 norm=normalize(vec3(.36*n.g+.32*r.b,1.,.49*ripple+.25*n.r));
           vec3 reflected=reflect(-view,norm);
           float gloss=max(0.,dot(reflected,source));
           float fresnel=pow(clamp(1.-dot(view,norm),0.,1.),3.);
@@ -117,7 +117,7 @@ export function water(scene, sun) {
             opacity=mix(.48,1.,smoothstep(-.11,.28,d));
             col=mix(col,vec3(.53,.74,.79),fresnel*.35);
           #endif
-          foam+=brokenFoam(wash,w.xz,clock)*(.9+.35*r.g);
+          foam+=wakeFoam(wash,w.xz,d,clock,clamp(2.*r.g+3.*n.b,-1.,1.));
           col+=vec3(1.,.8,.5)*(.32*pow(gloss,22.)+2.1*pow(gloss,340.));
           col=mix(col,vec3(.98,.99,.91),clamp(foam,0.,1.));
           float fog=distance(cameraPosition,w)*density;

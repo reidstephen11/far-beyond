@@ -56,15 +56,32 @@ const [sheet, drops] = effects.children;
 for (let i = 0; i < 90; i++) splash(run, dt, run.v, 0, 1);
 const hubs = sheet.geometry.attributes.hub;
 assert.ok(sheet.visible && Math.abs(hubs.getW(0)) > Math.abs(hubs.getW(2)));
+assert.ok(hubs.getW(0) < 0 && hubs.getW(1) > 0);
 assert.ok(drops.geometry.drawRange.count > 20);
 assert.ok(drops.geometry.attributes.position.array.every(Number.isFinite));
 run.v = -4;
 splash(run, dt, 4, 0, 1);
 assert.ok(Math.abs(hubs.getW(0)) < Math.abs(hubs.getW(2)));
+// Both the direction of travel and the fan's side reverse, so spray
+// still leaves the outside of each tyre.
+assert.ok(hubs.getW(2) > 0 && hubs.getW(3) < 0);
 run.v = 0;
 for (let i = 0; i < 60; i++) splash(run, dt, 0, 0, 1);
 assert.ok(!sheet.visible);
 assert.equal(drops.geometry.drawRange.count, 0);
+
+// Clear creek spray leaves dry wheels to the track's usual dust effect.
+const creek = new T.Scene();
+const clearSpray = spray(creek, false);
+const [fan, sprayDrops] = creek.children;
+const crossing = { ...run, v: 4, tyres: run.tyres.map((w) => ({ ...w, depth: 0 })) };
+for (let i = 0; i < 30; i++) clearSpray(crossing, dt, 4, 0, 1);
+assert.equal(fan.visible, false);
+assert.equal(sprayDrops.geometry.drawRange.count, 0);
+crossing.tyres[0].depth = 0.36;
+for (let i = 0; i < 30; i++) clearSpray(crossing, dt, 4, 0, 1);
+assert.ok(fan.visible && sprayDrops.geometry.drawRange.count > 0);
+assert.equal(fan.geometry.attributes.hub.getW(1), 0);
 
 const scene = new T.Scene(),
   sun = new T.DirectionalLight(),

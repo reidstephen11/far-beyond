@@ -4,6 +4,8 @@ import { updateWheels, wheelUniforms } from '../crossing/tyreWater.js';
 
 const u = wheelUniforms();
 const c = {
+  x: 0,
+  s: 5,
   v: 2,
   spin: 0,
   yaw: 0,
@@ -11,6 +13,8 @@ const c = {
   trailer: { wheels: [{ contact: true, contactPoint: { x: 1, y: -0.2, z: -3 } }] },
 };
 updateWheels(u, c, 0);
+assert.ok(u.truck.value.z > 0);
+assert.equal(u.truck.value.y, -5);
 assert.ok(u.hubs.value[0].w > u.hubs.value[2].w);
 assert.ok(u.hubs.value[4].w > 0);
 c.trailer.body = { linvel: () => ({ x: 1, z: 0 }) };
@@ -24,6 +28,12 @@ c.v = -2;
 updateWheels(u, c, 0);
 assert.ok(u.hubs.value[0].w < u.hubs.value[2].w);
 assert.equal(u.travel.value.y, 1);
+assert.ok(u.truck.value.z > 0);
+updateWheels(u, { ...c, v: 0 }, 0);
+assert.equal(u.truck.value.z, 0);
+updateWheels(u, { ...c, tyres: c.tyres.map((w) => ({ ...w, h: 0.3 })) }, 0);
+assert.equal(u.truck.value.z, 0);
+assert.ok(u.hubs.value[4].z > 0);
 c.trailer = null;
 updateWheels(u, c, -1);
 assert.ok(u.hubs.value.every((h) => h.z === 0));
@@ -85,7 +95,8 @@ try {
         cam.lookAt(point);
         if (uniforms.sunDepth) uniforms.sunDepth.value = sun.shadow.map.depthTexture;
         if (uniforms.lightDepth) uniforms.lightDepth.value = sun.shadow.map.depthTexture;
-        const { hubs, travel } = uniforms;
+        const { hubs, travel, truck } = uniforms;
+        truck.value.set(0, 0, 0, 0);
         travel.value.set(0, -1);
         uniforms.towTravel.value.set(0, -1);
         hubs.value.forEach((h) => h.set(0, 0, 0, 0));
@@ -109,6 +120,11 @@ try {
         uniforms.churn.value.x = 0;
         uniforms.towTravel.value.set(1, 0);
         const turning = sample(4, 1, 0.48);
+        // Isolate the continuous bow between the tyres. Put its centre on
+        // the deep patch so this works even on narrow, shallow crossings.
+        truck.value.set(point.x, point.z + 1.95, 1, 0);
+        const bow = sample(0, 0, 0);
+        truck.value.set(0, 0, 0, 0);
         const diff = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) > 2).length;
         mesh.geometry.setDrawRange(start, count);
         results.push([
@@ -119,6 +135,7 @@ try {
           diff(moving, downstream),
           diff(still, spinning),
           diff(trailer, turning),
+          diff(dry, bow),
         ]);
       });
       draw.setRenderTarget(old);

@@ -29,7 +29,8 @@ export function trail(scene) {
     );
   // Keep the trailer marks independent of the four tyres used by the driving controls.
   const patches = [{}, {}];
-  const splash = tas ? spray(scene) : null;
+  const splash =
+    tas || fraser || expedition?.creeks || scene.getObjectByName('flowing creek') ? spray(scene, tas) : null;
   const n = 320,
     particles = [];
   const clouds = new T.InstancedMesh(
@@ -129,7 +130,8 @@ export function trail(scene) {
         marks.instanceMatrix.needsUpdate = true;
         marks.instanceColor.needsUpdate = true;
       }
-    if (splash) return splash(c, dt, speed, sn, cs);
+    splash?.(c, dt, speed, sn, cs);
+    if (tas) return; // Blackwater's spray also throws peat on dry ground.
     emit += dt * (speed + c.spin * 5) * (c.depth > 0.025 ? 53 : mud ? 27 : prints ? 10 : 5);
     while (emit >= 1) {
       emit--;
@@ -140,6 +142,8 @@ export function trail(scene) {
       const i = Math.floor(Math.random() * tyreCount),
         w = i < 4 ? c.tyres[i] : patches[i - 4],
         wet = w.depth > 0.015;
+      // The fans replace the truck's old spray. Keep dry dust and trailer drops.
+      if (splash && i < 4 && wet) continue;
       if (!wet && !w.contact) continue;
       const level = expedition
         ? (expedition.waterAt(w.x, w.s) ?? w.h)

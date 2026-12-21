@@ -152,13 +152,12 @@ export function puddles(scene) {
     uniforms: { clock, ...wheelUniforms(), soilNoise: { value: sandstoneMap() }, canopySky: { value: null } },
     vertexShader: `${tyreWater}
       attribute float poolDepth;
-      uniform float clock;
       varying vec3 w;
       varying float depth,wash;
       void main(){
         w=position; depth=poolDepth;
-        wash=tyreWash(w.xz,depth,clock);
-        w.y+=.22*wash;
+        wash=tyreWash(w.xz,depth);
+        w.y+=.08*wash;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
       }`,
     fragmentShader: `${tyreFoam}
@@ -168,7 +167,7 @@ uniform sampler2D soilNoise;varying float depth;varying vec3 w;uniform float clo
     vec3 noise=texture2D(soilNoise,w.xz*.88+vec2(clock*.007,0.)).rgb-.5;
     float wave=sin(w.x*18.+w.z*25.+clock)*.006+noise.b*.073;
     wave+=.16*wash;
-    vec3 n=normalize(vec3(wave,1.,wave*.43+noise.g*.052)+.62*waveTilt(w.xz,wash));
+    vec3 n=normalize(vec3(wave,1.,wave*.43+noise.g*.052));
     vec3 reflected=textureCube(canopySky,reflect(-v,n),1.).rgb;
     float fresnel=pow(1.-clamp(dot(v,n),0.,1.),3.);
     vec3 tint=${run.b ? 'vec3(.072,.037,.017)' : 'vec3(.24,.073,.022)'};
@@ -176,7 +175,7 @@ uniform sampler2D soilNoise;varying float depth;varying vec3 w;uniform float clo
     tint*=.71+.23*margin+.29*noise.r;
     float glint=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.6,.78,-.31)))),96.);
     vec3 pool=mix(tint,reflected,.125+.71*fresnel)+vec3(.82,.57,.37)*glint;
-    gl_FragColor=vec4(mix(pool,vec3(.78,.63,.43),brokenFoam(wash,w.xz,clock)),.22+.76*margin);
+    gl_FragColor=vec4(mix(pool,vec3(.78,.63,.43),wakeFoam(wash,w.xz,depth,clock,clamp(noise.b*3.,-1.,1.))),.22+.76*margin);
     #include <colorspace_fragment>
    }`,
   });

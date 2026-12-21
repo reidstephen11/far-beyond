@@ -66,7 +66,6 @@ export function pools(scene) {
       rainAmount: { value: scene.userData.weather?.rain ?? 1 },
       boils: { value: rocks.map(([x, m]) => new T.Vector2(line(at(m)) + x, -at(m))) },
       ...wheelUniforms(),
-      truck: { value: new T.Vector3() },
     },
     vertexShader: `
       uniform mat4 textureMatrix;
@@ -81,7 +80,7 @@ export function pools(scene) {
       void main(){
         world=(modelMatrix*vec4(position,1.)).xyz;
         mirror=textureMatrix*vec4(position,1.);
-        crest=.22*tyreWash(world.xz,depth,time);
+        crest=.22*tyreWash(world.xz,depth);
         world.y+=crest+current*.028*sin(6.*world.x-8.*time+sin(world.z*2.));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         bed=depth;
@@ -91,8 +90,6 @@ export function pools(scene) {
       uniform sampler2D tDiffuse;
       uniform float rainAmount;
       uniform float time;
-      uniform vec3 truck;
-      uniform vec2 travel;
       varying vec4 mirror;
       varying vec3 world;
       varying float bed, crest;
@@ -120,14 +117,14 @@ export function pools(scene) {
       void main(){
         vec2 p=world.xz,v=p-truck.xy;
         float along=dot(travel,v), across=abs(dot(vec2(-travel.y,travel.x),v));
-        float wash=brokenFoam(crest/.22,world.xz,time);
-        vec2 drift=p-current*time*vec2(1.27,-.13);
-        float chop=noise(drift*6.3+time*.91)+noise(drift*14.2-time*1.32)*.54;
+        vec2 stream=p-current*time*vec2(1.27,-.13);
+        float chop=noise(stream*6.3+time*.91)+noise(stream*14.2-time*1.32)*.54;
+        float wash=wakeFoam(crest/.22,p,bed,time,clamp(3.*(chop-.75),-1.,1.));
         float ripple=rainAmount*(drop(p*1.21)+drop(p*1.53+.67));
         float w=sin(p.y*27.+2.8*noise(p*3.6)+time*1.45)+.49*cos(47.*p.y-6.*p.x-time*1.8);
         vec2 uv=mirror.xy/mirror.w;
         float distort=.0018*w+.003*(chop-.71)+.010*ripple+wash*.024*sin(22.*along+chop);
-        uv+=vec2(.61*distort,distort+.17*crest)+.027*waveTilt(world.xz,crest/.22).xz;
+        uv+=vec2(.61*distort,distort+.17*crest);
         vec3 reflected=texture2D(tDiffuse,uv).rgb;
         float distanceToEye=length(cameraPosition-world);
         float shallow=1.-smoothstep(.025,.46,bed);
@@ -140,7 +137,7 @@ export function pools(scene) {
         float foam=(.31+.59*chop)*wash+smoothstep(.7,1.,stain+.21*shallow)*.3;
         color=mix(color,vec3(.59,.38,.21),min(.76,foam));
         if(current>.5){
-          float white=smoothstep(.59,.89,noise(drift*vec2(.96,6.4)))*.27;
+          float white=smoothstep(.59,.89,noise(stream*vec2(.96,6.4)))*.27;
           for(int i=0;i<3;i++){
             vec2 q=p-boils[i];
             float f=length(q*vec2(.88,1.4))-.77-.62*q.x+.09*chop;
@@ -151,7 +148,7 @@ export function pools(scene) {
         color+=.022*ripple+.067*max(ripple,0.)+.006*w;
         float ridge=smoothstep(.032,.24,crest*(.66+chop));
         color=mix(color,mix(vec3(.24,.102,.042),vec3(.86,.64,.37),smoothstep(.56,1.3,chop)),ridge);
-        color*=1.-.48*exp(-.76*across*across-.22*along*along)*truck.z;
+        color*=1.-.48*exp(-.76*across*across-.22*along*along)*truck.w;
         color=mix(color,vec3(.39,.455,.465),1.-exp(-.00058*distanceToEye*distanceToEye));
         gl_FragColor=vec4(max(vec3(.001),color),1.);
         #include <colorspace_fragment>
@@ -213,7 +210,6 @@ export function pools(scene) {
         0.026 + 0.008 * squall + 0.008 * band(m, 864, 955, 32) + 0.004 * band(m, 967, 1150, 25);
     rain?.(t, c, wind, squall);
     u.time.value = t;
-    u.truck.value.set(c.x, -c.s, Math.min(1, c.depth * 9));
     updateWheels(u, c);
   };
 }

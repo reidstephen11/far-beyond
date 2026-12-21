@@ -7,6 +7,7 @@ import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
 import { landscape as islandLandscape } from '../fraser/land.js';
+import { grain } from '../tasmania/grain.js';
 import * as bogland from '../tasmania/route.js';
 const { tas } = bogland;
 import { landscape as tassie } from '../tasmania/land.js';
@@ -148,6 +149,7 @@ export function creek(scene) {
     uniforms: {
       t,
       ...wheelUniforms(),
+      foamMap: { value: grain() },
       canopySky: { value: null },
       lightDepth: { value: null },
       sunSpace: { value: light.shadow.matrix },
@@ -156,25 +158,26 @@ export function creek(scene) {
     depthWrite: false,
     vertexShader: `
    ${tyreWater}
-   uniform float t;
    attribute float depth;
    varying vec3 w; varying float d, wash;
    void main(){
      w=position; d=depth;
-     wash=tyreWash(w.xz,d,t);
-     w.y+=.22*wash;
+     wash=tyreWash(w.xz,d);
+     w.y+=.08*wash;
      gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
    }
   `,
     fragmentShader: `${tyreFoam}
 
+   uniform sampler2D foamMap;
    uniform highp sampler2DShadow lightDepth;
    uniform mat4 sunSpace;
    varying vec3 w; varying float d; uniform samplerCube canopySky; uniform float t;varying float wash;
    void main(){
     vec2 a=w.xz;
-    float grain=sin(a.y*23.+a.x*13.+t*4.)*sin(a.x*9.+t*3.);
-    float foam=brokenFoam(wash,w.xz,t)*(.9+.2*grain);
+    vec2 chop=texture2D(foamMap,a*.32+vec2(.21,.018)*t).gb;
+    float grain=clamp(dot(chop-.5,vec2(3.,2.)),-1.,1.);
+    float foam=wakeFoam(wash,a,d,t,grain);
     float q=sin(a.x*5.+a.y*3.+t*3.+sin(a.y*9.))*.38+
       sin(a.y*19.+a.x*3.+t*2.8+sin(a.x*7.+t*4.))*.32+
       sin(a.x*12.+a.y*32.+t*6.)*.18+foam*.46;
@@ -186,7 +189,7 @@ export function creek(scene) {
     vec3 ref=mix(vec3(.09,.155,.115),vec3(.52,.77,.94),bank);
     // Sample the same treeline as the paint and glass. Broad ripples split
     // the reflected canopy while little patches of foam travel downstream.
-    vec3 bend=normalize(vec3(q*.125,1.,grain*.065+q*.08)+.62*waveTilt(w.xz,wash));
+    vec3 bend=normalize(vec3(q*.125,1.,grain*.065+q*.08));
     vec3 trees=textureCube(canopySky,reflect(-v,bend)).rgb;
     ref=mix(ref,trees,.77);
     vec3 c=mix(bed,ref,min(.92,sky*.83+.13*deep));

@@ -4,7 +4,7 @@ import { stream } from '../crossing/fracture.js';
 
 // Water peels off a moving tyre in a fan. Each row follows the same arc at
 // a different launch angle. The thin outer edge breaks into airborne drops.
-function sheets(scene) {
+function sheets(scene, peat) {
   const mesh = new T.InstancedBufferGeometry();
   const grid = new T.PlaneGeometry(1, 1, 20, 12);
   mesh.setIndex(grid.index);
@@ -55,7 +55,11 @@ function sheets(scene) {
         float fade=smoothstep(0.,.17,u)*(1.-smoothstep(.81,1.,u));
         float alpha=power*fade*(1.-smoothstep(.43,.82,edge));
         float froth=smoothstep(.24,.68,edge+.49*(n.b-.48));
-        vec3 tint=mix(vec3(.146,.067,.025),vec3(.65,.49,.29),froth);
+        vec3 tint=${
+          peat
+            ? 'mix(vec3(.146,.067,.025),vec3(.65,.49,.29),froth)'
+            : 'mix(vec3(.11,.29,.26),vec3(.84,.94,.87),froth)'
+        };
         gl_FragColor=vec4(tint*(.58+n.g),alpha*.63);
         #include <colorspace_fragment>
       }`,
@@ -73,7 +77,7 @@ function sheets(scene) {
       const leading = i < 2 === dir > 0;
       const strength = force * Math.min(1, Math.max(0, w.depth - 0.025) * 6) * (leading ? 1 : 0.49);
       show ||= strength > 0.01;
-      hubs.setXYZW(i, w.x, w.h + w.depth, -w.s, (i % 2 ? 1 : -1) * strength);
+      hubs.setXYZW(i, w.x, w.h + w.depth, -w.s, dir * (i % 2 ? 1 : -1) * strength);
     }
     // Warm the transparent material before driving into the first pool.
     fan.visible = show || c.phase === 'ready';
@@ -81,8 +85,8 @@ function sheets(scene) {
   };
 }
 
-export function spray(scene) {
-  const sheet = sheets(scene);
+export function spray(scene, peat = true) {
+  const sheet = sheets(scene, peat);
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches;
   const limit = coarse ? 390 : 780;
   const geo = new T.BufferGeometry();
@@ -116,7 +120,11 @@ export function spray(scene) {
         float r=dot(q,q);
         float a=mix(1.-smoothstep(.38,1.,r),pow(max(0.,1.-r),2.),mist);
         float rim=1.-smoothstep(.0,.33,dot(q+vec2(.2,.32),q+vec2(.2,.32)));
-        vec3 c=mix(vec3(.085,.036,.014),vec3(.52,.37,.215),min(1.,drop.z));
+        vec3 c=${
+          peat
+            ? 'mix(vec3(.085,.036,.014),vec3(.52,.37,.215),min(1.,drop.z))'
+            : 'mix(vec3(.28,.52,.48),vec3(.9,.98,.94),min(1.,drop.z))'
+        };
         c+=rim*.29*drop.z*(1.-mist);
         gl_FragColor=vec4(c,a*drop.y);
         #include <colorspace_fragment>
@@ -137,17 +145,18 @@ export function spray(scene) {
       player = c;
       live = emit = 0;
     }
-    const dir = c.v < 0 ? -1 : 1;
+    const dir = c.v < -0.1 ? -1 : 1;
     const force = Math.min(1, speed * 0.19 + Math.min(1, c.spin) * 0.37);
     sheet(c, force, sn, cs, dir);
-    const wet = c.tyres.some((w) => w.depth > 0.016);
-    emit += dt * force * (wet ? limit * 1.75 : 135) * (speed > 0.62 || c.spin > 0.08 ? 1 : 0);
+    const wet = c.tyres.some((w) => w.depth > 0.015);
+    if (wet || peat)
+      emit += dt * force * (wet ? limit * 1.75 : 135) * (speed > 0.62 || c.spin > 0.08 ? 1 : 0);
     while (emit >= 1 && live < limit) {
       emit--;
       const i = Math.floor(rand() * 4),
         w = c.tyres[i],
-        water = w.depth > 0.016;
-      if (!water && (!w.contact || (speed < 2 && c.spin < 0.12))) continue;
+        water = w.depth > 0.015;
+      if (!water && (!peat || !w.contact || (speed < 2 && c.spin < 0.12))) continue;
       const lead = i < 2 === dir > 0;
       const mist = water && rand() < 0.13;
       const k = force * (lead ? 1 : 0.71);

@@ -118,15 +118,14 @@ function crossing(scene, c, disturbance, height) {
     },
     vertexShader: `
       attribute float depthInCreek;
-      uniform float clock;
       ${tyreWater}
       varying float deep, wash;
       varying vec3 pt;
       void main(){
         deep=depthInCreek;
         pt=position;
-        wash=tyreWash(pt.xz,deep,clock);
-        pt.y+=.22*wash;
+        wash=tyreWash(pt.xz,deep);
+        pt.y+=.08*wash;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);
       }`,
     fragmentShader: `${tyreFoam}
@@ -137,7 +136,7 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
         vec3 a=texture2D(grainMap,f+vec2(clock*speed*.088,clock*.012)).rgb;
         vec3 b=texture2D(grainMap,vec2(f.y+f.x,-f.x+f.y)*1.32+vec2(clock*speed*.23,-clock*.034)).rgb;
         vec3 v=normalize(cameraPosition-pt);
-        vec3 n=normalize(vec3((a.g+b.r-1.)*.22,1.,(b.g+a.r-1.)*.21)+.62*waveTilt(pt.xz,wash));
+        vec3 n=normalize(vec3((a.g+b.r-1.)*.22,1.,(b.g+a.r-1.)*.21));
         float fresnel=pow(1.-clamp(dot(n,v),0.,1.),3.);
         float glint=pow(max(dot(n,normalize(v+normalize(vec3(-.7,.9,.44)))),0.),180.);
         float farWater=brook*smoothstep(6.,22.,distance(cameraPosition,pt));
@@ -151,7 +150,7 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
         vec3 col=mix(pool,reflected,.12+.68*fresnel)+glint*.98;
         col+=vec3(.55)*smoothstep(.68,.87,a.b*.35+b.g*.65)*(1.-smoothstep(.23,.56,deep));
         float alpha=min(.98,.27+.24*depth+.36*mud+.49*fresnel+glint+.32*farWater);
-        float foam=clamp(brokenFoam(wash,pt.xz,clock)*(.68+.6*a.g+.45*b.b),0.,1.);
+        float foam=wakeFoam(wash,pt.xz,deep,clock,clamp(3.*(a.g+b.b-1.),-1.,1.));
         col=mix(col,vec3(.82,.94,.91),foam);
         gl_FragColor=vec4(col,min(.99,alpha+.65*foam));
         #include <colorspace_fragment>
