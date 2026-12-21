@@ -8,6 +8,7 @@ import { press } from './bodyPanels';
 // https://commons.wikimedia.org/wiki/File:Ford_Ranger_(T6,_P703)_Wildtrak_IMG_7320.jpg
 // https://commons.wikimedia.org/wiki/File:Ford_Ranger_(T6,_P703)_Wildtrak_IMG_7323.jpg
 // https://commons.wikimedia.org/wiki/File:2024_Ford_Ranger_Wildtrak_Double-Cab_3.0L_V6_Turbo_4WD.jpg
+// https://commons.wikimedia.org/wiki/File:2022_Ford_Ranger_Wildtrak_Double-Cab_2.0L_Bi-Turbo_4x4.jpg
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const ease = T.MathUtils.smoothstep,
@@ -19,7 +20,7 @@ export const DOORS = [-0.915, 0.155, 1.066];
 const SILL = 0.026;
 
 /** A smooth line through [z, value] stations. */
-function through(stations: [number, number][]) {
+export function through(stations: [number, number][]) {
   const last = stations.length - 1;
   const slope = (i: number) => {
     const a = stations[Math.max(0, i - 1)],
@@ -285,6 +286,21 @@ export function rangerGuard(b: Builder, s: number, paint: T.Color, plastic: T.Co
   );
   press(b, [line(0.064, 0.018), line(FLARE, -0.004)], out, plastic, M.Rubber);
   press(b, [lip, lip.map((p) => v(0.578 * s, p.y, p.z))], v(0, -1, 0), dark, M.Rubber);
+  // The front bumper meets the guard along a line from the lamp back to the flare.
+  const seam = through([
+    [CORNER_Z, 0.478],
+    [-2.21, 0.437],
+    [-2.05, 0.392],
+  ]);
+  b.chain(
+    Array.from({ length: 9 }, (_, i) => mix(CORNER_Z + 0.004, -2.055, i / 8)).map((z) =>
+      skin(s, seam(z), z, 0.0004),
+    ),
+    0.0024,
+    dark,
+    M.Rubber,
+    Z.Sides,
+  );
 }
 
 /** Both doors as one stamping, creased low down, with the three shut lines drawn over it. */
@@ -348,12 +364,26 @@ export function rangerDoors(b: Builder, s: number, paint: T.Color, gap: T.Color)
  */
 export function rangerSweep(p: T.Vector3): T.Vector3 {
   const out = Math.min(1.05, Math.abs(p.x) / 0.92),
-    near = 1 - ease(p.z, -2.4, -1.93),
+    high = ease(p.y, 0.04, 0.48),
+    near = 1 - ease(p.z, -2.4, mix(-2.16, -1.93, high)),
     along = 1 - ease(p.z, -2.6, -1.5);
-  p.z += mix(0.06, 0.235, ease(p.y, 0.04, 0.48)) * out ** 3.1 * near;
+  p.z += mix(0.13, 0.235, high) * out ** 3.1 * near;
   p.x *= 1 - 0.045 * out ** 2 * along;
   return p;
 }
+/** Where the guard ends beside the front bumper, as finally shaped. */
+export const rangerCorner = (s: number, y: number) => rangerSweep(skin(s, y, CORNER_Z));
+/** Lower edge of the lamp's housing from the grille to the guard, before and after the sweep. */
+export const lampFoot = (s: number) => [
+  ...[
+    [0.48, 0.391, -2.475],
+    [0.69, 0.391, -2.442],
+    [0.835, 0.391, -2.406],
+    [0.89, 0.386, -2.388],
+  ].map(([x, y, z]) => v(s * x, y, z)),
+  skin(s, 0.391, CORNER_Z),
+];
+export const rangerLampFoot = (s: number) => lampFoot(s).map(rangerSweep);
 export function sweepNose(source: T.BufferGeometry): T.BufferGeometry {
   return bendBody(source, (_zone, _y, z) => (z < -1.6 ? 0.13 : Infinity), rangerSweep);
 }
