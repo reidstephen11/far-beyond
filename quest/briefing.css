@@ -1,0 +1,122 @@
+#quest {
+  --gold: #ffda91;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #101b17;
+  color: #fff6e1;
+  font: 600 clamp(16px, min(1.45vw, 2.45vh), 21px)/1.4 var(--body);
+}
+#quest .photo {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #08150ff5, #08150fda 33%, #08150f22 88%),
+    var(--image) center / cover;
+}
+#quest article {
+  position: relative;
+  display: grid;
+  align-content: center;
+  width: min(100%, 47em);
+  min-height: 100%;
+  gap: 1.05em;
+  padding: 1.45em 5vw;
+}
+#quest header,
+#quest nav,
+#quest footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  align-items: center;
+}
+#quest header {
+  font: italic 800 1.35em var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#quest small {
+  color: var(--gold);
+  font: 600 0.65em var(--body);
+  text-transform: none;
+}
+#quest h1,
+#quest p {
+  margin: 0;
+}
+#quest h1 {
+  font:
+    bold clamp(36px, 5.4vw, 78px)/1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+#quest .subtitle {
+  color: var(--gold);
+  margin-top: 0.5em;
+}
+#quest a,
+#quest button {
+  color: inherit;
+  border: 1px solid #fff6e175;
+  border-radius: 2em;
+  background: #0d2019cc;
+  font: inherit;
+  text-decoration: none;
+  padding: 0.65em 1.15em;
+  cursor: pointer;
+}
+#quest :is(a, button):is(:focus-visible, :hover) {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+#quest [aria-current] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #43341de6;
+}
+#quest button {
+  background: var(--gold);
+  color: #131e17;
+  border-color: transparent;
+  min-width: 10em;
+}
+#quest button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#quest dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 0.23em 1.2em;
+  margin: 0;
+}
+#quest dt {
+  color: var(--gold);
+}
+#quest dd {
+  margin: 0;
+}
+#quest aside {
+  max-width: 31em;
+  text-shadow: 0 1px 4px #000;
+}
+#quest output {
+  display: block;
+  color: var(--gold);
+}
+#quest [hidden] {
+  display: none;
+}
+@media (max-width: 780px) {
+  #quest .photo {
+    opacity: 0.36;
+  }
+  #quest article {
+    padding-block: 1.3em;
+    gap: 0.85em;
+  }
+  #quest dl {
+    gap: 0.5em;
+  }
+}

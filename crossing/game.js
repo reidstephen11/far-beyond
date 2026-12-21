@@ -65,7 +65,16 @@ const GRID = [
 const finishView = expedition || coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
 if (!offline) takeUpdates();
 async function play() {
-  if (new URLSearchParams(location.search).get('quick') === '1') {
+  const query = new URLSearchParams(location.search);
+  if (!offline && query.has('vr')) {
+    if (!['glasshouse', 'wire-ridge', 'tasmania'].includes(query.get('track'))) {
+      location.replace('?vr&track=glasshouse');
+      return;
+    }
+    const { trial } = await import('../quest/play.js');
+    return trial(preferences.difficulty);
+  }
+  if (query.get('quick') === '1') {
     location.replace(quickPlayURL());
     return;
   }
