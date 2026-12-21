@@ -54,19 +54,6 @@ import {
 /** Sand, dry or under water: low tyre pressures cut its sink and drag. */
 const isSand = (surface: SurfaceId): boolean => surface === SurfaceId.Sand || surface === SurfaceId.SoftBed;
 
-/** How readily each surface lets a stuck wheel spin. */
-const LOOSENESS: Partial<Record<SurfaceId, number>> = {
-  [SurfaceId.Mud]: 1,
-  [SurfaceId.BlackSoil]: 1,
-  [SurfaceId.Clay]: 0.8,
-  [SurfaceId.Sand]: 0.85,
-  [SurfaceId.SoftBed]: 0.7,
-  [SurfaceId.Gravel]: 0.6,
-  [SurfaceId.Water]: 0.4,
-  [SurfaceId.Grass]: 0.35,
-  [SurfaceId.Dirt]: 0.25,
-};
-
 /** How freely a powered tyre can move across loose ground while spinning. */
 const SIDE_SLIP: Partial<Record<SurfaceId, number>> = {
   [SurfaceId.Mud]: 48,
@@ -656,6 +643,7 @@ export class Vehicle {
     this.impactCooldown.fill(0.5);
     this.shownStale = true;
     this.drivetrain.gear = 0;
+    this.drivetrain.wheelSlip = 0;
     this.body.setBodyType(this.physics.R.RigidBodyType.Dynamic, true);
     this.lastVel.x = this.lastVel.y = this.lastVel.z = 0;
     this.cornering = 0;
@@ -802,31 +790,6 @@ export class Vehicle {
     this.enginePower =
       enginePowerMultiplier(this.condition) * floodPower(this.condition.flood, this.sputterRand);
 
-    let drive = updateDrivetrain(
-      t,
-      this.drivetrain,
-      {
-        throttle,
-        reverse,
-        speed: this.speed,
-        enginePower: this.enginePower,
-        mode: this.gearboxMode,
-        clutchPedal: input.clutch,
-        autoClutch: this.precisionCrawl,
-      },
-      dt,
-    );
-    // Stalled against the clutch: the engine is off until the pedal cranks it again.
-    this.stalledLugged = this.drivetrain.stalled;
-    if (this.stalledLugged) {
-      this.switchOff();
-      this.clutchStalled = true;
-    }
-    // Off the throttle while the winch pulls, the gearbox sits in neutral so the car
-    // neither creeps on the cable nor drags against it.
-    if (this.freeRoll && throttle === 0) drive = 0;
-    if (cranking) this.drivetrain.rpm = t.engine.crankRpm;
-
     // Grip available at each wheel. In running water the tyres creep sideways on the
     // washed bed, so the current pushes the vehicle downstream before it breaks loose;
     // rolling tyres creep more than standing ones.
@@ -835,7 +798,7 @@ export class Vehicle {
       (waterLift.standingCreep + (1 - waterLift.standingCreep) * Math.min(1, Math.abs(this.speed) / 1.5));
     // The way the car is driving, for the wheels working a washout's edges.
     const washoutHeading = this.forward();
-    const driveSign = this.drivetrain.gear < 0 ? -1 : 1;
+    const driveSign = reverse ? -1 : 1;
     const looseSpeed =
       this.precisionCrawl || this.drivetrain.range === 'low' || handbrake || brake > 0
         ? 0
@@ -886,6 +849,38 @@ export class Vehicle {
       axleDriveCapacity(driveCap(0), driveCap(1), this.differentials.front, t.openDiffLeak),
       axleDriveCapacity(driveCap(2), driveCap(3), this.differentials.rear, t.openDiffLeak),
     ];
+    const four = frontDriven(t, this.transfer);
+    const grip = !four
+      ? axleCaps[1]
+      : t.transfer === 'fullTime' && !this.transfer.centreLocked
+        ? 2 * Math.min(...axleCaps)
+        : axleCaps[0] + axleCaps[1];
+    let drive = updateDrivetrain(
+      t,
+      this.drivetrain,
+      {
+        throttle,
+        reverse,
+        speed: this.speed,
+        traction: handbrake || brake > 0 || this.precisionCrawl ? Infinity : grip,
+        enginePower: this.enginePower,
+        mode: this.gearboxMode,
+        clutchPedal: input.clutch,
+        autoClutch: this.precisionCrawl,
+      },
+      dt,
+    );
+    // Stalled against the clutch: the engine is off until the pedal cranks it again.
+    this.stalledLugged = this.drivetrain.stalled;
+    if (this.stalledLugged) {
+      this.switchOff();
+      this.clutchStalled = true;
+    }
+    // Off the throttle while the winch pulls, the gearbox sits in neutral so the car
+    // neither creeps on the cable nor drags against it.
+    if (this.freeRoll && throttle === 0) drive = 0;
+    if (cranking) this.drivetrain.rpm = t.engine.crankRpm;
+
     const axleRequests = transferDrive(t, this.transfer, drive, axleCaps[0], axleCaps[1]);
     updateWindup(t, this.transfer, this.wheels, this.speed, input.steer, dt);
     // With the engine stopped (empty tank, cranking, flooded) the pedal turns nothing; nor in
@@ -924,15 +919,12 @@ export class Vehicle {
           const turning = smoothstep(0.4, 1, corner / available);
           spin = Math.max(spin, 0.55 * power * looseSpeed * turning);
         }
-        // Bogged down on loose ground with the throttle in: the wheels dig and spin.
-        if (
-          (i >= 2 || frontDriven(t, this.transfer)) &&
-          w.contact &&
-          driving > 0.3 &&
-          Math.abs(this.speed) < 1.2
-        ) {
-          const loose = LOOSENESS[w.surface] ?? 0;
-          spin = Math.max(spin, loose * driving * (1 - Math.abs(this.speed) / 1.2));
+        // A stuck truck can be lugging with stationary tyres. Use actual
+        // tread speed for churning, heat and spray instead of pedal position.
+        if ((i >= 2 || four) && driving > 0) {
+          const slip = this.drivetrain.wheelSlip;
+          const poweredSpin = Math.min(1, slip / Math.max(3, Math.abs(this.speed)));
+          spin = Math.max(poweredSpin, spin * smoothstep(0, 1.2, Math.abs(this.speed)));
         }
         if (this.brokenDrive[k]) spin = 0;
         w.spin += (spin - w.spin) * Math.min(1, dt * 8);
@@ -1474,7 +1466,9 @@ export class Vehicle {
           const lateral = Math.hypot(out.x, out.z);
           if (out.y < 0 || lateral < 0.6) return;
           const push =
-            m.contactImpulse(0) * lateral * this.panelLever(w.x, bc.point.y, w.z, out.x / lateral, 0, out.z / lateral);
+            m.contactImpulse(0) *
+            lateral *
+            this.panelLever(w.x, bc.point.y, w.z, out.x / lateral, 0, out.z / lateral);
           if (push <= bc.impulse) return;
           bc.impulse = push;
           bc.point.x = w.x;
@@ -1529,7 +1523,8 @@ export class Vehicle {
       w.suspension = susp;
       const away = susp - w.shown;
       let shown = susp;
-      if (this.shownStale || Math.abs(this.speed) >= SHOWN_SPEED || Math.abs(away) <= SHOWN_JUMP) this.shownAway[i] = 0;
+      if (this.shownStale || Math.abs(this.speed) >= SHOWN_SPEED || Math.abs(away) <= SHOWN_JUMP)
+        this.shownAway[i] = 0;
       else {
         const side = Math.sign(away);
         this.shownAway[i] = this.shownSide[i] === side ? this.shownAway[i] + 1 : 1;
@@ -1565,7 +1560,12 @@ export class Vehicle {
       // Include powered spin in the angle shared with other drivers, once per
       // physics step. A locked tyre cannot spin even with the throttle down.
       const powered = this.throttle > 0 && !this.brokenDrive[i] && !(this.handbrake && !hp.front);
-      const extra = powered ? w.spin * dt * (this.drivetrain.gear < 0 ? -25 : 25) : 0;
+      const slip = this.drivetrain.wheelSlip / this.tuning.wheelRadius;
+      const rate =
+        hp.front && !frontDriven(this.tuning, this.transfer)
+          ? 0
+          : Math.max(slip, w.spin * 25 * smoothstep(1.5, 4.2, Math.abs(this.speed)));
+      const extra = powered ? rate * dt * (this.drivetrain.gear < 0 ? -1 : 1) : 0;
       this.wheelRotationDelta[i] = w.skid > 0 ? 0 : rolling + extra;
       this.rawWheelRotation[i] = rotation;
       w.rotation += this.wheelRotationDelta[i];

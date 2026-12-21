@@ -35,6 +35,8 @@ export interface DrivetrainState {
   /** Index into gearbox ratios; -1 = reverse. */
   gear: number;
   rpm: number;
+  /** Extra tyre tread speed above rolling speed, in the selected direction (m/s). */
+  wheelSlip: number;
   /** 0..1, how hard the engine is working (for sound). */
   load: number;
   shiftTimer: number;
@@ -58,6 +60,8 @@ export interface DriveRequest {
   reverse: boolean;
   /** Vehicle speed along its heading (m/s, + forward). */
   speed: number;
+  /** Resistance at the driven tyres in N. Omit for wheels rolling without slip. */
+  traction?: number;
   /** Multiplier from VehicleCondition (1.0 = healthy). */
   enginePower: number;
   /** The gearbox setting (default 'automatic'). */
@@ -73,6 +77,7 @@ export function createDrivetrainState(): DrivetrainState {
     range: 'high',
     gear: 0,
     rpm: 800,
+    wheelSlip: 0,
     load: 0,
     shiftTimer: 0,
     engineRunning: true,
@@ -189,6 +194,61 @@ export function gearLabel(s: DrivetrainState): string {
   return s.neutral ? 'N' : s.gear < 0 ? 'R' : String(s.gear + 1);
 }
 
+// Wheel rotation can outrun road speed. Work at the gearbox input so the same
+// ground force loads a tall gear more heavily. A tyre that hooks up cannot
+// slow below rolling speed. Keep shifts and direction checks on road speed.
+function drivenWheels(t: VehicleTuning, s: DrivetrainState, req: DriveRequest, h: number) {
+  const ratio = totalRatio(t, s.gear, s.range);
+  const rpmPerSpeed = (ratio * 30) / (Math.PI * t.wheelRadius);
+  const road = (s.gear < 0 ? -req.speed : req.speed) * rpmPerSpeed;
+  const leverage = (ratio * t.gearbox.efficiency) / t.wheelRadius;
+  const load =
+    req.throttle > 0 && !s.neutral && s.shiftTimer <= 0 && (req.clutchPedal ?? 0) < 0.75
+      ? (req.traction ?? Infinity) / leverage
+      : Infinity;
+  // Equivalent rotating mass of four tyres, rims and shafts at the tread.
+  const mass = 0.07 * t.mass;
+  const gain = (h * leverage * rpmPerSpeed) / mass;
+  if (!Number.isFinite(load)) s.wheelSlip = 0;
+  let rpm = road + s.wheelSlip * rpmPerSpeed;
+  function advance(torque: number) {
+    rpm = Math.max(road, rpm + (torque - load) * gain);
+    s.wheelSlip = (rpm - road) / rpmPerSpeed;
+  }
+  return {
+    get rpm() {
+      return rpm;
+    },
+    converter() {
+      const fixed = converterTorque(t, s.rpm, road);
+      if (rpm === road && fixed.turbine <= load) return fixed;
+      // Solve for the speed at the end of the step. Sampling the converter
+      // at the old speed makes low range alternate between drive and braking.
+      let lo = road;
+      let hi = Math.max(rpm, s.rpm);
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        const torque = converterTorque(t, s.rpm, mid).turbine;
+        if (rpm + (torque - load) * gain > mid) lo = mid;
+        else hi = mid;
+      }
+      rpm = lo;
+      s.wheelSlip = (rpm - road) / rpmPerSpeed;
+      return converterTorque(t, s.rpm, rpm);
+    },
+    clutch(torque: number, capacity: number, k: number) {
+      // Torque that brings the two plates to the same speed this step.
+      const match = (s.rpm - rpm + torque * k + load * gain) / (k + gain);
+      const transmitted = Math.max(-capacity, Math.min(capacity, match));
+      advance(transmitted);
+      return transmitted;
+    },
+    spinning(capacity: number, torque: number) {
+      return rpm > road || (capacity > load && (s.rpm > road || (s.rpm === road && torque > load)));
+    },
+  };
+}
+
 /**
  * Advance the gearbox, engine and torque converter or clutch and return the total
  * drive force at the wheels (N, + pushes forward; negative while engine braking).
@@ -201,6 +261,7 @@ export function updateDrivetrain(
   dt: number,
 ): number {
   s.stalled = false;
+  if (!s.engineRunning || req.reverse !== s.gear < 0) s.wheelSlip = 0;
   const mode = req.mode ?? 'automatic';
   if (mode !== 'automatic') {
     return t.gearbox.kind === 'manual'
@@ -218,7 +279,7 @@ export function updateDrivetrain(
   if (req.reverse && s.gear >= 0 && req.speed <= 0.5) s.gear = -1;
   if (!req.reverse && s.gear < 0 && req.speed >= -0.5) s.gear = 0;
 
-  // Automatic shifting within the range, on the turbine (output) speed.
+  // Shift on road speed so wheelspin alone cannot cause an upshift.
   if (s.shiftTimer > 0) s.shiftTimer -= dt;
   else if (s.gear >= 0) {
     const rpmNow = coupledRpm(t, req.speed, s.gear, s.range);
@@ -258,25 +319,24 @@ export function updateDrivetrain(
   throttle *= 1 - smooth01((v - top * 0.92) / (top * 0.08));
 
   // Turbine speed from the wheels; negative when rolling against the selected direction.
-  const moving = s.gear < 0 ? -req.speed : req.speed;
-  const turbine = Math.sign(moving) * coupledRpm(t, req.speed, s.gear, s.range);
+  const steps = 4;
+  const h = dt / steps;
+  const wheels = drivenWheels(t, s, req, h);
   const ratio = totalRatio(t, s.gear, s.range);
   const power = req.enginePower;
   // The idle governor opens the idle air as the revs sag (e.g. under creep load).
   const idleBoost = Math.min(1, Math.max(0, (E.idleRpm - s.rpm) / E.idleDroop));
-  const steps = 4;
-  const h = dt / steps;
   let out = 0;
   let combustion = 0;
   for (let i = 0; i < steps; i++) {
     const cut = s.rpm > E.redlineRpm ? 0 : 1;
     combustion = cut * power * combustionTorque(t, s.rpm, Math.max(throttle, idleBoost * E.idleGovernor));
-    const tc = converterTorque(t, s.rpm, turbine);
+    const tc = wheels.converter();
     const net = combustion - frictionTorque(t, s.rpm, throttle) - tc.pump;
     s.rpm = Math.max(E.idleRpm * 0.4, s.rpm + ((net / E.inertia) * h * 60) / (2 * Math.PI));
     out += tc.turbine / steps;
   }
-  s.slip = s.rpm > 1 ? Math.max(0, turbine) / s.rpm : 0;
+  s.slip = s.rpm > 1 ? Math.max(0, wheels.rpm) / s.rpm : 0;
   // Separate the engine's idle allowance from work. The clutch/converter and engine
   // friction are tuned for driving feel, not a real engine's internal losses: charging
   // fuel for them directly made small engines idle on 3–5 L/h. Subtract friction and
@@ -348,19 +408,18 @@ function updateClutchBox(
   }
 
   const throttle = Math.min(1, Math.max(0, req.throttle));
-  const moving = s.gear < 0 ? -req.speed : req.speed;
-  const turbine = Math.sign(moving) * coupledRpm(t, req.speed, s.gear, s.range);
+  const steps = 4;
+  const h = dt / steps;
+  const wheels = drivenWheels(t, s, req, h);
   // Engagement: the auto-clutch rises at most 4/s; the pedal at most 2.5/s, so letting a
   // digital button go still feeds the clutch in over a moment. Both fall at once.
-  let target = auto ? autoClutchTarget(t, s, turbine) : pedalEngagement;
+  let target = auto ? autoClutchTarget(t, s, wheels.rpm) : pedalEngagement;
   if (s.neutral || s.shiftTimer > 0) target = 0;
   const rise = (auto ? 4 : 2.5) * dt;
   let e = target < s.clutch ? target : Math.min(target, s.clutch + rise);
 
   const capacityFull = clutchTorque(t);
   const idleBoost = Math.min(1, Math.max(0, (E.idleRpm - s.rpm) / E.idleDroop));
-  const steps = 4;
-  const h = dt / steps;
   const k = (h * 60) / (2 * Math.PI * E.inertia);
   const floor = auto ? E.idleRpm * 0.4 : 0;
   let out = 0;
@@ -372,8 +431,12 @@ function updateClutchBox(
     const tLock = combustion - frictionTorque(t, s.rpm, throttle);
     const capacity = capacityFull * e;
     let transmitted = 0;
+    const turbine = wheels.rpm;
     if (e <= 0) s.rpm += tLock * k;
-    else if (Math.abs(s.rpm - turbine) < 60 && Math.abs(tLock) <= capacity) {
+    else if (wheels.spinning(capacity, tLock)) {
+      transmitted = wheels.clutch(tLock, capacity, k);
+      s.rpm += (tLock - transmitted) * k;
+    } else if (Math.abs(s.rpm - turbine) < 60 && Math.abs(tLock) <= capacity) {
       s.rpm = turbine;
       transmitted = tLock;
     } else {
@@ -388,7 +451,7 @@ function updateClutchBox(
     out += transmitted / steps;
   }
   s.clutch = e;
-  s.slip = e > 0 && s.rpm > 1 ? Math.min(1, Math.max(0, turbine) / s.rpm) : 0;
+  s.slip = e > 0 && s.rpm > 1 ? Math.min(1, Math.max(0, wheels.rpm) / s.rpm) : 0;
   fuelAndLoad(t, s, combustion, throttle);
   if (!auto && (s.rpm < 0.35 * E.idleRpm || (e > 0.5 && s.rpm < 0.55 * E.idleRpm))) {
     s.engineRunning = false;
@@ -412,23 +475,22 @@ function updateHeldAutomatic(t: VehicleTuning, s: DrivetrainState, req: DriveReq
   s.clutch = s.neutral ? 0 : 1;
   if (!s.engineRunning) return engineStopped(s, dt);
   const throttle = Math.min(1, Math.max(0, req.throttle));
-  const moving = s.gear < 0 ? -req.speed : req.speed;
-  const turbine = s.neutral ? 0 : Math.sign(moving) * coupledRpm(t, req.speed, s.gear, s.range);
-  const idleBoost = Math.min(1, Math.max(0, (E.idleRpm - s.rpm) / E.idleDroop));
   const steps = 4;
   const h = dt / steps;
+  const wheels = drivenWheels(t, s, req, h);
+  const idleBoost = Math.min(1, Math.max(0, (E.idleRpm - s.rpm) / E.idleDroop));
   let out = 0;
   let combustion = 0;
   for (let i = 0; i < steps; i++) {
     const cut = s.rpm > E.redlineRpm ? 0 : 1;
     combustion =
       cut * req.enginePower * combustionTorque(t, s.rpm, Math.max(throttle, idleBoost * E.idleGovernor));
-    const tc = s.neutral ? { pump: 0, turbine: 0 } : converterTorque(t, s.rpm, turbine);
+    const tc = s.neutral ? { pump: 0, turbine: 0 } : wheels.converter();
     const net = combustion - frictionTorque(t, s.rpm, throttle) - tc.pump;
     s.rpm = Math.max(E.idleRpm * 0.4, s.rpm + ((net / E.inertia) * h * 60) / (2 * Math.PI));
     out += tc.turbine / steps;
   }
-  s.slip = s.rpm > 1 ? Math.max(0, turbine) / s.rpm : 0;
+  s.slip = s.rpm > 1 ? Math.max(0, wheels.rpm) / s.rpm : 0;
   fuelAndLoad(t, s, combustion, throttle);
   let force = (out * totalRatio(t, s.gear, s.range) * t.gearbox.efficiency) / t.wheelRadius;
   if (s.shiftTimer > 0) force *= 0.5;
