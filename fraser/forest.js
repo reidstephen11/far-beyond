@@ -46,6 +46,7 @@ function scatter(group, [geometry, material], count, shadow = true) {
     transform.updateMatrix();
     mesh.setMatrixAt(mesh.count, transform.matrix);
     mesh.setColorAt(mesh.count++, tint);
+    return transform.matrix;
   };
 }
 export function rainforest(scene, obstacles, canopy, barkMap, light) {
@@ -81,6 +82,11 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     gtCrownPair = gtCrown(),
     gtScapePair = gtScape(),
     gtTrunkGeo = gtTrunk();
+  gtCrownPair[0].computeBoundingBox();
+  const crownBounds = gtCrownPair[0].boundingBox,
+    crownBox = new T.Matrix4()
+      .makeTranslation(crownBounds.getCenter(new T.Vector3()))
+      .scale(crownBounds.getSize(new T.Vector3()).multiplyScalar(0.5));
   // Only dense clusters of leaves cast solid shadows. Overlapping twig tips
   // otherwise seal off every opening when viewed from a low sun angle.
   const canopyShadow = new T.MeshDepthMaterial({
@@ -118,6 +124,8 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
       gtTrunks = scatter(group, [gtTrunkGeo, bark[1]], 96),
       gtScapes = scatter(group, gtScapePair, 24, false);
     group.children[1].customDepthMaterial = canopyShadow;
+    // The crown under each spike. Both clear together in front of the truck (crossing/tyreView.js).
+    const spikeCrowns = [];
     const place = () => lo + 48 * rnd();
     const branch = (a, b, r, tint) => {
       const dir = b.clone().sub(a),
@@ -216,10 +224,18 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
       gtTrunks(point(x, ground - 0.06, s), w, h, w, color(gtPick(gtTrunkTints)), rot(gt() * 2 * PI));
       const k = 0.5 + 0.14 * h,
         crownY = ground - 0.06 + h - 0.05 * k;
-      gtCrowns(point(x, crownY, s), k, k, k, color(gtPick(gtCrownTints)), tilt ?? rot(gt() * 2 * PI));
+      const crownAt = gtCrowns(
+        point(x, crownY, s),
+        k,
+        k,
+        k,
+        color(gtPick(gtCrownTints)),
+        tilt ?? rot(gt() * 2 * PI),
+      );
       if (gt() < 0.18) {
         const r = 0.05 + 0.05 * gt(),
           hs = 0.8 + 1.4 * gt();
+        spikeCrowns.push(...crownAt.clone().multiply(crownBox).elements);
         gtScapes(point(x, crownY, s), r, hs, r, color(gtPick(gtScapeTints)), tilt ?? rot(gt() * 2 * PI));
       }
     };
@@ -363,6 +379,13 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     for (const mesh of [...group.children]) {
       if (!mesh.count) group.remove(mesh);
       else if (mesh.material === tussock[1]) grass.add(mesh);
+      else if (mesh.material === gtScapePair[1]) {
+        mesh.geometry = mesh.geometry.clone();
+        mesh.geometry.setAttribute(
+          'sprayBox',
+          new T.InstancedBufferAttribute(new Float32Array(spikeCrowns), 16),
+        );
+      }
     }
   }
   return (t, c) => {
