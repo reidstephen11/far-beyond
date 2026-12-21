@@ -10,7 +10,7 @@ import {
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
 import { cabFrame, mirrorInsert, outline, windscreenPost, face, press, smooth } from './bodyPanels';
-import { DOORS, rangerBonnet, rangerDoors, rangerGuard, rangerNose, sideAt } from './rangerShape';
+import { DOORS, rangerBonnet, rangerDoors, rangerGuard, rangerNose, sideAt, sweepNose } from './rangerShape';
 import { projector } from './projector';
 import { mark } from './rangerFinish';
 
@@ -67,7 +67,7 @@ function nose(b: Builder) {
     // The paint over the lamp, between the bonnet's side edge and the guard.
     const brow = rangerNose.brow(s),
       top = brow[0];
-    face(b, [bumper[4], ...brow, v(sideAt(0.739, -2.325) * s, 0.739, -2.325)], v(s, 0.4, -0.6), silver);
+    face(b, [bumper[4], ...brow, v(sideAt(0.711, -2.38) * s, 0.711, -2.38)], v(s, 0.4, -0.6), silver);
     const hood = [
       rangerNose.lip(s * 0.55),
       rangerNose.lip(s * 0.84),
@@ -105,7 +105,7 @@ function nose(b: Builder) {
     face(b, [housing[2][3], bumper[4], hood[3]], front, trim, M.Rubber);
     // Stack the two lenses inside a continuous C-shaped light guide.
     b.push()
-      .translate(s * 0.71, 0.548, -2.446)
+      .translate(s * 0.717, 0.548, -2.446)
       .rotate(0, -s * 0.224, 0);
     const bezel = outline(
       [
@@ -233,7 +233,7 @@ function nose(b: Builder) {
   b.block(0, 0.218, -2.43, 1.123, 0.246, 0.118, black, M.Rubber, Z.Front, 0.036);
   for (let i = 0; i < 5; i++)
     b.block(0, 0.178 + i * 0.032, -2.495, 1.108 - i * 0.03, 0.013, 0.026, trim, M.Paint, Z.Front);
-  b.block(0, 0.06, -2.369, 1.777, 0.104, 0.157, trim, M.Rubber, Z.Front, 0.044);
+  b.block(0, 0.06, -2.369, 1.72, 0.104, 0.157, trim, M.Rubber, Z.Front, 0.044);
   const plateRows = [
     [0.575, 0.028, -2.4],
     [0.6, 0.046, -2.498],
@@ -526,7 +526,7 @@ export function buildRangerBody(t: VehicleTuning, spare: T.BufferGeometry) {
   nose(b);
   doubleCab(b, t);
   canopy(b, spare);
-  return b.build();
+  return sweepNose(b.build());
 }
 
 export function rangerWheel(t: VehicleTuning) {

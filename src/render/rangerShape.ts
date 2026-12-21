@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { type VehicleBuilder as Builder, VehicleMaterial as M, BodyZone as Z } from './vehicleGeometry';
+import { bendBody } from './bendBody';
 import { press } from './bodyPanels';
 
 // The Ranger's painted lower body, measured off these photographs of the current shape:
@@ -41,9 +42,9 @@ function through(stations: [number, number][]) {
   };
 }
 const plan = through([
-  [-2.41, 0.878],
-  [-2.355, 0.916],
-  [-2.24, 0.942],
+  [-2.41, 0.9],
+  [-2.38, 0.911],
+  [-2.24, 0.94],
   [-2, 0.957],
   [-1.64, 0.964],
   [-1.25, 0.952],
@@ -137,11 +138,12 @@ export interface RangerNose {
   /** Front corner of each side, from the sill to the shoulder. */
   corner(s: number): T.Vector3[];
 }
+const CORNER_Z = -2.38;
 const CORNER = [0.042, 0.17, 0.391, 0.559, 0.688];
 export const rangerNose: RangerNose = {
   lip: (u) => bonnet(SECTIONS[0], u),
-  brow: (s) => SECTIONS.filter(([z]) => z < -2.41).map((row) => bonnet(row, s)),
-  corner: (s) => CORNER.map((y) => skin(s, y, -2.356)),
+  brow: (s) => SECTIONS.filter(([z]) => z + 0.087 <= CORNER_Z + 0.004).map((row) => bonnet(row, s)),
+  corner: (s) => CORNER.map((y) => skin(s, y, CORNER_Z)),
 };
 
 export function rangerBonnet(b: Builder, paint: T.Color, gap: T.Color) {
@@ -195,10 +197,13 @@ export function rangerGuard(b: Builder, s: number, paint: T.Color, plastic: T.Co
   const out = v(s, 0, 0);
   // The guard's outline as [z, y], front foot to rear foot.
   const outline: [number, number][] = [
-    [-2.356, SILL],
-    ...CORNER.map((y): [number, number] => [-2.356, y]),
-    [-2.325, shoulder(-2.325)],
-    ...SECTIONS.filter(([z]) => z > -2.41).map(([z]): [number, number] => [z + 0.087, shoulder(z + 0.087)]),
+    [CORNER_Z, SILL],
+    ...CORNER.map((y): [number, number] => [CORNER_Z, y]),
+    [CORNER_Z, shoulder(CORNER_Z)],
+    ...SECTIONS.filter(([z]) => z + 0.087 > CORNER_Z + 0.004).map(([z]): [number, number] => [
+      z + 0.087,
+      shoulder(z + 0.087),
+    ]),
     [-0.99, shoulder(-0.99)],
     [DOORS[0], shoulder(DOORS[0])],
     [DOORS[0], SILL],
@@ -334,4 +339,21 @@ export function rangerDoors(b: Builder, s: number, paint: T.Color, gap: T.Color)
       M.Rubber,
     );
   }
+}
+
+/**
+ * How far the front of the truck is swept back at a point. Seen from above, the real nose is an
+ * arc: the lamps wrap round it and end about 35 cm behind the badge. The body is drawn with a
+ * squarer front and bent here, so lamps, bumper, bonnet and guards all follow the same arc.
+ */
+export function rangerSweep(p: T.Vector3): T.Vector3 {
+  const out = Math.min(1.05, Math.abs(p.x) / 0.92),
+    near = 1 - ease(p.z, -2.4, -1.93),
+    along = 1 - ease(p.z, -2.6, -1.5);
+  p.z += mix(0.06, 0.235, ease(p.y, 0.04, 0.48)) * out ** 3.1 * near;
+  p.x *= 1 - 0.045 * out ** 2 * along;
+  return p;
+}
+export function sweepNose(source: T.BufferGeometry): T.BufferGeometry {
+  return bendBody(source, (_zone, _y, z) => (z < -1.6 ? 0.13 : Infinity), rangerSweep);
 }
