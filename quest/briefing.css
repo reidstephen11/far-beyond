@@ -1,17 +1,17 @@
 #quest {
-  --gold: #ffda91;
+  --gold: #ff935f;
   position: fixed;
   inset: 0;
   overflow: auto;
-  background: #101b17;
-  color: #fff6e1;
+  background: #181513;
+  color: #fff6e9;
   font: 600 clamp(16px, min(1.45vw, 2.45vh), 21px)/1.4 var(--body);
 }
 #quest .photo {
   position: fixed;
   inset: 0;
   background:
-    linear-gradient(90deg, #08150ff5, #08150fda 33%, #08150f22 88%),
+    linear-gradient(90deg, #110e0cf5, #110e0cda 33%, #110e0c22 88%),
     var(--image) center / cover;
 }
 #quest article {
@@ -32,7 +32,7 @@
   align-items: center;
 }
 #quest header {
-  font: italic 800 1.35em var(--display);
+  font: 700 1.35em var(--head);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -58,9 +58,9 @@
 #quest a,
 #quest button {
   color: inherit;
-  border: 1px solid #fff6e175;
+  border: 1px solid #fff6e975;
   border-radius: 2em;
-  background: #0d2019cc;
+  background: #1b1512cc;
   font: inherit;
   text-decoration: none;
   padding: 0.65em 1.15em;
@@ -77,7 +77,7 @@
 }
 #quest button {
   background: var(--gold);
-  color: #131e17;
+  color: #1b1816;
   border-color: transparent;
   min-width: 10em;
 }

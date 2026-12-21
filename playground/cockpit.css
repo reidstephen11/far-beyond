@@ -12,7 +12,7 @@
 }
 #switch-run a,
 .test-links a {
-  background: #18221ed9;
+  background: #1f1c1bd9;
   border-radius: 7px;
   color: #fff7df;
   text-decoration: none;
@@ -22,7 +22,7 @@
 }
 #switch-run a:hover,
 .test-links a:hover {
-  background: #384c3d;
+  background: #46403d;
 }
 #dialog.testing {
   overflow: auto;
@@ -55,7 +55,7 @@
   padding: 10px 12px;
   border: 1px solid #958e79;
   background: #fff9eb;
-  color: #24291e;
+  color: #262321;
   resize: vertical;
   border-radius: 6px;
   font: 15px/1.4 system-ui;
@@ -64,7 +64,7 @@
 }
 .test-links a {
   font-size: 15px;
-  color: #ffd379;
+  color: #ff935f;
 }
 @media (max-width: 760px), (max-height: 470px) {
   #switch-run {

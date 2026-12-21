@@ -328,33 +328,33 @@
 
 /* Dash cluster (A): warm white and amber on dark glass. */
 #ui[data-hud='dash'] {
-  --dash-face: #0f100f;
-  --dash-bezel: #4a4740;
-  --dash-tick: #efe8d6;
-  --dash-needle: #ff8f3f;
-  --dash-hub: #1d1c1a;
+  --dash-face: #17120f;
+  --dash-bezel: #5a4a40;
+  --dash-tick: #fff6e9;
+  --dash-needle: #ff763a;
+  --dash-hub: #241c18;
   --dash-red: #e0452c;
   --hud-red: #ff5a3c;
-  --dash-window: #1b1a17;
-  --hud-glass: rgba(14, 13, 12, 0.66);
-  --hud-panel: rgba(14, 13, 12, 0.88);
+  --dash-window: #221a16;
+  --hud-glass: rgba(29, 24, 22, 0.66);
+  --hud-panel: rgba(29, 24, 22, 0.88);
   --hud-line: rgba(255, 255, 255, 0.14);
   --hud-fill: rgba(255, 255, 255, 0.04);
-  --hud-accent-fill: rgba(255, 176, 58, 0.14);
-  --hud-copy: #e4ddcb;
-  --hud-on-accent: #1b1408;
-  --hud-lamp-bg: rgba(10, 10, 9, 0.74);
+  --hud-accent-fill: rgba(255, 133, 75, 0.14);
+  --hud-copy: #e0ccc0;
+  --hud-on-accent: #1c1511;
+  --hud-lamp-bg: rgba(22, 17, 14, 0.74);
   --hud-red-bg: rgba(60, 12, 8, 0.8);
-  --hud-button: rgba(14, 13, 12, 0.6);
+  --hud-button: rgba(29, 24, 22, 0.6);
   --hud-button-line: rgba(255, 255, 255, 0.28);
-  --hud-text: #efe8d6;
-  --hud-soft: #b9b09c;
-  --hud-accent: #ffb03a;
+  --hud-text: #fff6e9;
+  --hud-soft: #c2ab9d;
+  --hud-accent: #ff854b;
   --hud-green: #5fd47a;
   --hud-blue: #7db3ff;
-  --hud-display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  --hud-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;
-  --hud-serif: 'Source Serif 4', Georgia, serif;
+  --hud-display: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --hud-body: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --hud-serif: 'Oswald', 'Arial Narrow', sans-serif;
 }
 
 /* Edge lines (B): white type straight on the view, with a soft shadow. */
@@ -2046,7 +2046,7 @@ body:not(.touch-mode) #ui[data-hud='edge'] .hud:not(.hidden) .prompts {
 }
 
 #ui[data-hud='kit'] .inst-clock .face {
-  fill: #20211f;
+  fill: #202020;
   stroke: #55534d;
   stroke-width: 1;
 }
@@ -2673,7 +2673,7 @@ body:not(.touch-mode) #ui[data-hud] .history-card .history-hint {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: #ffc247;
+  color: #ff854b;
   font-weight: 700;
   font-size: 15px;
   line-height: 1;
@@ -2689,7 +2689,7 @@ body:not(.touch-mode) #ui[data-hud] .history-card .history-hint {
   height: 0;
   border-left: 15px solid transparent;
   border-right: 15px solid transparent;
-  border-bottom: 26px solid #ffc247;
+  border-bottom: 26px solid #ff854b;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
   transform: rotate(var(--turn, 0rad));
 }

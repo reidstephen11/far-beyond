@@ -1,4 +1,6 @@
 #garage.blackwater {
+  /* The offline edition keeps its own logbook look. */
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --olive: #324b40;
   --olive-deep: #1c332b;
   --dark: #13231f;

@@ -7,34 +7,30 @@
   padding: 1em;
 }
 #dialog.ridge.arrival {
-  background: linear-gradient(transparent 50%, #0a1516bc);
+  background: linear-gradient(transparent 50%, #130f0dbc);
   backdrop-filter: none;
   place-content: end start;
   text-align: left;
   padding: 4vw;
-  text-shadow: 0 1px 5px #0d130d;
-  color: #fff6e1;
+  text-shadow: 0 1px 5px #11100f;
+  color: #fff6e9;
 }
 #dialog.arrival h2 {
-  font:
-    normal clamp(32px, 4vw, 62px)/1 Georgia,
-    serif;
+  font: 700 clamp(32px, 4vw, 62px)/1 var(--head);
   margin: 0.2em 0;
-  letter-spacing: -0.03em;
+  text-transform: uppercase;
 }
 #dialog.arrival p {
   margin: 8px 0 15px;
-  font:
-    italic 19px/1.4 Georgia,
-    serif;
+  font: 600 19px/1.4 var(--body);
 }
 #dialog.arrival button {
   padding: 10px 14px;
   margin: 0 10px 0 0;
 }
 #dialog.arrival button:first-of-type + button {
-  color: #242416;
-  background: #ffda91;
+  color: #1c1511;
+  background: #ff935f;
 }
 #dialog.arrival.quiet {
   background: none;
@@ -45,7 +41,7 @@
 }
 #dialog.arrival.quiet button {
   opacity: 0.5;
-  background: #15221f;
+  background: #1e1b19;
   color: white;
   font-size: 12px;
 }
@@ -57,7 +53,7 @@ body:has(#dialog.arrival:not([hidden])) :is(#ui, #hud) {
 }
 #dialog.ridge.arrival.quiet #resume + button {
   color: white;
-  background: #12211d;
+  background: #1d1816;
 }
 
 #dialog.ridge.arrival.quiet {

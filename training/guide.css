@@ -6,7 +6,7 @@
   width: min(398px, 55vw);
   padding: 11px 16px 12px;
   border-radius: 10px;
-  background: #101d18dc;
+  background: #191614dc;
   color: #fffaeb;
   text-shadow: 0 1px 2px #0008;
   font: 550 14px/1.42 system-ui;
@@ -25,7 +25,7 @@
   flex: 1;
 }
 #lesson i.past {
-  background: #ffd16d;
+  background: #ff935f;
 }
 #dialog.practice {
   align-content: safe center;

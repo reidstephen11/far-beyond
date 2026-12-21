@@ -14,15 +14,15 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   border: 0;
   --edge: max(2vw, env(safe-area-inset-left), env(safe-area-inset-right));
   --rail: clamp(280px, 23vw, 480px);
-  --night: #0a1412f5;
+  --night: #110e0df5;
   --centre: calc(50% + (var(--rail) + var(--edge)) / 2);
-  color: #fff6e2;
+  color: #fff5e5;
   font: 600 clamp(15px, 1.25vw, 28px)/1 var(--body);
   background: radial-gradient(
     ellipse closest-side at var(--centre) 50%,
-    #0715110a 18%,
-    #05130f66 100%,
-    #04110ee0 160%
+    #110d0b0a 18%,
+    #0f0b0966 100%,
+    #0d0a08e0 160%
   );
   --target: clamp(44px, 3.6vw, 64px);
 }
@@ -66,11 +66,11 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   align-items: center;
   justify-content: space-between;
   text-transform: uppercase;
-  font: italic 800 1.86em/1 var(--display);
+  font: 700 1.86em/1 var(--head);
   padding: 0.6em 0.5em;
 }
 #winch-view header span {
-  color: #ffd597;
+  color: #ff9f6e;
   font: 700 0.75em var(--display);
 }
 #winch-view .sectors {
@@ -91,7 +91,7 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
 #winch-view .points {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #ffdea580 transparent;
+  scrollbar-color: #ffb08a80 transparent;
   scrollbar-width: thin;
 }
 #winch-view .points button {
@@ -188,7 +188,7 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   place-items: center;
   width: 64%;
   height: 64%;
-  background: #0b1916ed;
+  background: #15110fed;
   border: 1.5px solid #fff7e1;
   border-radius: 50%;
   font: 700 1em/1 var(--display);
@@ -197,16 +197,16 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
 #winch-view button:not(.pin)[aria-pressed='true'],
 #winch-view .hook {
   background: var(--amber);
-  color: #101713;
+  color: #151312;
   border-color: var(--amber);
 }
 #winch-view .pin[aria-pressed='true'] b {
   width: 76%;
   height: 76%;
   background: var(--amber);
-  color: #101713;
+  color: #151312;
   font-size: 1.2em;
-  border: 2px solid #141812;
+  border: 2px solid #161514;
   box-shadow:
     0 0 0 2px var(--amber),
     0 3px 9px #000b;
@@ -219,7 +219,7 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
   transform: translateX(-50%);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font: italic 800 1.35em/44px var(--display);
+  font: 700 1.35em/44px var(--head);
   text-shadow:
     0 1px 4px #000,
     0 1px 12px #000;
@@ -261,10 +261,10 @@ body:has(#winch-view) :is(#ui, #hud, #online) {
 }
 #winch-view .readout span {
   font-size: 0.92em;
-  color: #ffcf8d;
+  color: #ff9f6e;
 }
 #winch-view .hook {
-  font: italic 800 1.28em var(--display);
+  font: 700 1.28em var(--head);
   text-transform: uppercase;
   padding: 0 1.3em;
   display: flex;

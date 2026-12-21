@@ -736,12 +736,12 @@ export function clock(seconds: number): string {
 /** Canvas colours for the pitch and roll gauges in each style. */
 const gaugePalettes: Record<HudStyle, Parameters<CrawlGauges['setPalette']>[0]> = {
   dash: {
-    ink: '#efe8d6',
-    soft: '#b9b09c',
-    accent: '#ff8f3f',
-    paper: '#151412',
+    ink: '#fff6e9',
+    soft: '#c2ab9d',
+    accent: '#ff763a',
+    paper: '#1d1816',
     warn: '#ff5a3c',
-    font: "'Barlow Condensed', 'Arial Narrow', sans-serif",
+    font: "'Barlow Semi Condensed', 'Arial Narrow', sans-serif",
   },
   edge: {
     ink: '#ffffff',

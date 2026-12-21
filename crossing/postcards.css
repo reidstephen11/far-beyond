@@ -158,7 +158,7 @@
 }
 .track-caption h3 {
   margin: 0.8vh 0;
-  font: italic 800 min(5.18vw, 9.8vh)/1 var(--display);
+  font: 700 min(5.18vw, 9.8vh)/1 var(--head);
   text-transform: uppercase;
   letter-spacing: -0.03em;
 }

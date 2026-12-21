@@ -13,7 +13,7 @@ body {
   z-index: 80;
 }
 .touch-mode #hud:has(#kit:not([hidden])) {
-  background: #0914127d;
+  background: #110e0c7d;
   pointer-events: auto;
   z-index: 60;
 }
@@ -121,7 +121,7 @@ body {
   transform: translateX(-50%);
   top: calc(max(env(safe-area-inset-top), 8px) + 72px);
   padding: 6px 12px;
-  background: linear-gradient(95deg, #101b16db, #101b16a6);
+  background: linear-gradient(95deg, #181513db, #181513a6);
   border-radius: 2px 8px 8px 2px;
 }
 .touch-mode #logbook small {
