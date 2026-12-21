@@ -4,6 +4,7 @@ import * as T from 'three';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { cornerWrap, extrudeZ, rounded, type Vtx } from './bodyShapes';
 import { buildStowedPair } from './stowedBoards';
+import { touringWear } from './wornPaint';
 
 // Australian petrol GQ. The two views of the '89 ST by OSX show the factory
 // sheet metal and step. The stripped nose and bare roof follow the creek photos.
@@ -21,7 +22,7 @@ const paint = c('#585f6c'),
 export const gqPaint = {
   paint,
   lower: paint,
-  flare: c('#888c94'),
+  flare: c('#6f7377'),
   screen: c('#4c617c'),
   window: c('#222c3d'),
 };
@@ -135,6 +136,8 @@ export function gqFinish(material: T.MeshPhysicalMaterial) {
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;
   material.map = tex;
+  const [front, , rear] = vehicles.gq.tuning.wheels;
+  touringWear(material, [front.z, rear.z]);
 }
 
 function mark(
