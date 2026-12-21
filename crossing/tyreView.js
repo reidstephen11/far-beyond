@@ -60,7 +60,11 @@ float sightline(vec3 ray, float depth, vec3 centre, mat3 axes, vec3 size) {
   trunkLimit = min(trunkLimit, mix(1.0, fade, nearBody));
   return cover * front;
   #else
-  return cover * (1.0 - smoothstep(enter - 0.3, enter, depth));
+  // Leaves inside the padded box can cover the tyre's contact patch even
+  // when they are level with the body. Fade through the box to its far edge.
+  if (depth <= middle) return cover;
+  vec3 gap = abs(origin + dir * depth) - size;
+  return 1.0 - smoothstep(0.0, ${FADE.toFixed(2)}, max(max(gap.x, gap.y), gap.z));
   #endif
 }
 `;

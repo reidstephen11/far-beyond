@@ -129,7 +129,14 @@ try {
         const bare = sample();
         strip.visible = true;
         const tree = at(4.68);
-        return { bare, ...tree };
+        // Use an opaque strip of canopy at the same depth as the near tyre.
+        strip.material = plants.get('canopy');
+        const alpha = strip.material.alphaTest;
+        strip.material.alphaTest = 0;
+        const leaves = at(4.68);
+        strip.material.alphaTest = alpha;
+        strip.material = plants.get('bark');
+        return { bare, leaves, ...tree };
       }
       const door = besideBody(run.vehicle.body);
       const tow = run.trailer && besideBody(run.trailer.body);
@@ -141,6 +148,9 @@ try {
     for (const body of track === 'glasshouse' ? ['door', 'tow'] : ['door']) {
       const { bare, shown, unfiltered } = result[body];
       if (body === 'door') {
+        const { leaves } = result[body];
+        assert.notDeepEqual(bare.foot, leaves.unfiltered.foot, track + ' missing leaves');
+        assert.deepEqual(bare.foot, leaves.shown.foot, track + ' leaves beside tyre stayed');
         assert.notDeepEqual(bare.foot, unfiltered.foot, track + ' missing trunk base');
         assert.deepEqual(shown.foot, unfiltered.foot, track + ' faded trunk base');
       }
