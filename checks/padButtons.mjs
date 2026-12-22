@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 
-// R1 changes the view, Share works the winch, Circle sets crawl or rights a rolled truck.
+// R3 changes the view, R1 works the winch, Share centres the camera, Circle sets crawl or rights a rolled truck.
 // Run against Vite so the test can reach the truck.
 const url = process.env.URL || 'http://127.0.0.1:5173/far-beyond/?track=glasshouse';
 const browser = await chromium.launch({
@@ -59,25 +59,25 @@ try {
 
   const views = [await view()];
   for (let i = 0; i < 5; i++) {
-    await tap(5);
+    await tap(11);
     views.push(await view());
   }
   assert.deepEqual(views, ['Follow', 'Rear close', 'Front left', 'Front right', 'Driver', 'Follow']);
-  assert.equal(await p.textContent('.camera-preset kbd'), 'R1');
+  assert.equal(await p.textContent('.camera-preset kbd'), 'R3');
   const cable = async () => {
     await tap(4);
     const on = await p.getAttribute('[data-action=winch]', 'aria-pressed');
     await tap(4);
     return on;
   };
-  await tap(8);
-  assert.equal(await view(), 'Follow', 'Share no longer changes the view');
-  assert.equal(await cable(), 'true', 'Share attaches the winch');
-  await tap(8);
-  assert.equal(await cable(), 'false', 'Share releases the winch');
   await tap(5);
+  assert.equal(await view(), 'Follow', 'R1 leaves the view alone');
+  assert.equal(await cable(), 'true', 'R1 attaches the winch');
+  await tap(5);
+  assert.equal(await cable(), 'false', 'R1 releases the winch');
   await tap(11);
-  assert.equal(await view(), 'Follow', 'R3 still recentres');
+  await tap(8);
+  assert.equal(await view(), 'Follow', 'Share centres the camera');
 
   assert.equal(await crawl(), false);
   await tap(1);
@@ -108,7 +108,7 @@ try {
   assert.ok((await p.evaluate(() => window.truck.tiltDeg())) < 45);
   assert.equal(await crawl(), true, 'Righting leaves crawl alone');
   assert.deepEqual(errors, []);
-  console.log('R1 views, Share, Circle crawl and Circle righting passed');
+  console.log('R3 views, R1 winch, Share, Circle crawl and Circle righting passed');
 } finally {
   await browser.close();
 }

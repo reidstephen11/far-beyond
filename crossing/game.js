@@ -1131,7 +1131,7 @@ async function play() {
         if (edge(1) && paused) pause();
       } else if (menu) {
         if (choosing && (edge(4) || edge(1))) choosing.cancel();
-        else if (edge(5) && !choosing) act('view');
+        else if (edge(11) && !choosing) act('view');
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) {
           if (!choosing) useSelection();
@@ -1148,9 +1148,9 @@ async function play() {
         if (edge(4)) tools();
         if (edge(3)) act('range');
         if (edge(2)) act('park');
-        if (edge(5)) act('view');
-        if (edge(8)) act('winch');
-        if (edge(11)) chase.recenter();
+        if (edge(5)) act('winch');
+        if (edge(11)) act('view');
+        if (edge(8)) chase.recenter();
         // Circle/B is also held to right a rolled truck, so it only sets crawl while on the wheels.
         if (edge(1) && c.jack.state === 'idle' && c.vehicle.tiltDeg() <= jackTuning.tiltDeg) act('crawl');
         pan(axis(2) * delta * 1.8, axis(3) * delta * 1.8);

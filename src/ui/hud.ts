@@ -251,7 +251,7 @@ export class Hud {
       </div>
       <div class="camera-help paper">
         <span class="camera-hint">Drag to orbit · Scroll to zoom</span>
-        <button type="button" class="camera-preset" aria-label="Camera view" title="Cycle views: C / R1">View<span class="camera-preset-name">: <span>Follow</span></span> <kbd>C</kbd></button>
+        <button type="button" class="camera-preset" aria-label="Camera view" title="Cycle views: C / R3">View<span class="camera-preset-name">: <span>Follow</span></span> <kbd>C</kbd></button>
         <button type="button" class="camera-reset" aria-label="Reset view" title="Return behind the vehicle"><span class="camera-reset-label">Reset view</span><span class="camera-reset-icon" aria-hidden="true">⟲</span> <kbd>V</kbd></button>
       </div>
       <div class="gate-count paper hidden"></div>

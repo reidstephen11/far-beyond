@@ -80,9 +80,9 @@ try {
   assert.notEqual(await selected.getAttribute('aria-label'), label);
   await press(0);
   assert.ok(await tv.evaluate(() => window.farBeyondOnline.run().winch.attached));
-  await press(8);
+  await press(5);
   assert.ok(await tv.evaluate(() => !window.farBeyondOnline.run().winch.attached));
-  console.log('D-pad picked a different anchor, Cross attached and Share released.');
+  console.log('D-pad picked a different anchor, Cross attached and R1 released.');
   await tv.keyboard.press('b');
   await remote.waitForFunction(() => window.farBeyondOnline.net.peers().some((p) => p.boards === 4));
   console.log('Phone saw the TV driver place four boards.');
