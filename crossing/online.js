@@ -36,6 +36,7 @@ const NAMES = {
   willys: 'Willys MB',
   rangie: 'Range Rover',
   bronco: 'Bronco',
+  bigbronco: 'Bronco ’79',
   sooty80: 'Sooty',
 };
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';

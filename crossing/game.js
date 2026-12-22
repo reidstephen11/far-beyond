@@ -191,6 +191,7 @@ async function play() {
     willys: 'Willys MB',
     rangie: 'Range Rover',
     bronco: 'Ford Bronco',
+    bigbronco: 'Bronco ’79',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

@@ -66,7 +66,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     cabinLight(model);
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
-  const wagon = id === 'sooty80' || id === 'gq' || id === 'rangie' || id === 'bronco';
+  const wagon = id === 'sooty80' || id === 'gq' || id === 'rangie' || id === 'bronco' || id === 'bigbronco';
   if (canopyUte || wagon || id === 'jeep' || id === 'willys') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
@@ -80,7 +80,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     Object.assign(model.body.material[M.Mirror], { envMap: reflection, envMapIntensity: 0.8 });
     Object.assign(model.body.material[M.Glass], { envMap: reflection, envMapIntensity: 0.75 });
   }
-  if (id === 'sooty80' || id === 'rangie' || id === 'bronco') {
+  if (id === 'sooty80' || id === 'rangie' || id === 'bronco' || id === 'bigbronco') {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.52 });
     Object.assign(model.body.material[M.Glass], { opacity: 0.79, envMapIntensity: 1.1, metalness: 0.28 });
   }

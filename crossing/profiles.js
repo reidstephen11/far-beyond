@@ -1,5 +1,13 @@
 // Body outlines drawn in one scale. Each truck keeps its own wheelbase and load.
 const bodies = {
+  // Half cab, cage over the bed, scoop and cut arches.
+  bigbronco: [
+    29,
+    95,
+    'M7 29V21Q9 17 18 16L45 14L53 4H70L77 15H121V29H109Q107 24 95 24T81 29H43Q41 24 29 24T15 29Z',
+    'M49 14L55 6H68L73 14Z',
+    'M45 14L53 2H106L117 15 M80 2V15 M83 3L102 15 M24 15V11H34L37 14 M54 0H66 M84 0H103 M2 26H8 M121 26H126 M44 32H80',
+  ],
   rangie: [
     33,
     94,
@@ -22,7 +30,8 @@ const bodies = {
     'M53 2H109M50 4L39 15L28 18 M8 25L10 14H17L21 22 M45 18V34M68 6V34 M87 6V28 M118 28H123V24M120 13H126V30H120Z',
   ],
   willys: [
-    40, 92,
+    40,
+    92,
     'M21 36V32H31V20H60V26Q60 28 64 28H73L80 21H106V35Z',
     'M61 18L65 6H66L63 18Z',
     'M64 23L69 18M73 28V18M106 15H111V31H106Z M31 24H51L56 34 M77 19H106',
@@ -81,6 +90,7 @@ const bodies = {
 const lines = {
   rangie: 'M10 31H117 M14 23H117 M45 19V33 M75 19V33',
   bronco: 'M20 21.5H107 M51.5 18V31.5H74.5V18',
+  bigbronco: 'M20 20H121M78 16V28M46 16V28',
 };
 export function profile(id, style = 'open') {
   let [front, rear, body, glass, trim] = bodies[id];

@@ -120,7 +120,7 @@ export class VehicleModel {
     this.panelMaterial = lampLens();
     this.dialMarksMaterial = dialMarks();
     // These trucks share the paint texture with their backlit instrument faces.
-    if (['willys', 'rangie', 'bronco'].includes(tuning.id))
+    if (['willys', 'rangie', 'bronco', 'bigbronco'].includes(tuning.id))
       this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
     const materials: THREE.Material[] = [
       this.bodyMaterial,
@@ -470,6 +470,8 @@ export class VehicleModel {
       else ww.mesh.geometry = this.wheelGeo;
     }
     this.instruments.update(v, dt);
+    // Torque reaction: the body rocks on its springs with a lumpy idle.
+    this.bodyGroup.rotation.z = this.instruments.lope.rock;
     const H = headlightTuning;
     const lit = v.lights !== 'off';
     const braking = v.brake > 0.1;

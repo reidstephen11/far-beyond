@@ -1,5 +1,6 @@
 import { crebDetail } from './crebDetail';
 import * as THREE from 'three';
+import { IdleLope } from './idleLope';
 import { willysGauges } from '../data/willys';
 import type { VehicleTuning } from '../data/vehicle';
 import type { CabinLayout, DialLayout } from '../data/vehicles';
@@ -103,6 +104,8 @@ export class VehicleInstruments {
   /** Pivots (lever) or slides (pull handle) between off and on. */
   readonly handbrake = new THREE.Group();
   private handbrakeOn = 0;
+  /** A big cam's surging idle, on the tacho. */
+  readonly lope: IdleLope;
 
   constructor(
     private readonly tuning: VehicleTuning,
@@ -110,6 +113,7 @@ export class VehicleInstruments {
     materials: THREE.Material[],
   ) {
     this.group.name = 'instruments';
+    this.lope = new IdleLope(tuning.id);
     const c = cabin.steeringWheel.centre,
       base = cabin.steeringWheel.columnBase;
     // Local +z runs up the column towards the driver, so the rim faces them.
@@ -120,7 +124,7 @@ export class VehicleInstruments {
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
     const detailed =
-      tuning.id === 'rangie' || tuning.id === 'bronco' || (crebDetail && tuning.id === 'shortie');
+      ['rangie', 'bronco', 'bigbronco'].includes(tuning.id) || (crebDetail && tuning.id === 'shortie');
     const wheelMesh = new THREE.Mesh(
       buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
       materials,
@@ -130,10 +134,10 @@ export class VehicleInstruments {
     mount.add(this.wheel);
     this.group.add(mount);
 
-    const needle = (dial: Pick<DialLayout, 'x' | 'y' | 'radius'>) => {
+    const needle = (dial: Pick<DialLayout, 'x' | 'y' | 'radius' | 'needle'>) => {
       const pivot = new THREE.Group();
       pivot.position.set(dial.x, dial.y ?? cabin.dialY, cabin.dialZ + 0.012);
-      const mesh = new THREE.Mesh(buildNeedle(dial.radius, detailed), materials);
+      const mesh = new THREE.Mesh(buildNeedle(dial.radius, detailed, dial.needle), materials);
       pivot.add(mesh);
       this.group.add(pivot);
       return pivot;
@@ -201,10 +205,15 @@ export class VehicleInstruments {
     this.wheel.rotation.z = -front * this.cabin.steeringWheel.ratio;
 
     const running = v.drivetrain.engineRunning;
+    this.lope.update(running, v.drivetrain.rpm, v.throttle, dt);
     const mb = this.tuning.id === 'willys';
     const target = {
       speed: (Math.abs(v.speed) * 3.6) / (mb ? 1.609344 : 1),
-      rpm: mb ? v.condition.fuel / this.tuning.engine.fuel.tankLitres : running ? v.drivetrain.rpm : 0,
+      rpm: mb
+        ? v.condition.fuel / this.tuning.engine.fuel.tankLitres
+        : running
+          ? v.drivetrain.rpm + this.lope.rpm
+          : 0,
       oil: running ? Math.min(1, 0.3 + (0.6 * v.drivetrain.rpm) / this.tuning.engine.redlineRpm) : 0,
     };
     for (const key of ['speed', 'rpm', 'oil'] as const) {
@@ -319,13 +328,18 @@ function buildSteeringWheel(
 }
 
 /** A tapered ivory needle pointing up from its pivot, with a short tail and a dark cap. */
-function buildNeedle(radius: number, detailed: boolean): THREE.BufferGeometry {
+function buildNeedle(radius: number, detailed: boolean, colour?: string): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const length = radius * 0.86,
     tail = radius * 0.18,
     w = Math.max(0.0024, radius * 0.06);
   b.slot = M.Lamp;
-  b.tri({ x: -w / 2, y: -tail, z: 0 }, { x: w / 2, y: -tail, z: 0 }, { x: 0, y: length, z: 0 }, ivory);
+  b.tri(
+    { x: -w / 2, y: -tail, z: 0 },
+    { x: w / 2, y: -tail, z: 0 },
+    { x: 0, y: length, z: 0 },
+    colour ? new THREE.Color(colour) : ivory,
+  );
   b.slot = M.Rubber;
   b.push()
     .translate(0, 0, 0.002)

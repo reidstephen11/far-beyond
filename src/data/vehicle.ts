@@ -209,6 +209,7 @@ export type VehicleId =
   | 'sooty80'
   | 'rangie'
   | 'bronco'
+  | 'bigbronco'
   | 'xtracab';
 
 const R = 0.38;

@@ -24,6 +24,7 @@ const relativeUse = {
   willys: 0.81,
   rangie: 1.19,
   bronco: 1.17,
+  bigbronco: 1.86,
 };
 
 export function fuelAllowances(route, trip) {

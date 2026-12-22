@@ -5,6 +5,7 @@ import { stream } from '../crossing/fracture.js';
 // Blades pivot on the same plane as the water, even when looking round the cab.
 const screens = {
   bronco: [0.846, -0.382, 1.274, -0.152, 1.376, [-0.31, 0.27]],
+  bigbronco: [1.0, -0.735, 1.435, -0.452, 1.36, [-0.5, 0.1]],
   rangie: [0.675, -0.645, 1.2, -0.202, 1.3, [-0.5, 0.1]],
   sooty80: [0.775, -0.69, 1.205, -0.215, 1.478, [-0.5, 0.1]],
   shortie: [0.89, -0.334, 1.312, -0.253, 1.365, [-0.444, 0.13]],

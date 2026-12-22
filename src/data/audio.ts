@@ -913,6 +913,39 @@ export const v8PetrolSynthTuning: EngineSynthTuning = {
 };
 
 /**
+ * The 1979 Bronco's 545 ci big-block: the V8 above with Ford's 1-5-4-2-6-3-7-8 firing order
+ * (cylinders 1 to 4 on the right bank), a much bigger cam and short side pipes. At idle the revs
+ * surge about 100 rpm either way and some firings barely burn; it clears up as the revs rise.
+ */
+export const bigBlockSynthTuning: EngineSynthTuning = {
+  ...v8PetrolSynthTuning,
+  ...howl(5800, 'petrol'),
+  idleRpm: 850,
+  firingOrder: [1, 5, 4, 2, 6, 3, 7, 8],
+  pulse: { riseMs: [0.45, 0.2], decayMs: [1.9, 1.0], minRiseDeg: 2, minDecayDeg: 5, maxDecayDeg: 28 },
+  jitter: { idle: 0.27, load: 0.035, timingDeg: 5.5, lopeRpm: 26 },
+  exhaust: {
+    ...v8PetrolSynthTuning.exhaust,
+    muffler: { cutoffHz: 1450, q: 0.6, boomHz: 64, boomQ: 1.15, boomDb: 6, leak: 0.5 },
+    tailPipe: { length: 1.15, reflection: -0.34, dampingHz: 3300 },
+    radiationHz: 30,
+  },
+  block: { cutoffHz: 140, gain: 0.46 },
+  overrun: { ...v8PetrolSynthTuning.overrun, popChance: 0.09 },
+  starter: { ...v8PetrolSynthTuning.starter, seconds: 1.2, rpm: 175 },
+  catch: { seconds: 1.6, flareRpm: 1900, flareSeconds: 0.3, settleSeconds: 0.55 },
+  banks: {
+    of: [0, 0, 0, 0, 1, 1, 1, 1],
+    headPipe: [
+      { length: 0.9, reflection: -0.42, dampingHz: 3000 },
+      { length: 1.45, reflection: -0.42, dampingHz: 2700 },
+    ],
+    gain: [1, 0.78],
+  },
+  cam: { lopeHz: 2.3, lopeRpm: 100, chop: 0.5, weak: 0.24 },
+};
+
+/**
  * The two-door Range Rover's 3.5 L Rover V8 on twin SU carburettors: the 40's petrol
  * tuning with eight cylinders in two banks, each bank's four pulses down its own head pipe
  * into a single system under the car, a softer, lower idle and a higher limiter.
@@ -1072,5 +1105,6 @@ export const engineSynthTunings = {
       gain: [1, 0.82],
     },
   },
+  bigbronco: bigBlockSynthTuning,
   xtracab: efiFourSynthTuning,
 } as const;

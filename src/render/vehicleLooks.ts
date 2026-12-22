@@ -46,6 +46,14 @@ import { weatherUte } from './ute40Paint';
 import { UTE_NOSE, buildUte40Body, buildUte40Plank, buildUte40Wheel } from './ute40Body';
 import { NOSE as MQ_NOSE, buildMqBody, buildMqPlank, buildMqWheel } from './mqBody';
 import { buildRangieBody, buildRangiePlank, buildRangieWheel } from './rangieBody';
+import {
+  BIG_BRONCO_HEADLAMPS,
+  buildBigBroncoBody,
+  buildBigBroncoPlank,
+  buildBigBroncoWheel,
+} from './bigBroncoBody';
+import { bigBroncoFinish } from './bigBroncoPaint';
+import { BIG_BRONCO_LAMPS } from './bigBroncoGear';
 import { rangieFinish } from './rangiePaint';
 import { RANGIE_DRIVING_LAMPS } from './rangieGear';
 import { buildBroncoBoards, buildBroncoBody, buildBroncoWheel } from './broncoBody';
@@ -191,6 +199,24 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       leafShockTop: { front: 0.3, rear: 0.3, axleX: 0.43 },
     },
     lamps: { head: [-1, 1].map((s) => ({ ...BRONCO_LAMP, x: s * BRONCO_LAMP.x })) },
+  },
+  bigbronco: {
+    name: 'ford-bronco-79-trail-rig',
+    body: buildBigBroncoBody,
+    wheel: buildBigBroncoWheel,
+    finish: bigBroncoFinish,
+    plank: buildBigBroncoPlank,
+    paint: { roughness: 0.34, metalness: 0.12, clearcoat: 0.7, clearcoatRoughness: 0.22 },
+    springs: 'coil',
+    suspension: {
+      coilInboard: 0.4,
+      radiusArmAxleX: 0.36,
+      radiusArmChassisX: 0.38,
+      rearDamperOffset: -0.08,
+      heavyAxles: true,
+    },
+    // The four lamps on the roof come on with high beam.
+    lamps: { head: BIG_BRONCO_HEADLAMPS, roof: BIG_BRONCO_LAMPS },
   },
   ranger: {
     name: 'ford-ranger-wildtrak',
