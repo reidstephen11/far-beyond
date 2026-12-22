@@ -1042,5 +1042,35 @@ export const engineSynthTunings = {
   },
   lc79: v8DieselSynthTuning,
   rangie: roverV8SynthTuning,
+  // Ford's 302, 1-5-4-2-6-3-7-8, cylinders 1 to 4 on the right bank. Both banks join into one
+  // silencer. Estimated starter, exhaust and idle variation.
+  bronco: {
+    ...roverV8SynthTuning,
+    ...howl(4800, 'petrol'),
+    idleRpm: 650,
+    firingOrder: [1, 5, 4, 2, 6, 3, 7, 8],
+    runners: {
+      delayMs: [0.36, 0.17, 0.12, 0.3, 0.34, 0.15, 0.11, 0.31],
+      strength: [0.96, 1.02, 1.03, 0.98, 0.97, 1.02, 1.03, 0.97],
+    },
+    jitter: { idle: 0.09, load: 0.03, timingDeg: 2.7, lopeRpm: 12 },
+    exhaust: {
+      ...roverV8SynthTuning.exhaust,
+      headPipe: { ...roverV8SynthTuning.exhaust.headPipe, length: 1.25 },
+      tailPipe: { ...roverV8SynthTuning.exhaust.tailPipe, length: 1.42 },
+      muffler: { ...roverV8SynthTuning.exhaust.muffler, cutoffHz: 860, boomHz: 68, boomDb: 4.6, leak: 0.23 },
+    },
+    block: { cutoffHz: 138, gain: 0.35 },
+    starter: { ...roverV8SynthTuning.starter, seconds: 0.9, rpm: 185 },
+    catch: { seconds: 1.45, flareRpm: 1200, flareSeconds: 0.3, settleSeconds: 0.45 },
+    banks: {
+      of: [0, 0, 0, 0, 1, 1, 1, 1],
+      headPipe: [
+        { length: 1.05, reflection: -0.34, dampingHz: 2450 },
+        { length: 1.45, reflection: -0.34, dampingHz: 2300 },
+      ],
+      gain: [1, 0.82],
+    },
+  },
   xtracab: efiFourSynthTuning,
 } as const;

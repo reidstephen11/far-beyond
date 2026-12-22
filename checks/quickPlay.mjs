@@ -71,7 +71,7 @@ try {
           !!lookout !== (track === 'glasshouse' && direction === 'reverse') ||
           (direction && direction !== 'reverse') ||
           (!track &&
-            ['perentie', 'willys', 'rangie'].includes(vehicle) &&
+            ['perentie', 'willys', 'rangie', 'bronco'].includes(vehicle) &&
             ['opendiffs', 'highrange'].includes(run))
         )
           throw Error(params.toString());
@@ -80,7 +80,7 @@ try {
       return [...seen.map((set) => set.size), pairs.size];
     });
     // Wire Ridge and forward are represented by omitted parameters.
-    assert.deepEqual(counts, [6, 10, 11, 5, 1, 2, 3, (7 * 10 * 11 - 6) * 2]);
+    assert.deepEqual(counts, [6, 11, 11, 5, 1, 2, 3, (7 * 11 * 11 - 8) * 2]);
     console.log('All eligible truck, track, challenge and direction combinations drawn.');
   }
 

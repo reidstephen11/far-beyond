@@ -120,7 +120,7 @@ export class VehicleModel {
     this.panelMaterial = lampLens();
     this.dialMarksMaterial = dialMarks();
     // These trucks share the paint texture with their backlit instrument faces.
-    if (tuning.id === 'willys' || tuning.id === 'rangie')
+    if (['willys', 'rangie', 'bronco'].includes(tuning.id))
       this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
     const materials: THREE.Material[] = [
       this.bodyMaterial,
