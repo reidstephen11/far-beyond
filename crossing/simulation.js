@@ -87,6 +87,24 @@ const terrain = {
   },
 };
 export const init = loadRapier;
+const shapes = new WeakMap();
+/**
+ * The ground and rocks stay the same from one run to the next, and the ground is around a million
+ * triangles. Build each shape once, then let every retry's new physics world share it.
+ */
+function sharedShape(R, obstacle, build) {
+  let shape = shapes.get(obstacle);
+  if (!shape) {
+    shape = build().shape;
+    const raw = shape.intoRaw();
+    if (!raw) throw Error('Invalid sandstone hull on the approach');
+    // Rapier frees this handle after making a collider from it. Keep it for the next run.
+    raw.free = () => {};
+    shape.intoRaw = () => raw;
+    shapes.set(obstacle, shape);
+  }
+  return new R.ColliderDesc(shape);
+}
 /** `side`: metres to the right of the track's centre line, for trucks starting side by side. */
 export function create(
   R,
@@ -103,39 +121,40 @@ export function create(
   // Directly reuse the renderer's indexed triangles. A vertical ray through
   // the seam of two heightfield cells can otherwise miss the shared edge.
   {
-    const { points, indices } = obstacles.find((o) => o.terrain);
+    const land = obstacles.find((o) => o.terrain);
     const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
     physics.terrainCollider = physics.world.createCollider(
-      R.ColliderDesc.trimesh(points, indices, flags)
+      sharedShape(R, land, () => R.ColliderDesc.trimesh(land.points, land.indices, flags))
         .setFriction(0.8)
         .setCollisionGroups(groups(Groups.TERRAIN, 0xffff)),
     );
   }
   const anchors = [];
-  for (const {
-    terrain,
-    wood,
-    eye,
-    y: cy,
-    w: width,
-    h: height,
-    d: length,
-    bedTriangles,
-    bedIndices,
-    x,
-    s,
-    r,
-    tree,
-    post,
-    tie,
-    foot,
-    knee,
-    fork,
-    rock,
-    vertices,
-    anchor,
-    topY,
-  } of obstacles) {
+  for (const obstacle of obstacles) {
+    const {
+      terrain,
+      wood,
+      eye,
+      y: cy,
+      w: width,
+      h: height,
+      d: length,
+      bedTriangles,
+      bedIndices,
+      x,
+      s,
+      r,
+      tree,
+      post,
+      tie,
+      foot,
+      knee,
+      fork,
+      rock,
+      vertices,
+      anchor,
+      topY,
+    } = obstacle;
     if (terrain) continue;
     if (eye) {
       anchors.push({
@@ -156,14 +175,19 @@ export function create(
     if (bedTriangles) {
       // Small submerged cobbles share one triangle mesh. Convex hull
       // simplification can lose the crowns of the smallest stones.
-      physics.addStaticMesh(
-        bedTriangles,
-        bedIndices
-          ? Uint32Array.from(bedIndices)
-          : new Uint32Array(Array.from({ length: bedTriangles.length / 3 }, (_, i) => i)),
-        S.Rock,
-        0.92,
+      const shape = sharedShape(R, obstacle, () =>
+        R.ColliderDesc.trimesh(
+          bedTriangles,
+          bedIndices
+            ? Uint32Array.from(bedIndices)
+            : new Uint32Array(Array.from({ length: bedTriangles.length / 3 }, (_, i) => i)),
+          R.TriMeshFlags.FIX_INTERNAL_EDGES,
+        ),
       );
+      const hit = physics.world.createCollider(
+        shape.setFriction(0.92).setCollisionGroups(groups(Groups.STATIC, 0xffff)),
+      );
+      physics.colliderSurface.set(hit.handle, S.Rock);
       continue;
     }
     if (
@@ -206,8 +230,9 @@ export function create(
       });
       continue;
     }
-    const shape = rock ? R.ColliderDesc.convexHull(vertices) : R.ColliderDesc.ball(r);
-    if (!shape) throw Error('Invalid sandstone hull on the approach');
+    const shape = rock
+      ? sharedShape(R, obstacle, () => R.ColliderDesc.convexHull(vertices))
+      : R.ColliderDesc.ball(r);
     // Hull vertices are already in world space, as used by the visible rock.
     shape.setTranslation(rock ? 0 : x, rock ? 0 : y - r * 0.18, rock ? 0 : -s);
     if (rock) shape.setFriction(0.92);

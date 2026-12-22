@@ -1,4 +1,5 @@
 import { ramp } from '../playground/course.js';
+import { perRow } from '../crossing/perRow.js';
 const { abs, min, max, sin, cos } = Math;
 const windowed = (s, l, r, f = 6) => ramp(l - f, l, s) * (1 - ramp(r, r + f, s));
 export const ends = [405, 434, 462];
@@ -24,11 +25,11 @@ const bench = [
 const saddle = [...bench, [293, 329, -25], [328, 353, -12], [369, 394, -14], [398, 427, 10]];
 const hollow = [...bench, [293, 329, 19], [327, 351, -8], [366, 398, 15], [397, 427, -12], [422, 454, 19]];
 const bends = [west, saddle, hollow];
-export function axis(s, b = 0) {
+export const axis = perRow((s, b) => {
   let x = 1.5;
   for (const [l, r, delta] of bends[b]) x += delta * ramp(l, r, s);
   return x;
-}
+});
 export function branch(x, s) {
   if (s <= 151 || 2 * x <= axis(s) + axis(s, 1)) return 0;
   return s > 293 && 2 * x > axis(s, 1) + axis(s, 2) ? 2 : 1;
@@ -51,7 +52,7 @@ const hills = [
   [...shelf, [315, 352, 0.394], [369, 389, 0.3], [390, 422, 0.355]],
   [...shelf, [315, 352, -0.25], [369, 405, -0.205], [405, 428, 0.335], [427, 451, -0.127]],
 ];
-export function level(s, b) {
+export const level = perRow((s, b) => {
   let h = 0;
   for (const [l, r, g] of hills[b]) {
     const d = r - l,
@@ -59,11 +60,11 @@ export function level(s, b) {
     h += g * (t < 4 ? (t * t) / 8 : t > d - 4 ? d - 4 - (d - t) ** 2 / 8 : t - 2);
   }
   return h;
-}
+});
 export const bay = (s) =>
   max(1 - ramp(153, 164, s), windowed(s, 214, 225), windowed(s, 284, 295), windowed(s, 354, 365));
-export const clearing = (s, b) => max(bay(s), ramp(ends[b] - 13, ends[b] - 5, s));
-export function span(s, b, dir = 1) {
+export const clearing = perRow((s, b) => max(bay(s), ramp(ends[b] - 13, ends[b] - 5, s)));
+const verge = perRow((s, b, dir) => {
   const fork = windowed(s, 152, 168, 7) + (b !== 0 ? windowed(s, 294, 310, 7) : 0);
   const layby =
     dir === 1
@@ -77,7 +78,8 @@ export function span(s, b, dir = 1) {
     1.05 * layby +
     1.55 * fork
   );
-}
+});
+export const span = (s, b, dir = 1) => verge(s, b, dir);
 // Oblique lips, signed towards the remaining bank. The downhill lane is clay,
 // with only isolated exposed stone on its outside turns.
 const sharedBeds = [
@@ -193,7 +195,7 @@ export const hollows = [
     [449, -0.68, 2.2, 0.75, 0.52, -0.11],
   ],
 ];
-export function tilt(s, b) {
+export const tilt = perRow((s, b) => {
   const t = (l, r) => windowed(s, l, r, 5);
   if (b === 0)
     return (
@@ -213,4 +215,4 @@ export function tilt(s, b) {
         0.22 * t(373, 387) +
         0.145 * t(394, 404) -
         0.144 * t(431, 443);
-}
+});

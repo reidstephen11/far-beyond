@@ -131,7 +131,8 @@ export default defineConfig({
       },
       workbox: {
         // wasm: Rapier's physics engine, a file of its own since v1.46 (about 3 MB, under the limit below).
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,webmanifest,wasm,glb,woff,woff2,txt}'],
+        // Every browser that can save the game for offline play reads woff2, so leave out the old woff copies.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,webmanifest,wasm,glb,woff2,txt}'],
         cacheId: 'far-beyond',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -158,6 +159,13 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 4000,
+    rollupOptions: {
+      output: {
+        // The 3D and physics libraries rarely change. In a file of their own, players keep their
+        // copy when the game updates instead of downloading it again with every release.
+        manualChunks: (id) => (/node_modules[\\/](three|@dimforge)[\\/]/.test(id) ? 'engine' : undefined),
+      },
+    },
   },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
