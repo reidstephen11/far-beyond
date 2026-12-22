@@ -2,6 +2,7 @@ import { surfaces, SurfaceId as S } from '../src/data/surfaces.ts';
 import * as T from 'three';
 import { grain } from '../tasmania/grain.js';
 import { ground } from './drive.js';
+import { followTruck, hitsTruck, outsideTruck, shellUniforms } from './truckShell.js';
 
 const GRAVITY = 9.81;
 /** A tyre can't fling dirt any faster than this, in metres a second. */
@@ -70,7 +71,7 @@ function haze(scene, small) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { now, grain: { value: grain() } },
+      uniforms: { now, grain: { value: grain() }, ...shellUniforms },
       vertexShader: `
       uniform float now;
       attribute vec4 origin;
@@ -79,6 +80,7 @@ function haze(scene, small) {
       varying vec2 at;
       varying vec4 shade;
       varying vec3 seed;
+      varying vec3 spot;
       void main(){
         float age=now-origin.w, life=clamp(age/max(.01,launch.w),0.,1.);
         float mud=step(look.w,0.);
@@ -91,14 +93,18 @@ function haze(scene, small) {
         vec4 view=viewMatrix*vec4(p,1.);
         float a=origin.w*37.+origin.x*5.;
         at=position.xy;
-        view.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*size*on;
+        vec2 corner=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*size*on;
+        view.xy+=corner;
+        spot=p+corner.x*vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x)
+          +corner.y*vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
         seed=vec3(fract(a*.37),fract(a*.73),mud);
         // Never fill the lens with one square.
         shade=vec4(look.rgb,abs(look.w)*smoothstep(0.,.06,life)*pow(1.-life,mix(1.5,.8,mud))*smoothstep(.6,2.2,-view.z));
         gl_Position=projectionMatrix*view;
       }`,
-      fragmentShader: `
+      fragmentShader: `${outsideTruck}
       uniform sampler2D grain;
+      varying vec3 spot;
       varying vec2 at;
       varying vec4 shade;
       varying vec3 seed;
@@ -108,6 +114,8 @@ function haze(scene, small) {
         float dust=edge*edge*(.45+1.1*n.b);
         float drops=smoothstep(.49,.6,n.g*.6+n.b*.4+.16*(edge-.5))*smoothstep(0.,.3,edge);
         float a=shade.a*mix(dust,drops,seed.z);
+        // A wide puff beside a tyre would otherwise show inside the cab and the tray.
+        a*=outsideTruck(spot);
         if(a<.004) discard;
         gl_FragColor=vec4(shade.rgb*(.82+.36*n.r),a);
         #include <colorspace_fragment>
@@ -176,9 +184,10 @@ export function roost(scene, tints) {
   const material = new T.MeshLambertMaterial();
   material.customProgramCacheKey = () => 'roost';
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.now = now;
+    Object.assign(shader.uniforms, { now }, shellUniforms);
     shader.vertexShader =
-      `uniform float now;
+      `${outsideTruck}
+      uniform float now;
       attribute vec4 origin;
       attribute vec4 launch;
       attribute vec4 form;
@@ -203,15 +212,15 @@ export function roost(scene, tints) {
           `float left = launch.w + form.z;
           float size = form.x * step(0., age) * (1. - smoothstep(left, left + .3, age));
           // A lump right in front of the lens would fill the screen.
-          size *= smoothstep(.7, 2.4, distance(cameraPosition, origin.xyz + launch.xyz * air));
+          vec3 place = origin.xyz + launch.xyz * air - vec3(0., ${GRAVITY / 2} * air * air, 0.);
+          size *= smoothstep(.7, 2.4, distance(cameraPosition, place)) * outsideTruck(place);
           vec3 going = launch.xyz - vec3(0., ${GRAVITY} * air, 0.);
           vec3 way = going / max(.01, length(going));
           vec3 transformed = tumble(position, axis, turn);
           // Wet mud strings out in the air and flattens where it lands.
           transformed += way * dot(transformed, way) * form.y * (1. - down);
           transformed.y *= 1. - .45 * down;
-          transformed = transformed * size + origin.xyz + launch.xyz * air;
-          transformed.y -= ${GRAVITY / 2} * air * air;
+          transformed = transformed * size + place;
           dirtTint = tint;`,
         );
     shader.fragmentShader =
@@ -233,8 +242,9 @@ export function roost(scene, tints) {
   let next = 0,
     until = 0,
     player;
-  function throwOne(w, kind, level, angle, dir, side, slip, roll, dt) {
-    const k = kinds[kind];
+  // One way for a piece to leave the tread, and when it lands or hits the truck.
+  const flight = {};
+  function aim(w, level, angle, dir, side, slip, roll) {
     const sn = Math.sin(angle),
       cs = Math.cos(angle);
     // Dirt leaves the tread at a tangent, as the tyre lifts it behind the contact patch.
@@ -261,10 +271,24 @@ export function roost(scene, tints) {
       air = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAVITY * (y - floor)))) / GRAVITY;
       if (!i) floor = Math.max(level, ground(x + vx * air, s + vs * air));
     }
+    // Pieces from the front tyres would otherwise go up through the floor and out of the tray.
+    const hit = hitsTruck(x, y, -s, vx, vy, -vs, air, GRAVITY);
+    Object.assign(flight, { x, y, s, vx, vy, vs, air: Math.min(air, hit), hit: hit < air });
+    return flight;
+  }
+  function throwOne(w, kind, level, angle, dir, side, slip, roll, dt) {
+    const k = kinds[kind];
+    let f;
+    for (let i = 0; i < 4; i++) {
+      f = aim(w, level, angle, dir, side, slip, roll);
+      if (!f.hit) break;
+    }
+    const { x, y, s, vx, vy, vs, air, hit } = f;
     const spread = Math.random() ** 2;
     const size = k.small + (k.large - k.small) * spread * (0.55 + 0.45 * Math.min(1, slip / 5));
     // Lumps rest on dry ground for a moment. They vanish under water.
-    const rest = level > w.h + 0.015 ? 0 : 0.35 + Math.random() * 0.9;
+    // One that hits the truck shrinks away before it gets there.
+    const rest = hit ? -0.3 : level > w.h + 0.015 ? 0 : 0.35 + Math.random() * 0.9;
     const i = next;
     next = (next + 1) % limit;
     const born = now.value - Math.random() * dt;
@@ -273,7 +297,7 @@ export function roost(scene, tints) {
     form.setXYZW(i, size, k.stretch * (0.4 + 0.6 * Math.random()), rest, Math.random());
     colour.set(tints[kind]).multiplyScalar(0.68 + 0.6 * Math.random());
     tint.setXYZ(i, colour.r, colour.g, colour.b);
-    until = Math.max(until, born + air + rest + 0.3);
+    until = Math.max(until, born + air + Math.max(0, rest) + 0.3);
   }
   // `amount` is 0 to 1. Dust hangs behind the truck. Spatter flies with the lumps.
   function throwFine(i, w, kind, angle, dir, side, slip, amount, dt, dusty) {
@@ -359,6 +383,7 @@ export function roost(scene, tints) {
     }
     now.value += dt;
     fine.step(dt, c.phase === 'ready');
+    followTruck(c);
     const first = next;
     let count = 0;
     for (let i = 0; i < tyres.length; i++)
