@@ -8,14 +8,14 @@ export function pluck(g: AudioParam, at: number, peak: number, attack: number, d
   g.setTargetAtTime(0, at + attack, decay / 3);
 }
 
-function gain(ctx: BaseAudioContext, out: AudioNode, value = 0): GainNode {
+export function gain(ctx: BaseAudioContext, out: AudioNode, value = 0): GainNode {
   const g = ctx.createGain();
   g.gain.value = value;
   g.connect(out);
   return g;
 }
 
-function filter(ctx: BaseAudioContext, type: BiquadFilterType, hz: number, q = 0.7): BiquadFilterNode {
+export function filter(ctx: BaseAudioContext, type: BiquadFilterType, hz: number, q = 0.7): BiquadFilterNode {
   const f = ctx.createBiquadFilter();
   f.type = type;
   f.frequency.value = hz;
@@ -24,7 +24,7 @@ function filter(ctx: BaseAudioContext, type: BiquadFilterType, hz: number, q = 0
 }
 
 /** A low sine "thud" that drops in pitch. */
-function thud(
+export function thud(
   ctx: BaseAudioContext,
   out: AudioNode,
   at: number,
@@ -167,7 +167,7 @@ export function creak(ctx: BaseAudioContext, out: AudioNode, level: number): voi
 }
 
 /** Inharmonic ringing partials (a struck steel rail or panel), each a fast-decaying sine. */
-function ring(
+export function ring(
   ctx: BaseAudioContext,
   out: AudioNode,
   at: number,
@@ -221,18 +221,79 @@ export function squeak(ctx: BaseAudioContext, out: AudioNode, level: number, low
   o.stop(at + dur + 0.02);
 }
 
-/** Handbrake: the ratchet clicks as the lever comes up; letting it off, one click and a thunk. */
-export function ratchet(ctx: BaseAudioContext, out: AudioNode, noise: NoiseBank, on: boolean): void {
+/**
+ * Handbrake: the pawl drops over one steel tooth after another as the lever is hauled up,
+ * tighter and slower towards the top, then the cables pull the shoes on. Letting it off is
+ * the button, the lever dropping onto its stop and the shoes letting go.
+ */
+export function ratchet(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  hand: AudioNode,
+  noise: NoiseBank,
+  on: boolean,
+): void {
   const at = ctx.currentTime;
   const L = audioTuning.clunk.handbrake;
-  for (const t of on ? [0, 0.07, 0.13, 0.18, 0.22] : [0]) {
-    const click = burst(ctx, noise.white, at + t, 0.015);
-    const f = filter(ctx, 'bandpass', 2800, 3);
-    const g = gain(ctx, out);
-    click.connect(f).connect(g);
-    pluck(g.gain, at + t, L, 0.001, 0.01);
+  const tooth = (t: number, k: number) => {
+    const level = L * (0.6 + 0.1 * k);
+    const click = burst(ctx, noise.white, t, 0.03);
+    const g = gain(ctx, hand);
+    click.connect(filter(ctx, 'bandpass', 1900 + 130 * k, 2)).connect(g);
+    pluck(g.gain, t, level, 0.001, 0.014);
+    thud(ctx, hand, t, 235 + 14 * k, level * 0.7, 0.035);
+    ring(ctx, hand, t, [1130 + 45 * k, 2470], level * 0.1, 0.05);
+  };
+  if (on) {
+    let t = at;
+    for (let k = 0; k < 6; k++) {
+      tooth(t, k);
+      t += 0.045 + 0.007 * k + Math.random() * 0.008;
+    }
+    thud(ctx, out, t, 105, L * 0.9, 0.09);
+    squeak(ctx, hand, 0.5, true);
+  } else {
+    tooth(at, 0);
+    thud(ctx, hand, at + 0.09, 175, L, 0.06);
+    thud(ctx, out, at + 0.09, 82, L * 1.1, 0.12);
+    ring(ctx, hand, at + 0.09, [420, 690, 1130], L * 0.1, 0.09);
   }
-  thud(ctx, out, at + (on ? 0.24 : 0.04), on ? 110 : 85, L * 0.5, 0.07);
+}
+
+/**
+ * The suspension out of travel: the axle slams its bump stop, the frame and everything
+ * loose in the truck jumps, then the springs groan as they push back.
+ */
+export function bottomOut(ctx: BaseAudioContext, out: AudioNode, noise: NoiseBank, level: number): void {
+  const at = ctx.currentTime;
+  const L = level * audioTuning.bottomOut.gain;
+  thud(ctx, out, at, 54 + Math.random() * 8, L * 0.8, 0.22);
+  thud(ctx, out, at, 128 + Math.random() * 14, L, 0.13);
+  const n = burst(ctx, noise.crunch, at, 0.2);
+  const g = gain(ctx, out);
+  n.connect(filter(ctx, 'bandpass', 700, 0.6)).connect(g);
+  pluck(g.gain, at, L * 1.5, 0.002, 0.09);
+  ring(ctx, out, at, [228, 377, 604, 1015], L * 0.14, 0.28);
+  // Jack, chains and tools landing again.
+  const loose = burst(ctx, noise.rattle, at + 0.07, 0.3);
+  const lg = gain(ctx, out);
+  loose.connect(filter(ctx, 'bandpass', 1800, 1)).connect(lg);
+  pluck(lg.gain, at + 0.07, L * 0.5, 0.01, 0.16);
+  // The springs: a stick-slip groan, falling as they open out.
+  const groan = at + 0.1;
+  const seconds = 0.24 + 0.16 * level;
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  const hz = 46 + Math.random() * 14;
+  o.frequency.setValueAtTime(hz, groan);
+  o.frequency.linearRampToValueAtTime(hz * 0.55, groan + seconds);
+  const og = gain(ctx, out);
+  o.connect(filter(ctx, 'bandpass', 560 + Math.random() * 220, 5)).connect(og);
+  og.gain.setValueAtTime(0, groan);
+  og.gain.linearRampToValueAtTime(L * 0.9, groan + seconds * 0.3);
+  og.gain.linearRampToValueAtTime(0, groan + seconds);
+  o.start(groan);
+  o.stop(groan + seconds + 0.02);
 }
 
 /** The headlight switch: a pull-knob's click, a little lower for the high-beam stalk. */
@@ -247,41 +308,19 @@ export function switchClick(ctx: BaseAudioContext, out: AudioNode, noise: NoiseB
   thud(ctx, out, at + 0.005, high ? 160 : 210, L * 0.35, 0.03);
 }
 
-/** Drivetrain clunks: transfer-case range change, an air locker, selecting drive or reverse. */
-export function clunk(
-  ctx: BaseAudioContext,
-  out: AudioNode,
-  noise: NoiseBank,
-  kind: 'range' | 'lockOn' | 'lockOff' | 'gear',
-): void {
+/** Air locker: the solenoid clicks, then air hisses into (or out of) the diff. */
+export function locker(ctx: BaseAudioContext, out: AudioNode, noise: NoiseBank, on: boolean): void {
   const at = ctx.currentTime;
-  const C = audioTuning.clunk;
-  if (kind === 'range') {
-    // Gears sliding into mesh, then a heavy clunk through the floor.
-    const grind = burst(ctx, noise.rattle, at, 0.16);
-    const gf = filter(ctx, 'bandpass', 1500, 1.4);
-    const gg = gain(ctx, out);
-    grind.connect(gf).connect(gg);
-    pluck(gg.gain, at, C.range * 0.35, 0.02, 0.12);
-    thud(ctx, out, at + 0.12, 52, C.range, 0.22);
-    ring(ctx, out, at + 0.12, [240, 410, 690], C.range * 0.08, 0.25);
-  } else if (kind === 'gear') {
-    thud(ctx, out, at, 75, C.gear, 0.12);
-    ring(ctx, out, at, [380, 640], C.gear * 0.06, 0.15);
-  } else {
-    // Air locker: the solenoid clicks, then air hisses into (or out of) the diff.
-    const click = burst(ctx, noise.white, at, 0.02);
-    const cf = filter(ctx, 'bandpass', 2400, 2);
-    const cg = gain(ctx, out);
-    click.connect(cf).connect(cg);
-    pluck(cg.gain, at, C.locker * 0.8, 0.001, 0.012);
-    const hiss = burst(ctx, noise.white, at + 0.03, kind === 'lockOn' ? 0.35 : 0.5);
-    const hf = filter(ctx, 'highpass', kind === 'lockOn' ? 3500 : 2500, 0.7);
-    const hg = gain(ctx, out);
-    hiss.connect(hf).connect(hg);
-    pluck(hg.gain, at + 0.03, C.locker * 0.35, 0.01, kind === 'lockOn' ? 0.22 : 0.4);
-    if (kind === 'lockOn') thud(ctx, out, at + 0.2, 90, C.locker * 0.5, 0.08);
-  }
+  const L = audioTuning.clunk.locker;
+  const click = burst(ctx, noise.white, at, 0.02);
+  const cg = gain(ctx, out);
+  click.connect(filter(ctx, 'bandpass', 2400, 2)).connect(cg);
+  pluck(cg.gain, at, L * 0.8, 0.001, 0.012);
+  const hiss = burst(ctx, noise.white, at + 0.03, on ? 0.35 : 0.5);
+  const hg = gain(ctx, out);
+  hiss.connect(filter(ctx, 'highpass', on ? 3500 : 2500, 0.7)).connect(hg);
+  pluck(hg.gain, at + 0.03, L * 0.35, 0.01, on ? 0.22 : 0.4);
+  if (on) thud(ctx, out, at + 0.2, 90, L * 0.5, 0.08);
 }
 
 /** A tree coming down ahead: splintering cracks as it goes, then the crash of it landing `fall` s later. */
