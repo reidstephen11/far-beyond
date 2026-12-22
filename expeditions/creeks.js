@@ -8,16 +8,14 @@ import { stream } from '../crossing/fracture.js';
 const { abs, sin, min, max } = Math;
 /** Rows of logs across the deck: [metres right of centre, radius, height of the crown]. */
 const rows = [
-  [-1.88, 0.25, 0.11],
-  [-1.37, 0.2, 0.07],
-  [-0.99, 0.17, 0.1],
-  [-0.61, 0.15, 0.06],
-  [-0.24, 0.2, 0.115],
-  [0.19, 0.2, 0.075],
-  [0.67, 0.21, 0.1],
-  [1.09, 0.17, 0.055],
-  [1.51, 0.23, 0.12],
-  [1.95, 0.19, 0.08],
+  [-1.9, 0.25, 0.11],
+  [-1.43, 0.2, 0.07],
+  [-1.07, 0.16, 0.1],
+  [-0.36, 0.2, 0.075],
+  [0.36, 0.2, 0.11],
+  [1.08, 0.17, 0.08],
+  [1.47, 0.2, 0.055],
+  [1.91, 0.23, 0.12],
 ];
 const holeAt = (a, t) => route.bridge.holes.some(([lo, hi, l, r]) => t > lo && t < hi && a > l && a < r);
 /** How high the packed sand stands: level with the logs at the banks, lower over the gully. */
@@ -27,36 +25,24 @@ export function fillTop(s) {
 }
 
 // Logs run along the track. Each solid piece is as wide as its log and level
-// with its crown. Nothing is solid where a log is missing.
+// with its crown.
 export function logs() {
-  const { from, to, holes } = route.bridge,
-    centre = route.line(from),
-    pieces = [];
-  for (const [row, [a, r, crown]] of rows.entries()) {
-    const hole = holes.find(([, , l, h]) => a > l && a < h);
-    const ranges = hole
-      ? [
-          [from, from + hole[0]],
-          [from + hole[1], to],
-        ]
-      : [[from, to]];
-    for (const [lo, hi] of ranges)
-      pieces.push({
-        part: 'log',
-        wood: true,
-        row,
-        x: centre + a,
-        s: (lo + hi) / 2,
-        y: crown - r,
-        w: r * 2,
-        h: r * 2,
-        d: hi - lo,
-      });
-  }
-  return pieces;
+  const { from, to } = route.bridge,
+    centre = route.line(from);
+  return rows.map(([a, r, crown], row) => ({
+    part: 'log',
+    wood: true,
+    row,
+    x: centre + a,
+    s: (from + to) / 2,
+    y: crown - r,
+    w: r * 2,
+    h: r * 2,
+    d: to - from,
+  }));
 }
 
-// Sand and sticks packed on a lower layer of logs. It has fallen out of the holes.
+// Sand and sticks packed on a lower layer of logs. It has washed out of the slots.
 export function packing() {
   const { from, to, half, holes } = route.bridge,
     centre = route.line(from);
@@ -68,13 +54,10 @@ export function packing() {
     const [lo, hi] = [cuts[i], cuts[i + 1]];
     if (hi - lo < 0.01) continue;
     const mid = (lo + hi) / 2,
-      hole = holes.find(([a, b]) => mid > a && mid < b);
-    const lanes = hole
-      ? [
-          [-half, hole[2]],
-          [hole[3], half],
-        ].filter(([l, r]) => r - l > 0.05)
-      : [[-half, half]];
+      open = holes.filter(([a, b]) => mid > a && mid < b).sort((a, b) => a[2] - b[2]);
+    const edges = [-half, ...open.flatMap(([, , l, r]) => [l, r]), half];
+    const lanes = [];
+    for (let k = 0; k < edges.length; k += 2) lanes.push([edges[k], edges[k + 1]]);
     for (const [l, r] of lanes) {
       const top = fillTop(from + mid);
       pieces.push({
@@ -116,13 +99,13 @@ function pole(part, a, b, r) {
   };
 }
 
-// Two rough trestles stand between the holes, so a tyre can still drop clean
+// Two rough trestles stand clear of the slots, so a tyre can still drop clean
 // through. A big hollow log lies along the left edge. Others have rolled off.
 export function supports(height) {
   const { from, to } = route.bridge,
     centre = route.line(from),
     frame = [];
-  for (const [i, offset] of [4.92, 10.72].entries()) {
+  for (const [i, offset] of [2.35, 7.55].entries()) {
     const s = from + offset;
     frame.push(pole('beam', [centre - 2.25, -0.49, s], [centre + 2.2, -0.5, s], 0.18));
     for (const side of [-1, 1]) {
