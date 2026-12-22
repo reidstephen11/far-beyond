@@ -504,6 +504,8 @@ body:has(.dev-panel) .debug-panel:not(.dev-panel) {
   bottom: calc(132 * var(--u));
   padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u));
   pointer-events: none;
+  transform: scale(0.62);
+  transform-origin: bottom right;
 }
 
 .crawl-gauges canvas {
@@ -521,8 +523,6 @@ body:has(.dev-panel) .debug-panel:not(.dev-panel) {
 .hud.cockpit .crawl-gauges {
   right: calc(10 * var(--u));
   bottom: calc(46 * var(--u));
-  transform: scale(0.68);
-  transform-origin: bottom right;
   opacity: 0.78;
 }
 
