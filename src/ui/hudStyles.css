@@ -2544,7 +2544,7 @@ body:not(.touch-mode) #ui[data-hud] .prompts {
 }
 
 body:not(.touch-mode) #ui[data-hud] .hud.with-gauges .prompts {
-  bottom: calc(24 * var(--u) + 150 * var(--u) + 40 * var(--u));
+  bottom: calc(24 * var(--u) + 100 * var(--u) + 16 * var(--u));
 }
 
 /*
