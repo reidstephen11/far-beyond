@@ -381,6 +381,15 @@ export class AudioSystem {
     if (g) ratchet(g.ctx, g.fxBus, g.handBus, g.noise, on);
   }
 
+  /** Fixing a tyre: the jack ratchets for a wheel change, a plug is worked in, then the last knock. */
+  tyreWork(step: 'spare' | 'plug' | 'done'): void {
+    const g = this.live();
+    if (!g) return;
+    if (step === 'spare') ratchet(g.ctx, g.fxBus, g.handBus, g.noise, true);
+    else if (step === 'plug') switchClick(g.ctx, g.handBus, g.noise, true);
+    else knock(g.ctx, g.fxBus, g.noise, 0.4);
+  }
+
   /** The headlight switch clicks (high: the high-beam stalk). */
   lightSwitch(high: boolean): void {
     const g = this.live();

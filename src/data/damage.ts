@@ -127,7 +127,7 @@ export const damageTuning = {
   },
   /** Roadside jobs from the tool menu: seconds stopped while you work. */
   /** Pumping all four tyres back up takes a minute: about 4½ minutes on the CREB's clock. */
-  repair: { spareSeconds: 8, plugSeconds: 10, refuelSeconds: 12, pumpSeconds: 60 },
+  repair: { spareSeconds: 15, plugSeconds: 10, refuelSeconds: 12, pumpSeconds: 60 },
   /** Fuel in one jerry can (L). */
   jerryCanLitres: 20,
   /** Below this health a part counts as damaged on the HUD. */

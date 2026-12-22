@@ -47,6 +47,7 @@ import { applyUiSize } from '../src/ui/uiScale.ts';
 import { defaultUiSize } from '../src/data/uiSize.ts';
 import { applyHudStyle } from '../src/data/hudStyles.ts';
 import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { offer, tyreJob, workLabel } from './tyreWork.js';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
 import { jackTuning } from '../src/data/tools.ts';
@@ -514,6 +515,8 @@ async function play() {
         `${engineHurt[hurt.cause] ?? 'Engine damaged'} · engine ${Math.round(hurt.health * 100)}%`,
         2600,
       );
+    if (c.tyreNews) hud.toast(c.tyreNews, 3200);
+    c.tyreNews = '';
     const device = padMode
       ? 'gamepad'
       : document.body.classList.contains('touch-mode')
@@ -532,6 +535,7 @@ async function play() {
       pois: [],
       discovered,
       supplies: true,
+      repair: offer(c),
       anchorInReach:
         c.phase === 'driving' &&
         !c.banned?.winch &&
@@ -757,7 +761,7 @@ async function play() {
   // Tools holds the settings chosen at the start of a trip, handbrake included (touch has no HAND button).
   const actions = ['range', 'crawl', 'front', 'rear', 'park', 'tyres', 'winch', 'lights', 'view'];
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
-  actions.push('target');
+  actions.push('target', 'mend');
   let choosing = null;
   let showShortcuts = false;
   function drawTools() {
@@ -782,6 +786,7 @@ async function play() {
       );
     }
     labels.push(c.winch.attached ? 'Y · Change anchor' : 'Y · Choose anchor');
+    labels.push('K · ' + workLabel(c));
     // Keep the same controls under the pointer and preserve tab focus between changes.
     $('close').classList.toggle('selected', selection === actions.length);
     actions.forEach((k, i) => {
@@ -808,6 +813,7 @@ async function play() {
         c.winch.attached,
         v.lights !== 'off',
       ];
+      if (k === 'mend') b.classList.toggle('needed', !off && !!tyreJob(c));
       if (i < engaged.length) b.setAttribute('aria-pressed', String(engaged[i]));
       b.classList.toggle('selected', i === selection);
       b.onclick = () => {
@@ -836,6 +842,8 @@ async function play() {
     releaseInputs();
     if (menu) {
       if (selection === actions.length) selection = 0;
+      // With a tyre to fix, one press of Cross/A or Enter starts the work.
+      if (c.tools.repair || offer(c)) selection = actions.indexOf('mend');
       // The touch controls are covered once the panel opens. Remember the input style.
       showShortcuts = !touch.visible && !padMode && !window.tvConvoy;
       $('kit-status').hidden = false;
@@ -904,6 +912,8 @@ async function play() {
       sound.lightSwitch(v.lights === 'high');
       result = 'Lights ' + v.lights;
     } else result = operate(c, key, sound);
+    // The work takes driving time, so go back to the track to watch it.
+    if (key === 'mend' && menu && c.tools.repair) tools();
     if (menu) {
       $('kit-status').textContent = result;
       drawTools();
@@ -979,6 +989,7 @@ async function play() {
     KeyP: 'crawl',
     KeyE: 'winch',
     KeyT: 'tyres',
+    KeyK: 'mend',
     KeyC: 'view',
     KeyN: 'lights',
     Space: 'park',
