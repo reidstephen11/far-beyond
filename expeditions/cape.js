@@ -112,9 +112,9 @@ const { sin, cos, abs, min, max } = Math;
 function gunshot(s, a, y, level, ruts, wav) {
   const blend = band(s, 376, 385, 3) * (1 - ramp(2.4, 5, abs(a)));
   if (!blend) return y;
-  const lip = 1 - ramp(374.7, 379.15, s);
-  const face = 1 - ramp(377.56, 378.9, s);
-  const foot = 1 - ramp(378.1, 380.45, s);
+  const lip = 1 - ramp(374.5, 379.5, s);
+  const face = 1 - ramp(376.9, 379.5, s);
+  const foot = 1 - ramp(377.9, 380.7, s);
   const floor =
     level -
     0.09 +
@@ -178,7 +178,7 @@ export function section(s) {
         depth += 0.09 * sin(x * 1.3 - s * 0.2) + 0.07 * cos(1.32 * s);
       }
       if (c.s === 389) {
-        // The straight clay chute has a short, near-vertical lip. The second
+        // The straight clay chute has a short, steep face, about 62° at its worst. The second
         // line skirts the top of the incision before descending over ruts.
         const bypass = ramp(-3, 18, bed);
         const drop = 0.48 * ramp(-1.5, 7.4, bed) + 0.52 * ramp(1.1, 2.16, bed);
