@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { grain } from './grain.js';
 import { stream } from '../crossing/fracture.js';
+import { outsideTruck, shellUniforms } from '../crossing/truckShell.js';
 
 // Water peels off a moving tyre in a fan. Each row follows the same arc at
 // a different launch angle. The thin outer edge breaks into airborne drops.
@@ -100,15 +101,15 @@ export function spray(scene, peat = true) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { viewport: { value: viewport } },
-      vertexShader: `
+      uniforms: { viewport: { value: viewport }, ...shellUniforms },
+      vertexShader: `${outsideTruck}
       uniform vec4 viewport;
       attribute vec3 style;
       varying vec3 drop;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
         drop=style;
-        drop.y*=smoothstep(.52,1.42,-p.z);
+        drop.y*=smoothstep(.52,1.42,-p.z)*outsideTruck(position);
         gl_PointSize=clamp(style.x*viewport.w*projectionMatrix[1][1]/max(.2,-p.z),1.,style.z>1.?74.:10.);
         gl_Position=projectionMatrix*p;
       }`,

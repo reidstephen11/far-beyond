@@ -113,6 +113,8 @@ panel.innerHTML = `
     <h3>Track map and Glasshouse skyline</h3>
     <p>Map boundaries from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. The pins mark regions. Mt Coramba inspired part of Wire Ridge. Trial Harbour represents Tasmania’s west coast.</p>
     <p>Adapted from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Global elevation data from NASA, NGA and USGS.</p>
+    <h3>Gear change sound</h3>
+    <p>Made from public domain recordings by BigSoundBank and Joseph Sardin, by way of <a href="https://github.com/Leonxlnx/earshot" target="_blank" rel="noopener">earshot</a> by Leon Lin (MIT Licence).</p>
     <h3>Software and type</h3>
     <p>Three.js draws the world. Rapier simulates the trucks and terrain. The Barlow Project supplied Barlow, Barlow Condensed and Barlow Semi Condensed. The Oswald Project supplied Oswald.</p>
   </section>`;

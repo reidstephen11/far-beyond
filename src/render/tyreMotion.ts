@@ -114,6 +114,8 @@ export class TyreBlur {
     this.mesh = new T.Mesh(geometry, material);
     this.mesh.name = 'tyre blur';
     this.mesh.visible = false;
+    // Draw before every water surface. Drawn later, the sleeve would cover the water above it.
+    this.mesh.renderOrder = -0.5;
   }
 
   /** `exposure`: radians the wheel turns in 1/40 s. */
@@ -121,6 +123,8 @@ export class TyreBlur {
     const k = Math.min(1, Math.max(0, (exposure - 0.05) / 0.15));
     const opacity = 0.94 * k * k * (3 - 2 * k);
     this.mesh.material.opacity = opacity;
+    // Once it reads as solid, it hides the water behind it like the tyre does.
+    this.mesh.material.depthWrite = opacity > 0.5;
     this.mesh.visible = shown && opacity > 0.01;
   }
 

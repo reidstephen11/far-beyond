@@ -60,7 +60,7 @@ try {
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await p.goto(base + '?track=' + track + '&vehicle=sooty80&trailer=quad');
+    await p.goto(base + '?track=' + track + '&vehicle=sooty80&trailer=boat');
     if (await p.locator('#start-drive').isVisible()) await p.tap('#start-drive');
     await p.waitForFunction(() => window.farBeyondView && document.querySelector('#load').hidden, null, {
       timeout: 60000,

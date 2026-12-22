@@ -15,7 +15,7 @@ import { ground, recoveryTools } from './drive.js';
 
 import { VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
-import { quadView } from '../src/render/quadTrailer.ts';
+import { boatView } from '../src/render/boatTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
@@ -167,7 +167,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   function pose(c, dt, alpha) {
     if (c.trailer) {
       if (!tow) {
-        tow = quadView(reflection);
+        tow = boatView(reflection);
         markVehicle(tow.root);
         scene.add(tow.root);
         chase.towing = true;
