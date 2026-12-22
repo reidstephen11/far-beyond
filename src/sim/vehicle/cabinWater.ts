@@ -64,8 +64,6 @@ export function cabinLevel(s: CabinSpace, p: CabinPose, depth: number): number {
 export class CabinWater {
   /** Metres of water inside, as it would lie on a level floor. */
   depth = 0;
-  /** There is water inside, or outside above the floor. */
-  wet = false;
 
   constructor(readonly space: CabinSpace) {}
 
@@ -74,8 +72,7 @@ export class CabinWater {
     const { space } = this;
     const low = cabinLow(space, p);
     const water = outside ?? -Infinity;
-    this.wet = this.depth > 0 || water > low;
-    if (!this.wet) return;
+    if (this.depth === 0 && water <= low) return;
     const inside = cabinLevel(space, p, this.depth);
     const head = Math.max(low, water) - inside;
     let rate = head > 0 ? t.seep * Math.sqrt(head) : -t.drain * Math.sqrt(-head);

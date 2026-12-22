@@ -5,31 +5,6 @@ import { expedition } from '../expeditions/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 
-function tubGeometry({ halfWidth: w, floor, front, rear }, nose) {
-  const outline = [
-    [-nose.halfWidth, front],
-    [nose.halfWidth, front],
-    [w, nose.from],
-    [w, rear],
-    [-w, rear],
-    [-w, nose.from],
-  ];
-  const y = floor - 0.01,
-    top = floor + 0.3,
-    points = [];
-  const quad = (a, b, c, d) => points.push(...a, ...b, ...c, ...a, ...c, ...d);
-  outline.forEach(([x, z], i) => {
-    const [u, v] = outline[(i + 1) % outline.length];
-    quad([x, y, z], [u, y, v], [u, top, v], [x, top, z]);
-  });
-  const [a, b, c, d, e, f] = outline.map(([x, z]) => [x, y, z]);
-  quad(a, f, c, b);
-  quad(f, e, d, c);
-  const g = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
 /**
  * The water inside the truck. The creek's own surface is left out of the cabin
  * (insideCabin in tyreWater.js) and this one is drawn there at its own height.
@@ -40,15 +15,6 @@ export function cabinView(scene, root, space) {
   cabinMax.value.set(space.halfWidth, space.top, space.rear);
   const nose = space.nose ?? { halfWidth: space.halfWidth, from: space.front + 0.01 };
   cabinNose.value.set(nose.halfWidth, nose.from);
-  // Some bodies are open under the dash and beside the footwells, where the creek used to
-  // cover the gaps. A dark tub, seen only from inside, stands in for it in deep water.
-  const tub = new T.Mesh(
-    tubGeometry(space, nose),
-    new T.MeshLambertMaterial({ color: 0x14181a, fog: false }),
-  );
-  tub.name = 'cabin tub';
-  tub.visible = false;
-  root.add(tub);
   const size = 2 * Math.hypot(space.halfWidth, space.top - space.floor, space.rear - space.front);
   const clock = { value: 0 },
     filling = { value: 0 };
@@ -114,7 +80,6 @@ export function cabinView(scene, root, space) {
   let before = 0;
   return (c, dt) => {
     const water = c.cabinWater;
-    tub.visible = water.wet;
     root.updateMatrixWorld();
     cabinInverse.value.copy(root.matrixWorld).invert();
     mesh.visible = water.depth > 0.001;
