@@ -327,11 +327,13 @@ export function drawBridge(scene, { deck, frame, height, holeAt, fillTop }) {
     const start = lo === from ? from - 0.2 - 1.3 * rnd() : lo,
       finish = hi === to ? to + 0.2 + 1.3 * rnd() : hi;
     const cuts = [start];
-    if (finish - start > 10) cuts.push(piece.row % 2 ? from + 4.92 : from + 10.72);
+    if (finish - start > 10) cuts.push(piece.row % 3 ? from + 7.55 : from + 2.35);
     cuts.push(finish);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const [a, b] = [cuts[i], cuts[i + 1]];
-      const skew = () => (rnd() - 0.5) * 0.09;
+      // Loose logs lie askew. Those beside a slot stay close to its solid edges.
+      const loose = [0, 1, 6, 7].includes(piece.row) ? 0.2 : 0.08;
+      const skew = () => (rnd() - 0.5) * loose;
       log(at(piece.x + skew(), 0, a - (i ? 0.12 : 0)), at(piece.x + skew(), 0, b), r * (0.8 + 0.14 * rnd()), {
         crown: (t) => {
           const s = a + (b - a) * t;
@@ -339,7 +341,7 @@ export function drawBridge(scene, { deck, frame, height, holeAt, fillTop }) {
         },
         colour: pick(),
         tint: deckTint(rnd() < 0.45 ? 1 : 0.2, rnd() * tau),
-        wander: 0.04,
+        wander: 0.03,
         lump: 0.085,
         broken: [i === 0 && lo > from, i + 2 === cuts.length && hi < to],
       });
@@ -361,26 +363,19 @@ export function drawBridge(scene, { deck, frame, height, holeAt, fillTop }) {
       broken: [part === 'fallen', part === 'fallen'],
     });
   }
-  // The lower layer that holds the sand up. It shows from the side and in the holes.
+  // The lower layer that holds the sand up. It shows from the side.
   for (let a = -half + 0.14; a < half; a += 0.31) {
-    const hole = route.bridge.holes.find(([, , l, h]) => a + 0.14 > l && a - 0.14 < h);
-    const runs = hole
-      ? [
-          [from, from + hole[0] - 0.02],
-          [from + hole[1] + 0.02, to],
-        ]
-      : [[from, to]];
-    for (const [lo, hi] of runs)
-      log(at(centre + a, -0.2, lo), at(centre + a, -0.2, hi), 0.125, {
-        sidesOf: 7,
-        colour: pick().multiplyScalar(0.6),
-        wander: 0.03,
-        broken: [lo > from, hi < to],
-      });
+    // None lies under a slot, where you can see down to the water.
+    if (route.bridge.holes.some(([, , l, h]) => a + 0.12 > l && a - 0.12 < h)) continue;
+    log(at(centre + a, -0.2, from), at(centre + a, -0.2, to), 0.125, {
+      sidesOf: 7,
+      colour: pick().multiplyScalar(0.6),
+      wander: 0.02,
+    });
   }
 
-  // Loose sand over the lower logs, open at the holes and feathered at the sides.
-  const across = 40,
+  // Loose sand over the lower logs, open at the slots and feathered at the sides.
+  const across = 90,
     along = floor((to - from + 2) / 0.17);
   const points = [],
     tints = [],
@@ -413,7 +408,9 @@ export function drawBridge(scene, { deck, frame, height, holeAt, fillTop }) {
       if (!i || !j) continue;
       const mid = (i - 0.5) / across - 0.5;
       const t = ((j - 0.5) / along) * (to - from + 2) - 1;
-      if (holeAt(mid * 2 * (half + 0.12), t)) continue;
+      // The ends of each slot are uneven, where the sand is still crumbling away.
+      const crumble = 0.13 * sin(19 * mid * 4.5) + 0.07 * sin(47 * mid * 4.5);
+      if (holeAt(mid * 2 * (half + 0.12), t + crumble)) continue;
       const k = j * (across + 1) + i;
       faces.push(k - across - 2, k - across - 1, k - 1, k - across - 1, k, k - 1);
     }

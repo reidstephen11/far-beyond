@@ -42,9 +42,7 @@ if (id === 'cape') {
   }
   for (const log of timber) {
     const ends = [log.s - log.d / 2, log.s + log.d / 2];
-    // Every log rests on at least one bank. One cut short at a hole reaches past the last
-    // of the solid ground only with a trestle under it.
-    assert.ok(ends.includes(from) || ends.includes(to));
+    assert.ok(ends[0] === from && ends[1] === to, 'Logs run from bank to bank');
     for (const s of ends)
       if (s === from || s === to) assert.ok(height(log.x, s) >= log.y - log.h / 2, 'Log end on the bank');
   }
@@ -53,17 +51,16 @@ if (id === 'cape') {
   for (const [lo, hi, l, right] of holes) {
     for (let s = from + lo + 0.1; s < from + hi; s += 0.2)
       for (let a = Math.max(l, -half) + 0.05; a < Math.min(right, half); a += 0.05) {
-        assert.ok(!solid(a, s), 'Hole blocked');
+        assert.ok(!solid(a, s), 'Slot blocked');
         assert.ok(!beams.some((b) => Math.abs(b.s - s) < b.r));
       }
     const s = from + (lo + hi) / 2;
-    assert.ok(solid(l < -1 ? 1 : -1, s));
     assert.ok(
       ground(road(s) + (Math.max(l, -half) + Math.min(right, half)) / 2, s) < -1.5,
-      'Hole over the gully',
+      'Slot over the gully',
     );
   }
-  // Away from the holes the deck is unbroken from edge to edge.
+  // Away from the slots the deck is unbroken from edge to edge.
   for (let s = from + 0.05; s < to; s += 0.1)
     for (let a = 0.05 - half; a < half; a += 0.1)
       if (!holes.some(([lo, hi, l, h]) => s - from > lo && s - from < hi && a > l && a < h))

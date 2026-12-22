@@ -47,8 +47,8 @@ export const stages = [
     stop: 592,
     id: 'cypress',
     name: 'Cypress Creek',
-    hint: 'Line up on the timber. Keep left of the first gap, move right, then straddle the last one.',
-    back: 'Straddle the centre gap, then keep left and move right on the last logs',
+    hint: 'Line up on the timber. Sand has washed out between the logs. Keep your tyres on the timber, clear of the slots.',
+    back: 'Keep your tyres on the timber, clear of the slots where the sand has washed out',
   },
   {
     stop: 709,
@@ -83,16 +83,17 @@ export const line = bends([
   [796, 817, 5],
 ]);
 // Cypress Creek is a short, narrow gully with loose logs laid along the track
-// and sand packed between them. Each hole is [from, to] in metres past the near
-// end, then [left, right] of the centre line: right, left, then the middle.
+// and sand packed between them. Every log runs from bank to bank. In three
+// places the sand has washed out and left a long slot between two logs. Each is
+// [from, to] in metres past the near end, then [left, right] of the centre line.
 export const bridge = {
   from: 639.5,
   to: 656.5,
   half: 2.15,
   holes: [
-    [2.6, 4.6, 0.45, 2.2],
-    [8.4, 10.4, -2.2, -0.79],
-    [12.6, 14.2, -0.45, 0.42],
+    [2.7, 6.3, 0.56, 0.91],
+    [8.8, 12.4, -0.91, -0.56],
+    [11.2, 14.4, -0.15, 0.15],
   ],
 };
 // Each crossing has its own bed. Partial visibility at Nolan's matters more than
