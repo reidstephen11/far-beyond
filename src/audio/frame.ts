@@ -23,11 +23,13 @@ export interface AudioFrame {
   /** Speed along the heading (m/s). */
   speed: number;
   wheels: readonly WheelSound[];
-  /** Selected gear (-1 = reverse), for the clunk of selecting drive or reverse. */
+  /** Selected gear (-1 = reverse), and neutral in the manual gearbox settings. */
   gear: number;
-  /** Manual gearbox settings: in neutral, and every change of gear clunks. */
-  neutral?: boolean;
-  manualGearbox?: boolean;
+  neutral: boolean;
+  /** Time left of a gear change (s), 0 or less when none is under way. */
+  shiftTimer: number;
+  /** Vehicle mass (kg). */
+  mass: number;
   crawl: CrawlFrame;
   horn: boolean;
   winch: WinchFrame;
@@ -84,7 +86,8 @@ export function buildAudioFrame(
     wheels: v.wheels,
     gear: d.gear,
     neutral: d.neutral,
-    manualGearbox: v.manualGearbox,
+    shiftTimer: d.shiftTimer,
+    mass: tune.mass,
     crawl: {
       dt,
       body: v.bodyContact,

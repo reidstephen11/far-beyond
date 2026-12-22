@@ -86,8 +86,20 @@ export const audioTuning = {
     maxSpeed: 4,
     gain: 0.12,
   },
-  /** Drivetrain clunks: transfer-case range change, air lockers, selecting drive or reverse, handbrake. */
-  clunk: { range: 0.45, locker: 0.3, gear: 0.22, handbrake: 0.25, lightSwitch: 0.2 },
+  /** Levers and driveline: transfer case, air lockers, handbrake, light switch and gear changes. */
+  clunk: {
+    range: 0.75,
+    locker: 0.3,
+    handbrake: 0.42,
+    lightSwitch: 0.2,
+    /**
+     * A gear change: the lever, the cogs brushing (graunch), the clunk as they mesh `mesh`
+     * seconds in, and the slack taken up when the drive returns. Shares of `gain`.
+     */
+    shift: { gain: 0.6, lever: 0.45, graunch: 0.35, slack: 0.7, mesh: 0.13 },
+  },
+  /** Suspension running out of travel: closing speed (m/s) from a light touch to a slam. */
+  bottomOut: { from: 0.5, full: 2.6, gain: 0.8 },
 
   /** Suspension thumps: compression speed (m/s) from faint to full. */
   thump: { from: 1.2, full: 4.5, gain: 0.7 },

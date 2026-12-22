@@ -38,6 +38,7 @@ import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
+import { Bottoming } from '../src/sim/vehicle/bottoming.ts';
 import { shiftGear, gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 
 const heightAt = (x, z) => ground(x, -z);
@@ -395,8 +396,9 @@ export function operate(c, key, sound) {
   if (key === 'range') {
     const why = v.rangeShiftReason();
     if (why) return why;
+    const wasLow = v.transfer.mode === '4L';
     v.toggleRange();
-    sound?.drivetrainClunk('range');
+    sound?.drivetrainClunk(wasLow || v.transfer.mode === '4L' ? 'range' : 'fourWheel');
     return v.transfer.mode;
   }
   if (key === 'front' || key === 'rear') {
@@ -534,6 +536,9 @@ export function step(c, i, dt = 1 / 60, sound) {
     if (c.trailer.bump) sound?.trailerBump(c.trailer.bump, 0);
   }
   for (const impact of v.wheelImpacts) if (impact > 0) sound?.wheelImpact(impact);
+  c.bottoming ??= new Bottoming();
+  const slam = c.bottoming.update(v, dt);
+  if (slam > 0) sound?.bottomOut(slam);
   if (v.bodyContact.knock > 0) sound?.bodyKnock(v.bodyContact.knock);
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
   // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
