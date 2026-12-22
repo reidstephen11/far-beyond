@@ -35,6 +35,7 @@ import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { VehicleTools } from '../src/sim/tools/tools.ts';
 import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { stock, mend, work, reportCut } from './tyreWork.js';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
@@ -319,6 +320,7 @@ export function create(
     tyres: [{}, {}, {}, {}],
     cabinWater: cabinSpaces[id] ? new CabinWater(cabinSpaces[id]) : null,
   };
+  stock(c);
   v.switchOff();
   const hold = { ...emptyInput(), handbrake: true };
   for (let i = 0; i < 75; i++) {
@@ -426,6 +428,7 @@ export function operate(c, key, sound) {
     setPressure(v.condition, psi === 36 ? 24 : psi === 24 ? 18 : 36);
     return pressurePsi(v.condition) + ' psi';
   }
+  if (key === 'mend') return mend(c, sound);
   if (key === 'winch') {
     if (w.attached) {
       w.detach();
@@ -486,6 +489,8 @@ export function step(c, i, dt = 1 / 60, sound) {
 
   c.phase = 'driving';
   c.time += dt;
+  // Working on a tyre: the truck stays parked until it is done or the driver stops it in Tools.
+  if (c.tools.repair) i = { hold: true, horn: i.horn };
   const kb = c.steering.update(i.steer || 0, dt),
     rate = v.tuning.steering.padRate * dt;
   c.pad += clamp((i.axis || 0) - c.pad, -rate, rate);
@@ -535,7 +540,12 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (c.trailer) {
     for (const event of c.trailer.postStep(dt)) {
       if (event.type === 'jackknifed' || event.type === 'tipped') sound?.trailerEvent(event.type, 0);
-      if (event.type === 'tyreCut') sound?.damage('tyre', true);
+      if (event.type === 'tyreCut') {
+        sound?.damage('tyre', true);
+        c.tyreNews =
+          'Trailer tyre flat' +
+          (v.condition.plugs > 0 ? ' · stop and plug it from Tools' : ' · no plugs left');
+      }
     }
     if (c.trailer.bump) sound?.trailerBump(c.trailer.bump, 0);
   }
@@ -555,10 +565,12 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (updateWear(v, dt)) sound?.dent(v.lastImpact);
   // This step's damage, kept for the Clean sheet challenge (challenges/challenge.js).
   c.hits = updateDamage(v, dt);
+  work(c, dt, sound);
   for (const event of c.hits) {
     sound?.damage(event.part, event.health <= 0);
-    // The game shows what hurt the engine (crossing/game.js).
+    // The game shows what hurt the engine or cut a tyre (crossing/game.js).
     if (event.part === 'engine') c.engineNews = event;
+    if (event.part === 'tyre') reportCut(c, event);
   }
   // A slow leak (a breakdown challenge): that tyre goes down to its rim over `seconds`.
   if (c.leak) {

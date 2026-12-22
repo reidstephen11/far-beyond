@@ -29,6 +29,8 @@ export interface RepairJob {
   remaining: number;
   total: number;
   targetPsi?: number;
+  /** Names the job on the HUD, such as which wheel. */
+  text?: string;
 }
 
 /** What a vehicle carries: winch, planks, jack and tools for roadside repairs. */

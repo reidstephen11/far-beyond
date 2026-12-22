@@ -195,7 +195,10 @@ export const challenges = {
     score: 'time',
     // Keep more than half the tyre through The Staircase at a steady crawl.
     revised: () => wire,
-    prepare: (c) => (c.leak = { wheel: 1, seconds: leakMinutes * 60 }),
+    prepare(c) {
+      c.leak = { wheel: 1, seconds: leakMinutes * 60 };
+      c.banned = { mend: 'Slow leak: no tyre repairs' };
+    },
     over: (c) => (c.vehicle.condition.tyres[c.leak.wheel] <= 0 ? 'on the rim' : ''),
     note: (c) => 'tyre ' + Math.ceil(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
   },

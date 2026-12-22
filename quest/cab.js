@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { tyreJob, workLabel } from '../crossing/tyreWork.js';
 import { recoveryTools } from '../crossing/drive.js';
 
 // The truck supplies the position between the driver's eyes. Cancel the
@@ -92,6 +93,7 @@ export function choices(c) {
     state('rear', 'Rear lock', v.differentials.rear),
     state('crawl', 'Crawl', v.precisionCrawl),
     state('park', 'Handbrake', v.parkBrake),
+    ...(c.tools.repair || tyreJob(c) ? [['mend', workLabel(c)]] : []),
     ['tyres', 'Tyres     ' + pressurePsi(v.condition) + ' psi'],
     ['winch', c.winch.attached ? 'Release winch' : 'Attach winch'],
     ...(recoveryTools
@@ -125,9 +127,12 @@ function instruments(cab) {
       (v.precisionCrawl ? '   CRAWL' : '') +
       (v.differentials.front ? '   F' : '') +
       (v.differentials.rear ? '   R' : '');
-    const cable = c.winch.attached
-      ? 'Cable ' + c.winch.length.toFixed(1) + ' m   •   Stick ↑ in  ↓ out'
-      : 'A   Winch      Y   Range      Hold B   Upright';
+    const job = c.tools.repair;
+    const cable = job
+      ? job.text + ' · ' + Math.ceil(job.remaining) + ' s'
+      : c.winch.attached
+        ? 'Cable ' + c.winch.length.toFixed(1) + ' m   •   Stick ↑ in  ↓ out'
+        : 'A   Winch      Y   Range      Hold B   Upright';
     const hint =
       c.jack.state === 'available' ? 'Hold B to stand upright' : 'X   Pause / exit       R click   Centre';
     const rows = paused ? choices(c) : null;

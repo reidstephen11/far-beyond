@@ -272,6 +272,10 @@ body #hud #kit {
   box-shadow: inset 3px 0 var(--gold);
   color: #ff9f6e;
 }
+#hud #kit #options button.needed:not(.selected, :hover, :focus-visible) {
+  box-shadow: inset 3px 0 var(--gold);
+  color: #ff9f6e;
+}
 #hud #kit #options button[aria-disabled='true'] {
   opacity: 0.45;
 }

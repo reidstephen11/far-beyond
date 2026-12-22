@@ -53,7 +53,7 @@ export interface HudInputs {
   /** Gate count on a map with a gate trail. */
   gates?: GateState | null;
   /** What a roadside repair could do now (null when nothing needs one or damage is off). */
-  repair?: { kind: RepairKind; possible: boolean } | null;
+  repair?: { kind: RepairKind; possible: boolean; text?: string } | null;
   /** Pouring in a jerry can, when there's one to pour. */
   refuel?: { kind: RepairKind; possible: boolean } | null;
   /** The episode's mission and clock. */
@@ -244,11 +244,15 @@ export function buildHudState(i: HudInputs): HudState {
     if (t.repair)
       prompts.push({
         keys: '…',
-        text: t.repair.targetPsi ? `Setting tyres to ${t.repair.targetPsi} psi` : jobText[t.repair.kind][0],
+        text: t.repair.targetPsi
+          ? `Setting tyres to ${t.repair.targetPsi} psi`
+          : t.repair.text
+            ? `${t.repair.text} · ${Math.ceil(t.repair.remaining)} s`
+            : jobText[t.repair.kind][0],
         progress: 1 - t.repair.remaining / t.repair.total,
       });
     else if (i.repair?.possible && Math.abs(v.speed) < 0.5)
-      prompts.push({ keys: g.toolMenu ?? 'Q', text: jobText[i.repair.kind][1] });
+      prompts.push({ keys: g.toolMenu ?? 'Q', text: i.repair.text ?? jobText[i.repair.kind][1] });
     else if (cond.fuel <= 0 && i.refuel?.possible)
       prompts.push({ keys: g.toolMenu ?? 'Q', text: `Out of fuel — ${jobText.refuel[1].toLowerCase()}` });
     if (v.swept > 0)

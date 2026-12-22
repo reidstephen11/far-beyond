@@ -100,9 +100,19 @@ Tap **Winch** for an overhead view with the truck facing up. Pick a number to pr
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 
+## Fixing a tyre
+
+Every truck carries one spare wheel and three tyre plugs. When a tyre is hurt, the game says which one and what will fix it. Stop, open **Tools** and choose the repair, or press **K**. On a controller the repair is already selected, so press **Cross/A**.
+
+- A puncture leaks slowly and takes a plug. Plugging takes 10 seconds.
+- A torn sidewall or a tyre off its rim takes the spare. Fitting it takes 15 seconds. The spare also fixes a puncture once the plugs run out.
+- A plug fixes a flat trailer tyre. The truck’s spare doesn’t fit the trailer.
+
+The truck stays parked and the clock keeps running while you work. Choose **Stop tyre work** to drive off early. You can’t work on a steep slope or in deep water. Retry brings back a sound truck with a full kit. Repairs are off in **Slow leak**.
+
 ## Keyboard
 
-Drive with WASD or the arrow keys. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. On desktop, click or press shortcuts to make several changes. Q or Escape returns to driving. Y lets you choose a winch anchor. E attaches automatically or releases the cable. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
+Drive with WASD or the arrow keys. K fixes a hurt tyre. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. On desktop, click or press shortcuts to make several changes. Q or Escape returns to driving. Y lets you choose a winch anchor. E attaches automatically or releases the cable. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
 
 ## Multiplayer
 
@@ -137,6 +147,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all twelve trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from all twelve cabins, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all twelve vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
@@ -177,6 +188,7 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 | Centre the camera | V | Share/View |
 | Crawl mode on or off | P | Circle/B |
 | Right a rolled truck | Hold J | Hold Circle/B |
+| Fix a tyre | K | L1/LB then Cross/A |
 | Pull or pay out | R or F | D-pad up or down |
 | Pick a truck or tree | Y | Tools → Choose anchor |
 | Lay boards ahead or behind | B or Shift+B | Tools → Boards ahead or Behind |

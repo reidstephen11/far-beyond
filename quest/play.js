@@ -256,7 +256,11 @@ async function prepare(difficulty) {
             update(0);
             resume();
           } else if (key === 'resume') resume();
-          else act(key);
+          else {
+            act(key);
+            // The work takes driving time, so go back to the cab to watch it.
+            if (key === 'mend' && c.tools.repair) resume();
+          }
         }
       } else if (p.armed) {
         if (p.select) act('winch');
@@ -265,6 +269,11 @@ async function prepare(difficulty) {
         clock += delta;
         while (bucket >= dt) {
           step(c, p.input, dt, sound);
+          if (c.tyreNews) {
+            message = c.tyreNews;
+            until = now + 3200;
+            c.tyreNews = '';
+          }
           bucket -= dt;
           if (c.phase === 'finished' || c.phase === 'stuck') {
             pause();
