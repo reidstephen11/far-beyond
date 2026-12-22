@@ -26,7 +26,7 @@ try {
   assert.equal(param('challenge'), null);
   await page.click('#start-drive');
   await ready();
-  const expected = [209, true, 877, 0, 'ready'];
+  const expected = [209, true, 1150, 0, 'ready'];
   assert.deepEqual(await info(), expected);
   assert.ok(!(await page.isVisible('.crawl-run')));
   await page.keyboard.down('w');

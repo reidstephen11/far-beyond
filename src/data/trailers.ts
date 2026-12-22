@@ -27,6 +27,11 @@ export interface TrailerTuning {
   springRate: number;
   damperCompression: number;
   damperRelaxation: number;
+  /**
+   * Least rolling resistance on any ground (share of the wheel's load). Small, heavily loaded
+   * road tyres drop into every rut on a track that a 4WD's big tyres roll over.
+   */
+  firmDrag?: number;
   /** Side grip of the tyres (multiplied by the surface's grip). */
   lateralGrip: number;
   /** The coupling's socket, where it sits on the tow ball (local). */
@@ -156,20 +161,21 @@ export const boatTrailer: TrailerTuning = {
   ...boxTrailer,
   id: 'boat',
   name: 'Boat trailer',
-  mass: 240,
+  mass: 310,
   com: { x: 0, y: -0.05, z: -0.6 },
-  inertia: { x: 560, y: 680, z: 130 },
+  inertia: { x: 720, y: 880, z: 170 },
   wheelRadius: 0.33,
   wheelWidth: 0.2,
   wheels: [
     { x: -1, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   ],
-  springRate: 66000,
+  springRate: 87000,
+  firmDrag: 0.075,
   coupling: { x: 0, y: 0.06, z: -4.55 },
   jockey: { x: 0, y: -0.33, z: -4.15, r: 0.1 },
   bed: { y: 0.1, hx: 0.72, hz: 1.2, cz: -0.2, sides: 0 },
-  payload: 800,
+  payload: 900,
   hull: hullPoints(),
   boxes: [
     // Frame, its tapered front and the drawbar, stopping short of the tow ball.
@@ -190,10 +196,13 @@ export const boatTrailer: TrailerTuning = {
     [0.1, -1.6].map((z) => ({ x: side * 0.5, y: 0.6, z, halfHeight: 0.45, volume: 0.75, area: 0.7 })),
   ),
 };
-/** The hull (427 kg), its 70 hp outboard (about 120 kg) and about 90 kg of fuel, battery and gear. */
+/**
+ * The hull (427 kg), its 70 hp outboard (about 120 kg) and about 290 kg of fuel, water, ice,
+ * battery and camping gear, stowed forward so that a tenth of the weight sits on the tow ball.
+ */
 export const boatLoad = {
-  mass: 637,
-  com: { x: 0, y: 0.68, z: -0.24 },
+  mass: 840,
+  com: { x: 0, y: 0.66, z: -0.42 },
   half: { x: 0.95, y: 0.42, z: 2.2 },
 };
 
