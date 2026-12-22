@@ -50,7 +50,7 @@ function lump() {
  * tyre digging in mud. Soft squares facing the camera, moved by the graphics chip in the same way.
  */
 function haze(scene, small) {
-  const limit = small ? 90 : 240;
+  const limit = small ? 130 : 240;
   const geo = new T.InstancedBufferGeometry();
   const square = new T.PlaneGeometry(2, 2);
   geo.setIndex(square.index);
@@ -155,8 +155,8 @@ function haze(scene, small) {
 export function roost(scene, tints) {
   const small = !!globalThis.window?.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
   const fine = haze(scene, small);
-  const limit = small ? 480 : 1500;
-  const share = small ? 0.4 : 1;
+  const limit = small ? 660 : 1500;
+  const share = small ? 0.55 : 1;
   const shape = lump();
   const geo = new T.InstancedBufferGeometry();
   geo.setAttribute('position', shape.attributes.position);
