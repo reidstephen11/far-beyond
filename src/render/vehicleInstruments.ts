@@ -119,7 +119,8 @@ export class VehicleInstruments {
       new THREE.Vector3(0, 0, 1),
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
-    const detailed = tuning.id === 'rangie' || (crebDetail && tuning.id === 'shortie');
+    const detailed =
+      tuning.id === 'rangie' || tuning.id === 'bronco' || (crebDetail && tuning.id === 'shortie');
     const wheelMesh = new THREE.Mesh(
       buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
       materials,

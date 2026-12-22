@@ -49,7 +49,19 @@ function crash(id, side, postFirst, shortPost = false) {
   physics.free();
   return hit;
 }
-for (const id of ['jeep', 'shortie', 'ranger', 'gq', 'perentie', 'rodeo', 'triton', 'sooty80', 'willys', 'rangie']) {
+for (const id of [
+  'jeep',
+  'shortie',
+  'ranger',
+  'gq',
+  'perentie',
+  'rodeo',
+  'triton',
+  'sooty80',
+  'willys',
+  'rangie',
+  'bronco',
+]) {
   const left = crash(id, -1, true),
     right = crash(id, 1, false);
   assert.ok(Math.abs(left.z - right.z) < 0.2, id + ' bumper');

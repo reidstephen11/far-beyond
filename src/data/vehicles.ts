@@ -10,6 +10,7 @@ import { willysCabin, willysTuning } from './willys';
 import { jeepCabin, jeepTuning } from './jeep';
 import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
+import { broncoCabin, broncoTuning } from './bronco';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
 import { perentieTuning } from './perentie';
@@ -375,6 +376,12 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.05,
     cabin: rangieCabin,
   },
+  bronco: {
+    tuning: broncoTuning,
+    blurb:
+      '1972 Ford Bronco wagon, 302 V8, three-speed column shift, coils in front and leaves behind, a small lift and 31s.',
+    cabin: broncoCabin,
+  },
   perentie: {
     tuning: perentieTuning,
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
@@ -577,6 +584,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'ute40',
   'camel',
   'rangie',
+  'bronco',
   'perentie',
   'ranger',
   'rodeo',

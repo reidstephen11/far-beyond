@@ -36,8 +36,11 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Sooty MkII · 80 Series](https://reidstephen11.github.io/far-beyond/?vehicle=sooty80)
 - [Willys MB · 1943–44](https://reidstephen11.github.io/far-beyond/?vehicle=willys)
 - [Range Rover two-door](https://reidstephen11.github.io/far-beyond/?vehicle=rangie)
+- [Ford Bronco · 1972](https://reidstephen11.github.io/far-beyond/?vehicle=bronco)
 
 The Range Rover carries over the [two-door from 4WD Simulator](https://github.com/reidstephen11/4wd-simulator/blob/2cbe29347415f5ed4feb4b87c6ece1c7d7bdac24/src/data/rangie.ts). It has a 3.5 L petrol V8, a five-speed manual, coil springs and full-time four-wheel drive. Stop and press **L** to switch between high and low range.
+
+The Bronco is a near-stock 1972 wagon in gold with a white hardtop. It has a small lift, 31-inch tyres, a [302 V8](https://www.wikipedia.com/wiki/Ford_Bronco), a three-speed manual with [3.41, 1.86 and 1:1 gears](https://wildhorses4x4.com/early-bronco-manual-transmissions) and a part-time transfer case with a [2.46:1 low range](https://www.wildhorses4x4.com/early-bronco-dana-20-transfer-case). The front has coil springs and the rear has leaves. The winch sits behind the stock front bumper. The weight, spring rates and power curve are estimates, marked in `src/data/bronco.ts`.
 
 Select the Willys, then **Roof & windscreen**. Choose [Open](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=open), [Canvas top](https://reidstephen11.github.io/far-beyond/?vehicle=willys&top=canvas) or [Windscreen down](https://reidstephen11.github.io/far-beyond/?vehicle=willys&screen=down). The canvas clips to the raised windscreen. All three work in any weather, in convoys and in every challenge available to the Willys. Each has a separate best score because the frame and roof supports can hit different obstacles. The garage remembers your choice on this device. A direct link overrides it for that drive.
 
@@ -119,9 +122,10 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/suspension.mjs` checks springs, wheel travel, dampers, sway bars and diff locks with the vehicles stationary. With Vite running, `STATIONARY=1 node checks/settings.mjs` checks the menu, saved choice and challenge retries without driving.
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
+- `node_modules/.bin/vite-node checks/bronco.mjs` checks the Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
-- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all ten trucks, plus opposite lock, 2H, low range and rock grip.
-- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all ten vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all eleven trucks, plus opposite lock, 2H, low range and rock grip.
+- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all eleven vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.

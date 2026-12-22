@@ -37,6 +37,9 @@ export const DEFAULT_LAYOUT: SuspensionLayout = {
   rearDamperOffset: 0.02,
 };
 
+/** Leaves or coils at both ends, or coils in front with leaves behind (the early Bronco). */
+export type Springs = 'leaf' | 'coil' | 'coilLeaf';
+
 /** Unit-height coil spring along +y, stretched each frame to the gap it spans. */
 function coilGeometry(steel: THREE.Color): THREE.BufferGeometry {
   const turns = 7,
@@ -59,8 +62,8 @@ function coilGeometry(steel: THREE.Color): THREE.BufferGeometry {
 
 /**
  * Visible solid axles and telescoping dampers follow the four simulated wheel hubs. The
- * axles hang on leaf springs (short-wheelbase 4WD) or on coils with radius arms
- * (Land Rover).
+ * axles hang on leaf springs (short-wheelbase 4WD), on coils with radius arms
+ * (Land Rover), or on coils and radius arms in front and leaf springs behind (Bronco).
  */
 export class VehicleSuspension {
   readonly group = new THREE.Group();
@@ -76,10 +79,12 @@ export class VehicleSuspension {
     base: Float32Array;
     parked: number;
     halfSpan: number;
+    /** Which axle it carries. */
+    axle: number;
     lastY: number;
     lastSin: number;
   }[] = [];
-  private readonly coils: THREE.Mesh[] = [];
+  private readonly coils: { mesh: THREE.Mesh; wheel: number }[] = [];
   private readonly arms: { mesh: THREE.Mesh; wheel: number; chassis: THREE.Vector3; axle: THREE.Vector3 }[] =
     [];
   private readonly from = new THREE.Vector3();
@@ -91,7 +96,7 @@ export class VehicleSuspension {
   constructor(
     private readonly tuning: VehicleTuning,
     materials: THREE.Material[],
-    private readonly springs: 'leaf' | 'coil' = 'leaf',
+    private readonly springs: Springs = 'leaf',
     private readonly layout: SuspensionLayout = DEFAULT_LAYOUT,
   ) {
     const mb = tuning.id === 'willys';
@@ -103,21 +108,35 @@ export class VehicleSuspension {
       dark = new THREE.Color('#343C36');
     const hub =
       (tuning.drawnWheels?.halfTrack ?? Math.max(...tuning.wheels.map((w) => Math.abs(w.x)))) + 0.005;
-    const axle = new VehicleBuilder();
-    axle.rod({ x: -hub, y: 0, z: 0 }, { x: hub, y: 0, z: 0 }, 0.052, dark);
-    axle.slot = M.Metal;
-    axle.tag = BodyZone.Trim;
-    const offsetX = mb ? 0.146 : 0.08;
-    // The MB's differential is the low point, 222 mm clear at rest.
-    axle
-      .push()
-      .translate(offsetX, 0, 0)
-      .scale(1, mb ? 0.133 / 0.13 : 0.8, 1);
-    axle.geometry(new THREE.SphereGeometry(0.13, 16, 10), dark);
-    axle.pop();
-    axle.ring(offsetX, 0, 0.09, 0.092, 0.008, steel);
+    const beam = (leafSprung: boolean) => {
+      const axle = new VehicleBuilder();
+      axle.rod({ x: -hub, y: 0, z: 0 }, { x: hub, y: 0, z: 0 }, 0.052, dark);
+      axle.slot = M.Metal;
+      axle.tag = BodyZone.Trim;
+      const offsetX = mb ? 0.146 : 0.08;
+      // The MB's differential is the low point, 222 mm clear at rest.
+      axle
+        .push()
+        .translate(offsetX, 0, 0)
+        .scale(1, mb ? 0.133 / 0.13 : 0.8, 1);
+      axle.geometry(new THREE.SphereGeometry(0.13, 16, 10), dark);
+      axle.pop();
+      axle.ring(offsetX, 0, 0.09, 0.092, 0.008, steel);
+      // Hanger rods just inboard of each spring, mirrored side to side.
+      for (const side of leafSprung && !mb ? [-1, 1] : [])
+        for (const dz of [-0.075, 0.075])
+          axle.rod(
+            { x: side * (0.48 - 0.045), y: 0.09, z: dz },
+            { x: side * (0.48 - 0.045), y: -0.065, z: dz },
+            0.007,
+            steel,
+          );
+      const geometry = axle.build();
+      groupVehicleMaterials(geometry);
+      return geometry;
+    };
     const leaves = new VehicleBuilder();
-    for (const side of springs === 'leaf' && !mb ? [-1, 1] : []) {
+    for (const side of springs !== 'coil' && !mb ? [-1, 1] : []) {
       for (let leaf = 0; leaf < 4; leaf++) {
         const length = 0.92 - leaf * 0.13;
         for (let k = 0; k < 7; k++) {
@@ -138,19 +157,11 @@ export class VehicleSuspension {
           );
         }
       }
-      // Hanger rods just inboard of each spring, mirrored side to side.
-      for (const dz of [-0.075, 0.075])
-        axle.rod(
-          { x: side * (0.48 - 0.045), y: 0.09, z: dz },
-          { x: side * (0.48 - 0.045), y: -0.065, z: dz },
-          0.007,
-          steel,
-        );
     }
-    const leafGeometry = springs === 'leaf' && !mb ? leaves.build() : null;
+    const leafGeometry = springs !== 'coil' && !mb ? leaves.build() : null;
     if (leafGeometry) groupVehicleMaterials(leafGeometry);
-    const axleGeometry = axle.build();
-    groupVehicleMaterials(axleGeometry);
+    const rearAxle = beam(springs !== 'coil');
+    const frontAxle = springs === 'coilLeaf' ? beam(false) : rearAxle;
     for (const front of [true, false]) {
       const indices = tuning.wheels.map((w, i) => ({ w, i })).filter(({ w }) => w.front === front);
       const left = indices.find(({ w }) => w.x < 0)!,
@@ -158,13 +169,13 @@ export class VehicleSuspension {
       this.axleOf[left.i] = this.axleOf[right.i] = this.layouts.length;
       this.poses.push(solidAxlePose(right.w.x - left.w.x, 0, 0));
       this.layouts.push({ left: left.i, right: right.i, z: left.w.z });
-      const mesh = new THREE.Mesh(axleGeometry, materials);
+      const mesh = new THREE.Mesh(front ? frontAxle : rearAxle, materials);
       mesh.name = front ? 'front-solid-axle' : 'rear-solid-axle';
       mesh.castShadow = true;
       mesh.scale.x = (tuning.drawnWheels?.halfTrack ?? (right.w.x - left.w.x) / 2) / (hub - 0.005);
       this.axles.push(mesh);
       this.group.add(mesh);
-      if (springs === 'leaf') {
+      if (this.leafAt(front)) {
         const { geometry, halfSpan } = mb
           ? willysSprings(front)
           : { geometry: leafGeometry!.clone(), halfSpan: 0.46 };
@@ -178,6 +189,7 @@ export class VehicleSuspension {
           base: Float32Array.from(geometry.getAttribute('position').array),
           parked,
           halfSpan,
+          axle: this.layouts.length - 1,
           lastY: NaN,
           lastSin: NaN,
         });
@@ -215,16 +227,16 @@ export class VehicleSuspension {
       const side = Math.sign(w.x);
       const dz = w.front ? 0.16 : -0.16;
       const offset = w.front ? 0.02 : layout.rearDamperOffset;
-      const top =
-        springs === 'leaf'
-          ? { x: side * this.shockX, y: leafTop(layout, w.front), z: w.z + 0.23 }
-          : { x: side * (Math.abs(w.x) - layout.coilInboard + offset), y: COIL.top + 0.08, z: w.z + dz };
-      if (springs === 'leaf' && layout.leafShockTop)
+      const leaf = this.leafAt(w.front);
+      const top = leaf
+        ? { x: side * this.shockX, y: leafTop(layout, w.front), z: w.z + 0.23 }
+        : { x: side * (Math.abs(w.x) - layout.coilInboard + offset), y: COIL.top + 0.08, z: w.z + dz };
+      if (leaf && layout.leafShockTop)
         mounts.block(top.x, top.y + 0.02, top.z, 0.07, 0.05, 0.07, dark, M.Metal, BodyZone.Trim);
       else
         for (const brace of [-0.08, 0.08])
           mounts.rod({ x: side * 0.47, y: 0.07, z: top.z + brace }, top, 0.018, steel);
-      if (springs === 'coil') {
+      if (!leaf) {
         const x = side * (Math.abs(w.x) - layout.coilInboard);
         mounts.block(x, COIL.top + 0.01, w.z, 0.2, 0.02, 0.2, dark, M.Metal, BodyZone.Trim);
         mounts.rod({ x: side * 0.47, y: 0.07, z: w.z }, { x, y: COIL.top + 0.02, z: w.z }, 0.025, steel);
@@ -235,7 +247,7 @@ export class VehicleSuspension {
     const mountMesh = new THREE.Mesh(mountGeometry, materials);
     mountMesh.name = 'chassis-suspension-mounts';
     this.group.add(mountMesh);
-    if (springs === 'coil') {
+    if (springs !== 'leaf') {
       const spring = coilGeometry(new THREE.Color('#3E4A3B'));
       const arm = new VehicleBuilder();
       arm.rod({ x: 0, y: -0.5, z: 0 }, { x: 0, y: 0.5, z: 0 }, 0.03, dark);
@@ -244,10 +256,11 @@ export class VehicleSuspension {
       for (let i = 0; i < tuning.wheels.length; i++) {
         const w = tuning.wheels[i],
           side = Math.sign(w.x);
+        if (this.leafAt(w.front)) continue;
         const coil = new THREE.Mesh(spring, materials);
         coil.name = `coil-${i}`;
         coil.castShadow = true;
-        this.coils.push(coil);
+        this.coils.push({ mesh: coil, wheel: i });
         this.group.add(coil);
         // Radius arms (front) and trailing links (rear) run forward or back to the chassis.
         const toward = w.front ? 1 : -1;
@@ -289,7 +302,7 @@ export class VehicleSuspension {
     for (let i = 0; i < this.leaves.length; i++) {
       const leaf = this.leaves[i];
       const { mesh, base, parked } = leaf;
-      const p = this.poses[i];
+      const p = this.poses[leaf.axle];
       if (Math.abs(p.y - leaf.lastY) < 0.00001 && Math.abs(p.sin - leaf.lastSin) < 0.00001) continue;
       leaf.lastY = p.y;
       leaf.lastSin = p.sin;
@@ -315,7 +328,7 @@ export class VehicleSuspension {
     for (let i = 0; i < this.shocks.length; i++) {
       const wheel = this.tuning.wheels[i],
         side = Math.sign(wheel.x);
-      if (this.springs === 'leaf') {
+      if (this.leafAt(wheel.front)) {
         this.from.set(side * this.shockX, leafTop(this.layout, wheel.front), wheel.z + 0.23);
         // 0.63 m out is inside a tyre whose inner face is at 0.595 m; a layout can bring it in.
         this.axlePoint(i, side * (this.layout.leafShockTop?.axleX ?? 0.63), 0.045, wheel.z + 0.05);
@@ -337,17 +350,22 @@ export class VehicleSuspension {
       }
       this.stretch(this.shocks[i], this.from, this.to);
     }
-    for (let i = 0; i < this.coils.length; i++) {
+    for (const { mesh, wheel: i } of this.coils) {
       const wheel = this.tuning.wheels[i],
         x = Math.sign(wheel.x) * (Math.abs(wheel.x) - this.layout.coilInboard);
       this.from.set(x, COIL.top, wheel.z);
       this.axlePoint(i, x, COIL.axleTop, wheel.z);
-      this.stretch(this.coils[i], this.from, this.to);
+      this.stretch(mesh, this.from, this.to);
     }
     for (const arm of this.arms) {
       this.axlePoint(arm.wheel, arm.axle.x, arm.axle.y, arm.axle.z);
       this.stretch(arm.mesh, arm.chassis, this.to);
     }
+  }
+
+  /** Whether an axle hangs on leaf springs. */
+  private leafAt(front: boolean): boolean {
+    return this.springs === 'leaf' || (this.springs === 'coilLeaf' && !front);
   }
 
   /** A spring, shock or link attaches to the beam, inboard of its hub. */
