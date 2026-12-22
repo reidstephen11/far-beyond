@@ -1,5 +1,28 @@
 import * as T from 'three';
 
+// The driver's cabin, shared by every sheet of water and set once a frame from the
+// truck as drawn (crossing/cabinView.js). An empty box until then keeps nothing out.
+export const cabin = {
+  cabinInverse: { value: new T.Matrix4() },
+  cabinMin: { value: new T.Vector3(1, 1, 1) },
+  cabinMax: { value: new T.Vector3(-1, -1, -1) },
+  cabinNose: { value: new T.Vector2() },
+};
+export const cabinShape = `
+  uniform mat4 cabinInverse;
+  uniform vec3 cabinMin, cabinMax;
+  // Half width at the firewall, and where the body reaches its full width.
+  uniform vec2 cabinNose;
+  float cabinSide(float z) {
+    return mix(cabinNose.x,cabinMax.x,clamp((z-cabinMin.z)/(cabinNose.y-cabinMin.z),0.,1.));
+  }
+  // The body keeps the creek out. What has leaked in is drawn at its own level.
+  bool insideCabin(vec3 world) {
+    vec3 p=(cabinInverse*vec4(world,1.)).xyz;
+    return all(greaterThan(p,cabinMin)) && all(lessThan(p,cabinMax)) && abs(p.x)<cabinSide(p.z);
+  }
+`;
+
 // Four vehicle tyres and two optional trailer tyres. Keep the uniforms on
 // the material so the reflected water can use Three's cloned uniforms too.
 export function wheelUniforms() {
@@ -10,6 +33,7 @@ export function wheelUniforms() {
     towTravel: { value: new T.Vector2(0, -1) },
     drift: { value: new T.Vector2() },
     churn: { value: new T.Vector4() },
+    ...cabin,
   };
 }
 
@@ -112,6 +136,7 @@ export const tyreWater = `
 // The original Wire Ridge bow curves around the bumper and the two arms
 // feather out behind it. Each track supplies irregular detail from its water.
 export const tyreFoam = `
+  ${cabinShape}
   uniform vec4 truck;
   uniform vec2 travel, drift;
   uniform vec4 hubs[6];

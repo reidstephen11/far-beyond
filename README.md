@@ -79,6 +79,10 @@ Spinning tyres fling dirt, mud or sand out behind them, or forwards in reverse. 
 
 Mud lets go sooner than dirt. **2H** makes it easier to swing the rear out on trucks that offer it. Ease off to straighten up. Use **4L** or crawl control for slow, precise work.
 
+## Water inside
+
+In deep water the cabin starts dry. Water seeps in past the doors once it is over the floor, rises slowly and drains out again on dry ground. Over the open doorways of the Willys it pours in. It changes the view only, not the handling or the engine.
+
 ## Vehicle damage
 
 Every drive uses realistic damage. A scrape takes the paint off. Harder hits fold the panel where you struck it and can crack glass or break lights. A broken headlight leaves less light on the track. Other drivers see the damage too.
@@ -141,6 +145,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco ’79’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all twelve trucks, plus opposite lock, 2H, low range and rock grip.
+- `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from all twelve cabins, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all twelve vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.

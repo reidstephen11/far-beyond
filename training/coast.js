@@ -27,6 +27,7 @@ export function coast(scene, obstacles) {
       fragmentShader: `${tyreFoam}
 uniform float clock;uniform sampler2D grain;varying float swell;varying vec3 p;varying float d;
    void main(){
+    if(insideCabin(p)) discard;
     vec2 uv=p.xz;vec3 a=texture2D(grain,uv*.093+vec2(-clock*.041,.016*clock)).rgb-.5;
     vec3 b=texture2D(grain,uv*.37+a.xy*.09+vec2(-clock*.09,0.)).rgb-.5;
     float ripple=a.r+.43*b.b+.6*a.g;
@@ -79,7 +80,7 @@ uniform float clock;uniform sampler2D grain;varying float swell;varying vec3 p;v
       fragmentShader: `${tyreFoam}
 uniform float clock;uniform sampler2D grain;varying float wash;varying float d;varying vec3 w;
    void main(){
-    if(d<0.)discard;
+    if(d<0. || insideCabin(w)) discard;
     vec3 grainy=texture2D(grain,w.xz*.31+clock*.004).rgb-.5;
     float wv=.065*grainy.g+.16*wash;
     float fres=pow(1.-clamp(normalize(cameraPosition-w).y+wv,0.,1.),3.);

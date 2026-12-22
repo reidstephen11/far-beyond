@@ -71,6 +71,7 @@ export function water(scene, sun) {
         uniform highp sampler2DShadow sunDepth;
         uniform mat4 sunSpace;
         void main(){
+          if(insideCabin(w)) discard;
           vec3 view=normalize(cameraPosition-w);
           vec2 p=w.xz-vec2(flow,.025)*clock;
           vec3 n=texture2D(grainMap,p*.073+vec2(.013,-.011)*clock).rgb-.5;
