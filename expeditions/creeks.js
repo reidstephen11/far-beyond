@@ -3,83 +3,153 @@ import * as T from 'three';
 import { grain } from '../tasmania/grain.js';
 import { expedition as route } from './route.js';
 import { drawBridge } from './logBridge.js';
+import { stream } from '../crossing/fracture.js';
 
-const { abs, sin } = Math;
-// Distinct runs of timber leave real holes. The top of every collider
-// matches the crown of its log. There is no continuous road underneath.
+const { abs, sin, min, max } = Math;
+/** Rows of logs across the deck: [metres right of centre, radius, height of the crown]. */
+const rows = [
+  [-1.88, 0.25, 0.11],
+  [-1.37, 0.2, 0.07],
+  [-0.99, 0.17, 0.1],
+  [-0.61, 0.15, 0.06],
+  [-0.24, 0.2, 0.115],
+  [0.19, 0.2, 0.075],
+  [0.67, 0.21, 0.1],
+  [1.09, 0.17, 0.055],
+  [1.51, 0.23, 0.12],
+  [1.95, 0.19, 0.08],
+];
+const holeAt = (a, t) => route.bridge.holes.some(([lo, hi, l, r]) => t > lo && t < hi && a > l && a < r);
+/** How high the packed sand stands: level with the logs at the banks, lower over the gully. */
+export function fillTop(s) {
+  const { from, to } = route.bridge;
+  return 0.05 - 0.045 * min(1, max(0, (min(s - from, to - s) - 1.5) / 2));
+}
+
+// Logs run along the track. Each solid piece is as wide as its log and level
+// with its crown. Nothing is solid where a log is missing.
 export function logs() {
-  const { from, to } = route.bridge,
+  const { from, to, holes } = route.bridge,
+    centre = route.line(from),
     pieces = [];
-  const centre = route.line(from);
-  for (let k = -6; k <= 6; k++) {
-    const x = centre + k * 0.304;
-    const gap = k >= 2 ? [3, 5.5] : k <= -3 ? [13, 15.5] : abs(k) <= 1 ? [21, 23] : null;
-    const ranges = gap
+  for (const [row, [a, r, crown]] of rows.entries()) {
+    const hole = holes.find(([, , l, h]) => a > l && a < h);
+    const ranges = hole
       ? [
-          [from, from + gap[0]],
-          [from + gap[1], to],
+          [from, from + hole[0]],
+          [from + hole[1], to],
         ]
       : [[from, to]];
-    for (const [lo, hi] of ranges) {
-      for (let s = lo; s < hi; s += 7.2) {
-        const d = Math.min(hi - s, 7.2);
-        if (d < 0.001) break;
-        pieces.push({
-          wood: true,
-          x,
-          s: s + d / 2,
-          y: -0.067 + 0.035 * sin(3.94 * k + 0.86 * s),
-          w: 0.304,
-          h: 0.308,
-          d,
-        });
-      }
+    for (const [lo, hi] of ranges)
+      pieces.push({
+        part: 'log',
+        wood: true,
+        row,
+        x: centre + a,
+        s: (lo + hi) / 2,
+        y: crown - r,
+        w: r * 2,
+        h: r * 2,
+        d: hi - lo,
+      });
+  }
+  return pieces;
+}
+
+// Sand and sticks packed on a lower layer of logs. It has fallen out of the holes.
+export function packing() {
+  const { from, to, half, holes } = route.bridge,
+    centre = route.line(from);
+  const cuts = [0, 1.5, 2.5, 3.5, to - from - 3.5, to - from - 2.5, to - from - 1.5, to - from];
+  for (const [lo, hi] of holes) cuts.push(lo, hi);
+  cuts.sort((a, b) => a - b);
+  const pieces = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [lo, hi] = [cuts[i], cuts[i + 1]];
+    if (hi - lo < 0.01) continue;
+    const mid = (lo + hi) / 2,
+      hole = holes.find(([a, b]) => mid > a && mid < b);
+    const lanes = hole
+      ? [
+          [-half, hole[2]],
+          [hole[3], half],
+        ].filter(([l, r]) => r - l > 0.05)
+      : [[-half, half]];
+    for (const [l, r] of lanes) {
+      const top = fillTop(from + mid);
+      pieces.push({
+        part: 'fill',
+        wood: true,
+        x: centre + (l + r) / 2,
+        s: from + mid,
+        y: top - 0.17,
+        w: r - l,
+        h: 0.34,
+        d: hi - lo,
+      });
     }
   }
   return pieces;
 }
-// Each rail ends with its log. Put the crossbeams just inside the breaks
-// so a tyre can still drop clean through every missing section of deck.
-export function supports(deck, height) {
-  const frame = deck.map(({ x, s, d }) => ({
-    part: 'rail',
+
+/** A round pole between two points. Its solid shape is a box turned along it. */
+function pole(part, a, b, r) {
+  const from = new T.Vector3(a[0], a[1], -a[2]),
+    to = new T.Vector3(b[0], b[1], -b[2]);
+  const turn = new T.Quaternion().setFromUnitVectors(
+    new T.Vector3(0, 0, -1),
+    to.clone().sub(from).normalize(),
+  );
+  return {
+    part,
     wood: true,
-    x,
-    s,
-    d,
-    y: -0.295,
-    w: 0.19,
-    h: 0.254,
-  }));
-  const start = route.bridge.from;
-  for (const offset of [2.68, 5.81, 12.69, 15.81, 20.7, 23.3]) {
-    const s = start + offset,
-      centre = route.line(s);
-    frame.push({ part: 'beam', wood: true, x: centre, s, d: 0.37, y: -0.56, w: 4.37, h: 0.32 });
+    x: (a[0] + b[0]) / 2,
+    y: (a[1] + b[1]) / 2,
+    s: (a[2] + b[2]) / 2,
+    w: r * 1.8,
+    h: r * 1.8,
+    d: from.distanceTo(to),
+    turn: { x: turn.x, y: turn.y, z: turn.z, w: turn.w },
+    from,
+    to,
+    r,
+  };
+}
+
+// Two rough trestles stand between the holes, so a tyre can still drop clean
+// through. A big hollow log lies along the left edge. Others have rolled off.
+export function supports(height) {
+  const { from, to } = route.bridge,
+    centre = route.line(from),
+    frame = [];
+  for (const [i, offset] of [4.92, 10.72].entries()) {
+    const s = from + offset;
+    frame.push(pole('beam', [centre - 2.25, -0.49, s], [centre + 2.2, -0.5, s], 0.18));
     for (const side of [-1, 1]) {
-      const x = centre + side * 1.59;
-      const bottom = height(x, s) - 0.36,
-        top = -0.68;
-      frame.push({
-        part: 'pile',
-        wood: true,
-        x,
-        s,
-        d: 0.31,
-        y: (bottom + top) / 2,
-        w: 0.31,
-        h: top - bottom,
-      });
+      const x = centre + side * (1.5 + 0.12 * i),
+        foot = x + side * 0.22;
+      frame.push(pole('pile', [foot, height(foot, s) - 0.4, s], [x, -0.6, s], 0.17));
     }
   }
+  frame.push(pole('edge', [centre - 2.62, 0.05, from - 1.9], [centre - 2.5, 0.1, to + 0.4], 0.27));
+  const lean = (x, s, y, foot, end, r) =>
+    frame.push(
+      pole('fallen', [centre + x, y, s], [centre + foot, height(centre + foot, end) + r * 0.6, end], r),
+    );
+  lean(-2.95, 653.8, -0.12, -3.5, 645.6, 0.19);
+  lean(-3.3, 654.6, -0.35, -4.5, 647.5, 0.15);
+  lean(-3.1, 641.4, -0.3, -4.1, 648.9, 0.17);
+  lean(2.6, 641.6, -0.2, 3.3, 648.4, 0.2);
+  lean(2.9, 655, -0.3, 4, 648.9, 0.14);
   return frame;
 }
 
 function bridge(scene, obstacles, height) {
   const deck = logs(),
-    frame = supports(deck, height);
-  obstacles.push(...deck, ...frame);
-  drawBridge(scene, deck, frame);
+    fill = packing(),
+    frame = supports(height);
+  obstacles.push(...deck, ...fill, ...frame);
+  drawBridge(scene, { deck, frame, height, holeAt, fillTop });
 }
 
 function crossing(scene, c, disturbance, height) {
@@ -99,7 +169,8 @@ function crossing(scene, c, disturbance, height) {
       reflections: { value: null },
       grainMap: { value: grain() },
       speed: { value: c.flow },
-      mud: { value: c.s === 389 ? 1 : c.s === 155 ? 0.56 : 0 },
+      mud: { value: c.s === 389 ? 1 : c.s === 155 ? 0.56 : c.s === 648 ? 0.5 : 0 },
+      shade: { value: c.s === 648 ? 0.42 : 1 },
       brook: { value: c.s === 769 ? 1 : 0 },
     },
     vertexShader: `
@@ -115,7 +186,7 @@ function crossing(scene, c, disturbance, height) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);
       }`,
     fragmentShader: `${tyreFoam}
-uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook;varying float deep, wash;varying vec3 pt;
+uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook,shade;varying float deep, wash;varying vec3 pt;
       void main(){
         if(insideCabin(pt)) discard;
         vec2 waves=pt.xz+texture2D(grainMap,pt.xz*.039).rg*1.25;
@@ -128,9 +199,9 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
         float glint=pow(max(dot(n,normalize(v+normalize(vec3(-.7,.9,.44)))),0.),180.);
         float farWater=brook*smoothstep(6.,22.,distance(cameraPosition,pt));
         float depth=mix(deep,1.16,.86*farWater);
-        float shade=smoothstep(.08,1.34,depth+.32*(a.r+b.b-1.));
-        vec3 pool=mix(vec3(.078,.244,.192),vec3(.019,.093,.093),shade);
-        pool=mix(pool,mix(vec3(.31,.174,.067),vec3(.081,.039,.018),shade),mud);
+        float dark=smoothstep(.08,1.34,depth+.32*(a.r+b.b-1.));
+        vec3 pool=mix(vec3(.078,.244,.192),vec3(.019,.093,.093),dark);
+        pool=mix(pool,mix(vec3(.31,.174,.067),vec3(.081,.039,.018),dark),mud);
         vec3 r=reflect(-v,n);
         vec3 reflected=textureCube(reflections,r).rgb;
         reflected=mix(reflected,vec3(.47,.71,.87),.18);
@@ -139,6 +210,8 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
         float alpha=min(.98,.27+.24*depth+.36*mud+.49*fresnel+glint+.32*farWater);
         float foam=wakeFoam(wash,pt.xz,deep,clock,clamp(3.*(a.g+b.b-1.),-1.,1.));
         col=mix(col,vec3(.82,.94,.91),foam);
+        // Thick bush keeps the sky off the narrow creek.
+        col*=shade;
         gl_FragColor=vec4(col,min(.99,alpha+.65*foam));
         #include <colorspace_fragment>
       }`,
@@ -150,13 +223,46 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
   return mesh;
 }
 
+// Close the forest in around Cypress Creek. Everything here is planted last.
+function gully(gum, shrub, height) {
+  const rnd = stream(6151),
+    centre = route.line(648);
+  for (const [a, s, h] of [
+    [-4.1, 638.2, 15],
+    [-3.75, 657.4, 16],
+    [3.9, 658.3, 15],
+    [4.6, 639.3, 12],
+  ])
+    gum(centre + a, s, h);
+  for (let i = 0; i < 90; i++) {
+    const a = (rnd() < 0.5 ? -1 : 1) * (4.6 + 26 * rnd()),
+      s = 635 + 26 * rnd();
+    const { wet, edge, bed } = route.section(s)(a);
+    if (wet || edge < 2.4 || bed < 0.9 || abs(s - 638.2) + abs(abs(a) - 4) < 2) continue;
+    gum(centre + a, s, 6 + 8 * rnd());
+  }
+  const greens = [0x4f7d2f, 0x3f6b30, 0x6f9a3c, 0x86a548, 0x37592c];
+  for (let i = 0; i < 520; i++) {
+    const side = rnd() < 0.5 ? -1 : 1,
+      a = side * (3.1 + 13 * rnd() ** 1.6),
+      s = 636 + 24 * rnd(),
+      x = centre + a,
+      y = height(x, s);
+    const { edge, bed } = route.section(s)(a);
+    // Keep the leaves off the track and out of the open water.
+    if (y < route.nearest(s).level + 0.05 || (bed > 1.3 && edge < 1.5)) continue;
+    const size = min(0.7 + 1.5 * rnd(), 0.55 + (abs(a) - 2.7) * 0.9);
+    shrub(x, y - 0.1, s, size, greens[Math.floor(rnd() * greens.length)], rnd() * 6.28);
+  }
+}
+
 export function creekCountry(scene, obstacles, plants, height) {
   const clock = { value: 0 },
     disturbance = { clock, ...wheelUniforms() },
     water = route.creeks.map((c) => crossing(scene, c, disturbance, height));
   bridge(scene, obstacles, height);
   const first = scene.children.length;
-  plants(scene, obstacles, (plant, rnd) => {
+  plants(scene, obstacles, (plant, rnd, shrub) => {
     const gum = (x, s, h) => {
       // Leave the solid trunks and the telegraph winch points in place.
       let trim;
@@ -167,15 +273,16 @@ export function creekCountry(scene, obstacles, plants, height) {
     for (let k = 0; k < 2180; k++) {
       const s = rnd() * (route.end + 100) - 50,
         a = (rnd() - 0.5) * 113;
-      const { wet, edge, bed } = route.section(s)(a);
+      const { wet, edge, bed } = route.section(s, true)(a);
       if (wet || edge < 2.45 || bed < 1.7) continue;
       gum(route.line(s) + a, s, 8.5 + 12 * rnd() + 3 * sin(s));
     }
-    for (const c of route.creeks) {
+    for (const creek of route.creeks) {
+      const c = { ...creek, ...creek.forest };
       for (let i = 0; i < 62; i++) {
         const x = route.line(c.s) + (rnd() - 0.5) * 85,
           s = c.s + (i % 2 ? -1 : 1) * (c.half - 6 + 11 * rnd());
-        const { wet, edge, bed } = route.section(s)(x - route.line(s));
+        const { wet, edge, bed } = route.section(s, true)(x - route.line(s));
         if (wet || edge < 2.6 || bed < 1) continue;
         gum(x, s, 7 + rnd() * 9);
       }
@@ -183,11 +290,12 @@ export function creekCountry(scene, obstacles, plants, height) {
     for (let s = 1; s < route.end; s += 7.4 + rnd() * 4.1) {
       for (const side of [-1, 1]) {
         const a = side * (4.28 + 1.26 * rnd()) + Math.max(0, route.fork(s) * side);
-        const { wet, edge, bed } = route.section(s)(a);
+        const { wet, edge, bed } = route.section(s, true)(a);
         if (wet || edge < 1.3 || bed < 1.15) continue;
         gum(route.line(s) + a, s, 9 + rnd() * 7);
       }
     }
+    gully(gum, shrub, height);
   });
   // A long course needs short tree batches so the camera can cull distant forest.
   const groups = [];

@@ -246,7 +246,7 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 | [Bertie Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=bertie) | A rock shelf bends around two deep holes. |
 | [Gunshot Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=gunshot) | Drop into a narrow muddy channel between high clay walls, or take the rutted bypass on the right. |
 | [Canal Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=canal) | The old exit has washed away. Turn in the water. |
-| [Cypress Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=cypress) | Watch both axles on the log bridge. Three gaps break up the deck. |
+| [Cypress Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=cypress) | Loose logs cross a narrow gully, with sand packed between them. Three gaps break up the deck. |
 | [Nolan’s Brook](https://reidstephen11.github.io/far-beyond/?track=cape&start=nolans) | Pale sand winds across a deeper channel. Finish between the posts beyond the water. |
 
 ## Moab · Hell’s Revenge

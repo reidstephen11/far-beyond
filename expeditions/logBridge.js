@@ -132,7 +132,7 @@ function timberYard() {
     a,
     b,
     radius,
-    { sidesOf = 12, crown, wander = 0.02, colour, tint, broken = [0, 0], lump = 0.05 },
+    { sidesOf = 12, crown, wander = 0.02, colour, tint, broken = [0, 0], lump = 0.05, hollow = false },
   ) {
     const length = a.distanceTo(b),
       rings = max(2, Math.ceil(length / 0.55)),
@@ -208,6 +208,32 @@ function timberYard() {
         .lerp(new T.Color(0xa88b68), broken[end] ? 0.45 : 0.1)
         .multiplyScalar(broken[end] ? 0.8 : 0.92);
       p.copy(middles[end ? rings : 0]).addScaledVector(along, (end ? -1 : 1) * (broken[end] ? 0.09 : 0.004));
+      if (hollow && !end) {
+        // Termites and rot leave a thin shell around a dark pipe.
+        const pipe = col.clone().multiplyScalar(0.16);
+        const rings3 = [
+          [1, 0, col],
+          [0.74, 0, col],
+          [0.66, 0.5, pipe],
+          [0.2, 1.3, pipe],
+        ].map(([scale, inward, shade]) =>
+          Array.from({ length: sidesOf + 1 }, (_, j) => {
+            q.fromArray(pos, (row + j) * 3)
+              .sub(middles[0])
+              .multiplyScalar(scale)
+              .add(middles[0]);
+            q.addScaledVector(along, inward);
+            const angle = (j / sidesOf) * tau;
+            return vertex(q, 0.5 + 0.48 * scale * cos(angle), 0.5 + 0.48 * scale * sin(angle), shade);
+          }),
+        );
+        for (let i = 0; i < 3; i++)
+          for (let j = 0; j < sidesOf; j++) {
+            const [m, n] = [rings3[i], rings3[i + 1]];
+            ends.push(m[j], n[j], m[j + 1], m[j + 1], n[j], n[j + 1]);
+          }
+        continue;
+      }
       const hub = vertex(p, 0.5, 0.5, col);
       const rim = [];
       for (let j = 0; j <= sidesOf; j++) {
@@ -247,163 +273,186 @@ function timberYard() {
   return { log, mesh, rnd };
 }
 
-const greys = [0xd9d6d2, 0xaaa59f, 0xc9bca8, 0x8b857f, 0xe6e2dc, 0xb3a08a].map((c) => new T.Color(c));
-const soil = new T.Color(0xa8713f),
-  rubber = new T.Color(0x6d6257),
+const greys = [0xd6d2ce, 0xaaa19a, 0xc4b6a6, 0x857d78, 0xe4e0da, 0xb5a596].map((c) => new T.Color(c));
+const sand = new T.Color(0xe9c3a0),
   damp = new T.Color(0x3b3a2c),
-  bark = new T.Color(0x54443a),
-  rust = new T.Color(0x5b3a28);
+  char = new T.Color(0x54443a);
+
+function sandMap() {
+  return paint(256, (ctx, n) => {
+    const rnd = stream(733);
+    ctx.fillStyle = '#e4ddd4';
+    ctx.fillRect(0, 0, n, n);
+    for (let i = 0; i < 5200; i++) {
+      ctx.fillStyle = ['#cbbfae66', '#fffaf088', '#a8968255', '#7d685644'][i % 4];
+      const r = 0.4 + 2.2 * rnd() ** 3;
+      ctx.beginPath();
+      ctx.ellipse(rnd() * n, rnd() * n, r, r * (0.6 + rnd()), rnd() * PI, 0, tau);
+      ctx.fill();
+    }
+  });
+}
 
 /**
- * Draw the bridge as rough bush timber. The colliders from `logs` and
- * `supports` set every height and every gap. Only the look is decided here.
+ * Draw the crossing after photos of the real one: loose bush logs laid along
+ * the track, sand packed between them and drifted over their ends, a hollow log
+ * down the left edge and fallen ones in the gully. `creeks.js` holds the solid
+ * shapes, so every height and hole here comes from there.
  */
-export function drawBridge(scene, deck, frame) {
-  const { from, to } = route.bridge,
+export function drawBridge(scene, { deck, frame, height, holeAt, fillTop }) {
+  const { from, to, half } = route.bridge,
+    centre = route.line(from),
     level = route.nearest(from).level;
   const { log, mesh, rnd } = timberYard();
   const at = (x, y, s) => new T.Vector3(x, y, -s);
-  const pick = () => greys[floor(rnd() * greys.length)].clone().multiplyScalar(0.78 + 0.34 * rnd());
+  const pick = () => greys[floor(rnd() * greys.length)].clone().multiplyScalar(0.72 + 0.34 * rnd());
 
-  // Join the colliders in each row into unbroken runs between the holes.
-  const rows = new Map();
+  // Tyres polish the crowns pale and leave sand in every hollow.
+  const deckTint = (dark, phase) => (col, v, middle) => {
+    const s = -v.z,
+      rise = v.y - middle.y,
+      top = smooth(-0.02, 0.14, rise),
+      bank = max(1 - smooth(0, 3.4, s - from), 1 - smooth(0, 3.4, to - s));
+    const strip = smooth(0.1, 0.5, sin(1.1 * s + phase) + 0.5 * sin(2.9 * s + 2 * phase) - 0.6 * top);
+    col.lerp(char, dark * strip * 0.8);
+    col.lerp(sand, (0.12 + 0.6 * bank) * (1 - 0.55 * top) + 0.12 * bank);
+    col.multiplyScalar(0.36 + 0.64 * smooth(-0.02, 0.15, rise));
+  };
   for (const piece of deck) {
-    if (!rows.has(piece.x)) rows.set(piece.x, []);
-    const runs = rows.get(piece.x),
-      lo = piece.s - piece.d / 2,
+    const lo = piece.s - piece.d / 2,
       hi = piece.s + piece.d / 2,
-      last = runs.at(-1);
-    if (last && lo - last.hi < 0.01) {
-      last.hi = hi;
-      last.pieces.push(piece);
-    } else runs.push({ lo, hi, pieces: [piece] });
-  }
-  // Red dirt carried on by tyres fades out from each bank. Two darker,
-  // smoother paths show where the wheels have run.
-  const deckTint = (col, v, middle) => {
-    const s = -v.z,
-      top = smooth(-0.02, 0.1, v.y - middle.y),
-      bank = max(1 - smooth(0.2, 4.6, s - from), 1 - smooth(0.2, 4.6, to - s));
-    const wheel = 1 - smooth(0.16, 0.5, abs(abs(v.x - route.line(s)) - 0.76));
-    const patch = 0.5 + 0.5 * sin(3.1 * v.x + 1.7 * s) * cos(1.3 * s - 5 * v.x);
-    col.lerp(rubber, 0.42 * wheel * top);
-    col.lerp(soil, (0.74 * bank + 0.2 * wheel * patch) * (0.4 + 0.6 * top));
-    col.multiplyScalar(0.52 + 0.48 * smooth(-0.12, 0.09, v.y - middle.y));
-  };
-  // Some logs still wear strips of dark bark, mostly low on their sides.
-  const barked = (amount, phase) => (col, v, middle) => {
-    const s = -v.z,
-      flank = 1 - smooth(0.02, 0.13, v.y - middle.y),
-      strip = smooth(0.1, 0.35, sin(1.1 * s + phase) + 0.5 * sin(2.9 * s + 2 * phase) + 0.4 * flank - 0.2);
-    col.lerp(bark, amount * strip * (0.35 + 0.65 * flank));
-    deckTint(col, v, middle);
-  };
-  for (const [x, runs] of rows)
-    for (const { lo, hi, pieces } of runs) {
-      const top = (s) => {
-        const piece = pieces.find((p) => s <= p.s + p.d / 2 + 0.001) ?? pieces.at(-1);
-        return piece.y + piece.h / 2;
-      };
-      // Different log lengths keep the joints out of line across the deck.
-      const cuts = [lo];
-      while (hi - cuts.at(-1) > 10) cuts.push(cuts.at(-1) + 5 + 3.6 * rnd());
-      cuts.push(hi);
-      for (let i = 0; i + 1 < cuts.length; i++) {
-        const [a, b] = [cuts[i], cuts[i + 1]];
-        const hole = [a, b].map((s) => (s === lo || s === hi) && s > from + 0.01 && s < to - 0.01);
-        const radius = 0.116 + 0.052 * rnd();
-        log(at(x, -0.07, a + (i ? 0.015 : 0)), at(x, -0.07, b), radius, {
-          crown: (t) => top(a + (b - a) * t),
-          colour: pick(),
-          tint: barked(rnd() < 0.38 ? 0.5 + 0.5 * rnd() : 0, rnd() * tau),
-          wander: 0.045,
-          lump: 0.075,
-          broken: hole.map((h) => h && rnd() < 0.72),
-        });
-      }
+      r = piece.w / 2,
+      crown = piece.y + r;
+    // Uneven ends run on under the sand past both banks.
+    const start = lo === from ? from - 0.2 - 1.3 * rnd() : lo,
+      finish = hi === to ? to + 0.2 + 1.3 * rnd() : hi;
+    const cuts = [start];
+    if (finish - start > 10) cuts.push(piece.row % 2 ? from + 4.92 : from + 10.72);
+    cuts.push(finish);
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const [a, b] = [cuts[i], cuts[i + 1]];
+      const skew = () => (rnd() - 0.5) * 0.09;
+      log(at(piece.x + skew(), 0, a - (i ? 0.12 : 0)), at(piece.x + skew(), 0, b), r * (0.8 + 0.14 * rnd()), {
+        crown: (t) => {
+          const s = a + (b - a) * t;
+          return crown - 0.13 * smooth(0, 1.4, max(from - s, s - to));
+        },
+        colour: pick(),
+        tint: deckTint(rnd() < 0.45 ? 1 : 0.2, rnd() * tau),
+        wander: 0.04,
+        lump: 0.085,
+        broken: [i === 0 && lo > from, i + 2 === cuts.length && hi < to],
+      });
     }
+  }
 
   const wet = (col, v) => {
-    // Shade under the deck, then a dark slimy band at the waterline.
-    const y = v.y + 0.07 * sin(9 * v.x + 7 * v.z);
-    col.multiplyScalar(0.62 + 0.2 * smooth(-1.6, -0.5, v.y));
-    col.lerp(damp, 0.85 * (1 - smooth(level + 0.12, level + 0.62, y)));
+    col.multiplyScalar(0.55 + 0.35 * smooth(-1.8, 0, v.y));
+    col.lerp(damp, 0.85 * (1 - smooth(level + 0.05, level + 0.6, v.y + 0.07 * sin(9 * v.x + 7 * v.z))));
   };
-  for (const { part, x, y, s, w, h, d } of frame) {
-    const colour = pick();
-    if (part === 'rail')
-      log(at(x, y, s - d / 2 + 0.03), at(x, y, s + d / 2 - 0.03), 0.112, {
-        sidesOf: 7,
-        colour: colour.multiplyScalar(0.62),
-        wander: 0.015,
-      });
-    if (part === 'beam')
-      log(at(x - w / 2 - 0.05 - 0.22 * rnd(), y, s), at(x + w / 2 + 0.05 + 0.22 * rnd(), y, s), 0.175, {
-        colour,
-        tint: wet,
-        wander: 0.012,
-      });
-    if (part === 'pile') {
-      const side = Math.sign(x - route.line(s));
-      log(at(x + side * 0.07, y - h / 2, s), at(x, y + h / 2, s), 0.155 + 0.02 * rnd(), {
-        colour,
-        tint: wet,
-        wander: 0.03,
-        lump: 0.07,
-      });
-      // Old fencing wire and a rusty spike hold each pile to its crossbeam.
-      for (let k = 0; k < 4; k++) {
-        const lift = -0.76 - 0.035 * k;
-        for (let j = 0; j < 8; j++) {
-          const point = (a) => at(x + 0.18 * cos(a), lift + 0.015 * sin(a + k), s + 0.18 * sin(a));
-          log(point((j / 8) * tau), point(((j + 1) / 8) * tau), 0.009, {
-            sidesOf: 4,
-            colour: rust,
-            wander: 0,
-          });
-        }
-      }
-    }
-  }
-  // One leaning brace between each pair of piles, alternating direction.
-  frame
-    .filter((part) => part.part === 'beam')
-    .forEach(({ x, s }, i) => {
-      const side = i % 2 ? 1 : -1;
-      log(at(x - side * 1.72, -0.85, s + 0.2), at(x + side * 1.72, -2.05, s + 0.2), 0.07, {
-        sidesOf: 8,
-        colour: pick(),
-        tint: wet,
-        wander: 0.03,
-      });
+  for (const { part, from: a, to: b, r } of frame) {
+    const edge = part === 'edge';
+    log(a, b, r, {
+      colour: edge ? new T.Color(0xc9beb2) : pick(),
+      tint: edge ? undefined : wet,
+      wander: edge ? 0.05 : 0.06,
+      lump: 0.08,
+      hollow: edge,
+      broken: [part === 'fallen', part === 'fallen'],
     });
-  // Fallen sticks and gum leaves collect in the grooves between the logs.
-  const xs = [...rows.keys()].sort((a, b) => a - b);
+  }
+  // The lower layer that holds the sand up. It shows from the side and in the holes.
+  for (let a = -half + 0.14; a < half; a += 0.31) {
+    const hole = route.bridge.holes.find(([, , l, h]) => a + 0.14 > l && a - 0.14 < h);
+    const runs = hole
+      ? [
+          [from, from + hole[0] - 0.02],
+          [from + hole[1] + 0.02, to],
+        ]
+      : [[from, to]];
+    for (const [lo, hi] of runs)
+      log(at(centre + a, -0.2, lo), at(centre + a, -0.2, hi), 0.125, {
+        sidesOf: 7,
+        colour: pick().multiplyScalar(0.6),
+        wander: 0.03,
+        broken: [lo > from, hi < to],
+      });
+  }
+
+  // Loose sand over the lower logs, open at the holes and feathered at the sides.
+  const across = 40,
+    along = floor((to - from + 2) / 0.17);
+  const points = [],
+    tints = [],
+    uvs = [],
+    faces = [],
+    col = new T.Color();
+  for (let j = 0; j <= along; j++)
+    for (let i = 0; i <= across; i++) {
+      const a = (i / across - 0.5) * 2 * (half + 0.12),
+        s = from - 1 + (j / along) * (to - from + 2);
+      const x = centre + a,
+        noise = sin(5.1 * x + 2.3 * s) + 0.7 * sin(9.7 * x - 3.9 * s) + 0.5 * sin(1.7 * s);
+      const outside = max(from - s, s - to);
+      const y =
+        outside > 0
+          ? min(fillTop(from), height(x, s)) - 0.03
+          : fillTop(s) -
+            0.018 -
+            0.07 * smooth(1, 3.5, min(s - from, to - s)) +
+            0.012 * noise -
+            0.09 * smooth(half - 0.25, half + 0.12, abs(a));
+      points.push(x, y, -s);
+      uvs.push(x / 1.3, s / 1.3);
+      const over = smooth(1, 4, min(s - from, to - s));
+      col
+        .copy(sand)
+        .multiplyScalar(0.98 + 0.05 * noise - 0.3 * over)
+        .lerp(char, 0.12 * over * (1 + 0.5 * noise));
+      tints.push(col.r, col.g, col.b);
+      if (!i || !j) continue;
+      const mid = (i - 0.5) / across - 0.5;
+      const t = ((j - 0.5) / along) * (to - from + 2) - 1;
+      if (holeAt(mid * 2 * (half + 0.12), t)) continue;
+      const k = j * (across + 1) + i;
+      faces.push(k - across - 2, k - across - 1, k - 1, k - across - 1, k, k - 1);
+    }
+  const drift = new T.BufferGeometry();
+  drift.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  drift.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  drift.setAttribute('color', new T.Float32BufferAttribute(tints, 3));
+  drift.setIndex(faces);
+  drift.computeVertexNormals();
+  const packed = new T.Mesh(
+    drift,
+    new T.MeshLambertMaterial({ map: sandMap(), vertexColors: true, side: T.DoubleSide }),
+  );
+  packed.name = 'log bridge sand';
+  packed.receiveShadow = true;
+
+  // Sticks, bark strips and gum leaves caught between the logs.
   const leaves = [],
     shade = [],
     leaf = new T.Color();
-  for (let i = 0; i < 520; i++) {
-    const k = floor(rnd() * (xs.length - 1)),
-      x = (xs[k] + xs[k + 1]) / 2 + (rnd() - 0.5) * 0.09;
-    // Thickest beside the banks, thin over the water.
-    const near = 7 * rnd() ** 2,
-      s = rnd() < 0.7 ? (rnd() < 0.5 ? from + near : to - near) : from + (to - from) * rnd();
-    const under = [xs[k], xs[k + 1]].map((row) =>
-      rows.get(row).find((run) => s > run.lo + 0.8 && s < run.hi - 0.8),
-    );
-    if (!under[0] || !under[1]) continue;
-    const y = min(...under.map(({ pieces }) => pieces[0].y + pieces[0].h / 2)) - 0.045 - 0.03 * rnd();
-    if (i % 13 === 0) {
-      const length = 0.25 + 0.5 * rnd();
-      log(at(x, y, s), at(x + 0.04 * (rnd() - 0.5), y + 0.01, s + length), 0.008 + 0.009 * rnd(), {
+  for (let i = 0; i < 420; i++) {
+    const a = (rnd() - 0.5) * 2 * (half - 0.1),
+      t = rnd() * (to - from - 1);
+    const s = from + t,
+      x = centre + a,
+      y = fillTop(s) - 0.055;
+    if (holeAt(a, t) || holeAt(a, t + 0.8) || holeAt(a, t - 0.2)) continue;
+    // Tyres keep the wheel paths clear. Most of it gathers on the left.
+    if (abs(abs(a) - 0.76) < 0.25 || (a > -1.1 && i % 3)) continue;
+    if (i % 4 === 0) {
+      log(at(x, y, s), at(x + 0.2 * (rnd() - 0.5), y + 0.01, s + 0.3 + 0.5 * rnd()), 0.008 + 0.014 * rnd(), {
         sidesOf: 5,
-        colour: pick().multiplyScalar(0.6),
-        wander: 0.012,
+        colour: pick().multiplyScalar(0.75),
+        wander: 0.02,
       });
       continue;
     }
-    const turn = (rnd() - 0.5) * 1.5,
-      long = 0.045 + 0.05 * rnd(),
+    const turn = rnd() * tau,
+      long = 0.04 + 0.05 * rnd(),
       wide = 0.012 + 0.012 * rnd();
     const corner = (u, w, lift) => [
       x + u * sin(turn) + w * cos(turn),
@@ -425,5 +474,5 @@ export function drawBridge(scene, deck, frame) {
   const scattered = new T.Mesh(litter, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   scattered.name = 'log bridge litter';
   scattered.receiveShadow = true;
-  scene.add(scattered, mesh());
+  scene.add(packed, scattered, mesh());
 }

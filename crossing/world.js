@@ -444,7 +444,23 @@ function plants(scene, obstacles, populate, maps = {}) {
       obstacles.push({ x, s, tree: true, r: h * 0.023, tie, foot, knee, fork });
     }
   }
-  if (populate) return populate(gum, rnd);
+  // Leaves alone, close to the ground. Nothing solid, and no random numbers used.
+  const shrub = (x, y, s, size, tint, turn) => {
+    for (let k = 0; k < 4; k++) {
+      const a = turn + k * 1.7;
+      leaf(
+        x + 0.3 * size * cos(a),
+        y + size * (0.2 + 0.16 * k),
+        -s + 0.3 * size * sin(a),
+        size * (1.15 - 0.1 * k),
+        size * 0.8,
+        size * (1.15 - 0.1 * k),
+        C(tint).multiplyScalar(0.7 + 0.13 * k),
+        rot(-0.35 - 0.2 * k, a, 0.3 * sin(a)),
+      );
+    }
+  };
+  if (populate) return populate(gum, rnd, shrub);
   if (ridge) forest(gum, rnd);
   else if (training) {
     for (let i = 0; i < 980; i++) {
