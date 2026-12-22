@@ -36,7 +36,7 @@ const atStart = () => ({
   x: 0,
   retryAt: 10,
   jack: {},
-  towQuad() {
+  towBoat() {
     this.trailer = { tyres: [1, 1], tiltDeg: () => 0 };
   },
   vehicle: {
@@ -189,7 +189,7 @@ for (const def of Object.values(challenges)) {
       run.update(c);
       assert.ok(run.hud(c).tip);
       // The fault must be active while the explanation is visible, before any driving input.
-      if (def.id === 'quad') {
+      if (def.id === 'boat') {
         assert.match(run.hud(c).note, /Trailer tilt 0°/);
         const trailer = c.trailer;
         c.vehicle.difficulty = difficulty === 'realistic' ? 'assisted' : 'realistic';

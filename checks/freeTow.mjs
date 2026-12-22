@@ -21,12 +21,12 @@ try {
   await page.click('#drive-mode');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  assert.equal(param('trailer'), 'quad');
+  assert.equal(param('trailer'), 'boat');
   assert.equal(param('start'), 'climb');
   assert.equal(param('challenge'), null);
   await page.click('#start-drive');
   await ready();
-  const expected = [209, true, 525, 0, 'ready'];
+  const expected = [209, true, 877, 0, 'ready'];
   assert.deepEqual(await info(), expected);
   assert.ok(!(await page.isVisible('.crawl-run')));
   await page.keyboard.down('w');
@@ -47,9 +47,9 @@ try {
   assert.match(await page.textContent('#drive-mode'), /Free play \+ trailer/);
   await page.click('#drive-mode');
   await page.click('#challenge');
-  await page.click('[data-run=quad]');
+  await page.click('[data-run=boat]');
   assert.equal(param('trailer'), null);
-  assert.equal(param('challenge'), 'quad');
+  assert.equal(param('challenge'), 'boat');
   await page.click('#drive-mode');
   await page.click('#free-tow');
   assert.equal(param('challenge'), null);

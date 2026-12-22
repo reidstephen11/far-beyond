@@ -181,7 +181,7 @@ for (const stop of [...r.stages.map((h) => h.stop), r.end]) {
     assert.ok(c.vehicle.up().y > 0.995);
     assert.equal(c.depth, 0);
     assert.ok(c.tyres.every((w) => w.contact));
-    c.towQuad();
+    c.towBoat();
     assert.ok(!c.trailer.tipped);
     assert.ok(Math.cos(c.yaw) * (reverse ? -1 : 1) > 0.99);
     c.physics.free();
