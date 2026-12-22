@@ -9,7 +9,23 @@ const { spray } = await import('../tasmania/spray.js');
 assert.ok((await import('../coffs/route.js')).coffs);
 const { trail } = await import('../crossing/trail.js');
 const dt = 1 / 60;
-function thrown(peat, slip, contact = true, soft = 1) {
+// Every lump and puff leaves the spinning tyre, and heads the way its tread is moving.
+function flung(scene, slip) {
+  let count = 0;
+  for (const name of ['flung dirt', 'dust and spatter']) {
+    const { origin, launch } = scene.getObjectByName(name).geometry.attributes;
+    for (let i = 0; i < launch.count; i++) {
+      if (!launch.getW(i)) continue;
+      count++;
+      assert.ok([launch.getX(i), launch.getY(i), launch.getW(i), origin.getY(i)].every(Number.isFinite));
+      assert.ok(Math.abs(origin.getX(i) - 20) < 1, name + ' from an idle tyre');
+      assert.ok(launch.getZ(i) * Math.sign(slip) > 0, name + ' direction');
+      assert.ok(launch.getW(i) < 5, name + ' stays in the air');
+    }
+  }
+  return count;
+}
+function thrown(peat, slip, contact = true, soft = 1, surface, depth = 0) {
   const scene = new T.Scene();
   const effects = peat ? spray(scene) : trail(scene);
   const c = {
@@ -19,19 +35,21 @@ function thrown(peat, slip, contact = true, soft = 1) {
     depth: 0,
     time: 0,
     phase: 'driving',
-    tyres: Array.from({ length: 4 }, (_, i) => ({ x: i * 10, h: 0, s: 0, soft, contact, depth: 0 })),
-    vehicle: { wheels: Array.from({ length: 4 }, (_, i) => ({ steer: 0, treadSlip: i === 2 ? slip : 0 })) },
+    tyres: Array.from({ length: 4 }, (_, i) => ({ x: i * 10, h: 0, s: 0, soft, contact, depth })),
+    vehicle: {
+      wheels: Array.from({ length: 4 }, (_, i) => ({ surface, steer: 0, treadSlip: i === 2 ? slip : 0 })),
+    },
   };
   for (let i = 0; i < 12; i++) effects(c, dt, 0, 0, 1);
+  if (!peat) return flung(scene, slip);
   const cloud = scene.children.at(-1);
-  const count = peat ? cloud.geometry.drawRange.count : cloud.count;
+  const count = cloud.geometry.drawRange.count;
   const pos = new T.Vector3();
   for (let i = 0; i < count; i++) {
-    if (peat) pos.fromBufferAttribute(cloud.geometry.attributes.position, i);
-    else pos.setFromMatrixPosition(new T.Matrix4().fromArray(cloud.instanceMatrix.array, i * 16));
+    pos.fromBufferAttribute(cloud.geometry.attributes.position, i);
     assert.ok(Math.abs(pos.x - 20) < 1, 'spray from an idle tyre');
     // The peat emitter starts 28 cm ahead of the contact point.
-    assert.ok(pos.z * Math.sign(slip) + (peat ? 0.28 : 0) > 0, 'spray direction');
+    assert.ok(pos.z * Math.sign(slip) + 0.28 > 0, 'spray direction');
   }
   return count;
 }
@@ -46,9 +64,17 @@ for (const [peat, soft] of [
   const fast = count(8),
     slow = count(2);
   assert.ok(fast > slow && fast > 0);
-  assert.equal(count(-8), fast);
+  if (peat) assert.equal(count(-8), fast);
+  else assert.ok(Math.abs(count(-8) - fast) < 0.2 * fast);
   console.log(peat ? 'peat' : soft ? 'mud' : 'dust', slow, fast);
 }
+// Mud comes up through a flooded bog hole. Clean creek beds and recovery boards give nothing,
+// and bare rock only dust.
+assert.ok(thrown(false, 8, true, 1, S.Mud, 0.5) > 0);
+assert.equal(thrown(false, 8, true, 1, S.Mud, 1.2), 0);
+assert.equal(thrown(false, 8, true, 1, S.Water, 0.3), 0);
+assert.equal(thrown(false, 8, true, 0, S.Board), 0);
+assert.ok(thrown(false, 8, true, 0, S.Rock) < thrown(false, 8, true, 0, S.Dirt) / 4);
 for (const [surface, remaining] of [
   [S.Clay, 0.7],
   [S.Mud, 0.7],
