@@ -1,8 +1,8 @@
 import { end, metres } from './route.js';
 import './menu.css';
 
-const photos = import.meta.glob('./garage/*.jpg', { eager: true, query: '?url', import: 'default' });
-export const imageFor = (id) => photos['./garage/' + id + '.jpg'];
+const photos = import.meta.glob('./garage/*.webp', { eager: true, query: '?url', import: 'default' });
+export const imageFor = (id) => photos['./garage/' + id + '.webp'];
 
 export function logbook() {
   const garage = document.getElementById('garage');

@@ -1,6 +1,7 @@
 import { bedrock, face, lip } from './ledges.js';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { ramp } from '../playground/course.js';
+import { perRow } from '../crossing/perRow.js';
 
 export const coffs =
   !['fraser', 'tasmania'].includes(import.meta.env.MODE) &&
@@ -51,7 +52,7 @@ export const end = 344;
 export const stageAt = (s) => stages.findLast((h) => s >= h.stop) ?? stages[0];
 
 // Station s runs uphill. The shoulders widen and level out at each retry.
-export function line(s) {
+export const line = perRow((s) => {
   return (
     5 * ramp(15, 34, s) -
     8 * ramp(35, 55, s) -
@@ -66,7 +67,7 @@ export function line(s) {
     8 * ramp(282, 303, s) +
     12 * ramp(304, 330, s)
   );
-}
+});
 
 const pitches = [
   [14, 56, 0.275],
@@ -80,7 +81,7 @@ const pitches = [
 // middle pair of the final steps. Each extra rise ends before the next pad.
 export const extraRise = (s) => 1.35 * ramp(74, 86, s) + 1.55 * ramp(182, 194, s) + 1.85 * ramp(310, 323, s);
 
-export function base(s) {
+export const base = perRow((s) => {
   let y = 6;
   for (const [a, b, slope] of pitches) {
     if (s <= a) break;
@@ -89,9 +90,9 @@ export function base(s) {
     y += slope * (t < 4 ? (t * t) / 8 : t > n - 4 ? n - 4 - (n - t) ** 2 / 8 : t - 2);
   }
   return y + extraRise(s);
-}
+});
 export const rise = Math.round(base(end) - base(10));
-export function width(s) {
+export const width = perRow((s) => {
   const pad = stageAt(s + 11).stop;
   return (
     2.48 +
@@ -101,7 +102,7 @@ export function width(s) {
     2.9 * ramp(331, 341, s) +
     2 * (1 - ramp(10, 18, s))
   );
-}
+});
 
 // Station, skew, high side, height and length. Each ledge continues into
 // both banks. The breaks in its face are cut independently of the high side.
@@ -152,7 +153,7 @@ export function stone(a, s, paint = false) {
 }
 
 // Long leaning benches, with the crossfall reversing between rock pairs.
-export function camber(s) {
+export const camber = perRow((s) => {
   return (
     -0.12 * span(s, 20, 26) +
     0.14 * span(s, 33, 38) -
@@ -173,7 +174,7 @@ export function camber(s) {
     0.18 * span(s, 314, 318) +
     0.16 * span(s, 327, 332)
   );
-}
+});
 export function rut(a, s) {
   if (abs(a) > 4.5 || s < 13 || s > 338) return 0;
   const deep = span(s, 121, 130) + span(s, 139, 157);

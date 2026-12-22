@@ -2,6 +2,7 @@ import { axis, branch, ends, span, clearing, level, tilt, ledges, hollows } from
 export { branch, ends } from './forks.js';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { ramp } from '../playground/course.js';
+import { perRow } from '../crossing/perRow.js';
 const { abs, cos, sin, exp, max, min } = Math;
 export const glass = new URLSearchParams(globalThis.location?.search).get('track') === 'glasshouse';
 export const band = (s, l, r, f = 5) => ramp(l - f, l, s) * (1 - ramp(r, r + f, s));
@@ -24,12 +25,14 @@ function grade(s, start, stop, g) {
     n = stop - start;
   return g * (t < 4 ? (t * t) / 8 : t > n - 4 ? n - 4 - (n - t) ** 2 / 8 : t - 2);
 }
-export const base = (s) =>
-  2.1 +
-  grade(s, 15, 26, 0.075) +
-  grade(s, 26, 60, 0.239) +
-  grade(s, 67, 97, 0.268) +
-  grade(s, 104, 140, 0.298);
+export const base = perRow(
+  (s) =>
+    2.1 +
+    grade(s, 15, 26, 0.075) +
+    grade(s, 26, 60, 0.239) +
+    grade(s, 67, 97, 0.268) +
+    grade(s, 104, 140, 0.298),
+);
 export const stages = [
   [10, 'The cutting', 'Look for the high shoulder beside the wash. Leave space for the rear axle to follow.'],
   [
@@ -104,11 +107,17 @@ export const beds = [
   [131.8, -0.18, 1, 0.36, 3.2],
   [136.4, 0.32, -1, 0.46, 3.3],
 ];
+// Only the ledges and pockets that reach this row of the track.
+const nearLedges = perRow((s, b) => (s > 150 ? ledges[b] : beds).filter(([j]) => abs(j - s) <= 10));
+const nearPockets = perRow((s, b) =>
+  (s > 150 ? hollows[b] : pockets)
+    .filter(([j, , len]) => abs(s - j) < len * 3.4)
+    .map(([j, x, len, w, d, lean]) => [d * mound(s, j, len), x + lean * (s - j) + 0.07 * cos(1.76 * s), w]),
+);
 export function seam(a, s, colour = false, b = 0) {
   if (abs(a) > 6) return 0;
   let value = 0;
-  for (const [j, d, side, h, len] of s > 150 ? ledges[b] : beds) {
-    if (abs(j - s) > 10) continue;
+  for (const [j, d, side, h, len] of nearLedges(s, b)) {
     const t = s - j - a * d + 0.12 * sin(2.81 * a + j) + 0.055 * cos(5.31 * a - j);
     if (t < -1.6 || t > len + 0.65) continue;
     const hard = ramp(-0.34, 1.22, side * a + 0.17 * cos(3.4 * a + j));
@@ -121,19 +130,18 @@ export function seam(a, s, colour = false, b = 0) {
   }
   return value * (1 - ramp(3, 6, abs(a)));
 }
+const washed = perRow((s, b) =>
+  s > 150
+    ? (1 - clearing(s, b)) * ramp(157, 174, s) * (b === 0 ? 1.15 : b === 1 ? 1.52 : 1.88)
+    : band(s, 27, 57, 8) + band(s, 70, 93) + band(s, 108, 137),
+);
 export function wash(a, s, b = 0) {
   if (abs(a) > 6) return 0;
-  const active =
-    s > 150
-      ? (1 - clearing(s, b)) * ramp(157, 174, s) * (b === 0 ? 1.15 : b === 1 ? 1.52 : 1.88)
-      : band(s, 27, 57, 8) + band(s, 70, 93) + band(s, 108, 137);
+  const active = washed(s, b);
   const u = a + 0.19 * cos(0.36 * s) + 0.096 * sin(1.02 * s + 0.52 * a);
   let cut =
     active * (0.108 * mound(u, -0.8, 0.36) + 0.12 * mound(u, 0.79, 0.38) - 0.07 * mound(u, 0.02, 0.55));
-  for (const [j, x, len, w, d, lean] of s > 150 ? hollows[b] : pockets) {
-    if (abs(s - j) < len * 3.4)
-      cut += d * mound(s, j, len) * mound(a, x + lean * (s - j) + 0.07 * cos(1.76 * s), w);
-  }
+  for (const [depth, centre, w] of nearPockets(s, b)) cut += depth * mound(a, centre, w);
   return s > 151 ? cut * 0.78 : cut;
 }
 export const bog = (a, s, b = 0) =>
@@ -141,7 +149,8 @@ export const bog = (a, s, b = 0) =>
     ? (b === 2 ? 0.84 : b === 1 && s < 292 ? 0.73 : 0.38) * ramp(0.09, 0.54, wash(a, s, b))
     : 0.45 * band(s, 32, 54, 7) * ramp(0.17, 0.68, wash(a, s));
 export const waterAt = () => null;
-export function width(s, sign = 1, b = 0) {
+export const width = (s, sign = 1, b = 0) => verge(s, b, sign);
+const verge = perRow((s, b, sign) => {
   if (s > 151) return span(s, b, sign);
   const apron = max(band(s, -7, 14, 12), band(s, 54, 67, 5), band(s, 91, 103, 6), ramp(134, 143, s));
   return (
@@ -151,7 +160,7 @@ export function width(s, sign = 1, b = 0) {
     apron * 5.12 +
     (sign > 0 ? 1.63 * band(s, 36, 43, 6) + 1.18 * band(s, 114, 119, 5) : 1.38 * band(s, 74, 82, 7))
   );
-}
+});
 // Blend the two cuts only in the undriven ridge between them.
 const top = base(151);
 function extension(x, s, b) {

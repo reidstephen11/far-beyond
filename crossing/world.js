@@ -97,7 +97,8 @@ function terrain(scene) {
     damp = C(0x734835),
     grass = C(0x717a3b),
     sand = C(0xf4c878),
-    silt = C(0x365341);
+    silt = C(0x365341),
+    rust = C(0xae411c);
   for (let i = 0; i < p.count; i++) {
     // Same 25 cm cells, orientation and diagonal as the physics heightfield.
     // Stretch the outer sixteen rings only, beyond the playable ground.
@@ -121,7 +122,7 @@ function terrain(scene) {
       .lerp(path, clamp(0.56 + 0.46 * m))
       .lerp(damp, 0.72 * (1 - smooth(0.08, 0.33, abs(d - 0.73 + 0.055 * m))));
     col.lerp(grass, smooth(1.82, 3.5, v)).lerp(sand, 1 - smooth(8, 14, f + m));
-    col.lerp(C(0xae411c), smooth(57, 63, s) * (1 - smooth(1.6, 3.5, v)) * (0.55 + 0.22 * m));
+    col.lerp(rust, smooth(57, 63, s) * (1 - smooth(1.6, 3.5, v)) * (0.55 + 0.22 * m));
     col.lerp(silt, 1 - smooth(-0.97, -0.32, y));
     col.multiplyScalar((0.93 + 0.12 * m + 0.11 * rnd()) * (1 - 0.28 * smooth(3, 9, v)));
     if (ridge && s > 72) tint(col, x, s, m);

@@ -63,12 +63,21 @@ function tint(g, tone, rock, dry = false) {
     p = g.getAttribute('position'),
     colours = [],
     uv = [];
+  // Neighbouring faces repeat each corner. Look up the ground under it once.
+  const under = new Map();
+  function groundAt(x, z) {
+    let row = under.get(x);
+    if (!row) under.set(x, (row = new Map()));
+    let y = row.get(z);
+    if (y === undefined) row.set(z, (y = ground(x, -z)));
+    return y;
+  }
   for (let i = 0; i < p.count; i++) {
     const c = shadow.clone().lerp(palette[tone], 0.38 + 0.62 * Math.max(0, n.getY(i)));
     if (rock) {
       const h = p.getY(i),
         edge = T.MathUtils.smoothstep(rock.topY - h, 0.04, Math.min(0.74, rock.r * 0.62 + 0.05));
-      const buried = 1 - T.MathUtils.smoothstep(h - ground(p.getX(i), -p.getZ(i)), -0.06, 0.18);
+      const buried = 1 - T.MathUtils.smoothstep(h - groundAt(p.getX(i), p.getZ(i)), -0.06, 0.18);
       c.multiplyScalar((1 - 0.27 * edge) * (1 - 0.34 * buried));
     }
     if (dry || p.getZ(i) < -208) {

@@ -22,7 +22,7 @@ import { route, track } from '../challenges/track.js';
 import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
 
-const photos = import.meta.glob('../fraser/garage/*.jpg', { eager: true, query: '?url', import: 'default' });
+const photos = import.meta.glob('../fraser/garage/*.webp', { eager: true, query: '?url', import: 'default' });
 export const offline = blackwater || import.meta.env.MODE === 'fraser';
 const fleet = [
   ['shortie', 'FJ40', 'Toyota Land Cruiser FJ40', '4.2 L petrol six', 'Automatic'],
@@ -294,7 +294,7 @@ export async function chooseVehicle() {
     const [vehicleId] = fleet[i];
     const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
     if (['cape', 'moab', 'coffs'].includes(course)) return './garage/' + course + '/' + id + '.webp';
-    if (course === 'fraser') return photos['../fraser/garage/' + id + '.jpg'];
+    if (course === 'fraser') return photos['../fraser/garage/' + id + '.webp'];
     if (course === 'tas') return imageFor(id);
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
     return './garage/' + id + '.webp';
