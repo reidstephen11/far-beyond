@@ -2,7 +2,7 @@ import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/ty
 import * as T from 'three';
 import { grain } from '../tasmania/grain.js';
 import { expedition as route } from './route.js';
-import { stream } from '../crossing/fracture.js';
+import { drawBridge } from './logBridge.js';
 
 const { abs, sin } = Math;
 // Distinct runs of timber leave real holes. The top of every collider
@@ -75,25 +75,11 @@ export function supports(deck, height) {
   return frame;
 }
 
-function bridge(scene, obstacles, barkMap, height) {
+function bridge(scene, obstacles, height) {
   const deck = logs(),
-    frame = supports(deck, height),
-    rnd = stream(289);
-  const bark = barkMap();
-  const m = new T.Matrix4();
-  function timber(parts, geometry, colour) {
-    const mesh = new T.InstancedMesh(geometry, new T.MeshLambertMaterial({ map: bark }), parts.length);
-    for (const [i, part] of parts.entries()) {
-      const { x, y, s, w, h, d } = part;
-      mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, -s));
-      mesh.setColorAt(i, new T.Color(colour).multiplyScalar(0.67 + rnd() * 0.55));
-      obstacles.push(part);
-    }
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
-  timber(deck, new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(Math.PI / 2), 0xb7926b);
-  timber(frame, new T.BoxGeometry(), 0x78563e);
+    frame = supports(deck, height);
+  obstacles.push(...deck, ...frame);
+  drawBridge(scene, deck, frame);
 }
 
 function crossing(scene, c, disturbance, height) {
@@ -164,11 +150,11 @@ uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,
   return mesh;
 }
 
-export function creekCountry(scene, obstacles, plants, barkMap, height) {
+export function creekCountry(scene, obstacles, plants, height) {
   const clock = { value: 0 },
     disturbance = { clock, ...wheelUniforms() },
     water = route.creeks.map((c) => crossing(scene, c, disturbance, height));
-  bridge(scene, obstacles, barkMap, height);
+  bridge(scene, obstacles, height);
   const first = scene.children.length;
   plants(scene, obstacles, (plant, rnd) => {
     const gum = (x, s, h) => {

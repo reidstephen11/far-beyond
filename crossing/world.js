@@ -652,7 +652,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
-  if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap, barkMap);
+  if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
   if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);

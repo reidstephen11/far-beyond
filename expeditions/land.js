@@ -185,7 +185,7 @@ function sky(scene) {
   return sky;
 }
 
-export function landscape(scene, sun, plants, stoneMap, barkMap) {
+export function landscape(scene, sun, plants, stoneMap) {
   const cape = route.id === 'cape',
     g = terrain(route),
     axle = { value: new T.Vector4(0, 10, 0, 1) };
@@ -222,7 +222,7 @@ export function landscape(scene, sun, plants, stoneMap, barkMap) {
   sun.intensity = 3.44;
   Object.assign(sun.shadow.camera, { left: -50, right: 50, bottom: -58, top: 58, near: 1, far: 310 });
   sun.shadow.camera.updateProjectionMatrix();
-  const update = creekCountry(scene, obstacles, plants, barkMap, height);
+  const update = creekCountry(scene, obstacles, plants, height);
   scrub(scene, height);
   let last = -999;
   const offset = new T.Vector3(-68, 113, 43);
