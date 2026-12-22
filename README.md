@@ -156,14 +156,17 @@ Pause for a hint or retry from the last clearing on your branch. Hold Circle/B t
 | Choose track or truck | ↑/↓ then Enter | D-pad then Cross/A |
 | Drive or reverse | W or S | Right or left trigger |
 | Choose equipment | Q | L1/LB, D-pad and Cross/A |
-| Attach or release | E | R1/RB |
+| Attach or release | E | Share/View |
+| Change view | C | R1/RB |
+| Crawl mode on or off | P | Circle/B |
+| Right a rolled truck | Hold J | Hold Circle/B |
 | Pull or pay out | R or F | D-pad up or down |
 | Pick a truck or tree | Y | Tools → Choose anchor |
 | Lay boards ahead or behind | B or Shift+B | Tools → Boards ahead or Behind |
 | Collect boards | G | Tools → Pick up |
 | Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
 
-**Choose anchor** lists the points within reach on all seven tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
+**Choose anchor** lists the points within reach on all seven tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and Share/View still give a quick automatic attachment while driving.
 
 Stop to place boards. The orange boards follow the tyres and settle against the ground or the next rock step. Under a moving tyre they can tip a few degrees and shift up to 12 cm. Steel channels and aluminium ladders stay put. Pick them up within 4 m. They return automatically once all are more than 18 m away. On a phone use Tools.
 

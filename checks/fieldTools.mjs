@@ -38,7 +38,7 @@ try {
   const camera = () => p.evaluate(() => window.farBeyondView().cam.position.toArray());
   const before = await camera();
   await press('c');
-  assert.match(await tool('view').textContent(), /Front left/);
+  assert.match(await tool('view').textContent(), /Rear close/);
   assert.notDeepEqual(await camera(), before);
   await press('b');
   assert.match(await tool('collect').textContent(), /4/);

@@ -31,9 +31,7 @@ export function controlInstruction(
         ? `Press ${g.frontDiff} to lock the front diff, then ${g.rearDiff} for the rear.`
         : `Hold ${g.toolMenu}, choose Lock front diff and release ${g.toolMenu}; repeat for Lock rear diff.`;
     case 'precision':
-      return device === 'keyboard'
-        ? `Press ${g.precision}.`
-        : `Hold ${g.toolMenu}, choose Enable precision crawl and release ${g.toolMenu}.`;
+      return `Press ${g.precision}.`;
     case 'winch':
       return `Stop, then press ${g.winch} to hook the tree ahead; ${g.winchIn} winds in and ${g.winchOut} winds out.`;
   }

@@ -68,10 +68,10 @@ try {
       await page.tap('#phone-sound');
       assert.equal(await page.textContent('#phone-sound'), 'Mute sound');
       await page.tap('#phone-view');
-      assert.equal(await page.textContent('#view-name'), 'Front left');
+      assert.equal(await page.textContent('#view-name'), 'Rear close');
       await page.tap('#resume');
       await page.waitForFunction(
-        () => document.querySelector('.camera-preset-name span').textContent === 'Front left',
+        () => document.querySelector('.camera-preset-name span').textContent === 'Rear close',
       );
       await menu.tap();
       await page.tap('#phone-reset');

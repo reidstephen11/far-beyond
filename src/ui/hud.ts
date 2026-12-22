@@ -226,7 +226,7 @@ export class Hud {
         <div class="status-speed" title="Speed and gear"><span class="status-speed-value">0.0 km/h</span><span class="status-gear">1</span></div>
         <button type="button" class="status-drive" data-drive="frontDiff" aria-label="Front differential lock" aria-pressed="false" title="Front diff lock: Z / L1 menu">F OPEN</button>
         <button type="button" class="status-drive" data-drive="rearDiff" aria-label="Rear differential lock" aria-pressed="false" title="Rear diff lock: X / L1 menu">R OPEN</button>
-        <button type="button" class="status-drive" data-drive="precision" aria-label="Precision crawl" aria-pressed="false" title="Precision crawl: P / L1 menu. Hold throttle for walking pace.">CRAWL</button>
+        <button type="button" class="status-drive" data-drive="precision" aria-label="Precision crawl" aria-pressed="false" title="Precision crawl: P / ○. Hold throttle for walking pace.">CRAWL</button>
         <div class="status-park" title="Handbrake on: Space / □">P</div>
         <div class="status-item status-lights" title="Headlights: N / L1 menu">${icons.headlight}</div>
         <div class="status-item status-damage" title="Damage"></div>
@@ -251,7 +251,7 @@ export class Hud {
       </div>
       <div class="camera-help paper">
         <span class="camera-hint">Drag to orbit · Scroll to zoom</span>
-        <button type="button" class="camera-preset" aria-label="Camera view" title="Cycle wheel-placement views: C / hold L1 + click right stick">View<span class="camera-preset-name">: <span>Follow</span></span> <kbd>C</kbd></button>
+        <button type="button" class="camera-preset" aria-label="Camera view" title="Cycle views: C / R1">View<span class="camera-preset-name">: <span>Follow</span></span> <kbd>C</kbd></button>
         <button type="button" class="camera-reset" aria-label="Reset view" title="Return behind the vehicle"><span class="camera-reset-label">Reset view</span><span class="camera-reset-icon" aria-hidden="true">⟲</span> <kbd>V</kbd></button>
       </div>
       <div class="gate-count paper hidden"></div>
@@ -342,14 +342,14 @@ export class Hud {
     const labels: Record<string, string> = {
       frontDiff: `Front diff lock: Z / ${p.toolMenu} menu`,
       rearDiff: `Rear diff lock: X / ${p.toolMenu} menu`,
-      precision: `Precision crawl: P / ${p.toolMenu} menu. Hold throttle for walking pace.`,
+      precision: `Precision crawl: P / ${p.back}. Hold throttle for walking pace.`,
     };
     for (const button of this.driveButtons) {
       button.title = labels[button.dataset.drive ?? ''] ?? button.title;
     }
     this.parkEl.title = `Handbrake on: Space / ${p.handbrake}`;
     this.lightsEl.title = `Headlights: N / ${p.toolMenu} menu`;
-    this.cameraPresetButton.title = `Cycle wheel-placement views: C / hold ${p.toolMenu} + ${p.cameraReset}`;
+    this.cameraPresetButton.title = `Cycle views: C / ${p.view}`;
   }
 
   cameraHelp(
@@ -373,9 +373,7 @@ export class Hud {
     this.cameraPresetButton.querySelector('.camera-preset-name span')!.textContent =
       cameraPresets[preset].label;
     this.cameraPresetButton.querySelector('kbd')!.textContent =
-      device === 'keyboard'
-        ? 'C'
-        : `${controllers[this.controller].toolMenu} + ${controllers[this.controller].cameraReset}`;
+      device === 'keyboard' ? 'C' : controllers[this.controller].view;
   }
 
   update(s: HudState): void {

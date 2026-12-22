@@ -49,6 +49,7 @@ import { applyHudStyle } from '../src/data/hudStyles.ts';
 import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
+import { jackTuning } from '../src/data/tools.ts';
 import { sceneryQuality } from './sceneryQuality.js';
 import { tvScenery } from './tvScenery.js';
 const $ = (id) => document.getElementById(id);
@@ -1130,7 +1131,7 @@ async function play() {
         if (edge(1) && paused) pause();
       } else if (menu) {
         if (choosing && (edge(4) || edge(1))) choosing.cancel();
-        else if (btn(4) && edge(11) && !choosing) act('view');
+        else if (edge(5) && !choosing) act('view');
         else if (edge(4) || edge(1)) tools();
         else if (edge(0)) {
           if (!choosing) useSelection();
@@ -1144,15 +1145,14 @@ async function play() {
           ])
             if (edge(k)) move(inc);
       } else if (!paused) {
-        if (edge(4) && !edge(11)) tools();
+        if (edge(4)) tools();
         if (edge(3)) act('range');
         if (edge(2)) act('park');
-        if (edge(5)) act('winch');
-        if (edge(11)) {
-          if (btn(4)) act('view');
-          else chase.recenter();
-        }
-        if (edge(8)) act('view');
+        if (edge(5)) act('view');
+        if (edge(8)) act('winch');
+        if (edge(11)) chase.recenter();
+        // Circle/B is also held to right a rolled truck, so it only sets crawl while on the wheels.
+        if (edge(1) && c.jack.state === 'idle' && c.vehicle.tiltDeg() <= jackTuning.tiltDeg) act('crawl');
         pan(axis(2) * delta * 1.8, axis(3) * delta * 1.8);
         // In Manual, D-pad left and right change gear instead of zooming, as in Over the Cape.
         if (c.vehicle.manualGearbox) {

@@ -92,8 +92,8 @@ export const headMotion = {
 export type CameraPreset = keyof typeof cameraPresets;
 export const cameraPresetOrder: readonly CameraPreset[] = [
   'follow',
+  'rear',
   'frontLeft',
   'frontRight',
-  'rear',
   'cockpit',
 ];

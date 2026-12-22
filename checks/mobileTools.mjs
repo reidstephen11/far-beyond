@@ -45,7 +45,7 @@ try {
   }
   await tap(tool('lights'));
   await tap(tool('view'));
-  assert.match(await p.innerText(tool('view')), /Front left/);
+  assert.match(await p.innerText(tool('view')), /Rear close/);
   await tap(tool('boards'));
   assert.match(await p.innerText(tool('collect')), /4/);
   await tap(tool('collect'));

@@ -17,7 +17,7 @@ export interface ControllerLabels {
   winch: string;
   brake: string;
   accelerate: string;
-  map: string;
+  view: string;
   pause: string;
   horn: string;
   cameraReset: string;
@@ -33,10 +33,10 @@ export const controllers: Record<ControllerType, ControllerLabels> = {
     handbrake: '□',
     range: '△',
     toolMenu: 'L1',
-    winch: 'R1',
+    winch: 'SHARE',
     brake: 'L2',
     accelerate: 'R2',
-    map: 'SHARE',
+    view: 'R1',
     pause: 'OPTIONS',
     horn: 'L3',
     cameraReset: 'R3',
@@ -50,10 +50,10 @@ export const controllers: Record<ControllerType, ControllerLabels> = {
     handbrake: 'X',
     range: 'Y',
     toolMenu: 'LB',
-    winch: 'RB',
+    winch: 'View',
     brake: 'LT',
     accelerate: 'RT',
-    map: 'View',
+    view: 'RB',
     pause: 'Menu',
     horn: 'Left stick click',
     cameraReset: 'Right stick click',
@@ -67,10 +67,10 @@ export const controllers: Record<ControllerType, ControllerLabels> = {
     handbrake: 'Button 3',
     range: 'Button 4',
     toolMenu: 'Button 5',
-    winch: 'Button 6',
+    winch: 'Button 9',
     brake: 'Button 7',
     accelerate: 'Button 8',
-    map: 'Button 9',
+    view: 'Button 6',
     pause: 'Button 10',
     horn: 'Button 11',
     cameraReset: 'Button 12',
@@ -87,7 +87,7 @@ export const controllers: Record<ControllerType, ControllerLabels> = {
     winch: 'Right grip',
     brake: 'Left trigger',
     accelerate: 'Right trigger',
-    map: '—',
+    view: '—',
     pause: 'Left stick click',
     horn: 'Right stick click',
     cameraReset: 'Hold Meta button',

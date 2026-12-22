@@ -71,7 +71,8 @@ try {
     console.log(await p.locator('#online').textContent());
   }
   await press(4);
-  await press(14); // Wrap from Range to Choose anchor.
+  await press(14); // Wrap from Range to Back to driving,
+  await press(14); // then Choose anchor.
   await press(0);
   const selected = tv.locator('#winch-view .pin[aria-pressed=true]');
   const label = await selected.getAttribute('aria-label', { timeout: 3000 });
@@ -79,9 +80,9 @@ try {
   assert.notEqual(await selected.getAttribute('aria-label'), label);
   await press(0);
   assert.ok(await tv.evaluate(() => window.farBeyondOnline.run().winch.attached));
-  await press(5);
+  await press(8);
   assert.ok(await tv.evaluate(() => !window.farBeyondOnline.run().winch.attached));
-  console.log('D-pad picked a different anchor, Cross attached and R1 released.');
+  console.log('D-pad picked a different anchor, Cross attached and Share released.');
   await tv.keyboard.press('b');
   await remote.waitForFunction(() => window.farBeyondOnline.net.peers().some((p) => p.boards === 4));
   console.log('Phone saw the TV driver place four boards.');
