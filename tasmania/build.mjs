@@ -64,7 +64,7 @@ const html = out
     '</body>',
     () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script></body>',
   );
-if (!js.includes('data:model/gltf-binary') || !js.includes('data:image/jpeg') || !css.includes('data:font/'))
+if (!js.includes('data:model/gltf-binary') || !js.includes('data:image/webp') || !css.includes('data:font/'))
   throw Error('Missing embedded asset');
 const target = resolve(
   process.argv.slice(2).find((a) => a !== '--fraser') || (island ? 'Fraser-Island.html' : 'Blackwater.html'),
