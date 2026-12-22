@@ -35,6 +35,7 @@ const fleet = [
   ['sooty80', 'Sooty', 'Sooty MkII · 80 Series', '4.2 L turbo diesel six', '5-speed manual'],
   ['willys', 'Willys', 'Willys MB', '2.2 L Go Devil petrol four', '3-speed manual'],
   ['rangie', 'Range Rover', 'Range Rover two-door', '3.5 L petrol V8', '5-speed manual'],
+  ['bronco', 'Bronco', '1972 Ford Bronco', '4.9 L petrol V8', '3-speed manual'],
   ['bigbronco', 'Bronco ’79', 'Ford Bronco 1979 trail rig', '545 ci big-block V8', '3-speed automatic'],
 ];
 

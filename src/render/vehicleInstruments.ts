@@ -124,7 +124,7 @@ export class VehicleInstruments {
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
     const detailed =
-      tuning.id === 'rangie' || tuning.id === 'bigbronco' || (crebDetail && tuning.id === 'shortie');
+      ['rangie', 'bronco', 'bigbronco'].includes(tuning.id) || (crebDetail && tuning.id === 'shortie');
     const wheelMesh = new THREE.Mesh(
       buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
       materials,

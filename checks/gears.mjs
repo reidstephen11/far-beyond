@@ -12,6 +12,7 @@ for (const id of [
   'sooty80',
   'willys',
   'rangie',
+  'bronco',
   'bigbronco',
 ]) {
   const t = vehicles[id].tuning;

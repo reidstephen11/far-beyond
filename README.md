@@ -36,9 +36,12 @@ Direct links skip the title screen. Add `&start=climb` to start that vehicle at 
 - [Sooty MkII · 80 Series](https://reidstephen11.github.io/far-beyond/?vehicle=sooty80)
 - [Willys MB · 1943–44](https://reidstephen11.github.io/far-beyond/?vehicle=willys)
 - [Range Rover two-door](https://reidstephen11.github.io/far-beyond/?vehicle=rangie)
+- [Ford Bronco · 1972](https://reidstephen11.github.io/far-beyond/?vehicle=bronco)
 - [Ford Bronco 1979 trail rig](https://reidstephen11.github.io/far-beyond/?vehicle=bigbronco)
 
 The Range Rover carries over the [two-door from 4WD Simulator](https://github.com/reidstephen11/4wd-simulator/blob/2cbe29347415f5ed4feb4b87c6ece1c7d7bdac24/src/data/rangie.ts). It has a 3.5 L petrol V8, a five-speed manual, coil springs and full-time four-wheel drive. Stop and press **L** to switch between high and low range.
+
+The Bronco is a near-stock 1972 wagon in gold with a white hardtop. It has a small lift, 31-inch tyres, a [302 V8](https://www.wikipedia.com/wiki/Ford_Bronco), a three-speed manual with [3.41, 1.86 and 1:1 gears](https://wildhorses4x4.com/early-bronco-manual-transmissions) and a part-time transfer case with a [2.46:1 low range](https://www.wildhorses4x4.com/early-bronco-dana-20-transfer-case). The front has coil springs and the rear has leaves. The winch sits behind the stock front bumper. The weight, spring rates and power curve are estimates, marked in `src/data/bronco.ts`.
 
 The Bronco ’79 is the full-size second generation, built for hard trails. A 545 ci big-block V8 pokes its scoop through the bonnet. Its big cam makes the idle surge: you can hear it, see it on the white tacho and feel the body rock. It has a three-speed automatic, one-ton axles on coils, 42-inch beadlock tyres, a 3.8:1 low range, an outside cage and left-hand drive. The width, wheelbase and body lines come from [Ford’s 1978 figures](https://over-drive-magazine.com/2023/06/26/1978-ford-bronco-fact-sheet/) and photos of a [near-standard 1979 truck](https://classiccars.com/listings/view/1024832/1979-ford-bronco-for-sale-in-holland-michigan-49423). The cut arches, half cab and cage follow [one on 40s](https://classiccars.com/listings/view/2128520/1979-ford-bronco-for-sale-in-centerville-indiana-47330) and the [Ballistic Bronco](https://www.blueovaltrucks.com/?p=13932). Coils at the back, the LUMPY plates, engine output, weight and wheel travel are game choices.
 
@@ -122,10 +125,11 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/suspension.mjs` checks springs, wheel travel, dampers, sway bars and diff locks with the vehicles stationary. With Vite running, `STATIONARY=1 node checks/settings.mjs` checks the menu, saved choice and challenge retries without driving.
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
-- `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
+- `node_modules/.bin/vite-node checks/bronco.mjs` checks the 1972 Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
+- `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco ’79’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
-- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all eleven trucks, plus opposite lock, 2H, low range and rock grip.
-- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all eleven vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all twelve trucks, plus opposite lock, 2H, low range and rock grip.
+- `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all twelve vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.

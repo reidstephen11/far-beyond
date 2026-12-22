@@ -56,9 +56,12 @@ import { bigBroncoFinish } from './bigBroncoPaint';
 import { BIG_BRONCO_LAMPS } from './bigBroncoGear';
 import { rangieFinish } from './rangiePaint';
 import { RANGIE_DRIVING_LAMPS } from './rangieGear';
+import { buildBroncoBoards, buildBroncoBody, buildBroncoWheel } from './broncoBody';
+import { broncoFinish } from './broncoPaint';
+import { LAMP as BRONCO_LAMP } from './broncoShape';
 import { buildXtracabBody, buildXtracabPlank, buildXtracabWheel } from './xtracabBody';
 import { F as XTRACAB_NOSE, XTRACAB_DRIVING_LAMPS } from './xtracabLayout';
-import { DEFAULT_LAYOUT, type SuspensionLayout } from './vehicleSuspension';
+import { DEFAULT_LAYOUT, type Springs, type SuspensionLayout } from './vehicleSuspension';
 
 /** How each vehicle is drawn: its body, wheels, carried planks, paint and springs. */
 export interface VehicleLook {
@@ -68,7 +71,7 @@ export interface VehicleLook {
   plank(index: number): THREE.BufferGeometry;
   paint: { roughness: number; metalness: number; clearcoat: number; clearcoatRoughness: number };
   finish?(material: THREE.MeshPhysicalMaterial): void;
-  springs: 'leaf' | 'coil';
+  springs: Springs;
   suspension?: SuspensionLayout;
   /** Lens centres: the headlamps, and any driving lamps that come on with high beam. */
   lamps: { head: readonly Vec3[]; roof?: readonly Vec3[] };
@@ -178,6 +181,24 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       // The two driving lamps on the bar come on with high beam.
       roof: RANGIE_DRIVING_LAMPS,
     },
+  },
+  bronco: {
+    name: 'ford-bronco-1972',
+    body: buildBroncoBody,
+    wheel: buildBroncoWheel,
+    finish: broncoFinish,
+    plank: buildBroncoBoards,
+    // Polished metallic gold.
+    paint: { roughness: 0.34, metalness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.18 },
+    springs: 'coilLeaf',
+    suspension: {
+      coilInboard: 0.28,
+      radiusArmAxleX: 0.4,
+      radiusArmChassisX: 0.34,
+      rearDamperOffset: 0,
+      leafShockTop: { front: 0.3, rear: 0.3, axleX: 0.43 },
+    },
+    lamps: { head: [-1, 1].map((s) => ({ ...BRONCO_LAMP, x: s * BRONCO_LAMP.x })) },
   },
   bigbronco: {
     name: 'ford-bronco-79-trail-rig',

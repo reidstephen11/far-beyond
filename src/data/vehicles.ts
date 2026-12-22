@@ -10,6 +10,7 @@ import { willysCabin, willysTuning } from './willys';
 import { jeepCabin, jeepTuning } from './jeep';
 import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
+import { broncoCabin, broncoTuning } from './bronco';
 import { bigBroncoCabin, bigBroncoTuning } from './bigBronco';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
@@ -378,6 +379,12 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.05,
     cabin: rangieCabin,
   },
+  bronco: {
+    tuning: broncoTuning,
+    blurb:
+      '1972 Ford Bronco wagon, 302 V8, three-speed column shift, coils in front and leaves behind, a small lift and 31s.',
+    cabin: broncoCabin,
+  },
   bigbronco: {
     tuning: bigBroncoTuning,
     blurb:
@@ -588,6 +595,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'ute40',
   'camel',
   'rangie',
+  'bronco',
   'perentie',
   'ranger',
   'rodeo',

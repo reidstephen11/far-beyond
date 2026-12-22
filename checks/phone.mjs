@@ -11,6 +11,7 @@ const rig =
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
     rangie: 'Range Rover',
+    bronco: 'Ford Bronco',
     bigbronco: 'Bronco ’79',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
@@ -60,7 +61,7 @@ try {
   await p.goto(url);
   if (!vehicle) {
     await p.waitForSelector('#garage');
-    assert.equal(await p.locator('#fleet button').count(), 10);
+    assert.equal(await p.locator('#fleet button').count(), 12);
     await tap('#start-drive');
   }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });

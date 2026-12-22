@@ -35,6 +35,7 @@ const NAMES = {
   jeep: 'Jeep',
   willys: 'Willys MB',
   rangie: 'Range Rover',
+  bronco: 'Bronco',
   bigbronco: 'Bronco ’79',
   sooty80: 'Sooty',
 };

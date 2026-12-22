@@ -208,6 +208,7 @@ export type VehicleId =
   | 'lc79'
   | 'sooty80'
   | 'rangie'
+  | 'bronco'
   | 'bigbronco'
   | 'xtracab';
 

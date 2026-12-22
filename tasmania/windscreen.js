@@ -4,6 +4,7 @@ import { stream } from '../crossing/fracture.js';
 // Lower edge, upper edge, width and horizontal pivot positions in vehicle space.
 // Blades pivot on the same plane as the water, even when looking round the cab.
 const screens = {
+  bronco: [0.846, -0.382, 1.274, -0.152, 1.376, [-0.31, 0.27]],
   bigbronco: [1.0, -0.735, 1.435, -0.452, 1.36, [-0.5, 0.1]],
   rangie: [0.675, -0.645, 1.2, -0.202, 1.3, [-0.5, 0.1]],
   sooty80: [0.775, -0.69, 1.205, -0.215, 1.478, [-0.5, 0.1]],
@@ -116,8 +117,8 @@ export function windscreen(model, id, rain = 1) {
   }
   const px = pivots.map((p) => w * (0.5 + p / width)),
     radius = Math.min(0.93 * d, w * 0.38);
-  // The two short MB blades hang from the top rail, one per pane.
-  const overhead = id === 'willys';
+  // The MB's two short blades hang from the top rail, one per pane. The Bronco's hang there too.
+  const overhead = id === 'willys' || id === 'bronco';
   const rest = overhead ? 0.55 : 0.18;
   let time = 0,
     prev = rest;

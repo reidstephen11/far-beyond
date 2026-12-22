@@ -15,6 +15,13 @@ const bodies = {
     'M46 18L54 9H74V18Z M77 9H110L113 18H77Z',
     'M9 32L8 17H14L17 21 M43 19V33 M75 8V33 M55 4H111 M61 2H83 M91 2H107 M116 31H120',
   ],
+  bronco: [
+    35,
+    88,
+    'M20 30V20.5Q20 18 24 17.7L52 17L58 5.4H57L58 3.6Q80 2.6 104 3.8V5.4L106 18L107 19V33H72L67 34H46L20 30Z',
+    'M54.5 16.5L60 7H73V16.5Z M77 16.5V7H100.5L102 16.5Z',
+    'M61.5 17V7 M16.5 27V32 M109.5 30V35 M91 17A9 9 0 0 1 104 17',
+  ],
   sooty80: [
     27,
     93,
@@ -79,6 +86,12 @@ const bodies = {
     'M63 19V34M88 17V34 M90 17V14L107 17 M44 4H83 M5 25H12 M36 21V34',
   ],
 };
+// Strips and shut lines, cut out of the body.
+const lines = {
+  rangie: 'M10 31H117 M14 23H117 M45 19V33 M75 19V33',
+  bronco: 'M20 21.5H107 M51.5 18V31.5H74.5V18',
+  bigbronco: 'M20 20H121M78 16V28M46 16V28',
+};
 export function profile(id, style = 'open') {
   let [front, rear, body, glass, trim] = bodies[id];
   if (id === 'willys') {
@@ -90,7 +103,7 @@ export function profile(id, style = 'open') {
   <g fill="currentColor"><path d="${body}"/><path d="M14 34H106V37H14Z"/></g>
   <path fill="var(--metal)" d="${glass}"/>
   <path fill="none" stroke="currentColor" stroke-width="1.8" d="${trim}"/>
-  <path fill="none" stroke="var(--metal)" stroke-width="1.25" d="${id === 'bigbronco' ? 'M20 20H121M78 16V28M46 16V28' : id === 'rangie' ? 'M10 31H117 M14 23H117 M45 19V33 M75 19V33' : 'M13 31H117M40 21H85M58 22V34M86 21V33'}"/>
+  <path fill="none" stroke="var(--metal)" stroke-width="1.25" d="${lines[id] ?? 'M13 31H117M40 21H85M58 22V34M86 21V33'}"/>
   ${[front, rear].map((x) => `<g transform="translate(${x},38)"><circle r="13" fill="var(--metal)"/><circle r="10.7" fill="currentColor"/><circle r="6.5" fill="var(--metal)"/><circle r="3" fill="currentColor"/></g>`).join('')}
   </svg>`;
 }

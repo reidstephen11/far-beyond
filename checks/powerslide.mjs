@@ -80,6 +80,7 @@ for (const id of [
   'sooty80',
   'willys',
   'rangie',
+  'bronco',
   'bigbronco',
 ]) {
   const dirt = run(S.Dirt, { id });

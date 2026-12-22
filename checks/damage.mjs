@@ -60,6 +60,7 @@ for (const id of [
   'sooty80',
   'willys',
   'rangie',
+  'bronco',
   'bigbronco',
 ]) {
   const left = crash(id, -1, true),
