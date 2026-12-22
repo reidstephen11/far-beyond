@@ -131,6 +131,7 @@ function crossing(scene, c, disturbance, height) {
     fragmentShader: `${tyreFoam}
 uniform sampler2D grainMap;uniform samplerCube reflections; uniform float clock,speed,mud,brook;varying float deep, wash;varying vec3 pt;
       void main(){
+        if(insideCabin(pt)) discard;
         vec2 waves=pt.xz+texture2D(grainMap,pt.xz*.039).rg*1.25;
         vec2 f=waves*vec2(.115,.26);
         vec3 a=texture2D(grainMap,f+vec2(clock*speed*.088,clock*.012)).rgb;

@@ -271,6 +271,7 @@ export function vista(scene, sun, flow, obstacles) {
     fragmentShader: `${tyreFoam}
 uniform sampler2D foamMap;uniform float time;varying float wash;varying vec3 w;varying float d;
   void main(){
+   if(insideCabin(w)) discard;
    float g=clamp((texture2D(foamMap,w.xz*.39+time*.023).g-.5)*3.,-1.,1.);
    float v=normalize(cameraPosition-w).y+.026*g+.16*wash;
    float f=pow(1.-clamp(v,0.,1.),3.);

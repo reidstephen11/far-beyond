@@ -38,6 +38,9 @@ import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
+import { rotate } from '../src/sim/vehicle/math.ts';
+import { CabinWater } from '../src/sim/vehicle/cabinWater.ts';
+import { cabinSpaces } from '../src/data/cabins.ts';
 import { Bottoming } from '../src/sim/vehicle/bottoming.ts';
 import { shiftGear, gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 
@@ -314,6 +317,7 @@ export function create(
     steering: new SteeringSmoother(rates.keyboardRiseRate, rates.keyboardReturnRate),
     pad: 0,
     tyres: [{}, {}, {}, {}],
+    cabinWater: cabinSpaces[id] ? new CabinWater(cabinSpaces[id]) : null,
   };
   v.switchOff();
   const hold = { ...emptyInput(), handbrake: true };
@@ -536,6 +540,14 @@ export function step(c, i, dt = 1 / 60, sound) {
     if (c.trailer.bump) sound?.trailerBump(c.trailer.bump, 0);
   }
   for (const impact of v.wheelImpacts) if (impact > 0) sound?.wheelImpact(impact);
+  if (c.cabinWater) {
+    const p = v.position;
+    c.cabinWater.update(
+      { y: p.y, right: rotate(v.rotation, 1, 0, 0).y, up: v.up().y, back: -v.forward().y },
+      terrain.waterSurfaceAt(p.x, p.z),
+      dt,
+    );
+  }
   c.bottoming ??= new Bottoming();
   const slam = c.bottoming.update(v, dt);
   if (slam > 0) sound?.bottomOut(slam);
