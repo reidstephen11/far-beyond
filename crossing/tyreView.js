@@ -172,7 +172,8 @@ export function markVehicle(root) {
   marked.add(root);
   root.traverse((part) => {
     if (!part.isMesh) return;
-    part.renderOrder = 1;
+    // The blur on a spinning tyre stays below 0, so creek water still covers it.
+    if (part.renderOrder >= 0) part.renderOrder = 1;
     for (const material of [part.material].flat()) {
       if (material.transparent || !material.depthWrite) continue;
       material.stencilWrite = true;

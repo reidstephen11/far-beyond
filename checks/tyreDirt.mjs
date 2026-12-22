@@ -8,6 +8,21 @@ globalThis.location = new URL('https://example.org/?track=coffs');
 const { spray } = await import('../tasmania/spray.js');
 assert.ok((await import('../coffs/route.js')).coffs);
 const { trail } = await import('../crossing/trail.js');
+const { TyreBlur } = await import('../src/render/tyreMotion.ts');
+const { markVehicle } = await import('../crossing/tyreView.js');
+{
+  // The blur on a spinning tyre draws before every water surface (0 and up), so the water covers it.
+  const wheel = new T.CylinderGeometry(0.4, 0.4, 0.25, 24).rotateZ(Math.PI / 2);
+  const n = wheel.attributes.position.count;
+  wheel.setAttribute('materialSlot', new T.Float32BufferAttribute(new Float32Array(n), 1));
+  wheel.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  const blur = new TyreBlur(wheel, { bead: 0.2 }, 0.4, 0);
+  markVehicle(new T.Group().add(blur.mesh));
+  blur.set(1, true);
+  assert.ok(blur.mesh.visible && blur.mesh.renderOrder < 0);
+  // It also hides the water behind it.
+  assert.ok(blur.mesh.material.depthWrite);
+}
 const dt = 1 / 60;
 // Every lump and puff leaves the spinning tyre, and heads the way its tread is moving.
 function flung(scene, slip) {
