@@ -38,7 +38,7 @@ for (const lookout of glass ? lookouts : [null]) {
       differentials: {},
       up: () => ({ y: 1 }),
     },
-    towQuad() {
+    towBoat() {
       this.trailer = { hitchedTo: this.vehicle, tyres: [1, 1], tiltDeg: () => 0 };
     },
   });
@@ -56,7 +56,7 @@ for (const lookout of glass ? lookouts : [null]) {
     };
     assert.equal(visit(trip.origin), null);
     assert.equal(c.phase, 'driving');
-    if (id === 'quad') assert.equal(c.trailer.hitchedTo, c.vehicle);
+    if (id === 'boat') assert.equal(c.trailer.hitchedTo, c.vehicle);
     if (expedition?.features) {
       c.s = expedition.features.at(-1) - 1;
       c.x = road(c.s) + 4.5;

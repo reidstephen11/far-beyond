@@ -1,7 +1,7 @@
 // Run against npm run dev. Put a strip of real tree bark in front of the lens.
 // Right against the lens it clears everywhere. A little further out it clears
 // only where it covers the truck. Right beside the doors it stays 35% visible.
-// Check the same effect beside the quad trailer and leave the base solid.
+// Check the same effect beside the boat trailer and leave the base solid.
 // A spray of leaves across a door and hanging below it clears as a whole. The
 // same spray ahead of the bumper stays.
 // Last, park beside a real grass tree on Fraser Island. Its flower spike must
@@ -195,7 +195,7 @@ try {
       await page.addInitScript(() =>
         localStorage.setItem('far-beyond-settings', JSON.stringify({ picture: 'low' })),
       );
-    const rig = track === 'glasshouse' ? 'gq&trailer=quad' : 'sooty80';
+    const rig = track === 'glasshouse' ? 'gq&trailer=boat' : 'sooty80';
     await page.goto(base + '?vehicle=' + rig + '&track=' + track);
     await page.waitForFunction(() => window.farBeyondView && document.querySelector('#load').hidden, null, {
       timeout: 60000,
@@ -313,7 +313,7 @@ try {
       // Isolate the vehicles for the low sample. A bank between the camera
       // and the strip can otherwise hide the very bottom of the test trunk.
       for (const obj of scene.children) {
-        if (obj.isLight || obj === strip || obj.name === 'Quad Run') continue;
+        if (obj.isLight || obj === strip || obj.name === 'Boat trailer') continue;
         if (!obj.getObjectByName('body-cabin-and-equipment')) obj.visible = false;
       }
       function besideBody(body) {

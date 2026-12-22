@@ -5,7 +5,7 @@ import { track, finish } from './track.js';
 
 // Each row is a group on the wide layout. Portrait phones get one continuous list.
 const groups = [
-  ['Personal bests', 'Time breaks a tie', ['hutrun', 'clean', 'fumes', 'quad']],
+  ['Personal bests', 'Time breaks a tie', ['hutrun', 'clean', 'fumes', 'boat']],
   ['Restrictions', 'Fastest to ' + finish, ['opendiffs', 'barehands', 'highrange']],
   ['Breakdowns', 'The fault is there from the start', ['cv', 'leak', 'fan', 'alternator']],
 ];
@@ -28,7 +28,7 @@ const paths = {
   flag: 'M5 21V4c5-5 9 5 15 0v10c-6 5-10-5-15 0',
   free: 'M4 21 9 3m6 0 5 18M12 4v2m0 4v3m0 4v4',
   hutrun: 'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM10 2h4m-2 0v4m6 2 2-2m-8 8 3-4',
-  quad: 'M2 16h7m6 0h7v-4H6v4M9 16a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM6 12V6h15v6M8 6l10 6m1-6L9 12',
+  boat: 'M1 7h14l1 4q-1 3-4 3H6Q2 13 1 7ZM8 7V3h4v4M18 6h4v5h-3v5M3 18h19M14 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
   clean: 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6',
   fumes: 'M3 21h12M5 21V3h8v18M5 10h8m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4m1 1v4q0 2 3 2',
   opendiffs: 'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2Zm2 0V6a4 4 0 0 1 8 0m-4 8v3',

@@ -275,12 +275,12 @@ for (const [name, check] of [
 }
 // The wagon needs space for the trailer to turn past the ledge in Split Gully.
 if (id === 'sooty80') {
-  const quad = tracker(challenges.quad, id, memory());
-  const run = drive(quad, { winch: true });
-  assert.equal(run.c.phase, 'finished', 'Quad Run: Sooty did not reach the hut');
+  const boat = tracker(challenges.boat, id, memory());
+  const run = drive(boat, { winch: true });
+  assert.equal(run.c.phase, 'finished', 'Boat Run: Sooty did not reach the hut');
   assert.ok(run.c.trailer && !run.c.trailer.tipped);
   assert.equal(run.events.at(-1).kind, 'finish');
-  console.log(id, 'Quad Run', formatTime(run.c.time), 'pulls', run.pulls);
+  console.log(id, 'Boat Run', formatTime(run.c.time), 'pulls', run.pulls);
 }
 // Dead alternator: winching runs the battery down, and a flat battery stops the winch.
 {
