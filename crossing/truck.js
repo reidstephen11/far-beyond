@@ -2,6 +2,8 @@ import { expedition } from '../expeditions/route.js';
 import { markVehicle } from './tyreView.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
+import { cabinView } from './cabinView.js';
+import { cabinSpaces } from '../src/data/cabins.ts';
 import { panels } from '../tasmania/panels.js';
 import { withMovingWipers } from '../src/render/wipers.ts';
 import { windscreen } from '../tasmania/windscreen.js';
@@ -103,6 +105,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   });
   markVehicle(model.root);
   scene.add(model.root);
+  const flood = cabinSpaces[id] ? cabinView(scene, model.root, cabinSpaces[id]) : null;
   const wipe = wiping ? windscreen(model, id, rain) : null;
   // From the cab the reflection first sees the truck halfway into the creek.
   // Some drivers defer compiling until the first draw. Warm that path offscreen
@@ -184,6 +187,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     model.setCockpitView(chase.preset === 'cockpit');
     wipe?.(dt, chase.preset === 'cockpit', c);
     model.update(v, alpha, dt);
+    if (c.cabinWater) flood?.(c, dt);
     tow?.update(c.trailer, alpha, model.root);
     if (kit) {
       kit.local(c.tools.planks);
