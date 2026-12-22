@@ -9,8 +9,16 @@ import { ridge, wet } from '../ridge/route.js';
 import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
 import { ground, clamp, recoveryTools, softness } from './drive.js';
+import { roost } from './roost.js';
 
-// The newest tracks replace the oldest. Spray and dust share a small fixed pool.
+// Colours of the dirt each track's tyres throw up, a little darker than its dry surface.
+const tints = fraser
+  ? { mud: 0x7a5a3a, earth: 0x8a6540, stones: 0xa98a64, sand: 0xc29a64, dust: 0xcdb08a }
+  : tas
+    ? { mud: 0x2a1a10, earth: 0x3f2a1a, stones: 0x6f6559, sand: 0x8a7253, dust: 0x8a7253 }
+    : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
+
+// The newest tracks replace the oldest. Creek drops have a small fixed pool.
 export function trail(scene) {
   const prints = scene.getObjectByName('ford terrain')?.userData.prints;
   const pools = !!scene.getObjectByName('mud pools');
@@ -31,6 +39,7 @@ export function trail(scene) {
   const patches = [{}, {}];
   const splash =
     tas || fraser || expedition?.creeks || scene.getObjectByName('flowing creek') ? spray(scene, tas) : null;
+  const dirt = roost(scene, tints);
   const n = 320,
     particles = [];
   const clouds = new T.InstancedMesh(
@@ -135,12 +144,19 @@ export function trail(scene) {
         marks.instanceColor.needsUpdate = true;
       }
     splash?.(c, dt, speed, sn, cs);
-    if (tas) return; // Blackwater's spray also throws peat on dry ground.
+    dirt(
+      c,
+      dt,
+      c.trailer ? [...c.tyres, ...patches] : c.tyres,
+      (t) => (mud || tas) && t.soft > 0.35,
+      !tas && !c.weather?.rain,
+    );
+    if (splash && !c.trailer) return; // Water fans already handle the truck.
     for (let i = 0; i < tyreCount; i++) {
       const w = i < 4 ? c.tyres[i] : patches[i - 4];
       const wet = w.depth > 0.015;
       // Water fans already handle the truck. Trailer wheels only roll.
-      if ((splash && i < 4 && wet) || (!wet && !w.contact)) continue;
+      if (!wet || (splash && i < 4)) continue;
       const level = expedition
         ? (expedition.waterAt(w.x, w.s) ?? w.h)
         : fraser
@@ -148,15 +164,11 @@ export function trail(scene) {
           : training
             ? waterline(w.x, w.s)
             : 0;
-      const clod = mud && w.soft > 0.35;
-      // Wet hard ground throws no dry dust. Keep mud clods and creek spray.
-      if (c.weather?.rain && !wet && !clod) continue;
       const wheel = c.vehicle.wheels[i];
       const slip = wheel?.treadSlip ?? 0;
       const churn = Math.min(14, Math.abs(slip));
-      if (!wet && speed < (prints ? 1.05 : 2.3) && churn < 0.15) continue;
       // Separate budgets prevent a spinning tyre spraying from an idle one.
-      emit[i] += (dt * (speed + churn) * (wet ? 53 : clod ? 27 : prints ? 10 : 5)) / tyreCount;
+      emit[i] += (dt * (speed + churn) * 53) / tyreCount;
       const count = Math.min(Math.floor(emit[i]), n - particles.length);
       emit[i] %= 1;
       const dir = Math.sign(churn > 0.15 ? slip : c.v);
@@ -165,36 +177,17 @@ export function trail(scene) {
         cx = Math.cos(angle);
       for (let k = 0; k < count; k++) {
         const sideways = (i % 2 ? 1 : -1) * (0.5 + Math.random() * 1.4),
-          back = dir * (Math.random() * (clod ? 1.5 : 1) + churn * (0.25 + 0.45 * Math.random()));
+          back = dir * (Math.random() + churn * (0.25 + 0.45 * Math.random()));
         particles.push({
           x: w.x,
-          y: wet ? level + 0.03 : w.h + 0.14,
+          y: level + 0.03,
           s: w.s,
           vx: cx * sideways - sx * back,
           vs: -sx * sideways - cx * back,
-          clod,
-          floor: wet ? level : w.h - 0.05,
-          tint: fraser
-            ? 0xffe3b9
-            : clod
-              ? Math.random() < 0.55
-                ? 0x462315
-                : 0x74432c
-              : prints && w.soft > 0.35
-                ? 0xe2bc83
-                : 0xc99562,
-          vy: clod
-            ? 0.73 + Math.random() * (1.48 + 0.32 * churn)
-            : wet
-              ? 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2)
-              : 0.45 + Math.random() * (0.76 + 0.16 * churn),
-          wet,
+          vy: 0.8 + Math.random() * clamp(speed * 0.63, 0.4, 3.2),
+          floor: level,
           t: 0,
-          r: clod
-            ? 0.012 + 0.039 * Math.random()
-            : wet
-              ? 0.006 + Math.random() ** 2 * 0.025
-              : 0.026 + Math.random() * 0.047,
+          r: 0.006 + Math.random() ** 2 * 0.025,
         });
       }
     }
@@ -206,17 +199,17 @@ export function trail(scene) {
       a.x += dt * a.vx;
       a.s += dt * a.vs;
       a.y += a.vy * dt;
-      if (a.wet || a.clod) a.vy -= dt * 9.81;
-      if ((a.clod && a.y < a.floor) || a.t > 0.73 || (a.wet && a.y < a.floor)) {
+      a.vy -= dt * 9.81;
+      if (a.t > 0.73 || a.y < a.floor) {
         particles.splice(i, 1);
         continue;
       }
-      const r = a.clod ? a.r : a.wet ? a.r * (1 - 0.65 * a.t) : (a.r + a.t * 0.27) * (1 - a.t / 0.73);
+      const r = a.r * (1 - 0.65 * a.t);
       matrix.position.set(a.x, a.y, -a.s);
-      matrix.scale.set(r, a.wet ? 1.6 * r : r, r);
+      matrix.scale.set(r, 1.6 * r, r);
       matrix.updateMatrix();
       clouds.setMatrixAt(j, matrix.matrix);
-      clouds.setColorAt(j++, colour.set(a.wet ? 0xdaf4ea : a.tint));
+      clouds.setColorAt(j++, colour.set(0xdaf4ea));
     }
     clouds.count = j;
     if (j) {

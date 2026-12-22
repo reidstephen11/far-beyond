@@ -75,6 +75,8 @@ The four breakdowns are present from the start. Read the tip beside the clock be
 
 Try the FJ40 in **4H** on the opening stretch of Fraser Island. Get up to about 20–30 km/h, turn and keep the throttle down. The rear steps out as the wheels spin. Steer into the slide to catch it. Hold that steering input a little longer under power to swing the tail back the other way.
 
+Spinning tyres fling dirt, mud or sand out behind them, or forwards in reverse. The faster they spin, the more they throw. Phones and the TV version draw fewer pieces.
+
 Mud lets go sooner than dirt. **2H** makes it easier to swing the rear out on trucks that offer it. Ease off to straighten up. Use **4L** or crawl control for slow, precise work.
 
 ## Vehicle damage
