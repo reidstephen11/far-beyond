@@ -20,7 +20,10 @@ export function terrain(trail) {
   const { position: p, uv } = g.attributes,
     rgb = new Float32Array(3 * p.count);
   const [base, light, red, wear, verge, green, deep] = capeColours.map((n) => new T.Color(n));
-  const col = new T.Color();
+  const col = new T.Color(),
+    pale = new T.Color(0xf6d9bf),
+    ash = new T.Color(0xd8cdc6),
+    litter = new T.Color(0x6b543d);
   for (let j = 0; j <= rows; j++) {
     const s = far - spacing * j,
       centre = trail.line(s),
@@ -62,9 +65,21 @@ export function terrain(trail) {
             .lerp(wear, silt);
         }
       }
+      // Fine, pale sand runs down to the logs at Cypress Creek. The cut banks
+      // beside it are ash grey, and leaf litter darkens the gully walls.
+      const white = trail.bridge ? ramp(612, 630, s) * (1 - ramp(666, 684, s)) : 0;
+      if (white) {
+        const wall = ramp(0.3, 1.3, edge + 0.6 * broken);
+        col
+          .lerp(pale, white * (1 - wall) * 0.82)
+          .lerp(ash, white * wall * (0.5 + 0.4 * broken) * ramp(1, 3, bed))
+          .lerp(litter, white * (1 - ramp(0.2, 1.7, bed)) * 0.85)
+          .lerp(litter, white * ramp(1.6, 4, edge) * (0.55 + 0.45 * broken));
+      }
       col.multiplyScalar(1 + broken * 0.22).toArray(rgb, i * 3);
       p.setXYZ(i, x, y, -s);
-      uv.setXY(i, x / 4, (s + y * 0.36) / 4);
+      // The gully walls are near vertical. Wrap the soil down them without stretching it.
+      uv.setXY(i, x / 4, (s + y * (0.36 + 0.9 * white)) / 4);
     }
   }
   g.setAttribute('color', new T.BufferAttribute(rgb, 3));

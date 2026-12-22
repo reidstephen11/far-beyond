@@ -8,7 +8,7 @@ globalThis.location = { pathname: '/', search: '?' + params };
 const { expedition: r } = await import('../expeditions/route.js');
 const { staged, ground, road } = await import('../crossing/drive.js');
 const { terrain, surfaceHeight } = await import('../expeditions/land.js');
-const { logs, supports } = await import('../expeditions/creeks.js');
+const { logs, packing, supports } = await import('../expeditions/creeks.js');
 const { course } = await import('../challenges/track.js');
 const { returnTrip } = await import('../crossing/return.js');
 const { init, create } = await import('../crossing/simulation.js');
@@ -30,45 +30,44 @@ for (let i = 0; i < g.index.count; i += 3 * 271) {
   assert.ok(Math.abs(height(point(0), -point(2)) - point(1)) < 0.00001);
 }
 if (id === 'cape') {
-  const timber = logs();
-  const frame = supports(timber, height);
-  obstacles.push(...timber, ...frame);
-  const bottom = (p) => p.y - p.h / 2,
-    top = (p) => p.y + p.h / 2;
+  const timber = logs(),
+    fill = packing(),
+    frame = supports(height);
+  obstacles.push(...timber, ...fill, ...frame);
+  const { from, to, half, holes } = r.bridge;
   const beams = frame.filter((p) => p.part === 'beam');
-  const piles = frame.filter((p) => p.part === 'pile');
-  for (const beam of beams) {
-    const legs = piles.filter((p) => p.s === beam.s);
-    assert.equal(legs.length, 2);
-    for (const p of legs) {
-      assert.ok(p.h > 0 && bottom(p) < height(p.x, p.s));
-      assert.ok(top(p) >= bottom(beam));
-    }
+  for (const pile of frame.filter((p) => p.part === 'pile')) {
+    assert.ok(pile.from.y < height(pile.from.x, -pile.from.z), 'Pile foot in the ground');
+    assert.ok(beams.some((b) => Math.abs(b.s - pile.s) < 0.01 && pile.to.y > b.y - b.r));
   }
   for (const log of timber) {
-    const rail = frame.find((p) => p.part === 'rail' && p.x === log.x && p.s === log.s);
-    assert.ok(rail && rail.d === log.d && top(rail) >= bottom(log));
-    for (const s of [log.s - log.d / 2, log.s + log.d / 2]) {
-      if (s === r.bridge.from || s === r.bridge.to) {
-        assert.ok(height(log.x, s) >= bottom(log));
-      } else {
-        // A joint may rest on a continuous rail up to half a span away.
-        assert.ok(beams.some((b) => Math.abs(b.s - s) < 3.6 && top(b) >= bottom(rail)));
+    const ends = [log.s - log.d / 2, log.s + log.d / 2];
+    // Every log rests on at least one bank. One cut short at a hole reaches past the last
+    // of the solid ground only with a trestle under it.
+    assert.ok(ends.includes(from) || ends.includes(to));
+    for (const s of ends)
+      if (s === from || s === to) assert.ok(height(log.x, s) >= log.y - log.h / 2, 'Log end on the bank');
+  }
+  const solid = (dx, s) =>
+    [...timber, ...fill].some((p) => Math.abs(p.x - road(s) - dx) < p.w / 2 && Math.abs(p.s - s) < p.d / 2);
+  for (const [lo, hi, l, right] of holes) {
+    for (let s = from + lo + 0.1; s < from + hi; s += 0.2)
+      for (let a = Math.max(l, -half) + 0.05; a < Math.min(right, half); a += 0.05) {
+        assert.ok(!solid(a, s), 'Hole blocked');
+        assert.ok(!beams.some((b) => Math.abs(b.s - s) < b.r));
       }
-    }
+    const s = from + (lo + hi) / 2;
+    assert.ok(solid(l < -1 ? 1 : -1, s));
+    assert.ok(
+      ground(road(s) + (Math.max(l, -half) + Math.min(right, half)) / 2, s) < -1.5,
+      'Hole over the gully',
+    );
   }
-  const deck = (dx, s) =>
-    timber.some((log) => Math.abs(log.x - road(s) - dx) < log.w / 2 && Math.abs(log.s - s) < log.d / 2);
-  for (const [s, a] of [
-    [639.1, 1],
-    [649.1, -1],
-    [657.1, 0],
-  ]) {
-    assert.ok(!deck(a, s));
-    assert.ok(!frame.some((p) => Math.abs(p.s - s) <= p.d / 2 && Math.abs(p.x - road(s) - a) <= p.w / 2));
-    assert.ok(deck(a === 1 ? -1 : 1, s));
-    assert.ok(ground(road(s) + a, s) < r.waterAt(road(s) + a, s));
-  }
+  // Away from the holes the deck is unbroken from edge to edge.
+  for (let s = from + 0.05; s < to; s += 0.1)
+    for (let a = 0.05 - half; a < half; a += 0.1)
+      if (!holes.some(([lo, hi, l, h]) => s - from > lo && s - from < hi && a > l && a < h))
+        assert.ok(solid(a, s), 'Unplanned hole');
   const depth = (a, s) => r.depth(road(s) + a, s, ground(road(s) + a, s));
   assert.ok(depth(0, 769) < 0.7);
   assert.ok(depth(-5, 769) > 1.5);

@@ -82,7 +82,19 @@ export const line = bends([
   [768, 790, -9],
   [796, 817, 5],
 ]);
-export const bridge = { from: 635, to: 661 };
+// Cypress Creek is a short, narrow gully with loose logs laid along the track
+// and sand packed between them. Each hole is [from, to] in metres past the near
+// end, then [left, right] of the centre line: right, left, then the middle.
+export const bridge = {
+  from: 639.5,
+  to: 656.5,
+  half: 2.15,
+  holes: [
+    [2.6, 4.6, 0.45, 2.2],
+    [8.4, 10.4, -2.2, -0.79],
+    [12.6, 14.2, -0.45, 0.42],
+  ],
+};
 // Each crossing has its own bed. Partial visibility at Nolan's matters more than
 // a uniform water tint. The white sandbar follows the changing line of the ford.
 export const creeks = [
@@ -90,7 +102,16 @@ export const creeks = [
   { s: 273, half: 14, level: -2.3, depth: 0.24, flow: 0.93 },
   { s: 389, half: 9, level: -5.3, depth: 0.61, flow: 0.42 },
   { s: 525, half: 13, level: -2.8, depth: 0.7, flow: 1.15 },
-  { s: 648, half: 10, level: -2.4, depth: 1.6, flow: 0.7 },
+  // The forest was laid out around a wider creek here. Keep that outline for its
+  // spacing, so no tree or winch point further along the track moves.
+  {
+    s: 648,
+    half: 5,
+    level: -2.7,
+    depth: 0.75,
+    flow: 0.4,
+    forest: { half: 10, level: -2.4, depth: 1.6, wide: true },
+  },
   { s: 769, half: 20, level: -1.9, depth: 0.56, flow: 0.78 },
 ];
 export function nearest(s) {
@@ -132,8 +153,9 @@ function gunshot(s, a, y, level, ruts, wav) {
   return y + (cut - y) * blend;
 }
 
-export function section(s) {
-  const c = nearest(s),
+export function section(s, planting = false) {
+  const creek = nearest(s),
+    c = planting && creek?.forest ? { ...creek, ...creek.forest } : creek,
     t = c ? s - c.s : 0,
     along = c ? abs(t) - c.half : 90;
   const clearing = bay(stages, end, s),
@@ -194,7 +216,15 @@ export function section(s) {
         depth += 0.54 * ramp(1, 4, a) * band(s, 521, 540);
         grade = t > 0 ? ramp(-2, 10, cut) : ramp(-1, 13, cut);
       }
-      if (c.s === 648) grade = ramp(-1.6, 2.94 + 7 * flat, bed);
+      if (c.s === 648) {
+        grade = c.wide ? ramp(-1.6, 2.94 + 7 * flat, bed) : ramp(-0.6, 1.25 + 4 * flat, bed);
+        if (!c.wide) {
+          // Sand has drifted up over the ends of the logs, and the track cuts
+          // down through low, crumbling banks on both sides.
+          bank += 0.06 * band(bed, 1.6, 4, 1) * (1 - ramp(2, 3.2, d));
+          bank += (1 - flat) * ramp(0.5, 1.5, edge) * band(bed, 4.5, 15, 3) * (0.95 + 0.3 * wav);
+        }
+      }
       if (c.s === 769) depth += 0.92 * ramp(1.08, 3.58, abs(a)) + 0.42 * bell((a + 5) * 0.43) * bell(t / 7);
       floor = (c.level - depth) * (1 - grade) + plain * grade;
       if (c.s !== 648)
@@ -211,11 +241,14 @@ export function section(s) {
         dry *
         (1.08 + 0.59 * sin(s * 0.16 + x * 0.52) + 0.38 * cos(x * 0.63 - s * 0.27) + 0.18 * wav) +
       dry * ramp(3, 18, edge) * (2.7 + 2.2 * cos(x * 0.21 + s * 0.12));
+    // The ends of the logs lie level across the track.
+    const even = c?.s === 648 ? 1 - band(abs(t), 0, 10.5, 2.5) * (1 - ramp(2.4, 3.4, d)) : 1;
     let y =
       floor +
       bank +
       relief * (1 - 0.91 * flat) +
-      (1 - clearing) *
+      even *
+        (1 - clearing) *
         (0.038 * wav +
           0.022 * sin(4.1 * s) +
           0.078 * u * min(1, 3 / max(1, d)) * cos(s * 0.26) * dry -
