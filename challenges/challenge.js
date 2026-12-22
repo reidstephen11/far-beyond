@@ -102,13 +102,13 @@ export const challenges = {
               : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
-  quad: {
-    id: 'quad',
-    name: 'Quad Run',
-    rule: 'Tow the quad. Keep the trailer upright.',
-    tip: 'Tow the quad to the finish. Swing wide and brake early. Roll the trailer and the run ends.',
+  boat: {
+    id: 'boat',
+    name: 'Boat Run',
+    rule: 'Tow the boat. Keep the trailer upright.',
+    tip: 'Tow the boat to the finish. Swing wide and brake early. Roll the trailer and the run ends.',
     score: 'time',
-    prepare: (c) => c.towQuad(),
+    prepare: (c) => c.towBoat(),
     note(c) {
       const t = c.trailer;
       if (t.jackknifed) return 'Pull forward to straighten';

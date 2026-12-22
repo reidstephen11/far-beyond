@@ -92,11 +92,8 @@ export const audioTuning = {
     locker: 0.3,
     handbrake: 0.42,
     lightSwitch: 0.2,
-    /**
-     * A gear change: the lever, the cogs brushing (graunch), the clunk as they mesh `mesh`
-     * seconds in, and the slack taken up when the drive returns. Shares of `gain`.
-     */
-    shift: { gain: 0.6, lever: 0.45, graunch: 0.35, slack: 0.7, mesh: 0.13 },
+    /** The gear change click, and the share of it heard going into neutral. */
+    shift: { gain: 2, neutral: 0.6 },
   },
   /** Suspension running out of travel: closing speed (m/s) from a light touch to a slam. */
   bottomOut: { from: 0.5, full: 2.6, gain: 0.8 },

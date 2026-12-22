@@ -26,8 +26,8 @@ import {
   recoveryTools,
 } from './drive.js';
 import { Physics, loadRapier, Groups, groups } from '../src/sim/physics.ts';
-import { Trailer, poseBehind } from '../src/sim/trailer.ts';
-import { quadLoad, quadTrailer } from '../src/data/trailers.ts';
+import { Trailer, clearPoseBehind } from '../src/sim/trailer.ts';
+import { boatLoad, boatTrailer } from '../src/data/trailers.ts';
 import { Vehicle } from '../src/sim/vehicle/vehicle.ts';
 import { ChurnMap } from '../src/sim/world/churn.ts';
 import { vehicles } from '../src/data/vehicles.ts';
@@ -287,16 +287,16 @@ export function create(
     trip,
     physics,
     vehicle: v,
-    towQuad() {
+    towBoat() {
       // If a collision interrupts a step, advance the truck and trailer together
       // through the time left. Otherwise the hitch can stretch, then snap back.
       physics.world.maxCcdSubsteps = 4;
-      const pose = poseBehind(v, quadTrailer, heightAt, quadLoad.mass);
-      const trailer = new Trailer('quad', physics, quadTrailer, pose, v.env);
-      trailer.setLoad(quadLoad.mass, quadLoad.com, quadLoad.half);
+      const pose = clearPoseBehind(v, boatTrailer, heightAt, boatLoad.mass);
+      const trailer = new Trailer('boat', physics, boatTrailer, pose, v.env);
+      trailer.setLoad(boatLoad.mass, boatLoad.com, boatLoad.half);
       trailer.hitch(v);
       for (const w of trailer.wheels) {
-        w.suspension -= (trailer.mass * 9.81) / (2 * quadTrailer.springRate);
+        w.suspension -= (trailer.mass * 9.81) / (2 * boatTrailer.springRate);
         w.shown = w.suspension;
       }
       trailer.snapshot();

@@ -51,7 +51,7 @@ Score for every breakdown run: finish, then time.
 | Leave no one behind | Online room: every truck reaches the hut. Score is the time the last truck arrives | Small to medium: online play and truck-to-truck winching already work |
 | Five stamps | Reach the hut in all five trucks | Small: the logbook already has the truck stamps |
 | Shared leaderboard | Best scores kept on the Cloudflare relay | Medium. **Times come from each player's browser, so a handy player could fake one.** Fine for family and friends, not for strangers |
-| Quad Run | Tow the strapped-down quad to the usual finish. A rolled trailer ends the run. | Added 17 Dec 2026 on all five tracks. Steve is testing the routes. |
+| Boat Run | Tow the strapped-down boat to the usual finish. A rolled trailer ends the run. | Replaced Quad Run on 22 Dec 2026, with its own records. Steve is testing the routes. |
 | Bad day | Two breakdowns at once, e.g. broken CV and dead alternator | Small once both exist |
 
 ## Build stages

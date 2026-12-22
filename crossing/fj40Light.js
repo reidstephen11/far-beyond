@@ -147,10 +147,10 @@ export function vehicleLight(renderer, scene, model) {
           trailerParts.push({ part, shadow });
         });
         Object.assign(light, {
-          left: -5.4,
-          right: 5.4,
-          top: 5.4,
-          bottom: -5.4,
+          left: -6.2,
+          right: 6.2,
+          top: 6.2,
+          bottom: -6.2,
           far: Math.max(16, light.far),
         });
         light.updateProjectionMatrix();
@@ -167,7 +167,7 @@ export function vehicleLight(renderer, scene, model) {
     for (let i = 0; i < 4; i++) wheels.setMatrixAt(i, model.wheels[i].mesh.matrixWorld);
     wheels.instanceMatrix.needsUpdate = true;
     centre.copy(model.root.position);
-    if (trailer) centre.lerp(trailer.position, 0.4);
+    if (trailer) centre.lerp(trailer.position, 0.52);
     centre.y += 0.6;
     light.position.copy(centre).addScaledVector(dir, trailer ? 8 : 5);
     light.lookAt(centre);

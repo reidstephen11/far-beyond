@@ -330,14 +330,14 @@ async function play() {
   const stopName =
     trip?.name ??
     ((s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]));
-  const freeTow = !net && !requested(options) && options.get('trailer') === 'quad';
+  const freeTow = !net && !requested(options) && options.get('trailer') === 'boat';
   const spawn = ([at, side], churn) => {
     const drive = create(R, obstacles, id, at, side, weather, trip, tuning, churn);
     drive.vehicle.difficulty = preferences.difficulty;
     drive.vehicle.setGearboxMode(preferences.gearbox);
     // Manual starts in first, not neutral, so the first press of GAS moves off and starts the clock fairly.
     if (drive.vehicle.manualGearbox) Object.assign(drive.vehicle.drivetrain, { gear: 0, neutral: false });
-    if (freeTow) drive.towQuad();
+    if (freeTow) drive.towBoat();
     return drive;
   };
   let initial = home;

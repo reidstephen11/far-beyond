@@ -99,7 +99,7 @@ try {
   await p.click('#change-vehicle');
   await p.waitForSelector('#quick-play');
   assert.equal(await p.innerText('#garage-difficulty'), 'Realistic');
-  await p.goto(base + '?quick=1&start=climb&trailer=quad');
+  await p.goto(base + '?quick=1&start=climb&trailer=boat');
   await ready();
   assert.deepEqual(errors, []);
 } finally {

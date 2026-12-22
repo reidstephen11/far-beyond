@@ -1,3 +1,4 @@
+import { hullPoints } from './boatHull';
 import type { VehicleTuning } from './vehicle';
 
 /**
@@ -5,7 +6,7 @@ import type { VehicleTuning } from './vehicle';
  * (the drawbar points to -z). The origin is on the axle line at the springs' top mounts.
  */
 export interface TrailerTuning {
-  id: 'box6x4' | 'no5' | 'quad';
+  id: 'box6x4' | 'no5' | 'boat';
   name: string;
   /**
    * How it couples: a ball coupling goes on a tow ball (or, for now, a pintle hook); a
@@ -34,6 +35,13 @@ export interface TrailerTuning {
   jockey: { x: number; y: number; z: number; r: number };
   /** Collision boxes (local centre + half extents): the box, and the drawbar clear of the coupling. */
   boxes: { cx: number; cy: number; cz: number; hx: number; hy: number; hz: number }[];
+  /** A solid convex shape as well as the boxes: its corners, x, y, z in turn (local). */
+  hull?: number[];
+  /**
+   * A watertight hull that floats: cells with their centre (local), half height, volume (m³)
+   * and the area (m²) the water drags on.
+   */
+  floats?: { x: number; y: number; z: number; halfHeight: number; volume: number; area: number }[];
   /** Load space: floor height (local y) and inside half extents. */
   bed: { y: number; hx: number; hz: number; cz: number; sides: number };
   /** Most it may carry (kg): its ATM less its tare. */
@@ -139,38 +147,61 @@ export const no5Trailer: TrailerTuning = {
   spare: { x: 0, y: 0.53, z: -1.34 },
 };
 
-// Open off-road tray with a little nose weight. The quad stays lashed to the tray,
-// so its collision shapes move with it. Trailer.setLoad supplies its mass just once.
-export const quadTrailer: TrailerTuning = {
+/**
+ * A Quintrex 460 Renegade centre console on its aluminium trailer. The boat is strapped down,
+ * so its collision shapes belong to the trailer. Trailer.setLoad supplies its mass just once.
+ * The trailer's weight, springs, track and drawbar are estimates from photos.
+ */
+export const boatTrailer: TrailerTuning = {
   ...boxTrailer,
-  id: 'quad',
-  name: 'Quad trailer',
-  wheelRadius: 0.36,
-  wheelWidth: 0.22,
+  id: 'boat',
+  name: 'Boat trailer',
+  mass: 240,
+  com: { x: 0, y: -0.05, z: -0.6 },
+  inertia: { x: 560, y: 680, z: 130 },
+  wheelRadius: 0.33,
+  wheelWidth: 0.2,
   wheels: [
-    { x: -0.82, y: 0, z: 0 },
-    { x: 0.82, y: 0, z: 0 },
+    { x: -1, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
   ],
-  coupling: { x: 0, y: 0.06, z: -2.58 },
-  bed: { y: 0.17, hx: 0.67, hz: 1.12, cz: -0.19, sides: 0.055 },
+  springRate: 66000,
+  coupling: { x: 0, y: 0.06, z: -4.55 },
+  jockey: { x: 0, y: -0.33, z: -4.15, r: 0.1 },
+  bed: { y: 0.1, hx: 0.72, hz: 1.2, cz: -0.2, sides: 0 },
+  payload: 800,
+  hull: hullPoints(),
   boxes: [
-    { cx: 0, cy: 0.11, cz: -0.19, hx: 0.67, hy: 0.06, hz: 1.12 },
-    { cx: 0, cy: 0.06, cz: -1.72, hx: 0.19, hy: 0.04, hz: 0.42 },
-    { cx: 0, cy: 0.62, cz: -0.19, hx: 0.56, hy: 0.45, hz: 0.94 },
-    { cx: 0, cy: 1.21, cz: -0.52, hx: 0.43, hy: 0.14, hz: 0.09 },
+    // Frame, its tapered front and the drawbar, stopping short of the tow ball.
+    { cx: 0, cy: 0, cz: -0.3, hx: 0.75, hy: 0.065, hz: 1.35 },
+    { cx: 0, cy: 0, cz: -2.15, hx: 0.42, hy: 0.065, hz: 0.5 },
+    { cx: 0, cy: 0.02, cz: -3.35, hx: 0.06, hy: 0.05, hz: 0.7 },
+    // Guards, winch post, console, bait board and outboard.
+    { cx: -1, cy: 0.18, cz: 0, hx: 0.12, hy: 0.07, hz: 0.36 },
+    { cx: 1, cy: 0.18, cz: 0, hx: 0.12, hy: 0.07, hz: 0.36 },
+    { cx: 0, cy: 0.4, cz: -3.15, hx: 0.07, hy: 0.36, hz: 0.09 },
+    { cx: 0, cy: 1.35, cz: -1.1, hx: 0.28, hy: 0.4, hz: 0.24 },
+    { cx: 0, cy: 1.68, cz: 0.5, hx: 0.36, hy: 0.09, hz: 0.24 },
+    { cx: 0, cy: 1.22, cz: 1.4, hx: 0.19, hy: 0.32, hz: 0.3 },
+    { cx: 0, cy: 0.4, cz: 1.72, hx: 0.1, hy: 0.28, hz: 0.22 },
   ],
+  // Four corners of the hull. Together they lift its own weight at about 20 cm of draught.
+  floats: [-1, 1].flatMap((side) =>
+    [0.1, -1.6].map((z) => ({ x: side * 0.5, y: 0.6, z, halfHeight: 0.45, volume: 0.75, area: 0.7 })),
+  ),
 };
-export const quadLoad = {
-  mass: 285,
-  com: { x: 0, y: quadTrailer.bed.y + 0.46, z: quadTrailer.bed.cz },
-  half: { x: 0.56, y: 0.5, z: 0.94 },
+/** The hull (427 kg), its 70 hp outboard (about 120 kg) and about 90 kg of fuel, battery and gear. */
+export const boatLoad = {
+  mass: 637,
+  com: { x: 0, y: 0.68, z: -0.24 },
+  half: { x: 0.95, y: 0.42, z: 2.2 },
 };
 
 /** The trailers by id. */
 export const trailers: Record<TrailerTuning['id'], TrailerTuning> = {
   box6x4: boxTrailer,
   no5: no5Trailer,
-  quad: quadTrailer,
+  boat: boatTrailer,
 };
 
 export const trailerTuning = {
