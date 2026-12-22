@@ -93,14 +93,14 @@ export class Trailer {
         .setCanSleep(false)
         .setCcdEnabled(true),
     );
-    for (const b of t.boxes) {
+    const shapes = t.boxes.map((b) =>
+      R.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.cx, b.cy, b.cz),
+    );
+    const hull = t.hull && R.ColliderDesc.convexHull(new Float32Array(t.hull));
+    if (hull) shapes.push(hull);
+    for (const shape of shapes) {
       const c = physics.world.createCollider(
-        R.ColliderDesc.cuboid(b.hx, b.hy, b.hz)
-          .setTranslation(b.cx, b.cy, b.cz)
-          .setDensity(0)
-          .setFriction(0.5)
-          .setRestitution(0.05)
-          .setCollisionGroups(SOLID),
+        shape.setDensity(0).setFriction(0.5).setRestitution(0.05).setCollisionGroups(SOLID),
         this.body,
       );
       physics.colliderSurface.set(c.handle, SurfaceId.Rock);
@@ -327,11 +327,28 @@ export class Trailer {
     this.water(dt);
   }
 
-  /** Open steel box: little trapped air; sealed tyres and drums provide most of the lift. */
+  /**
+   * Open steel box: little trapped air; sealed tyres and drums provide most of the lift. A boat's
+   * hull floats once the water reaches it.
+   */
   private water(dt: number): void {
     const t = this.tuning;
-    const p = this.localToWorld(0, t.bed.y + 0.1, t.bed.cz);
-    waterForce(this.physics, this.body, p, 0.2, 0.035, 1.2, this.env.waterLevelOffset, dt);
+    if (t.floats)
+      for (const f of t.floats)
+        waterForce(
+          this.physics,
+          this.body,
+          this.localToWorld(f.x, f.y, f.z),
+          f.halfHeight,
+          f.volume,
+          f.area,
+          this.env.waterLevelOffset,
+          dt,
+        );
+    else {
+      const p = this.localToWorld(0, t.bed.y + 0.1, t.bed.cz);
+      waterForce(this.physics, this.body, p, 0.2, 0.035, 1.2, this.env.waterLevelOffset, dt);
+    }
     for (let i = 0; i < t.wheels.length; i++) {
       const w = t.wheels[i];
       waterForce(
@@ -523,37 +540,95 @@ export class Trailer {
 /**
  * Where a trailer stands hitched straight behind a vehicle: the coupling on the hitch,
  * heading the same way, its wheels on the ground at `groundAt` (leaning with the ground
- * across the axle, and pitched to meet the ball).
+ * across the axle, and pitched to meet the ball). `fold` swings it round the hitch (radians).
  */
 export function poseBehind(
   v: Vehicle,
   t: TrailerTuning,
   groundAt: (x: number, z: number) => number,
   loadMass = 0,
+  fold = 0,
 ): { x: number; y: number; z: number; rotation: Quat } {
   const h = hitchPoint(v.tuning);
   const ball = v.localToWorld(h.x, h.y, h.z);
   const f = v.forward();
-  const heading = Math.atan2(f.x, -f.z);
+  const heading = Math.atan2(f.x, -f.z) + fold;
   const reach = t.coupling.z;
   // Estimate spring sag with the load already on board.
   const ride =
     t.suspensionRestLength - ((t.mass + loadMass) * 9.81) / (t.wheels.length * t.springRate) + t.wheelRadius;
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);
-  const ax = ball.x + fx * reach;
-  const az = ball.z + fz * reach;
-  // Right is (-fz, fx) seen from above.
   const half = t.wheels[1].x;
-  const left = groundAt(ax + fz * half, az - fx * half);
-  const right = groundAt(ax - fz * half, az + fx * half);
-  const axleY = (left + right) / 2 + ride;
-  const roll = Math.atan2(right - left, 2 * half);
-  const pitch = Math.atan2(ball.y - (axleY + t.coupling.y), -reach);
+  let roll = 0,
+    pitch = 0;
+  // On a slope the axle is closer to the ball, seen from above. Find where it comes to rest.
+  for (let i = 0; i < 6; i++) {
+    const flat = reach * Math.cos(pitch) + (ride + t.coupling.y) * Math.sin(pitch);
+    const ax = ball.x + fx * flat;
+    const az = ball.z + fz * flat;
+    // Right is (-fz, fx) seen from above.
+    const across = half * Math.cos(roll);
+    const left = groundAt(ax + fz * across, az - fx * across);
+    const right = groundAt(ax - fz * across, az + fx * across);
+    const axleY = (left + right) / 2 + ride * Math.cos(pitch) * Math.cos(roll);
+    roll = Math.atan2(right - left, 2 * across);
+    pitch = Math.asin(
+      Math.max(-0.9, Math.min(0.9, (ball.y - axleY - t.coupling.y * Math.cos(pitch)) / -reach)),
+    );
+  }
   // Yaw about y, then pitch about the trailer's own x, then roll about its own z.
   const rotation = mul(mul(axis(0, 1, 0, -heading), axis(1, 0, 0, pitch)), axis(0, 0, 1, roll));
   const k = rotate(rotation, t.coupling.x, t.coupling.y, t.coupling.z);
   return { x: ball.x - k.x, y: ball.y - k.y, z: ball.z - k.z, rotation };
+}
+
+/**
+ * Where a long trailer stands behind a vehicle on a winding track. Straight behind may be up the
+ * bank or inside a rock, so swing it up to 40° round the hitch: clear of everything solid first,
+ * then as level and as straight as it can be.
+ */
+export function clearPoseBehind(
+  v: Vehicle,
+  t: TrailerTuning,
+  groundAt: (x: number, z: number) => number,
+  loadMass = 0,
+): ReturnType<typeof poseBehind> {
+  const { R, world } = v.physics;
+  const shapes = t.boxes.map((b) => ({
+    at: { x: b.cx, y: b.cy, z: b.cz },
+    shape: new R.Cuboid(b.hx, b.hy, b.hz) as RAPIER.Shape,
+  }));
+  if (t.hull) shapes.push({ at: v3(), shape: new R.ConvexPolyhedron(new Float32Array(t.hull)) });
+  // What a tyre would stand on, loose rock included. The ground height alone leaves rocks out.
+  const surfaceAt = (x: number, z: number): number => {
+    const top = groundAt(x, z) + 1.2;
+    const ray = new R.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(ray, 4, true, undefined, WHEEL_FILTER, undefined, v.body);
+    return hit ? top - hit.timeOfImpact : top - 1.2;
+  };
+  let best = poseBehind(v, t, surfaceAt, loadMass);
+  let least = Infinity;
+  for (let deg = 0; deg <= 40; deg += 5)
+    for (const side of deg ? [-1, 1] : [1]) {
+      const pose = poseBehind(v, t, surfaceAt, loadMass, (side * deg * Math.PI) / 180);
+      const q = pose.rotation;
+      // Lean to the side only: on a climb the whole rig points up or down the hill.
+      const lean = (Math.asin(Math.min(1, Math.abs(rotate(q, 1, 0, 0).y))) * 180) / Math.PI;
+      let cost = lean + deg * 0.4;
+      for (const { at, shape } of shapes) {
+        const o = rotate(q, at.x, at.y, at.z);
+        // The springs lift it off a slight graze.
+        const centre = { x: pose.x + o.x, y: pose.y + o.y + 0.08, z: pose.z + o.z };
+        if (world.intersectionWithShape(centre, q, shape, R.QueryFilterFlags.EXCLUDE_SENSORS, SOLID))
+          cost += 100;
+      }
+      if (cost < least) {
+        least = cost;
+        best = pose;
+      }
+    }
+  return best;
 }
 
 function axis(x: number, y: number, z: number, angle: number): Quat {

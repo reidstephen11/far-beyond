@@ -111,6 +111,8 @@ export async function chooseVehicle() {
   const url = new URL(location.href);
   const params = url.searchParams;
   const tv = window.tvConvoy;
+  // Links from when the trailer carried a quad bike now tow the boat.
+  for (const k of ['trailer', 'challenge']) if (params.get(k) === 'quad') params.set(k, 'boat');
   if (expedition?.obstacle) {
     params.set('obstacle', expedition.obstacle.id);
     params.delete('start');
@@ -123,7 +125,7 @@ export async function chooseVehicle() {
   if (tas) document.title = 'Far Beyond Driven · Tasmania | Blackwater Track';
   if (glass) document.title = 'Far Beyond Driven · Glasshouse';
   // Trailer free play, challenges and rooms are mutually exclusive, even in a shared link.
-  if (params.get('trailer') !== 'quad' || params.get('room') || requested(params)) params.delete('trailer');
+  if (params.get('trailer') !== 'boat' || params.get('room') || requested(params)) params.delete('trailer');
   const trip = returnTrip(params);
   if (trip) params.delete('start');
   else params.delete('direction');
@@ -247,8 +249,8 @@ export async function chooseVehicle() {
     return { f, button };
   });
   const free = row('modes', 'free-play', 'free', '', 'Free play', 'Explore at your own pace');
-  const tow = row('modes', 'free-tow', 'quad', '', 'Free play + trailer', 'Tow the quad without a timer');
-  const challenge = row('modes', 'challenge', 'flag', '', 'Challenges', 'Time trial, Quad Run and more');
+  const tow = row('modes', 'free-tow', 'boat', '', 'Free play + trailer', 'Tow the boat without a timer');
+  const challenge = row('modes', 'challenge', 'flag', '', 'Challenges', 'Time trial, Boat Run and more');
   const multiplayer = row(
     'modes',
     'multiplayer',
@@ -454,7 +456,7 @@ export async function chooseVehicle() {
     }
     if (room) params.set('room', room);
     else params.delete('room');
-    if (trailer) params.set('trailer', 'quad');
+    if (trailer) params.set('trailer', 'boat');
     else params.delete('trailer');
     if (id) params.set('challenge', id);
     else params.delete('challenge');
