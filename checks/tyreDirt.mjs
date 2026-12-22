@@ -2,12 +2,28 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
+import { vehicles } from '../src/data/vehicles.ts';
 import { ChurnMap } from '../src/sim/world/churn.ts';
 
 globalThis.location = new URL('https://example.org/?track=coffs');
 const { spray } = await import('../tasmania/spray.js');
 assert.ok((await import('../coffs/route.js')).coffs);
 const { trail } = await import('../crossing/trail.js');
+const { TyreBlur } = await import('../src/render/tyreMotion.ts');
+const { markVehicle } = await import('../crossing/tyreView.js');
+{
+  // The blur on a spinning tyre draws before every water surface (0 and up), so the water covers it.
+  const wheel = new T.CylinderGeometry(0.4, 0.4, 0.25, 24).rotateZ(Math.PI / 2);
+  const n = wheel.attributes.position.count;
+  wheel.setAttribute('materialSlot', new T.Float32BufferAttribute(new Float32Array(n), 1));
+  wheel.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  const blur = new TyreBlur(wheel, { bead: 0.2 }, 0.4, 0);
+  markVehicle(new T.Group().add(blur.mesh));
+  blur.set(1, true);
+  assert.ok(blur.mesh.visible && blur.mesh.renderOrder < 0);
+  // It also hides the water behind it.
+  assert.ok(blur.mesh.material.depthWrite);
+}
 const dt = 1 / 60;
 // Every lump and puff leaves the spinning tyre, and heads the way its tread is moving.
 function flung(scene, slip) {
@@ -67,6 +83,54 @@ for (const [peat, soft] of [
   if (peat) assert.equal(count(-8), fast);
   else assert.ok(Math.abs(count(-8) - fast) < 0.2 * fast);
   console.log(peat ? 'peat' : soft ? 'mud' : 'dust', slow, fast);
+}
+// Nothing flies through the bodywork. Pieces that would are aimed again, or stop where they hit.
+for (const id of ['bigbronco', 'willys', 'shortie']) {
+  const { tuning } = vehicles[id];
+  const scene = new T.Scene();
+  const effects = trail(scene);
+  const axle = tuning.wheels.map((w) => ({ x: w.x, s: -w.z }));
+  const c = {
+    yaw: 0,
+    v: 0,
+    spin: 1,
+    depth: 0,
+    time: 0,
+    phase: 'driving',
+    tyres: axle.map((w) => ({ ...w, h: 0, soft: 1, contact: true, depth: 0 })),
+    vehicle: {
+      tuning,
+      position: { x: 0, y: tuning.wheelRadius + 0.3 - tuning.wheels[0].y, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      wheels: axle.map(() => ({ surface: S.Mud, steer: 0, treadSlip: 8 })),
+    },
+  };
+  for (let i = 0; i < 60; i++) effects(c, dt, 0, 0, 1);
+  const { origin, launch, form } = scene.getObjectByName('flung dirt').geometry.attributes;
+  let through = 0,
+    flown = 0;
+  for (let i = 0; i < launch.count; i++) {
+    const air = launch.getW(i);
+    if (!air) continue;
+    flown++;
+    // A piece that hits has shrunk to nothing by then, so it may touch the shell but not cross it.
+    const end = form.getZ(i) < 0 ? air - 0.09 : air;
+    for (let t = 0; t < end; t += 0.01) {
+      const x = origin.getX(i) + launch.getX(i) * t,
+        y = origin.getY(i) + launch.getY(i) * t - 4.905 * t * t - c.vehicle.position.y,
+        z = origin.getZ(i) + launch.getZ(i) * t;
+      if (
+        tuning.bodyBoxes.some(
+          (b) => Math.abs(x - b.cx) < b.hx && Math.abs(y - b.cy) < b.hy && Math.abs(z - b.cz) < b.hz,
+        )
+      ) {
+        through++;
+        break;
+      }
+    }
+  }
+  console.log(id, through, 'of', flown, 'through the body');
+  assert.ok(flown > 300 && through === 0, id + ' has dirt flying through it');
 }
 // Mud comes up through a flooded bog hole. Clean creek beds and recovery boards give nothing,
 // and bare rock only dust.

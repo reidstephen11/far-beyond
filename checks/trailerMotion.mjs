@@ -13,15 +13,15 @@ globalThis.document = {
 const { init, create, step, operate } = await import('../crossing/simulation.js');
 const { world } = await import('../crossing/world.js');
 const { steering } = await import('../ridge/line.mjs');
-const { quadView } = await import('../src/render/quadTrailer.ts');
+const { boatView } = await import('../src/render/boatTrailer.ts');
 const { followBody } = await import('../src/render/followBody.ts');
 const { hitchPoint } = await import('../src/data/trailers.ts');
 const { obstacles } = world(new T.Scene());
 const c = create(await init(), obstacles, 'shortie', 209);
-c.towQuad();
+c.towBoat();
 for (const key of ['range', 'front', 'rear', 'crawl']) operate(c, key);
 const truck = new T.Group(),
-  view = quadView(null),
+  view = boatView(null),
   t = c.trailer;
 const ball = hitchPoint(c.vehicle.tuning);
 const onBody = (root, local) =>
@@ -39,8 +39,8 @@ for (let i = 0; i < 900; i++) {
     const gap = onBody(truck, ball).distanceTo(onBody(view.root, t.tuning.coupling));
     assert.ok(gap < 1e-6, 'The rendered coupling left the truck');
   }
-  // Change in travel per frame at the back of the luggage rack.
-  const rack = onBody(view.root, { x: 0, y: 1.07, z: 0.76 });
+  // Change in travel per frame at the back of the bait board.
+  const rack = onBody(view.root, { x: 0, y: 1.68, z: 0.7 });
   if (before) jolts.push(before.add(rack).addScaledVector(last, -2).length());
   before = last;
   last = rack;
