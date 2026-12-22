@@ -10,6 +10,7 @@ import { willysCabin, willysTuning } from './willys';
 import { jeepCabin, jeepTuning } from './jeep';
 import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
+import { bigBroncoCabin, bigBroncoTuning } from './bigBronco';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
 import { perentieTuning } from './perentie';
@@ -32,6 +33,8 @@ export interface DialLayout {
   max: number;
   major: number;
   minor: number;
+  /** Needle colour when ivory would not show, as on a white face. */
+  needle?: string;
 }
 
 /** Where the driver sits and what they look at (vehicle frame). */
@@ -375,6 +378,13 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.05,
     cabin: rangieCabin,
   },
+  bigbronco: {
+    tuning: bigBroncoTuning,
+    blurb:
+      '1979 Ford Bronco trail rig: 545 ci big-block V8 with a lumpy cam, automatic, one-ton axles, 42 inch tyres, cage and coils.',
+    cameraScale: 1.2,
+    cabin: bigBroncoCabin,
+  },
   perentie: {
     tuning: perentieTuning,
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
@@ -533,7 +543,8 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
   willys: {
     tuning: willysTuning,
     cabin: willysCabin,
-    blurb: '1943–44 Willys MB jeep, 2.2 L Go Devil petrol four, three-speed manual and part-time four-wheel drive.',
+    blurb:
+      '1943–44 Willys MB jeep, 2.2 L Go Devil petrol four, three-speed manual and part-time four-wheel drive.',
   },
   jeep: {
     tuning: jeepTuning,
@@ -593,6 +604,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'lc79',
   'sooty80',
   'willys',
+  'bigbronco',
 ];
 
 export function isVehicleId(x: unknown): x is VehicleId {

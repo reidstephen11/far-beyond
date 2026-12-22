@@ -69,7 +69,19 @@ function run(surface, { id = 'shortie', gas = 1, mode = '4H', speed = 8, steer =
   return { right, left, slide, spin, frontSpin, extra, angle, yaw };
 }
 
-for (const id of ['shortie', 'perentie', 'triton', 'rodeo', 'ranger', 'gq', 'jeep', 'sooty80', 'willys', 'rangie']) {
+for (const id of [
+  'shortie',
+  'perentie',
+  'triton',
+  'rodeo',
+  'ranger',
+  'gq',
+  'jeep',
+  'sooty80',
+  'willys',
+  'rangie',
+  'bigbronco',
+]) {
   const dirt = run(S.Dirt, { id });
   const mud = run(S.Mud, { id });
   for (const result of [dirt, mud]) {

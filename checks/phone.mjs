@@ -11,6 +11,7 @@ const rig =
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
     rangie: 'Range Rover',
+    bigbronco: 'Bronco ’79',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     perentie: 'Perentie',

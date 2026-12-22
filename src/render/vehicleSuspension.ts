@@ -18,6 +18,8 @@ export interface SuspensionLayout {
   radiusArmAxleX: number;
   radiusArmChassisX: number;
   rearDamperOffset: number;
+  /** One-ton axles: thicker tubes, a bigger differential under a skid, and a truss over the housing. */
+  heavyAxles?: boolean;
   /**
    * Leaf springs only: the height of each shock's top eye when the body gives it somewhere to
    * hang (an inner wing, a wheel tub). The shock then ends in a bracket there, where it would
@@ -116,6 +118,31 @@ export class VehicleSuspension {
     axle.geometry(new THREE.SphereGeometry(0.13, 16, 10), dark);
     axle.pop();
     axle.ring(offsetX, 0, 0.09, 0.092, 0.008, steel);
+    if (layout.heavyAxles) {
+      axle.rod({ x: -hub + 0.16, y: 0, z: 0 }, { x: hub - 0.16, y: 0, z: 0 }, 0.064, dark);
+      axle.push().translate(offsetX, 0, 0).scale(1.1, 1, 1);
+      axle.geometry(new THREE.SphereGeometry(0.152, 20, 12), dark);
+      axle.pop();
+      // Ten bolts round the cover, both faces, so the one shape serves front and rear.
+      for (const face of [-1, 1])
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI) / 5;
+          const p = { x: offsetX + Math.cos(a) * 0.1, y: Math.sin(a) * 0.1, z: face * 0.1 };
+          axle.rod(p, { ...p, z: face * 0.122 }, 0.008, steel);
+        }
+      // The truss: a bar over the housing on webs down to each tube.
+      axle.rod({ x: -0.44, y: 0.105, z: 0 }, { x: -0.12, y: 0.17, z: 0 }, 0.016, steel);
+      axle.rod({ x: -0.12, y: 0.17, z: 0 }, { x: 0.28, y: 0.17, z: 0 }, 0.016, steel);
+      axle.rod({ x: 0.28, y: 0.17, z: 0 }, { x: 0.44, y: 0.105, z: 0 }, 0.016, steel);
+      for (const [x, top] of [
+        [-0.44, 0.11],
+        [-0.28, 0.137],
+        [-0.12, 0.172],
+        [0.28, 0.172],
+        [0.44, 0.11],
+      ])
+        axle.block(x, top / 2, 0, 0.012, top, 0.05, steel, M.Metal, BodyZone.Trim);
+    }
     const leaves = new VehicleBuilder();
     for (const side of springs === 'leaf' && !mb ? [-1, 1] : []) {
       for (let leaf = 0; leaf < 4; leaf++) {

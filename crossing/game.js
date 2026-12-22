@@ -190,6 +190,7 @@ async function play() {
     sooty80: 'Sooty MkII',
     willys: 'Willys MB',
     rangie: 'Range Rover',
+    bigbronco: 'Bronco ’79',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);
