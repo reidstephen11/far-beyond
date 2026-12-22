@@ -6,11 +6,13 @@ import { CrawlSounds } from './crawlSounds';
 import { createNoiseBank, type NoiseBank } from './buffers';
 import { EngineSound, HornSound } from './engineSound';
 import type { AudioFrame } from './frame';
-import { knockLevel, thumpLevel, trailerBumpLevel } from './mix';
+import { shiftClunk, gearChange, transferClunk, type DrivelineOut } from './driveline';
+import { bottomOutLevel, knockLevel, thumpLevel, trailerBumpLevel } from './mix';
 import {
-  clunk,
+  bottomOut,
   dentCrunch,
   knock,
+  locker,
   puncture,
   ratchet,
   rockSlide,
@@ -38,6 +40,8 @@ interface Graph {
   engineBus: GainNode;
   ambienceBus: GainNode;
   fxBus: GainNode;
+  /** Levers and switches in the driver's hand: heard clearly, not through the floor. */
+  handBus: GainNode;
   uiBus: GainNode;
   engine: EngineSound;
   horn: HornSound;
@@ -85,7 +89,8 @@ export class AudioSystem {
   private failed = false;
   /** A statechange listener is on the context, waiting for it to run. */
   private stateWatched = false;
-  private lastGear = 0;
+  private lastGear = { gear: 0, neutral: false };
+  private mass = 2000;
   private vehicle: VehicleId = 'shortie';
   private readonly buf = new Float32Array(1024);
 
@@ -201,6 +206,7 @@ export class AudioSystem {
     const ambienceDuck = gain(master);
     const engineBus = gain(vehicleDuck, 0);
     const fxBus = gain(vehicleDuck);
+    const handBus = gain(master);
     const ambienceBus = gain(ambienceDuck, 0);
     const uiBus = gain(master);
     const g: Graph = {
@@ -214,6 +220,7 @@ export class AudioSystem {
       engineBus,
       ambienceBus,
       fxBus,
+      handBus,
       uiBus,
       engine: new EngineSound(ctx, engineBus, noise),
       horn: new HornSound(ctx, fxBus),
@@ -276,14 +283,16 @@ export class AudioSystem {
     g.horn.set(f.horn && !f.paused);
     g.tyres.update(f.wheels, f.speed);
     g.crawl.update(f.crawl);
-    // Selecting drive or reverse clunks through the driveline; with a manual gearbox
-    // every change of gear (and into or out of neutral) does.
-    const gearKey = f.neutral ? -0.25 : f.gear;
-    const changed = f.manualGearbox
-      ? gearKey !== this.lastGear
-      : Math.sign(f.gear + 0.5) !== Math.sign(this.lastGear + 0.5);
-    if (changed && !f.paused) clunk(g.ctx, g.fxBus, g.noise, 'gear');
-    this.lastGear = f.manualGearbox ? gearKey : f.gear;
+    this.mass = f.mass;
+    const change = gearChange(this.lastGear, f, f.shiftTimer > 0);
+    if (change && !f.paused)
+      shiftClunk(this.driveline(g), {
+        kind: change,
+        seconds: f.shiftTimer,
+        effort: f.engine.throttle,
+        mass: f.mass,
+      });
+    this.lastGear = { gear: f.gear, neutral: f.neutral };
     g.winch.update(f.winch);
     g.trailer.update(f.paused ? null : f.trailer);
     g.ambience.update(f.ambience);
@@ -321,6 +330,13 @@ export class AudioSystem {
     else t.tipped(drums);
   }
 
+  /** The suspension ran out of travel (closing speed, m/s). */
+  bottomOut(speed: number): void {
+    const g = this.live();
+    const level = bottomOutLevel(speed);
+    if (g && level > 0) bottomOut(g.ctx, g.fxBus, g.noise, level);
+  }
+
   /** The chassis knocked a rock (impulse, N·s). */
   bodyKnock(impulse: number): void {
     const g = this.live();
@@ -328,8 +344,12 @@ export class AudioSystem {
     if (g && level > 0) knock(g.ctx, g.fxBus, g.noise, level);
   }
 
-  /** Transfer-case range change or an air locker engaging / releasing. */
-  drivetrainClunk(kind: 'range' | 'lockOn' | 'lockOff' | 'windup'): void {
+  private driveline(g: Graph): DrivelineOut {
+    return { ctx: g.ctx, noise: g.noise, floor: g.fxBus, hand: g.handBus };
+  }
+
+  /** The transfer case into or out of low range or four-wheel drive, or an air locker. */
+  drivetrainClunk(kind: 'range' | 'fourWheel' | 'lockOn' | 'lockOff' | 'windup'): void {
     const g = this.live();
     if (!g) return;
     if (kind === 'windup') {
@@ -350,19 +370,21 @@ export class AudioSystem {
         osc.disconnect();
         gain.disconnect();
       };
-    } else clunk(g.ctx, g.fxBus, g.noise, kind);
+    } else if (kind === 'range' || kind === 'fourWheel')
+      transferClunk(this.driveline(g), kind === 'range', this.mass);
+    else locker(g.ctx, g.fxBus, g.noise, kind === 'lockOn');
   }
 
   /** The handbrake ratchets on or clunks off. */
   parkBrake(on: boolean): void {
     const g = this.live();
-    if (g) ratchet(g.ctx, g.fxBus, g.noise, on);
+    if (g) ratchet(g.ctx, g.fxBus, g.handBus, g.noise, on);
   }
 
   /** The headlight switch clicks (high: the high-beam stalk). */
   lightSwitch(high: boolean): void {
     const g = this.live();
-    if (g) switchClick(g.ctx, g.fxBus, g.noise, high);
+    if (g) switchClick(g.ctx, g.handBus, g.noise, high);
   }
 
   /** Mechanical damage: a tyre cut, a suspension corner bent, the engine hurt or wrecked. */

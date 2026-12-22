@@ -87,6 +87,13 @@ export function thumpLevel(speed: number): number {
   return 0.15 + 0.85 * clamp01((speed - t.from) / (t.full - t.from));
 }
 
+/** Loudness (0..1) of the suspension bottoming out at a closing speed; 0 below the threshold. */
+export function bottomOutLevel(speed: number): number {
+  const b = audioTuning.bottomOut;
+  if (speed < b.from) return 0;
+  return 0.35 + 0.65 * clamp01((speed - b.from) / (b.full - b.from));
+}
+
 /** Engine output gain from rpm, load and throttle (before the volume setting). */
 export function engineGain(
   rpm: number,
