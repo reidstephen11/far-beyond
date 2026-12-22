@@ -3,9 +3,9 @@ import { burst, type NoiseBank } from './buffers';
 import { filter, gain, pluck, ring, thud } from './oneShots';
 
 /**
- * The heavy parts of the driveline: gear changes and the transfer case. Each is a run of
- * separate knocks (lever, cogs, then the slack taken up through the shafts), because a
- * single thud sounds like a bump in the road. The weight sits at 90 to 400 Hz as well as
+ * The transfer case, and which gear changes are heard (their sound is in gearChange.ts).
+ * The transfer case is a run of separate knocks (lever, cogs, then the slack taken up
+ * through the shafts), because a single thud sounds like a bump in the road. The weight sits at 90 to 400 Hz as well as
  * below it, so it still lands on a phone's speaker.
  */
 
@@ -19,20 +19,9 @@ export interface DrivelineOut {
   hand: AudioNode;
 }
 
-export interface GearChange {
-  /** up or down a gear, into neutral, or between forward and reverse. */
-  kind: GearChangeKind;
-  /** Time until the drive takes up again (s). */
-  seconds: number;
-  /** 0..1, how hard the drive comes back in. */
-  effort: number;
-  /** Vehicle mass (kg): a heavier truck's gearbox is bigger, so lower and slower to settle. */
-  mass: number;
-}
-
 export type GearChangeKind = 'up' | 'down' | 'neutral' | 'direction';
 
-/** Pitch of a truck's gearbox relative to a 2 tonne one. */
+/** Pitch of a truck's transfer case relative to a 2 tonne one. */
 export function boxPitch(mass: number): number {
   return Math.min(1.2, Math.max(0.72, Math.pow(2000 / mass, 0.3)));
 }
@@ -101,29 +90,6 @@ function slack(o: DrivelineOut, at: number, pitch: number, level: number): void 
   thud(o.ctx, o.floor, second, 68 * pitch, level * 0.6, 0.12);
   thud(o.ctx, o.floor, second, 152 * pitch, level * 0.9, 0.08);
   clack(o, o.floor, second, 950 * pitch, level * 0.9, 0.016);
-}
-
-/** The lever pulled out of one slot and shoved into the next, the cogs, then the drive coming in. */
-export function shiftClunk(o: DrivelineOut, c: GearChange): void {
-  const S = audioTuning.clunk.shift;
-  const at = o.ctx.currentTime;
-  // No two changes land quite the same.
-  const pitch = boxPitch(c.mass) * (0.95 + Math.random() * 0.1);
-  const L = S.gain * (0.9 + Math.random() * 0.2);
-  // Out of gear.
-  clack(o, o.hand, at, 1500, L * S.lever, 0.014);
-  thud(o.ctx, o.hand, at, 205, L * S.lever * 0.8, 0.04);
-  if (c.kind === 'neutral') {
-    thunk(o, at + 0.05, pitch * 1.15, L * 0.45, 0.7);
-    return;
-  }
-  // Into the next: down a gear and into reverse, the cogs have further to catch up.
-  const mesh = at + Math.min(S.mesh, c.seconds * 0.45);
-  const rough = c.kind === 'up' ? 0.5 : c.kind === 'down' ? 0.8 : 1;
-  graunch(o, mesh - 0.065, 0.065, 1050 * pitch, L * S.graunch * rough);
-  thunk(o, mesh, c.kind === 'up' ? pitch : pitch * 0.92, L);
-  clack(o, o.hand, mesh, 1150, L * S.lever, 0.018);
-  slack(o, at + Math.max(c.seconds, S.mesh + 0.09), pitch, L * (0.3 + 0.7 * c.effort) * S.slack);
 }
 
 /**

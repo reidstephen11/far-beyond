@@ -6,7 +6,8 @@ import { CrawlSounds } from './crawlSounds';
 import { createNoiseBank, type NoiseBank } from './buffers';
 import { EngineSound, HornSound } from './engineSound';
 import type { AudioFrame } from './frame';
-import { shiftClunk, gearChange, transferClunk, type DrivelineOut } from './driveline';
+import { gearChange, transferClunk, type DrivelineOut } from './driveline';
+import { GearClick } from './gearChange';
 import { bottomOutLevel, knockLevel, thumpLevel, trailerBumpLevel } from './mix';
 import {
   bottomOut,
@@ -43,6 +44,7 @@ interface Graph {
   /** Levers and switches in the driver's hand: heard clearly, not through the floor. */
   handBus: GainNode;
   uiBus: GainNode;
+  gearClick: GearClick;
   engine: EngineSound;
   horn: HornSound;
   tyres: TyreSound;
@@ -222,6 +224,7 @@ export class AudioSystem {
       fxBus,
       handBus,
       uiBus,
+      gearClick: new GearClick(ctx, handBus),
       engine: new EngineSound(ctx, engineBus, noise),
       horn: new HornSound(ctx, fxBus),
       tyres: new TyreSound(ctx, fxBus, noise),
@@ -285,13 +288,7 @@ export class AudioSystem {
     g.crawl.update(f.crawl);
     this.mass = f.mass;
     const change = gearChange(this.lastGear, f, f.shiftTimer > 0);
-    if (change && !f.paused)
-      shiftClunk(this.driveline(g), {
-        kind: change,
-        seconds: f.shiftTimer,
-        effort: f.engine.throttle,
-        mass: f.mass,
-      });
+    if (change && !f.paused) g.gearClick.play(change);
     this.lastGear = { gear: f.gear, neutral: f.neutral };
     g.winch.update(f.winch);
     g.trailer.update(f.paused ? null : f.trailer);
