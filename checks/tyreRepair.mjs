@@ -20,7 +20,7 @@ const { obstacles } = world(new T.Scene());
 const dt = 1 / 60;
 function parked(trailer = false) {
   const c = create(R, obstacles, 'shortie');
-  if (trailer) c.towQuad();
+  if (trailer) c.towBoat();
   c.phase = 'driving';
   return c;
 }

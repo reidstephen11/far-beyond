@@ -591,9 +591,7 @@ async function play() {
         ? 'Pull forward to straighten the trailer'
         : t.tiltDeg() >= 35
           ? 'Trailer tipping · ease off'
-          : t.tyres.includes(0)
-            ? 'Flat trailer tyre'
-            : '';
+          : '';
       if (warning && warning !== c.towWarning) hud.toast(warning, 2400);
       c.towWarning = warning;
     }
