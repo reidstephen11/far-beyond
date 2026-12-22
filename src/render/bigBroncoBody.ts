@@ -651,7 +651,7 @@ function roof(b: VehicleBuilder): void {
   // Trim over the screen, along the window sills and over the whole roof.
   b.rod(v(-0.7, R.edge - 0.006, -0.432), v(0.7, R.edge - 0.006, -0.432), 0.022, C.liner, M.Fabric, Z.Trim);
   for (const s of sides)
-    b.block(s * 0.838, S.BELT + 0.004, -0.02, 0.05, 0.03, 1.3, C.liner, M.Fabric, Z.Trim, 0.008);
+    b.block(s * 0.832, S.BELT - 0.006, -0.045, 0.07, 0.05, 1.37, C.liner, M.Fabric, Z.Trim, 0.008);
   b.block(
     0,
     R.edge - 0.012,
@@ -690,7 +690,7 @@ function tail(b: VehicleBuilder): void {
   const panel = rect(-0.77, 0.405, 0.77, 0.67, 0.035);
   sheet(b, 1, outline, face(), C.paint, M.Paint, [panel], 0.055);
   well(b, lay(closed(panel), face()), lay(closed(panel), face(-0.014)), C.paint, M.Paint);
-  sheet(b, 1, panel, face(-0.014), C.paint, M.Paint, [], 0.2);
+  sheet(b, 1, panel, face(-0.014), C.paint, M.Paint, [], 0.055);
   printOn(b, 'tail', Z.Rear, (u, t) => face(-0.011)(-(u - 0.5) * 1.2, 0.448 + 0.18 * t), 10);
   gap(
     b,
