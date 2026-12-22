@@ -316,7 +316,8 @@ export class Trailer {
       const w = this.wheels[i];
       c.setWheelFrictionSlip(i, this.tuning.lateralGrip * surfaceGrip(w.surface, this.env.wetness));
       c.setWheelRadius(i, this.tuning.wheelRadius * (this.tyres[i] > 0 ? 1 : 0.65));
-      const rolling = w.contact ? surfaces[w.surface].rollingResistance * w.load : 0;
+      const drag = Math.max(surfaces[w.surface].rollingResistance, this.tuning.firmDrag ?? 0);
+      const rolling = w.contact ? drag * w.load : 0;
       c.setWheelBrake(
         i,
         (chocked ? trailerTuning.chockForce : rolling + (1 - this.tyres[i]) * w.load * 0.1) * dt,
