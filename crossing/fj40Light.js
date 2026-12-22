@@ -92,7 +92,18 @@ export function vehicleLight(renderer, scene, model) {
   function shade(m, ground) {
     const prev = m.onBeforeCompile,
       key = m.customProgramCacheKey();
-    const bias = (ground ? 0.0099 : 0.015345) / (light.far - light.near);
+    const span = light.far - light.near;
+    const bias = (ground ? 0.0099 : 0.015345) / span;
+    // Paint that faces away from the sun crosses several depths inside one texel.
+    // Without extra bias for that slope, the truck shadows itself in stripes.
+    // The bias runs along the sun ray, so a shallow panel only moves by about a texel.
+    // Take the derivatives outside the branch below, where GLSL defines them.
+    const slopeBias = ground
+      ? 'float fjSlope=0.;'
+      : `vec3 across=dFdx(fjUV), down=dFdy(fjUV);
+        vec2 slope=abs(vec2(down.y*across.z-across.y*down.z, across.x*down.z-down.x*across.z))
+          / max(abs(across.x*down.y-across.y*down.x),1e-12);
+        float fjSlope=min(dot(slope,vec2(${(0.00085 + 1 / n).toFixed(7)})),${(0.5 / span).toFixed(7)});`;
     m.customProgramCacheKey = () => key + '-fj-sun-' + ground;
     m.onBeforeCompile = function (s, r) {
       prev.call(this, s, r);
@@ -110,9 +121,10 @@ export function vehicleLight(renderer, scene, model) {
         s.fragmentShader.replace(
           '#include <lights_fragment_end>',
           `#include <lights_fragment_end>
+        ${slopeBias}
         if(all(lessThan(abs(fjUV - .5),vec3(.499)))){
           vec3 coord=fjUV;
-          coord.z -= ${bias.toFixed(7)};
+          coord.z -= ${bias.toFixed(7)} + fjSlope;
           vec2 d=vec2(.00085, .00044);
           float lit=.25*(texture(fjSun,coord+vec3(d,0.))+texture(fjSun,coord-vec3(d,0.))
             +texture(fjSun,coord+vec3(d.y,-d.x,0.))+texture(fjSun,coord-vec3(d.y,-d.x,0.)));
