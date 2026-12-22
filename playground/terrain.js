@@ -163,6 +163,7 @@ export function puddles(scene) {
     fragmentShader: `${tyreFoam}
 uniform sampler2D soilNoise;varying float depth;varying vec3 w;uniform float clock; varying float wash;uniform samplerCube canopySky;
    void main(){
+    if(insideCabin(w)) discard;
     vec3 v=normalize(cameraPosition-w);
     vec3 noise=texture2D(soilNoise,w.xz*.88+vec2(clock*.007,0.)).rgb-.5;
     float wave=sin(w.x*18.+w.z*25.+clock)*.006+noise.b*.073;

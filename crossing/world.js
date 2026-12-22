@@ -175,6 +175,7 @@ export function creek(scene) {
    uniform mat4 sunSpace;
    varying vec3 w; varying float d; uniform samplerCube canopySky; uniform float t;varying float wash;
    void main(){
+    if(insideCabin(w)) discard;
     vec2 a=w.xz;
     vec2 chop=texture2D(foamMap,a*.32+vec2(.21,.018)*t).gb;
     float grain=clamp(dot(chop-.5,vec2(3.,2.)),-1.,1.);
@@ -651,7 +652,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
-  if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap, barkMap);
+  if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
   if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);

@@ -1,4 +1,4 @@
-import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
+import { cabin, tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -115,6 +115,7 @@ export function pools(scene) {
         return sin(edge*115.)*exp(-abs(edge)*25.)*(1.-age);
       }
       void main(){
+        if(insideCabin(world)) discard;
         vec2 p=world.xz,v=p-truck.xy;
         float along=dot(travel,v), across=abs(dot(vec2(-travel.y,travel.x),v));
         vec2 stream=p-current*time*vec2(1.27,-.13);
@@ -190,6 +191,8 @@ export function pools(scene) {
   };
   scene.add(lake);
   const u = lake.material.uniforms;
+  // The reflector clones its uniforms. Keep following the one cabin.
+  Object.assign(u, cabin);
   const weather = scene.userData.weather;
   const rain = weather ? null : showers(scene);
   return (t, c) => {
