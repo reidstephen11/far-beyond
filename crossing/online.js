@@ -159,7 +159,9 @@ export function online({ room, vehicle, scene, server, trip }) {
     resolveReady;
   const ready = new Promise((resolve) => {
     resolveReady = resolve;
-    setTimeout(() => resolve(false), 4000);
+    // Building the truck can hold up the page past the 4 s. The half second lets a reply that
+    // is already waiting be read, so two drivers don't start on the same spot.
+    setTimeout(() => setTimeout(() => resolve(false), 500), 4000);
   });
   function connect() {
     clearTimeout(retry);
