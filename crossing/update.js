@@ -55,3 +55,22 @@ export function takeUpdates() {
     });
   });
 }
+
+/** Wait for a newer game to download and reload the page. Returns if there isn't one. */
+export async function newerGame() {
+  const sw = navigator.serviceWorker;
+  if (!import.meta.env.PROD || !sw?.controller) return;
+  try {
+    const reg = await sw.ready;
+    await reg.update();
+    const worker = reg.installing ?? reg.waiting;
+    if (!worker) return;
+    // takeUpdates() reloads the page once this copy is in charge. A failed download carries on.
+    await new Promise((done) => {
+      worker.addEventListener('statechange', () => worker.state === 'redundant' && done());
+      setTimeout(done, 120000);
+    });
+  } catch {
+    // Offline: play the copy that is here.
+  }
+}

@@ -7,6 +7,7 @@ import { sprig } from './leaves.js';
 import { shape } from './terrain.js';
 import { noise } from './noise.js';
 import { reach } from './plan.js';
+import { out as distance } from './circuit.js';
 import { rockMaterial } from './ground.js';
 
 const { sin, cos, floor, hypot, PI } = Math;
@@ -83,14 +84,15 @@ export function plants(scene, land, rocks, phone) {
   }
   const buried = (x, s) =>
     (near.get(floor(x / 4) + ',' + floor(s / 4)) ?? []).some((b) => hypot(b.x - x, b.s - s) < b.r * 0.9);
-  const tries = phone ? 80000 : 300000;
+  const tries = phone ? 98000 : 368000,
+    south = reach + 122;
   for (let i = 0; i < tries; i++) {
     const x = (rnd() * 2 - 1) * (reach + 24),
-      s = (rnd() * 2 - 1) * (reach + 24),
+      s = reach + 24 - rnd() * (reach + 24 + south),
       pick = rnd(),
       size = rnd(),
       tone = rnd();
-    if (hypot(x, s) > reach + 24) continue;
+    if (distance(x, s) > reach + 24) continue;
     const o = shape(x, s);
     const patch = noise(x / 17, s / 17) + 0.5 * noise(x / 6, s / 6);
     if (pick > 0.975) {

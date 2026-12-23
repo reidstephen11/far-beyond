@@ -2,6 +2,7 @@ import * as T from 'three';
 import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import { grain } from '../tasmania/grain.js';
 import { waterAt, holes, pool, soak, bogs, creekLine, upstream } from './terrain.js';
+import { place, splash, splashAt } from './circuit.js';
 import { sunward } from './sky.js';
 
 const { floor, ceil, hypot } = Math;
@@ -135,6 +136,8 @@ export function water(scene, land, sun) {
   const [cx, cs] = soak.frame.at(27, 0),
     r = Math.max(...bogs.map(([u, v]) => hypot(u - 27, v))) + 7;
   sheet(soak.level - 0.17, floor(cx - r), ceil(cx + r), floor(cs - r), ceil(cs + r), 0.26, brown);
+  const dip = place(splash);
+  sheet(splashAt(dip.x, dip.s), dip.x - 17, dip.x + 17, dip.s - 17, dip.s + 17, 0.3, brown);
   return (time, c) => {
     uniforms.time.value = time;
     updateWheels(clear.uniforms, c, null, false);

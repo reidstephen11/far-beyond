@@ -10,6 +10,7 @@ import { plants } from './plants.js';
 import { water } from './water.js';
 import { station } from './station.js';
 import { sky, sunward, haze } from './sky.js';
+import { out as distance } from './circuit.js';
 
 const { sin, cos } = Math;
 export function landscape(scene, sun) {
@@ -65,9 +66,30 @@ export function landscape(scene, sun) {
   sun.color.setHex(0xffe2bd);
   sun.intensity = 4.5;
   // One shadow for the whole station, drawn once. The low sun flattens its shape across the light.
-  sun.target.position.set(0, 4, 0);
+  sun.target.position.set(-10, 4, 50);
   sun.position.copy(sunward).multiplyScalar(420).add(sun.target.position);
-  Object.assign(sun.shadow.camera, { left: -206, right: 206, bottom: -122, top: 122, near: 10, far: 830 });
+  sun.updateMatrixWorld();
+  sun.target.updateMatrixWorld();
+  const lens = sun.shadow.camera;
+  lens.position.copy(sun.position);
+  lens.lookAt(sun.target.position);
+  lens.updateMatrixWorld();
+  const view = new T.Box3(),
+    edge = new T.Vector3();
+  for (let a = 0; a < 6.283; a += 0.06) {
+    let r = 150;
+    while (distance(r * sin(a), r * cos(a)) < 200) r += 2;
+    edge.set(r * sin(a), height(r * sin(a), r * cos(a)), -r * cos(a));
+    view.expandByPoint(lens.worldToLocal(edge));
+  }
+  Object.assign(lens, {
+    left: view.min.x - 4,
+    right: view.max.x + 4,
+    bottom: view.min.y - 4,
+    top: view.max.y + 12,
+    near: 10,
+    far: 830,
+  });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(phone ? 3072 : 4096, phone ? 2048 : 4096);
   sun.shadow.normalBias = 0.09;

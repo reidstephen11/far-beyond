@@ -1,29 +1,38 @@
 // One mesh for the picture, the tyres and the scenery. Two-metre squares out on the plain,
 // split into smaller ones along the tracks and creek, and smaller again on the obstacles.
-import { shape, frame, creekAt, roadAt, upstream, crestLine } from './terrain.js';
+import { shape, frame, creekAt, roadAt, upstream, crestLine, heaps } from './terrain.js';
 import { network } from './curve.js';
-import { heaps } from './terrain.js';
+import { out, lapAt, jump } from './circuit.js';
 
 const { abs, floor, min, max, hypot } = Math;
 export const CELL = 2;
-const INNER = 216;
-const lines = [];
-{
-  const beyond = [];
-  let at = INNER,
+// The close-up ground, in metres east and north. It runs further south to take in the circuit.
+const WEST = -216,
+  EAST = 216,
+  SOUTH = -320,
+  NORTH = 216;
+function spread(from, to) {
+  const lines = [],
+    beyond = [];
+  let at = 0,
     step = CELL;
-  while (at < 860) {
+  while (at < 644) {
     step = min(9, step * 1.045);
     at += step;
     beyond.push(at);
   }
-  for (const v of [...beyond].reverse()) lines.push(-v);
-  for (let v = -INNER; v <= INNER; v += CELL) lines.push(v);
-  lines.push(...beyond);
+  for (const v of [...beyond].reverse()) lines.push(from - v);
+  for (let v = from; v <= to; v += CELL) lines.push(v);
+  lines.push(...beyond.map((v) => to + v));
+  return lines;
 }
-const n = lines.length - 1;
-const first = lines.indexOf(-INNER),
-  last = lines.indexOf(INNER);
+const across = spread(WEST, EAST),
+  up = spread(SOUTH, NORTH);
+const n = across.length - 1,
+  rows = up.length - 1;
+const first = [across.indexOf(WEST), up.indexOf(SOUTH)],
+  last = [across.indexOf(EAST), up.indexOf(NORTH)];
+const within = (i, j) => i >= first[0] && i < last[0] && j >= first[1] && j < last[1];
 
 const boxes = [
   // Area, from and to along its heading, half width, squares along each 2 m edge.
@@ -40,8 +49,10 @@ const dig = frame('the-diggings');
 
 /** How finely to split the square centred here. */
 function detail(x, s) {
-  const r = hypot(x, s);
+  const r = out(x, s);
   let level = r < 196 ? 2 : 1;
+  const lap = lapAt(x, s);
+  if (lap && lap.d < 17) level = lap.d < 9 && Math.abs(lap.l - jump) < 12 ? 8 : 4;
   const wash = creekAt(x, s);
   if (wash && r < 208) {
     const q = upstream(x, s);
@@ -70,17 +81,17 @@ export function ground() {
 }
 
 function build() {
-  const levels = new Uint8Array(n * n);
+  const levels = new Uint8Array(n * rows);
   let points = 0;
-  for (let j = 0; j < n; j++)
+  for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {
-      const inside = i >= first && i < last && j >= first && j < last;
-      const level = inside ? detail((lines[i] + lines[i + 1]) / 2, (lines[j] + lines[j + 1]) / 2) : 1;
+      const inside = within(i, j);
+      const level = inside ? detail((across[i] + across[i + 1]) / 2, (up[j] + up[j + 1]) / 2) : 1;
       levels[j * n + i] = level;
       points += (level + 1) ** 2;
     }
   // Shared corners and edges use one vertex, so normals and tyres cross them smoothly.
-  const offset = new Uint32Array(n * n);
+  const offset = new Uint32Array(n * rows);
   const lattice = new Uint32Array(points);
   const xs = [],
     ss = [];
@@ -98,14 +109,14 @@ function build() {
     return xs.length - 1;
   };
   let at = 0;
-  for (let j = 0; j < n; j++)
+  for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {
       const level = levels[j * n + i];
       offset[j * n + i] = at;
-      const x = lines[i],
-        s = lines[j],
-        w = lines[i + 1] - x,
-        h = lines[j + 1] - s;
+      const x = across[i],
+        s = up[j],
+        w = across[i + 1] - x,
+        h = up[j + 1] - s;
       for (let b = 0; b <= level; b++)
         for (let a = 0; a <= level; a++)
           lattice[at++] = vertex(x + (w * a) / level, s + (h * b) / level, i, j, a, b, level);
@@ -141,13 +152,13 @@ function build() {
       }
     }
   };
-  for (let j = 0; j < n; j++)
+  for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {
       const cell = j * n + i,
         level = levels[cell],
         row = level + 1;
       if (level === 1) continue;
-      const other = (a, b) => (a < 0 || b < 0 || a >= n || b >= n ? level : levels[b * n + a]);
+      const other = (a, b) => (a < 0 || b < 0 || a >= n || b >= rows ? level : levels[b * n + a]);
       let c;
       if ((c = other(i - 1, j)) < level) seam(cell, level, c, (k) => k * row);
       if ((c = other(i + 1, j)) < level) seam(cell, level, c, (k) => k * row + level);
@@ -158,11 +169,11 @@ function build() {
   // Triangles in square tiles, so distant and hidden ground can be skipped.
   const TILE = 14;
   const tiles = new Map();
-  for (let j = 0; j < n; j++)
+  for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {
-      const inside = i >= first && i < last && j >= first && j < last;
+      const inside = within(i, j);
       const key = inside
-        ? floor((i - first) / TILE) * 64 + floor((j - first) / TILE)
+        ? floor((i - first[0]) / TILE) * 64 + floor((j - first[1]) / TILE)
         : 1e5 + floor(i / 26) * 64 + floor(j / 26);
       if (!tiles.has(key)) tiles.set(key, []);
       tiles.get(key).push(j * n + i);
@@ -219,9 +230,13 @@ function build() {
     normal[i + 2] /= l;
   }
 
-  const outer = (v) => {
+  const find = (lines, v) => {
     let lo = 0,
-      hi = n;
+      hi = lines.length - 1;
+    // The close-up squares are all one size.
+    const k = lines === across ? first[0] : first[1],
+      guess = k + floor((v - lines[k]) / CELL);
+    if (guess >= k && guess < (lines === across ? last[0] : last[1])) return guess;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
       if (lines[mid] <= v) lo = mid;
@@ -229,15 +244,14 @@ function build() {
     }
     return lo;
   };
-  const find = (v) => (v >= -INNER && v < INNER ? first + floor((v + INNER) / CELL) : outer(v));
   // The triangle under a point, exactly as drawn.
   function locate(x, s) {
-    const i = find(x),
-      j = find(s),
+    const i = find(across, x),
+      j = find(up, s),
       cell = j * n + i,
       level = levels[cell];
-    const u = min(1, max(0, (x - lines[i]) / (lines[i + 1] - lines[i]))) * level,
-      v = min(1, max(0, (s - lines[j]) / (lines[j + 1] - lines[j]))) * level;
+    const u = min(1, max(0, (x - across[i]) / (across[i + 1] - across[i]))) * level,
+      v = min(1, max(0, (s - up[j]) / (up[j + 1] - up[j]))) * level;
     const a = min(level - 1, floor(u)),
       b = min(level - 1, floor(v)),
       base = offset[cell] + b * (level + 1) + a;
@@ -258,5 +272,5 @@ function build() {
     const [a, wa, b, wb, c, wc] = locate(x, s);
     return normal[3 * a + 1] * wa + normal[3 * b + 1] * wb + normal[3 * c + 1] * wc;
   };
-  return { position, normal, blend, marks, index, parts, height, upright, count, levels, lines, n };
+  return { position, normal, blend, marks, index, parts, height, upright, count };
 }

@@ -38,6 +38,7 @@ for (const p of r.places) {
   assert.equal(spots.length, 6);
   for (const [i, [s, x]] of spots.entries()) {
     assert.ok(r.contains(x, s));
+    assert.equal(r.nearest(x, s).stop, p.stop);
     assert.equal(r.nearest(x, s), p, p.id + ' place ' + i + ' faces another area');
     const water = r.waterAt(x, s);
     assert.ok(water == null || water < ground(x, s) + 0.1, p.id + ' place ' + i + ' is under water');
@@ -104,6 +105,48 @@ rolled.vehicle.up = () => ({ y: 0.1 });
 visit(rolled, r.areas[0]);
 assert.ok(!rolled.found);
 
+// Laps of the circuit count only when every part is driven in order.
+const { place, length, clock } = await import('../flinders/circuit.js');
+const racer = truck();
+racer.phase = 'driving';
+const drive = (c, from, to) => {
+  for (let l = from; l <= to; l += 3) {
+    ({ x: c.x, s: c.s } = place(l));
+    c.time += 0.2;
+    r.progress(c);
+    assert.ok(!c.reason);
+  }
+};
+[racer.s, racer.x] = r.clearing(r.circuit.stop)[5];
+r.progress(racer);
+drive(racer, -8, 3);
+assert.equal(racer.race.laps, 0);
+assert.equal(racer.retryAt, r.circuit.stop);
+drive(racer, 6, length + 3);
+assert.equal(racer.race.laps, 1);
+assert.ok(Math.abs(racer.race.last - (length / 3) * 0.2) < 0.5);
+// Retry part way round goes back to the last marker, behind it and facing along the track.
+drive(racer, 6, length * 0.4);
+assert.equal(racer.retryAt, r.circuit.stop + 3);
+const spots = r.clearing(racer.retryAt);
+assert.equal(new Set(spots.map(String)).size, 6);
+const kept = clock(racer);
+const again = { ...truck(), phase: 'driving', retryAt: racer.retryAt };
+again.race = { ...racer.race, base: racer.race.base + racer.time };
+assert.equal(clock(again), kept);
+drive(again, length * 0.36, length + 3);
+assert.equal(again.race.laps, 2);
+// Cutting across to the far side, or driving round backwards, earns nothing.
+drive(again, 6, length * 0.2);
+drive(again, length * 0.7, length + 3);
+assert.equal(again.race.laps, 2);
+assert.ok(again.race.cut);
+for (let l = length; l > -length; l -= 3) {
+  ({ x: again.x, s: again.s } = place(l));
+  r.progress(again);
+}
+assert.equal(again.race.laps, 2);
+
 // Timed runs: any five flags in any order, then camp.
 const memory = new Map();
 const store = { getItem: (k) => memory.get(k), setItem: (k, v) => memory.set(k, v) };
@@ -137,5 +180,7 @@ for (const def of Object.values(challenges))
 console.log(
   'Quandong Station:',
   g.index.length / 3,
-  'triangles, 66 starting places, flags and scores passed',
+  'triangles,',
+  6 * r.places.length,
+  'starting places, flags, laps and scores passed',
 );

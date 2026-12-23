@@ -5,6 +5,7 @@ import { stream } from '../crossing/fracture.js';
 import { rockMaterial } from './ground.js';
 import { frame, ghan, roadAt } from './terrain.js';
 import { camp, areas } from './plan.js';
+import { raceway } from './raceway.js';
 
 const { sin, cos, PI, hypot, max, min, atan2, floor } = Math;
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -470,21 +471,38 @@ export function station(scene, obstacles, land, trees) {
     }
     shape.computeVertexNormals();
   }
+  /** Trucks hit a sign's board instead of passing through it. */
+  const stop = (b, w, h) => {
+    const { x, y, z, w: turn } = b.quaternion;
+    obstacles.push({
+      wood: true,
+      x: b.position.x,
+      y: b.position.y,
+      s: -b.position.z,
+      w,
+      h,
+      d: 0.12,
+      turn: { x, y, z, w: turn },
+    });
+  };
+  // Signs are painted on the front only.
   const sign = (x, s, heading, name, detail) => {
     const y = land.height(x, s);
     post(x, s, 2.1, 0.075, y);
     const face = new T.MeshLambertMaterial({ map: board(name, detail) });
-    const b = new T.Mesh(new T.BoxGeometry(2.3, 0.67, 0.07), [timber, timber, timber, timber, face, face]);
+    const b = new T.Mesh(new T.BoxGeometry(2.3, 0.67, 0.07), [timber, timber, timber, timber, face, timber]);
     b.quaternion.copy(yaw(heading));
     b.position.set(x, y + 1.62, -s).add(V(0, 0, 0.1).applyQuaternion(b.quaternion));
     b.castShadow = b.receiveShadow = true;
     scene.add(b);
+    stop(b, 2.3, 0.67);
   };
   for (const a of areas) {
     const f = frame(a.id);
     const narrow = a.id === 'gum-creek' || a.id === 'the-narrows';
     sign(
-      ...f.at(narrow ? 6 : 8.4, narrow ? -5.6 : -5.2),
+      // Clear of the way ahead for the truck on the left.
+      ...f.at(narrow ? 6 : 8.4, narrow ? -5.6 : -7.4),
       f.heading - 0.3,
       a.name,
       Math.round(hypot(a.flag[0] - a.x, a.flag[1] - a.s)) + ' m to the flag',
@@ -502,7 +520,9 @@ export function station(scene, obstacles, land, trees) {
     scene.add(flag);
     flags.push(flag);
   }
-  sign(camp.x + 5.8, camp.s + 9.5, 0.3, 'Quandong Station', 'Ten areas  ·  any order');
+  sign(camp.x + 7.4, camp.s + 9.5, 0.3, 'Quandong Station', 'Ten areas  ·  any order');
+  sign(-1, -120, 3.3, 'Claypan Circuit', 'Give way to racing trucks');
+  raceway({ scene, obstacles, land, piece, bar, post, sign, stop, timber, iron, yaw, cloth });
 
   for (const [material, list] of parts) {
     const mesh = new T.Mesh(
