@@ -181,6 +181,11 @@
   gap: 10px;
   grid-auto-rows: minmax(0, 1fr);
 }
+/* A long title shrinks to fit its row (garage.js) instead of widening it. */
+#setup {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
 #garage #climbs button {
   padding: 0;
   overflow: hidden;
@@ -255,6 +260,7 @@
 #garage #setup strong {
   margin-top: 2px;
   font-size: 24px;
+  white-space: nowrap;
 }
 #garage #setup button small {
   margin-top: 1px;
@@ -680,6 +686,12 @@
   }
   #garage .print::after {
     background: linear-gradient(#100d0c80, transparent 22%, transparent 52%, var(--dark));
+  }
+  /* Installed on a phone, the photo fades into the dark status bar above it. */
+  @media (display-mode: standalone) {
+    #garage .print::after {
+      background: linear-gradient(var(--dark), #100d0c80 7%, transparent 22%, transparent 52%, var(--dark));
+    }
   }
   #preview {
     object-position: 68% 60%;
