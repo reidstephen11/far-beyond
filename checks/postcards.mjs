@@ -6,7 +6,7 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'moab', 'flinders'];
+const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'moab'];
 const names = [
   'Wire Ridge',
   'Glasshouse',
@@ -46,6 +46,7 @@ async function expectSetup(p, id) {
       fraser: 'fraser',
       coffs: 'coffs',
       cape: 'cape',
+      smoko: 'smoko',
       moab: 'moab',
       flinders: 'flinders',
     }[id] ?? null,
@@ -76,7 +77,7 @@ try {
     [568, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'wire']) {
+    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'smoko', 'wire']) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
       await p.touchscreen.tap(pin.x + pin.width / 2, pin.y + pin.height / 2);
       await expectCard(p, id);
