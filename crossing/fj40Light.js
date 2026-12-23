@@ -37,8 +37,8 @@ export function creekLight(renderer, scene) {
 export function cabinLight(model) {
   const { geometry, material } = model.body;
   const { materialSlot, tag, position } = geometry.attributes;
-  // Trim between the doors, from the dash to the front seats, below the windscreen.
-  const cab = new T.Box3(new T.Vector3(-0.73, 0.22, -0.22), new T.Vector3(0.73, 0.9, 0.65));
+  // Trim between the doors, from the firewall to the back doors and up to the headlining.
+  const cab = new T.Box3(new T.Vector3(-0.78, 0.145, -0.44), new T.Vector3(0.78, 1.4, 1.9));
   const point = new T.Vector3();
   const insideCab = (i) => cab.containsPoint(point.fromBufferAttribute(position, i));
   for (let i = 0; i < position.count; i += 3) {

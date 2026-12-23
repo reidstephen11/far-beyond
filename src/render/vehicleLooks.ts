@@ -10,8 +10,12 @@ import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleId, VehicleTuning } from '../data/vehicle';
 import { buildVehicleBody } from './vehicleBody';
 import { buildVehicleWheel } from './vehicleWheel';
-import { buildFj40GlbBody, buildFj40GlbWheel, fj40GlbActive, fj40GlbHeadlamps } from './fj40Glb';
-import { FJ40_GEAR_DROP, buildRackPlank } from './vehicleEquipment';
+import { buildFj40Body } from './fj40Body';
+import { buildFj40Boards } from './fj40Gear';
+import { fj40Finish } from './fj40Paint';
+import { HEADLAMPS as FJ40_HEADLAMPS } from './fj40Shape';
+import { buildFj40Wheel } from './fj40Wheel';
+import { buildRackPlank } from './vehicleEquipment';
 import {
   WIDEN as PATROL_WIDEN,
   DRIVING_LAMP_X as PATROL_LAMP_X,
@@ -101,28 +105,16 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
   },
   shortie: {
     name: '40-series-4wd',
-    // fj40-blender-test: the Blender GLB when it has loaded (?fj40=code for the code body).
-    body: (t, w) => (fj40GlbActive() ? buildFj40GlbBody(t, w) : buildVehicleBody(t, w)),
-    wheel: (t) => (fj40GlbActive() ? buildFj40GlbWheel(t) : buildVehicleWheel(t)),
-    plank: (index) => {
-      const g = buildRackPlank(index);
-      if (fj40GlbActive()) g.translate(0, FJ40_GEAR_DROP, 0);
-      return g;
-    },
+    body: (t) => buildFj40Body(t),
+    wheel: (t) => buildFj40Wheel(t),
+    plank: buildFj40Boards,
     paint: { roughness: 0.39, metalness: 0.14, clearcoat: 0.7, clearcoatRoughness: 0.24 },
+    finish: fj40Finish,
     springs: 'leaf',
-    // The Blender body has an inner wing over each front shock and a wheel tub over each rear
-    // one: the shocks hang from brackets there (y 0.335 and 0.40), not from open towers. Their
-    // lower eyes are 0.52 m out on the axle, 75 mm inboard of the tyres' inner faces.
-    get suspension() {
-      return fj40GlbActive()
-        ? { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.32, rear: 0.38, axleX: 0.52 } }
-        : undefined;
-    },
-    get lamps() {
-      const glb = fj40GlbActive() ? fj40GlbHeadlamps() : [];
-      return { head: glb.length === 2 ? glb : fortySeriesHeadlamps };
-    },
+    // The shocks hang from brackets on the inner guards and the wheel boxes, not from open
+    // towers. Their lower eyes are 0.52 m out on the axle, 75 mm inboard of the tyres' inner faces.
+    suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.32, rear: 0.38, axleX: 0.52 } },
+    lamps: { head: FJ40_HEADLAMPS },
   },
   forty: {
     name: '40-series-4wd-code',

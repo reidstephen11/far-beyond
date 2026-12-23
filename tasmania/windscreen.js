@@ -8,7 +8,7 @@ const screens = {
   bigbronco: [1.0, -0.735, 1.435, -0.452, 1.36, [-0.5, 0.1]],
   rangie: [0.675, -0.645, 1.2, -0.202, 1.3, [-0.5, 0.1]],
   sooty80: [0.775, -0.69, 1.205, -0.215, 1.478, [-0.5, 0.1]],
-  shortie: [0.89, -0.334, 1.312, -0.253, 1.365, [-0.444, 0.13]],
+  shortie: [0.944, -0.268, 1.322, -0.164, 1.336, [0.385, -0.115]],
   perentie: [0.842, -0.779, 1.282, -0.704, 1.431, [-0.52, 0.16]],
   ranger: [0.842, -1.109, 1.232, -0.455, 1.571, [-0.56, 0.13]],
   rodeo: [0.739, -1.022, 1.187, -0.466, 1.423, [-0.5, 0.12]],
@@ -97,6 +97,9 @@ export function windscreen(model, id, rain = 1) {
   );
   pane.position.set(0, (top + y) / 2, (z + back) / 2 + 0.007);
   pane.rotation.x = Math.atan2(back - z, top - y);
+  // The FJ40's blades park towards the left, the passenger's side on a right-hand-drive truck.
+  const side = id === 'shortie' ? -1 : 1;
+  pane.scale.x = side;
   pane.renderOrder = 6;
   model.bodyGroup.add(pane);
   const rand = stream(643),
@@ -115,7 +118,7 @@ export function windscreen(model, id, rain = 1) {
     bead.delay = 0;
     beads.push(bead);
   }
-  const px = pivots.map((p) => w * (0.5 + p / width)),
+  const px = pivots.map((p) => w * (0.5 + (side * p) / width)),
     radius = Math.min(0.93 * d, w * 0.38);
   // The MB's two short blades hang from the top rail, one per pane. The Bronco's hang there too.
   const overhead = id === 'willys' || id === 'bronco';

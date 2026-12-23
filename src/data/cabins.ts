@@ -18,7 +18,14 @@ export interface CabinSpace {
 }
 
 export const cabinSpaces: Partial<Record<VehicleId, CabinSpace>> = {
-  shortie: { halfWidth: 0.77, floor: 0.23, top: 1.7, front: -0.56, rear: 1.87 },
+  shortie: {
+    halfWidth: 0.755,
+    floor: 0.17,
+    top: 1.35,
+    front: -0.42,
+    rear: 1.87,
+    nose: { halfWidth: 0.68, from: 0.3 },
+  },
   perentie: { halfWidth: 0.86, floor: 0.17, top: 1.75, front: -0.76, rear: 2.29 },
   triton: { halfWidth: 0.83, floor: 0.16, top: 1.55, front: -0.9, rear: 0.4 },
   rodeo: { halfWidth: 0.81, floor: 0.16, top: 1.5, front: -0.88, rear: 0.72 },
