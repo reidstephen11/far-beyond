@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 import { returnTrip } from '../crossing/return.js';
 import { coffs } from '../coffs/route.js';
 // Shared by the browser and the driving tests.
@@ -19,7 +19,7 @@ const fuelAmount = (litres) => {
   return (litres > 0 && !units ? '<0.01' : (units / 100).toFixed(2)) + ' L';
 };
 
-const longTrack = tas || fraser || expedition?.id === 'cape';
+const longTrack = tas || fraser || expedition?.id === 'cape' || country;
 const leakMinutes = wire ? 11 : longTrack ? 25 : 15;
 // Full-throttle low-range tests on Wire Ridge put these trucks close to the
 // Perentie (94% peak). Keep the existing settings on the three other climbs.
@@ -63,43 +63,49 @@ const provedWithWinch = {
 export const challenges = {
   hutrun: {
     id: 'hutrun',
-    name: expedition
-      ? expedition.id === 'moab'
-        ? expedition.title
-        : 'Telegraph run'
-      : coffs
-        ? 'Spur run'
-        : fraser
-          ? 'Beach run'
-          : tas
-            ? 'Lighthouse run'
-            : glass
-              ? 'Lookout run'
-              : 'Hut run',
-    rule: expedition
-      ? 'Race to ' + expedition.destination + '.'
-      : coffs
-        ? 'Race up six climbs to Pacific Lookout.'
-        : fraser
-          ? 'Race from the lake to the beach.'
-          : tas
-            ? 'Stop between the white posts.'
-            : glass
-              ? 'Beat your time to each lookout.'
-              : 'Beat your time from the river to the hut.',
-    tip: expedition
-      ? expedition.id === 'moab'
-        ? expedition.obstacle.hint
-        : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
-      : coffs
-        ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
-        : fraser
-          ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
-          : tas
-            ? 'Race to Breaker Head. Stop between the white posts to finish.'
-            : glass
-              ? 'Finish at any lookout. Each of the three finishes has its own best time.'
-              : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
+    name: country
+      ? 'Five flags'
+      : expedition
+        ? expedition.id === 'moab'
+          ? expedition.title
+          : 'Telegraph run'
+        : coffs
+          ? 'Spur run'
+          : fraser
+            ? 'Beach run'
+            : tas
+              ? 'Lighthouse run'
+              : glass
+                ? 'Lookout run'
+                : 'Hut run',
+    rule: country
+      ? 'Reach any five flags, then race back to camp.'
+      : expedition
+        ? 'Race to ' + expedition.destination + '.'
+        : coffs
+          ? 'Race up six climbs to Pacific Lookout.'
+          : fraser
+            ? 'Race from the lake to the beach.'
+            : tas
+              ? 'Stop between the white posts.'
+              : glass
+                ? 'Beat your time to each lookout.'
+                : 'Beat your time from the river to the hut.',
+    tip: country
+      ? 'Reach any five flags in any order, then drive back to camp. Open Pause for the map.'
+      : expedition
+        ? expedition.id === 'moab'
+          ? expedition.obstacle.hint
+          : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
+        : coffs
+          ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
+          : fraser
+            ? 'Race from Lake McKenzie to the surf. Drive between the orange flags to finish.'
+            : tas
+              ? 'Race to Breaker Head. Stop between the white posts to finish.'
+              : glass
+                ? 'Finish at any lookout. Each of the three finishes has its own best time.'
+                : 'Race from the river to the hut. Each stop shows how you compare with your best run.',
     score: 'time',
   },
   boat: {
@@ -384,7 +390,12 @@ export function tracker(def, vehicle, store, weather, style) {
   const direction = trip ? -1 : 1;
   const gates = trip ? trip.points.slice(1) : splits.slice(0, -1);
   const again = trip ? 'Back to the start' : restart;
-  const atStart = (c) => (trip ? c.retryAt === trip.origin : c.retryAt <= points[0][0]);
+  const atStart = (c) =>
+    country
+      ? !c.found && c.retryAt === country.home
+      : trip
+        ? c.retryAt === trip.origin
+        : c.retryAt <= points[0][0];
   let path = recordCourse(def);
   let difficulty = 'assisted';
   let best = loadBest(def, vehicle, store, path, weather, style, difficulty);
@@ -402,6 +413,7 @@ export function tracker(def, vehicle, store, weather, style) {
   function begin(c) {
     run = c;
     if (glass && !trip) c.stopAtLookout = true;
+    if (country) c.timed = true;
     compare(c);
     def.prepare?.(c, vehicle);
     const fromStart = !c.retries || atStart(c);
@@ -488,7 +500,15 @@ export function tracker(def, vehicle, store, weather, style) {
       }
       const i = a.times.length;
       // Only the game can mark the finish, including stopping between the posts in Tasmania.
-      if (i >= gates.length || (trip ? c.retryAt > gates[i][0] : c.s < gates[i][0])) return null;
+      if (
+        i >= gates.length ||
+        (trip
+          ? c.retryAt > gates[i][0]
+          : country
+            ? country.visited(c.found).length < gates[i][0]
+            : c.s < gates[i][0])
+      )
+        return null;
       const value = k.value(a, c);
       a.times.push(c.time);
       a.marks.push(value);

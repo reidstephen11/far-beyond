@@ -22,11 +22,11 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
     sound.setSettings({ ...settings, masterVolume: enabled ? settings.masterVolume : 0 });
     playing = enabled;
   }
-  const edge = expedition ? expedition.creekDistance(c.s) : Math.max(0, Math.abs(river(c.x, c.s)) - 9);
+  const edge = expedition ? expedition.creekDistance(c.s, c.x) : Math.max(0, Math.abs(river(c.x, c.s)) - 9);
   habitat.features.creekDistance[0] = ridge && !expedition ? water(edge) : edge;
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit, 0, false, c.trailer);
   if (expedition) {
-    frame.ambience.altitude = expedition.id === 'moab' ? 92 + c.y : 14;
+    frame.ambience.altitude = expedition.id === 'moab' ? 92 + c.y : expedition.open ? 60 : 14;
   } else if (coffs) frame.ambience.altitude = 28 + c.y;
   else if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {

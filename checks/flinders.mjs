@@ -1,0 +1,141 @@
+// Run via vite-node. Checks Quandong Station's ground, starting places, flags and scores. No driving.
+import assert from 'node:assert/strict';
+globalThis.location = { pathname: '/', search: '?track=flinders' };
+const { country: r, expedition } = await import('../expeditions/route.js');
+const { ground: mesh } = await import('../flinders/grid.js');
+const { ground } = await import('../crossing/drive.js');
+const { returnTrip } = await import('../crossing/return.js');
+const { reservePlace } = await import('../crossing/retry.js');
+const { challenges, tracker, splits, requested } = await import('../challenges/challenge.js');
+const { course } = await import('../challenges/track.js');
+
+assert.equal(r, expedition);
+assert.equal(course(), 'flinders');
+// Any old link with a direction still opens the track, as there is no way round to reverse.
+assert.equal(returnTrip(new URLSearchParams('direction=reverse')), null);
+
+const g = mesh();
+assert.ok(g.position.every(Number.isFinite) && g.normal.every(Number.isFinite));
+let largest = 0;
+for (const i of g.index) largest = Math.max(largest, i);
+assert.ok(largest < g.position.length / 3);
+// The height everything is placed at must be the height of the triangle that is drawn and driven on.
+for (let i = 0; i < g.index.length; i += 3 * 977) {
+  const [a, b, c] = [0, 1, 2].map((k) => 3 * g.index[i + k]);
+  const at = (axis) => 0.25 * g.position[a + axis] + 0.4 * g.position[b + axis] + 0.35 * g.position[c + axis];
+  assert.ok(Math.abs(ground(at(0), -at(2)) - at(1)) < 0.001, 'Ground height at ' + at(0) + ', ' + -at(2));
+}
+
+assert.equal(r.areas.length, 10);
+assert.equal(
+  new Set(r.places.map((p) => p.stop)).size,
+  r.places.length,
+  'Each area needs its own retry number',
+);
+for (const p of r.places) {
+  const h = (p.heading * Math.PI) / 180,
+    spots = r.clearing(p.stop);
+  assert.equal(spots.length, 6);
+  for (const [i, [s, x]] of spots.entries()) {
+    assert.ok(r.contains(x, s));
+    assert.equal(r.nearest(x, s), p, p.id + ' place ' + i + ' faces another area');
+    const water = r.waterAt(x, s);
+    assert.ok(water == null || water < ground(x, s) + 0.1, p.id + ' place ' + i + ' is under water');
+    // Wheels a truck's length and width apart sit on nearly level ground.
+    const feet = [-1.4, 1.4].flatMap((v) =>
+      [-0.75, 0.75].map((u) =>
+        ground(x + v * Math.sin(h) + u * Math.cos(h), s + v * Math.cos(h) - u * Math.sin(h)),
+      ),
+    );
+    const slope = Math.max(...feet) - Math.min(...feet);
+    assert.ok(slope < 0.75, p.id + ' place ' + i + ' slopes ' + slope.toFixed(2));
+    for (const [j, [s2, x2]] of spots.entries())
+      if (j !== i)
+        assert.ok(!r.sideBySide(p.stop, [s, x], { s: s2, x: x2 }), p.id + ' ' + i + ' touches ' + j);
+  }
+  // Two retries at once never share a place, and a parked truck's place is skipped.
+  const parked = [{ seat: 1, s: spots[0][0], x: spots[0][1] }];
+  const spot = reservePlace(spots, 0, parked, (q) => q && !parked.some((o) => r.sideBySide(p.stop, q, o)));
+  assert.ok(spot && spot !== spots[0]);
+}
+
+const truck = () => ({
+  phase: 'ready',
+  time: 0,
+  s: 0,
+  x: 0,
+  retryAt: r.home,
+  jack: {},
+  vehicle: {
+    condition: { engine: 1, tyres: [1, 1, 1, 1] },
+    transfer: { mode: '4H' },
+    differentials: {},
+    up: () => ({ y: 1 }),
+  },
+});
+const visit = (c, a) => {
+  [c.x, c.s] = a.flag;
+  c.time += 10;
+  r.progress(c);
+};
+const camp = (c) => {
+  [c.x, c.s] = [r.camp.x, r.camp.s];
+  c.time += 10;
+  r.progress(c);
+};
+// Free play: all ten flags count once and the drive never ends by itself.
+const free = truck();
+free.phase = 'driving';
+for (const a of r.areas) {
+  visit(free, a);
+  assert.ok(!free.reason, a.id + ' flag is out of bounds');
+  assert.equal(free.retryAt, a.stop);
+}
+visit(free, r.areas[0]);
+camp(free);
+assert.equal(r.visited(free.found).length, 10);
+assert.equal(free.phase, 'driving');
+free.x = r.fence + 1;
+r.progress(free);
+assert.match(free.reason, /fence/);
+// A truck on its roof doesn't collect a flag.
+const rolled = truck();
+rolled.vehicle.up = () => ({ y: 0.1 });
+visit(rolled, r.areas[0]);
+assert.ok(!rolled.found);
+
+// Timed runs: any five flags in any order, then camp.
+const memory = new Map();
+const store = { getItem: (k) => memory.get(k), setItem: (k, v) => memory.set(k, v) };
+assert.equal(splits.length, 6);
+assert.equal(Object.keys(challenges).length, 11);
+for (const order of [
+  [0, 1, 2, 3, 4],
+  [9, 3, 7, 0, 5],
+]) {
+  const run = tracker(challenges.hutrun, 'shortie', store);
+  const c = truck();
+  run.update(c);
+  assert.ok(c.timed);
+  c.phase = 'driving';
+  for (const [n, i] of order.entries()) {
+    if (n === 4) {
+      camp(c);
+      assert.equal(c.phase, 'driving', 'Four flags are not enough');
+      assert.equal(run.update(c), null);
+    }
+    visit(c, r.areas[i]);
+    assert.equal(run.update(c)?.kind, 'split');
+  }
+  camp(c);
+  assert.equal(c.phase, 'finished');
+  assert.equal(run.update(c).kind, 'finish');
+  assert.equal(run.best.time, 70);
+}
+for (const def of Object.values(challenges))
+  assert.equal(requested(new URLSearchParams('track=flinders'), def.id).id, def.id);
+console.log(
+  'Quandong Station:',
+  g.index.length / 3,
+  'triangles, 66 starting places, flags and scores passed',
+);

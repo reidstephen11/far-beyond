@@ -14,6 +14,7 @@ export function trackWeather(route) {
   const detail = {
     cape: 'Dry season · Clear creeks',
     moab: 'Sun on the slickrock',
+    flinders: 'Late sun on the ranges',
     wire: 'Late sun over the ridge',
     glass: 'Warm afternoon light',
     coffs: 'Sunset over the spur',

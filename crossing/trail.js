@@ -16,7 +16,9 @@ const tints = fraser
   ? { mud: 0x7a5a3a, earth: 0x8a6540, stones: 0xa98a64, sand: 0xc29a64, dust: 0xcdb08a }
   : tas
     ? { mud: 0x2a1a10, earth: 0x3f2a1a, stones: 0x6f6559, sand: 0x8a7253, dust: 0x8a7253 }
-    : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
+    : expedition?.open
+      ? { mud: 0x4a2a1a, earth: 0x7a4326, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50 }
+      : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
 
 // The newest tracks replace the oldest. Creek drops have a small fixed pool.
 export function trail(scene) {

@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 import { wetness } from './weather.js';
 import { coffs } from '../coffs/route.js';
 import * as island from '../fraser/route.js';
@@ -199,17 +199,19 @@ export function create(
       continue;
     }
     if (
-      expedition
-        ? s < -30 || s > finish + 14 || Math.abs(x - road(s)) > 27
-        : coffs
-          ? s < -35 || s > finish + 14 || Math.abs(x - road(s)) > 16
-          : fraser
-            ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
-            : tas
-              ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
-              : glass
-                ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
-                : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
+      country
+        ? !country.contains(x, s)
+        : expedition
+          ? s < -30 || s > finish + 14 || Math.abs(x - road(s)) > 27
+          : coffs
+            ? s < -35 || s > finish + 14 || Math.abs(x - road(s)) > 16
+            : fraser
+              ? s < -35 || s > finish + 20 || Math.abs(island.offset(x, s)) > 24
+              : tas
+                ? s < -35 || s > finish + 14 || Math.abs(bogland.offset(x, s)) > 16
+                : glass
+                  ? s < -19 || s > finish + 14 || Math.abs(offset(x, s)) > 22
+                  : s < -16 || s > (training || ridge ? finish + 18 : 102) || Math.abs(x) > (ridge ? 36 : 26)
     )
       continue;
     const y = ground(x, s);
@@ -265,19 +267,21 @@ export function create(
       z: -spawn,
       headingDeg: trip
         ? trip.heading(spawn)
-        : glass
-          ? (Math.atan2(
-              line(spawn + 3, branch(road(spawn) + side, spawn)) -
-                line(spawn, branch(road(spawn) + side, spawn)),
-              3,
-            ) *
-              180) /
-            Math.PI
-          : staged || training || (ridge && spawn > 10)
-            ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
-            : run
-              ? 0
-              : 14,
+        : country
+          ? country.headingAt(side, spawn)
+          : glass
+            ? (Math.atan2(
+                line(spawn + 3, branch(road(spawn) + side, spawn)) -
+                  line(spawn, branch(road(spawn) + side, spawn)),
+                3,
+              ) *
+                180) /
+              Math.PI
+            : staged || training || (ridge && spawn > 10)
+              ? (Math.atan2(road(spawn + 3) - road(spawn), 3) * 180) / Math.PI
+              : run
+                ? 0
+                : 14,
     },
     {
       wetness: wetness(run?.wetness ?? 0.25, weather?.rain ?? 0),
@@ -511,7 +515,14 @@ export function step(c, i, dt = 1 / 60, sound) {
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
   if (expedition)
-    v.env.wetness = expedition.id === 'moab' ? 0.04 : c.depth > 0 ? 0.87 : 0.12 + 0.7 * softness(c.x, c.s);
+    v.env.wetness =
+      expedition.id === 'moab'
+        ? 0.04
+        : country && !c.depth
+          ? 0.05 + 0.6 * softness(c.x, c.s)
+          : c.depth > 0
+            ? 0.87
+            : 0.12 + 0.7 * softness(c.x, c.s);
   else if (coffs) v.env.wetness = 0.19 + 0.56 * softness(c.x, c.s);
   else if (fraser) v.env.wetness = c.depth > 0 ? 0.76 : 0.14;
   else if (tas) v.env.wetness = 0.46 + 0.51 * softness(c.x, c.s);
