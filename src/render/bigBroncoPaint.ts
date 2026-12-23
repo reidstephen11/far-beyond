@@ -13,6 +13,7 @@ export const bigBroncoColors = {
   frame: new THREE.Color('#33373A'),
   steel: new THREE.Color('#8E938C'),
   rubber: new THREE.Color('#1B1D1F'),
+  letters: new THREE.Color('#E6E4DA'),
   flare: new THREE.Color('#212426'),
   well: new THREE.Color('#25282A'),
   liner: new THREE.Color('#303336'),

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { cleanGeometry } from './bodyRefinement';
 import { bigBroncoColors as C } from './bigBroncoPaint';
+import { sidewallLetters } from './tyreLettering';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 
 const v = (x: number, y: number, z: number) => ({ x, y, z });
@@ -10,7 +11,7 @@ const v = (x: number, y: number, z: number) => ({ x, y, z });
  * A 42 × 14 bias-ply mud tyre on a 17-inch beadlock: long and short angled lugs that wrap far
  * down the sidewall, like the tyres in https://broncograveyard.com/registry/vehicles/6942/tonka,
  * a bolted ring round the rim and eight lightening holes, after the round-hole wheels in the
- * photographs. wheelBack draws the inner side.
+ * photographs. Raised white letters go round the outer sidewall. wheelBack draws the inner side.
  */
 export function buildBigBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
   const b = new VehicleBuilder();
@@ -33,11 +34,15 @@ export function buildBigBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry
     );
     b.pop();
   };
+  // The sidewall runs straight under the letters, between these two radii.
+  const foot: [number, number] = [0.274, 0.16],
+    top: [number, number] = [0.352, 0.173];
   const half = [
     [bead, 0.125],
     [0.246, 0.144],
-    [0.3, 0.166],
-    [0.36, 0.174],
+    foot,
+    top,
+    [0.37, 0.174],
     [0.42, 0.17],
     [0.468, 0.156],
     [r - 0.036, 0.132],
@@ -71,10 +76,13 @@ export function buildBigBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry
   for (const side of [-1, 1])
     for (const [radius, x] of [
       [0.262, 0.153],
-      [0.33, 0.1725],
+      [0.364, 0.1745],
       [0.385, 0.1745],
     ])
       b.ring(side * x, 0, 0, radius, 0.003, lug, M.Rubber, 'x');
+  const band = { foot, top, width: 0.058, pitch: 0.071 };
+  sidewallLetters(b, 'FAR BEYOND', 0, band, C.letters);
+  sidewallLetters(b, 'DRIVEN', Math.PI, band, C.letters);
 
   // Beadlock ring with its bolts, then a deep barrel down to the dished centre.
   lathe(
