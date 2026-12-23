@@ -64,6 +64,11 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await menu();
 
+  // Left open and untouched, the menu finds a release by itself within about a minute.
+  release++;
+  await page.waitForSelector(`html[data-release="${release}"]`, { state: 'attached', timeout: 80000 });
+  await menu();
+
   // A second refresh mid-download must not strand the completed update until all tabs close.
   release++;
   download = Promise.withResolvers();

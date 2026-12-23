@@ -48,6 +48,11 @@ export function takeUpdates() {
       if (reg.waiting) return apply(reg.waiting);
       if (navigator.onLine) reg.update().catch(() => {}); // Retry on the next return or reconnect.
     };
+    // The main menu keeps looking while it's left open. Only the menu: a headset drive isn't busy().
+    setInterval(() => {
+      const menu = document.getElementById('garage');
+      if (menu && !menu.hidden && !menu.inert) check();
+    }, 60000);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);
     window.addEventListener('pageshow', (event) => {
