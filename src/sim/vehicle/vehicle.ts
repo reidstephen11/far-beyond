@@ -73,6 +73,10 @@ const TAIL_BITE = [0.57, 0.87] as const;
 /** Extra sideways freedom of the spinning rear tyres in 2H, at donut speed and from about 35 km/h. */
 const TAIL_FREE = 150;
 const TAIL_FREE_FAST = 5;
+/** Share of full lock at which the tail starts to come loose, and is loosest. */
+const TAIL_LOCK = [0.53, 0.95] as const;
+/** Seconds of full lock and full throttle before the tail is at its loosest. */
+const TAIL_BUILD = 0.8;
 
 /** Rolling back against the selected gear slower than this (m/s), the pedal for that gear is throttle. */
 const SLIP_BACK = 1.5;
@@ -193,6 +197,8 @@ export class Vehicle {
   /** Speed along the heading (m/s, + forward). */
   speed = 0;
   throttle = 0;
+  /** 0..1 how far full lock and full throttle have worked the tail loose in 2H. */
+  private tailHold = 0;
   brake = 0;
   /** The handbrake is holding the rear wheels this step (park brake or a hold). */
   handbrake = false;
@@ -824,8 +830,14 @@ export class Vehicle {
       this.precisionCrawl || this.transfer.mode !== '2H' || frontDriven(t, this.transfer)
         ? 0
         : smoothstep(0.6, 2, travel);
-    const tail =
-      twoWheel && !reverse && !handbrake && brake === 0 ? twoWheel * smoothstep(0.45, 0.9, throttle) : 0;
+    // The big swing takes full lock and full throttle, held for a moment. Less of either only
+    // slides a little, so an ordinary bend under power doesn't bring the tail round.
+    const asked =
+      twoWheel && !reverse && !handbrake && brake === 0
+        ? smoothstep(TAIL_LOCK[0], TAIL_LOCK[1], Math.abs(input.steer)) * smoothstep(0.7, 0.98, throttle)
+        : 0;
+    this.tailHold += Math.max(-dt * 4, Math.min(dt / TAIL_BUILD, asked - this.tailHold));
+    const tail = twoWheel && !reverse && !handbrake && brake === 0 ? twoWheel * this.tailHold : 0;
     const rearSlide = (this.wheels[2].slide + this.wheels[3].slide) / 2;
     // Off the pedal in 2H the tyres still scrub until the slide ends, so they don't grab and trip it.
     const sliding = Math.max(looseSpeed, twoWheel) * smoothstep(0.45, 2.5, rearSlide);
@@ -1011,9 +1023,9 @@ export class Vehicle {
         // to opposite lock, and let the rear bite again as the slide gets wide.
         const spin = smoothstep(0.05, 0.45, w.spin);
         // In 2H under power it lets the tail come much further round before it bites.
-        const wide = tail
-          ? smoothstep(TAIL_BITE[0], TAIL_BITE[1], rearSlide / Math.max(travel, 1))
-          : smoothstep(0.25, 0.55, w.slide / this.speed);
+        const planted = smoothstep(0.25, 0.55, w.slide / Math.max(0.5, this.speed));
+        const swung = smoothstep(TAIL_BITE[0], TAIL_BITE[1], rearSlide / Math.max(travel, 1));
+        const wide = planted + tail * (swung - planted);
         const catchGrip = 1 + 3 * wide + 2 * oppositeLock;
         const bias = front ? 0.08 : rearDrive ? 1.45 : 1;
         sideGrip /=
