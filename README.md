@@ -45,7 +45,7 @@ The Range Rover carries over the [two-door from 4WD Simulator](https://github.co
 
 The Bronco is a near-stock 1972 wagon in gold with a white hardtop. It has a small lift, 31-inch tyres, a [302 V8](https://www.wikipedia.com/wiki/Ford_Bronco), a three-speed manual with [3.41, 1.86 and 1:1 gears](https://wildhorses4x4.com/early-bronco-manual-transmissions) and a part-time transfer case with a [2.46:1 low range](https://www.wildhorses4x4.com/early-bronco-dana-20-transfer-case). The front has coil springs and the rear has leaves. The winch sits behind the stock front bumper. The weight, spring rates and power curve are estimates, marked in `src/data/bronco.ts`.
 
-The Bronco ’79 is the full-size second generation, built for hard trails. A 545 ci big-block V8 pokes its scoop through the bonnet. Its big cam makes the idle surge: you can hear it, see it on the white tacho and feel the body rock. It has a three-speed automatic, one-ton axles on coils, 42-inch beadlock tyres, a 3.8:1 low range, an outside cage and left-hand drive. The width, wheelbase and body lines come from [Ford’s 1978 figures](https://over-drive-magazine.com/2023/06/26/1978-ford-bronco-fact-sheet/) and photos of a [near-standard 1979 truck](https://classiccars.com/listings/view/1024832/1979-ford-bronco-for-sale-in-holland-michigan-49423). The cut arches, half cab and cage follow [one on 40s](https://classiccars.com/listings/view/2128520/1979-ford-bronco-for-sale-in-centerville-indiana-47330) and the [Ballistic Bronco](https://www.blueovaltrucks.com/?p=13932). Coils at the back, the LUMPY plates, engine output, weight and wheel travel are game choices.
+The Bronco ’79 is the full-size second generation, built for hard trails. A 545 ci big-block V8 pokes its scoop through the bonnet. Its big cam makes the idle surge: you can hear it, see it on the white tacho and feel the body rock. It has a three-speed automatic, one-ton axles on coils, 42-inch beadlock tyres with raised white letters, a 3.8:1 low range, an outside cage and left-hand drive. The width, wheelbase and body lines come from [Ford’s 1978 figures](https://over-drive-magazine.com/2023/06/26/1978-ford-bronco-fact-sheet/) and photos of a [near-standard 1979 truck](https://classiccars.com/listings/view/1024832/1979-ford-bronco-for-sale-in-holland-michigan-49423). The cut arches, half cab and cage follow [one on 40s](https://classiccars.com/listings/view/2128520/1979-ford-bronco-for-sale-in-centerville-indiana-47330) and the [Ballistic Bronco](https://www.blueovaltrucks.com/?p=13932). Coils at the back, the LUMPY plates, engine output, weight and wheel travel are game choices.
 
 Press **Customise** in the garage to choose the vehicle's colour, with the vehicle shown in it as you look. Stock is each vehicle's own colour. The garage remembers one colour for each vehicle on this device, and other drivers in a room see it. Add `&paint=red` to a direct link to use a colour for that drive only. The PPM Triton keeps its business livery. The colours are in `src/data/paintwork.ts`.
 
@@ -81,7 +81,7 @@ Try the FJ40 in **4H** on the opening stretch of Fraser Island. Get up to about 
 
 Spinning tyres fling dirt, mud or sand out behind them, or forwards in reverse. The faster they spin, the more they throw. Phones and the TV version draw fewer pieces.
 
-Mud lets go sooner than dirt. **2H** makes it easier to swing the rear out on trucks that offer it. Ease off to straighten up. Use **4L** or crawl control for slow, precise work.
+Mud lets go sooner than dirt. In **2H**, full throttle on full lock swings the rear right out on loose ground, so you can do donuts. Steer into the slide and ease off to straighten up. Trucks with full-time four-wheel drive have no 2H. Use **4L** or crawl control for slow, precise work.
 
 ## Water inside
 
@@ -149,6 +149,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/bronco.mjs` checks the 1972 Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco ’79’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
+- `node_modules/.bin/vite-node checks/donut.mjs` checks on a flat pad that every truck with 2H can swing its rear out and stay upright.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all twelve trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from all twelve cabins, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all twelve vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.

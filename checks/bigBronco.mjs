@@ -60,6 +60,23 @@ for (const count of [4, 3, 2, 1, 0, 4]) {
     count,
   );
 }
+// White letters stand on the outer sidewall, clear of the rim and below the tread's spin blur.
+{
+  const g = model.wheels[0].mesh.geometry,
+    { bead } = g.userData.wheelFit;
+  const p = g.getAttribute('position'),
+    slot = g.getAttribute('materialSlot');
+  let letters = 0;
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getY(i), p.getZ(i));
+    // The brake behind the rim uses the same material.
+    if (slot.getX(i) !== M.Fabric || r < bead) continue;
+    assert.ok(p.getX(i) > 0.15 && p.getX(i) < t.wheelWidth / 2);
+    assert.ok(r > bead + 0.03 && r < bead + 0.45 * (t.wheelRadius - bead));
+    letters++;
+  }
+  assert.ok(letters > 0);
+}
 for (const g of [model.body.geometry, model.wheels[0].mesh.geometry])
   for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite));
 

@@ -65,6 +65,15 @@ const SIDE_SLIP: Partial<Record<SurfaceId, number>> = {
   [SurfaceId.Grass]: 10,
 };
 
+/**
+ * How far the tail hangs out in 2H before the rear tyres bite again, as the sideways share of
+ * the truck's speed: from about 35 degrees, fully by about 60.
+ */
+const TAIL_BITE = [0.57, 0.87] as const;
+/** Extra sideways freedom of the spinning rear tyres in 2H, at donut speed and from about 35 km/h. */
+const TAIL_FREE = 150;
+const TAIL_FREE_FAST = 5;
+
 /** Rolling back against the selected gear slower than this (m/s), the pedal for that gear is throttle. */
 const SLIP_BACK = 1.5;
 
@@ -808,9 +817,21 @@ export class Vehicle {
       this.precisionCrawl || this.drivetrain.range === 'low' || handbrake || brake > 0
         ? 0
         : smoothstep(1.5, 4.2, this.speed);
+    // In 2H the rear can come right around, as in a donut. The truck then travels partly
+    // sideways, so go by its speed over the ground instead of its speed along the heading.
+    const travel = Math.hypot(vel.x, vel.z);
+    const twoWheel =
+      this.precisionCrawl || this.transfer.mode !== '2H' || frontDriven(t, this.transfer)
+        ? 0
+        : smoothstep(0.6, 2, travel);
+    const tail =
+      twoWheel && !reverse && !handbrake && brake === 0 ? twoWheel * smoothstep(0.45, 0.9, throttle) : 0;
     const rearSlide = (this.wheels[2].slide + this.wheels[3].slide) / 2;
-    const sliding = looseSpeed * smoothstep(0.45, 2.5, rearSlide);
+    // Off the pedal in 2H the tyres still scrub until the slide ends, so they don't grab and trip it.
+    const sliding = Math.max(looseSpeed, twoWheel) * smoothstep(0.45, 2.5, rearSlide);
     const oppositeLock = smoothstep(0, 0.55, input.steer * dot(vel, right));
+    // Loosest at donut speed. Faster, the tail slides but can still be caught with opposite lock.
+    const tailFree = tail * (TAIL_FREE + (TAIL_FREE_FAST - TAIL_FREE) * smoothstep(5, 9.5, travel));
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
       const churn = this.env.churn;
@@ -839,7 +860,8 @@ export class Vehicle {
       // regrips so the truck settles back onto its line without tripping over.
       const peak = t.lateralGrip * grip;
       const scrub = SIDE_SLIP[w.surface] ? sliding : 0;
-      const slidePeak = Math.min(peak, 0.64) * (t.wheels[i].front ? 0.64 + 0.36 * oppositeLock : 1);
+      const slidePeak =
+        Math.min(peak, 0.64) * (t.wheels[i].front ? 0.64 + 0.36 * Math.max(oppositeLock, tail) : 1);
       c.setWheelFrictionSlip(i, peak + scrub * (slidePeak - peak));
       const deep = Math.min(1, Math.max(0, (w.water - 0.15) / (t.wheelRadius + 0.05)));
       this.sideCreep[i] =
@@ -924,6 +946,19 @@ export class Vehicle {
           const turning = smoothstep(0.4, 1, corner / available);
           spin = Math.max(spin, 0.55 * power * looseSpeed * turning);
         }
+        // In 2H a bootful of throttle on lock spins the rear tyres at any speed, and they keep
+        // spinning through the slide while the driver steers into it.
+        if (tail && k >= 2 && SIDE_SLIP[w.surface] && w.contact && w.load > 0)
+          spin = Math.max(
+            spin,
+            0.55 *
+              tail *
+              smoothstep(0.02, 0.12, driveUse) *
+              Math.max(
+                smoothstep(0.35, 0.8, Math.abs(input.steer)),
+                smoothstep(0.15, 0.35, rearSlide / Math.max(travel, 1)),
+              ),
+          );
         // A stuck truck can be lugging with stationary tyres. Use actual
         // tread speed for churning, heat and spray instead of pedal position.
         if ((i >= 2 || four) && driving > 0) {
@@ -970,13 +1005,19 @@ export class Vehicle {
       const grounded = w.contact && w.load > 0;
       let sideGrip = handbrake && !front ? t.handbrakeSideGrip : 1;
       const loose = SIDE_SLIP[w.surface];
-      if (loose && looseSpeed && grounded && !this.brokenDrive[i] && (!front || !rearDrive)) {
+      const slip = front ? looseSpeed : Math.max(looseSpeed, tail);
+      if (loose && slip && grounded && !this.brokenDrive[i] && (!front || !rearDrive)) {
         // A spinning rear tyre lets the tail swing out. Keep the front responsive
         // to opposite lock, and let the rear bite again as the slide gets wide.
         const spin = smoothstep(0.05, 0.45, w.spin);
-        const catchGrip = 1 + 3 * smoothstep(0.25, 0.55, w.slide / this.speed) + 2 * oppositeLock;
+        // In 2H under power it lets the tail come much further round before it bites.
+        const wide = tail
+          ? smoothstep(TAIL_BITE[0], TAIL_BITE[1], rearSlide / Math.max(travel, 1))
+          : smoothstep(0.25, 0.55, w.slide / this.speed);
+        const catchGrip = 1 + 3 * wide + 2 * oppositeLock;
         const bias = front ? 0.08 : rearDrive ? 1.45 : 1;
-        sideGrip /= 1 + (loose * bias * looseSpeed * spin) / catchGrip;
+        sideGrip /=
+          1 + ((loose * bias * slip + (front ? 0 : tailFree * (1 - 0.7 * oppositeLock))) * spin) / catchGrip;
       }
       c.setWheelSideFrictionStiffness(i, sideGrip * this.sideCreep[i]);
       const moving = Math.abs(this.speed) > tyreLock.minSpeed;
@@ -1569,7 +1610,16 @@ export class Vehicle {
       const rate =
         hp.front && !frontDriven(this.tuning, this.transfer)
           ? 0
-          : Math.max(slip, w.spin * 25 * smoothstep(1.5, 4.2, Math.abs(this.speed)));
+          : Math.max(
+              slip,
+              w.spin *
+                25 *
+                smoothstep(
+                  1.5,
+                  4.2,
+                  this.transfer.mode === '2H' ? Math.hypot(vel.x, vel.z) : Math.abs(this.speed),
+                ),
+            );
       const extra = powered ? rate * dt * (this.drivetrain.gear < 0 ? -1 : 1) : 0;
       this.wheelRotationDelta[i] = w.skid > 0 ? 0 : rolling + extra;
       w.turnRate = dt > 0 ? this.wheelRotationDelta[i] / dt : 0;
