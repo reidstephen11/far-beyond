@@ -312,6 +312,7 @@ export function online({ room, vehicle, scene, server, trip }) {
       p.gear = Array.isArray(m.boards) ? m.boards.slice(0, 4) : [];
       if (c && p.boards) p.boards.receive(c.physics, p.gear);
     }
+    if (Array.isArray(m.lap) && m.lap.length === 2 && m.lap.every(Number.isFinite)) p.lap = m.lap;
     if (!p.vehicle) build(p, m.v);
   }
 
@@ -454,6 +455,8 @@ export function online({ room, vehicle, scene, server, trip }) {
       m.done = glass && !trip ? c.lookout : c.phase === 'finished';
       if (c.tools.planks.placed.length) m.boards = pack(c.tools.planks);
     }
+    // Laps driven and the last lap's time on the race circuit.
+    if (c.race?.laps) m.lap = [c.race.laps, r3(c.race.last)];
     if (w.attached)
       m.w = {
         m: [r3(w.mount.x), r3(w.mount.y), r3(w.mount.z)],
@@ -612,6 +615,8 @@ export function online({ room, vehicle, scene, server, trip }) {
       return [...peers.values()].map((p) => ({
         id: p.id,
         seat: p.seat,
+        name: p.vehicle ? label(p) : '',
+        lap: p.lap,
         vehicle: p.vehicle,
         top: p.tuning?.willysStyle,
         at: p.model?.root.position.toArray(),

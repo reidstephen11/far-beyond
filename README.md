@@ -271,6 +271,12 @@ Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modul
 
 It suits a multiplayer room: everyone starts at camp and can split up or tackle the same obstacle, with six places at the start of each area. Every driver keeps their own flags. The timed run, **Five flags**, is any five flags and back to camp. There is no reverse direction.
 
+### Claypan Circuit
+
+[Line up on the grid](https://reidstephen11.github.io/far-beyond/?track=flinders&start=circuit), or choose **Pause → Map → Claypan Circuit**. The dirt track is about 700 m round and 13 m wide, with a grid for six trucks. A lap has a small jump, a blind crest, a banked hairpin, bumps, a water crossing with a muddy exit and a fast run to the line. The first time across the line starts the clock. Your best lap is kept for each truck, difficulty and weather. In a room, everyone sees each other's lap times. Retry puts you back at the last part of the lap you reached while the clock keeps running. Missing part of the circuit means the lap doesn't count.
+
+### The ten areas
+
 | Area                                                                                            | What to look for                                                                                         |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [Gum Creek](https://reidstephen11.github.io/far-beyond/?track=flinders&start=gum-creek)         | Climb the creek bed from boulder to boulder. The gaps are wider on the outside of each bend.             |

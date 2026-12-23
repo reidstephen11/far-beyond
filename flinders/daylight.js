@@ -1,13 +1,16 @@
 // How much open sky each point of the ground sees, and whether distant ground is in the sun.
 import { sunward } from './sky.js';
+import { out as distance } from './circuit.js';
 
 const { hypot, max, min, floor, sin, cos, PI, round } = Math;
 export function daylight(g) {
   const { position, normal, count, height } = g;
   const out = new Uint8Array(count * 2);
   const INNER = 214,
+    SOUTH = -318,
     STEP = 1.5,
-    n = floor((2 * INNER) / STEP) + 1;
+    n = floor((2 * INNER) / STEP) + 1,
+    rows = floor((INNER - SOUTH) / STEP) + 1;
   const rays = [];
   for (const [d, weight] of [
     [1.2, 0.8],
@@ -27,11 +30,11 @@ export function daylight(g) {
     }
     return max(0.16, 1 - 0.46 * hidden);
   };
-  const grid = new Float32Array(n * n);
-  for (let j = 0; j < n; j++)
+  const grid = new Float32Array(n * rows);
+  for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {
       const x = i * STEP - INNER,
-        s = j * STEP - INNER;
+        s = j * STEP + SOUTH;
       grid[j * n + i] = open(x, height(x, s), s);
     }
   const far = { x: sunward.x / sunward.y, s: -sunward.z / sunward.y };
@@ -41,9 +44,9 @@ export function daylight(g) {
       s = -position[3 * i + 2];
     let sky,
       sun = 1;
-    if (max(Math.abs(x), Math.abs(s)) < INNER - 2) {
+    if (Math.abs(x) < INNER - 2 && s < INNER - 2 && s > SOUTH + 2) {
       const u = (x + INNER) / STEP,
-        v = (s + INNER) / STEP,
+        v = (s - SOUTH) / STEP,
         a = floor(u),
         b = floor(v),
         fu = u - a,
@@ -54,7 +57,7 @@ export function daylight(g) {
         (grid[k + n] * (1 - fu) + grid[k + n + 1] * fu) * fv;
     } else sky = open(x, y, s, 2.4);
     // The drawn shadow covers the station. Work out the shade on the ranges here.
-    const r = hypot(x, s);
+    const r = distance(x, s);
     if (r > 168) {
       let clear = 1;
       for (let k = 1; k < 13; k++) {
