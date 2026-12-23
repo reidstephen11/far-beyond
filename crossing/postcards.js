@@ -52,6 +52,13 @@ export const courses = {
     detail: 'Open country · Ten areas and a race circuit',
     pin: [62.79, 63.09], // near Wilpena, 138.6 E, 31.5 S
   },
+  smoko: {
+    name: 'Smoko Spur',
+    slug: 'smoko',
+    region: 'VIC · High Country',
+    detail: 'River, logs and ledges · Up through the cloud',
+    pin: [81.46, 81.78], // near Dargo, 147.3 E, 37.3 S
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',
@@ -137,7 +144,10 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
     move(key) {
       const i = cards.findIndex((card) => card.id === current);
       const vertical = key === 'ArrowDown' || key === 'ArrowUp';
-      const step = vertical && cards[2].button.offsetTop !== cards[0].button.offsetTop ? 2 : 1;
+      // In portrait the cards sit in rows. Up and down move a whole row.
+      const top = cards[0].button.offsetTop;
+      const columns = cards.filter((card) => card.button.offsetTop === top).length;
+      const step = vertical && columns < cards.length ? columns : 1;
       const delta = key === 'ArrowRight' || key === 'ArrowDown' ? step : -step;
       const next = cards[(i + delta + cards.length) % cards.length];
       preview(next.id);

@@ -14,11 +14,12 @@ These are starting estimates for playtesting. The distance and climbing figures 
 | Fraser Island | 1200 | 49 / 50 | 0.65 / 0.65 |
 | Tasmania | 1200 | 43 / 60 | 0.82 / 0.86 |
 | Cape York | 864 | 35 / 35 | 0.57 / 0.57 |
+| Smoko Spur | 553 | 63 / 14 | 0.43 / 0.26 |
 | Moab, Hell’s Gate | 70 | 24 / 0 | 0.110 / 0.040 |
 | Moab, The Escalator | 47 | 10 / 1 | 0.070 / 0.035 |
 | Flinders Ranges | open | depends on the flags | 0.80 |
 
-The Flinders Ranges figure is a guess for any five flags and back to camp. Nobody has driven it yet.
+The Smoko Spur figures are estimates from the distance and climbing, with a little extra for the river. The Flinders Ranges figure is a guess for any five flags and back to camp. Nobody has driven either track yet.
 
 Wire Ridge uses the same margin as Steve’s Fraser run over the earlier 0.29 L FJ40 crawl. The other estimates use those two runs as guides, with extra fuel for bogs, ledges and creek crossings. Downhill starts have less. Glasshouse shares one outward allowance because you pick the fork on the move.
 

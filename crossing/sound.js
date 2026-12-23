@@ -26,7 +26,14 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
   habitat.features.creekDistance[0] = ridge && !expedition ? water(edge) : edge;
   const frame = buildAudioFrame(c.vehicle, c.winch, habitat, still, dt, cockpit, 0, false, c.trailer);
   if (expedition) {
-    frame.ambience.altitude = expedition.id === 'moab' ? 92 + c.y : expedition.open ? 60 : 14;
+    frame.ambience.altitude =
+      expedition.id === 'moab'
+        ? 92 + c.y
+        : expedition.id === 'smoko'
+          ? 12 + 1.7 * c.y
+          : expedition.open
+            ? 60
+            : 14;
   } else if (coffs) frame.ambience.altitude = 28 + c.y;
   else if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {

@@ -4,6 +4,7 @@ import { landscape as openCountry } from '../flinders/land.js';
 import { branchShape, leafSpray } from './treeShapes.js';
 import { shard } from '../crossing/rockForms.js';
 import { landscape as expeditionLandscape } from '../expeditions/land.js';
+import { landscape as highCountry } from '../smoko/land.js';
 import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
@@ -670,6 +671,7 @@ export function world(scene) {
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
   if (country) return openCountry(scene, sun);
+  if (expedition?.id === 'smoko') return highCountry(scene, sun, canopy, stoneMap);
   if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
   if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);

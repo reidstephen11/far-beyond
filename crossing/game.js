@@ -7,6 +7,7 @@ import { tyreView } from './tyreView.js';
 import { guide as expeditionGuide } from '../expeditions/guide.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
+import { towerView } from '../smoko/view.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { guide as islandGuide, beachView } from '../fraser/guide.js';
@@ -68,13 +69,15 @@ const GRID = [
 ];
 const finishView = country
   ? campView
-  : expedition || coffs
-    ? lookout
-    : fraser
-      ? beachView
-      : tas
-        ? headland
-        : overlook;
+  : expedition?.id === 'smoko'
+    ? towerView
+    : expedition || coffs
+      ? lookout
+      : fraser
+        ? beachView
+        : tas
+          ? headland
+          : overlook;
 const knownTracks = [
   ...Object.values(courses).map((course) => course.slug),
   'wire',
