@@ -3,8 +3,8 @@ import { ramp, band, bell, bends, bay } from '../expeditions/profile.js';
 import { perRow } from '../crossing/perRow.js';
 
 export const id = 'smoko',
-  name = 'High Country',
-  title = 'Smoko Spur',
+  name = 'Smoko Spur',
+  title = 'High Country',
   destination = 'Smoko Tower';
 export const offTrack = 'Off the spur',
   end = 526;

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stream } from '../crossing/fracture.js';
-import { destination, end, line, rise, stages, title } from './route.js';
+import { destination, end, line, name as track, rise, stages } from './route.js';
 
 const { sin, cos, abs, max, PI } = Math;
 const up = new T.Vector3(0, 1, 0);
@@ -318,7 +318,7 @@ function waymarks(scene, obstacles, height) {
     const from = reverse ? (stages[i + 1]?.stop ?? end) : h.stop;
     // Signs stand on the uphill side, well past the front of the start grid.
     const side = i === 0 ? dir : i === 6 && reverse ? 1 : -1;
-    sign(from + dir * 12, side * 5.1, h.name, title);
+    sign(from + dir * 12, side * 5.1, h.name, track);
   }
   const finish = reverse ? 10 : end,
     start = reverse ? end : 10;

@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -259,6 +259,22 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 | [Canal Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=canal) | The old exit has washed away. Turn in the water. |
 | [Cypress Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=cypress) | Loose logs cross a narrow gully, with sand packed between them. Keep your tyres off the slots where the sand has washed out. |
 | [Nolan’s Brook](https://reidstephen11.github.io/far-beyond/?track=cape&start=nolans) | Pale sand winds across a deeper channel. Finish between the posts beyond the water. |
+
+## High Country · Smoko Spur
+
+[Start at the river](https://reidstephen11.github.io/far-beyond/?track=smoko&vehicle=shortie) or [come down from the tower](https://reidstephen11.github.io/far-beyond/?track=smoko&direction=reverse). This fictional track in the Victorian High Country starts in river mist at sunrise, climbs through mountain ash and tree ferns, comes out above a sea of cloud and finishes at an old fire tower among the snow gums.
+
+| Practice start | What to look for |
+| --- | --- |
+| [The Long Ford](https://reidstephen11.github.io/far-beyond/?track=smoko&start=long-ford) | The river is the road. Stay on the pale gravel as it swings around the deep holes. |
+| [Fallen Giants](https://reidstephen11.github.io/far-beyond/?track=smoko&start=fallen-giants) | Mountain ash logs lie across the track at different angles. Take them one wheel at a time. |
+| [Whoa Boys](https://reidstephen11.github.io/far-beyond/?track=smoko&start=whoa-boys) | Clay mounds cross on alternate slants and lift a wheel in each hollow. |
+| [The Slip](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-slip) | A landslide leans the track towards the drop. The washouts are deepest on the outside. |
+| [The Vertebrae](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-vertebrae) | Upturned slabs cross the crest on a slant and push the front wheels sideways. |
+| [Shale Chute](https://reidstephen11.github.io/far-beyond/?track=smoko&start=shale-chute) | A steep, loose descent with a broken step in the middle. |
+| [The Keyhole](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-keyhole) | Granite ledges lead through a narrow split between two boulders. |
+
+Check the ground, river, gaps, starting places and checkpoints with `node_modules/.bin/vite-node checks/smoko.mjs`. `TRACK=smoko` works with `checks/reverse.mjs` and `challenges/courses.mjs`. Steve tests the driving.
 
 ## Moab · Hell’s Revenge
 

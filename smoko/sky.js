@@ -227,7 +227,15 @@ export function dawn(scene, sun) {
     mist: { value: scene.fog.color },
     grainMap: { value: grain() },
   };
-  if (!custom) scene.add(dome(uniforms));
+  // With a chosen forecast the sky is already drawn. Hide it while the truck is in the mist.
+  const shroud = new T.Mesh(
+    new T.SphereGeometry(425, 24, 14),
+    new T.MeshBasicMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false }),
+  );
+  shroud.material.color = scene.fog.color;
+  shroud.renderOrder = -1.5;
+  shroud.frustumCulled = false;
+  scene.add(custom ? shroud : dome(uniforms));
   const hills = ranges(uniforms),
     top = sea(uniforms);
   scene.add(hills, top);
@@ -243,6 +251,9 @@ export function dawn(scene, sun) {
     uniforms.clock.value = t;
     uniforms.veil.value = 1 - up;
     hills.visible = top.visible = up > 0.002;
+    shroud.visible = up < 0.998;
+    shroud.material.opacity = 0.92 * (1 - up);
+    shroud.position.set(c.x, height, -c.s);
     hills.position.set(c.x, 0, -c.s);
     top.position.set(c.x, cloud - 8, -c.s);
     if (custom) uniforms.clearAir.value = Math.exp(-((scene.fog.density * 88) ** 2));

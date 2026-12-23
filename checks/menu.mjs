@@ -65,7 +65,7 @@ try {
     ['moab', 'Moab', 'Hell’s Gate', 'hells-gate'],
     ['moab', 'Moab', 'The Escalator', 'escalator'],
     ['flinders', 'Flinders Ranges', 'Five flags'],
-    ['smoko', 'High Country', 'Tower run'],
+    ['smoko', 'Smoko Spur', 'Tower run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
     await pickTrack(a, id, track, climb);

@@ -6,7 +6,6 @@ import { ramp } from '../expeditions/profile.js';
 import { end, line, section, stages, width } from './route.js';
 
 const { sin, cos, abs, min, max, PI } = Math;
-const strip = 44;
 
 // Collect the plants first, then give each short length of the track its own
 // batches. Whatever is behind the driver or lost in the mist is never drawn.
@@ -18,6 +17,8 @@ function planting(scene) {
     size = new T.Vector3();
   return {
     kind(geo, mat, cast, reach) {
+      // The TV version cuts plants into squares of 40 and 24 m. Keep to the same lines.
+      const strip = cast ? 40 : 48;
       const strips = new Map();
       return {
         add(x, y, z, sx, sy, sz, colour, turn) {
@@ -38,7 +39,7 @@ function planting(scene) {
             mesh.computeBoundingSphere();
             mesh.boundingSphere.radius += 1;
             scene.add(mesh);
-            groups.push({ mesh, s: (key + 0.5) * strip, reach });
+            groups.push({ mesh, s: (key + 0.5) * strip, reach: reach + strip / 2 });
           }
         },
       };
@@ -426,6 +427,6 @@ export function forest(scene, obstacles, canopy, height, bark) {
   for (const kind of [wood, leaf, fern, grass, bloom]) kind.finish();
   return (c, hazy) => {
     for (const { mesh, s, reach } of plot.groups)
-      mesh.visible = abs(s - c.s) < min(reach, hazy ? 140 : reach) + strip / 2;
+      mesh.visible = abs(s - c.s) < min(reach, hazy ? 160 : reach);
   };
 }

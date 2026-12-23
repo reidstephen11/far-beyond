@@ -302,17 +302,19 @@ for (const id of ['fan', 'leak', 'alternator']) {
   const def = challenges[id];
   const path = cape
     ? 'cape-'
-    : moab
-      ? 'moab-' + obstacle + '-'
-      : coffs
-        ? 'coffs-'
-        : glass
-          ? 'glasshouse-1-'
-          : tas
-            ? 'tasmania-'
-            : fraser
-              ? 'fraser-'
-              : '';
+    : smoko
+      ? 'smoko-'
+      : moab
+        ? 'moab-' + obstacle + '-'
+        : coffs
+          ? 'coffs-'
+          : glass
+            ? 'glasshouse-1-'
+            : tas
+              ? 'tasmania-'
+              : fraser
+                ? 'fraser-'
+                : '';
   const old = 'far-beyond-challenge-' + path + id + '-shortie';
   const record = JSON.stringify({ time: 123, splits: splits.map((_, i) => i) });
   const records = new Map([[old, record]]);

@@ -14,8 +14,9 @@ const names = [
   'Fraser Island',
   'Coffs Harbour',
   'Cape York',
-  'Moab',
   'Flinders Ranges',
+  'Smoko Spur',
+  'Moab',
 ];
 const args = (p) => new URL(p.url()).searchParams;
 const create = async (touch) => {
@@ -178,7 +179,7 @@ try {
   await press(14);
   await expectCard(keys, 'moab');
   await press(14);
-  await expectCard(keys, 'flinders');
+  await expectCard(keys, 'smoko');
   await press(15);
   await expectCard(keys, 'moab');
   await press(15);
