@@ -2,6 +2,7 @@ import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { noise, fbm, ridged, ramp, mix, band, smax, smin } from './noise.js';
 import { curve, network } from './curve.js';
 import { areas, camp, creek, places, roads } from './plan.js';
+import { out as distance, settle, build, splashAt } from './circuit.js';
 
 const { abs, sin, cos, min, max, sqrt, hypot, exp, PI } = Math;
 const by = Object.fromEntries(places.map((a) => [a.id, a]));
@@ -117,6 +118,8 @@ export function waterAt(x, s) {
   }
   const u = soak.frame.u(x, s),
     v = soak.frame.v(x, s);
+  const splash = splashAt(x, s);
+  if (splash !== null) return splash;
   if (u > 5 && u < 50 && abs(v) < 17) for (const b of bogs) if (bowl(u, v, b) < 1.7) return soak.level - 0.17;
   return null;
 }
@@ -434,7 +437,7 @@ function wild(x, s) {
   }
 
   // The ranges close in around the station.
-  const r = hypot(x, s) + 9 * noise(x / 46, s / 46);
+  const r = distance(x, s) + 9 * noise(x / 46, s / 46);
   if (r > 184) {
     const t = r - 186,
       R = hypot(x, s);
@@ -545,8 +548,10 @@ export function shape(x, s) {
   o.rut = rut;
   o.middle = middle;
   o.pad = pad;
+  build(o, x, s);
   return o;
 }
+settle((x, s) => wild(x, s).y);
 
 /** The tyre's view of the ground: which material it stands on. */
 export function material(x, s) {

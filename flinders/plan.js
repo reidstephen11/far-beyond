@@ -117,6 +117,13 @@ export const creek = [
 
 /** Two-wheel tracks between the areas. */
 export const roads = [
+  // Down to the race circuit on the southern flat.
+  [
+    [8, -113],
+    [0, -132],
+    [-14, -149],
+    [-34, -160],
+  ],
   [
     [0, -2],
     [0, 10],

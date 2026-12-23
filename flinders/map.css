@@ -39,6 +39,12 @@ body #dialog.ridge.mapping:not(.arrival) {
   stroke-width: 2.6;
   stroke-linejoin: round;
 }
+#station-map .lap {
+  fill: none;
+  stroke: #ffe3b5;
+  stroke-width: 9;
+  stroke-linejoin: round;
+}
 #station-map .line {
   stroke: #ff8b3d;
   stroke-width: 2.4;

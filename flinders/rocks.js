@@ -15,6 +15,7 @@ import {
   crestLine,
 } from './terrain.js';
 import { places, reach } from './plan.js';
+import { out as distance } from './circuit.js';
 
 const { hypot, sin, cos, max, min } = Math;
 const clear = (x, s, r) => places.every((p) => hypot(p.x - x, p.s - s) > r);
@@ -140,14 +141,14 @@ export function layout(land) {
       d = 20 + 235 * Math.sqrt(rnd());
     const x = d * sin(a),
       s = d * cos(a);
-    const scree = d > 176;
+    const scree = distance(x, s) > 176;
     if (!scree && rnd() < 0.86) continue;
     const r = scree ? 0.5 + 2.6 * rnd() ** 3 : 0.3 + 0.95 * rnd() ** 2.4;
     if (!clear(x, s, 16) || (roadAt(x, s)?.d ?? 9) < 3.6 + r || (creekAt(x, s)?.d ?? 99) < 10) continue;
     if (land.core(x, s) || !free(x, s, r, 1.05)) continue;
     add(x, s, r, 0.46 + 0.2 * rnd());
     // A few broken pieces lie around each large one.
-    if (r > 0.8 && d < reach)
+    if (r > 0.8 && distance(x, s) < reach)
       for (let k = 0; k < 3; k++) {
         const b = rnd() * 6.283;
         add(x + (r + 0.5) * cos(b) * 1.15, s + (r + 0.5) * sin(b) * 1.15, r * (0.16 + 0.2 * rnd()), 0.55);
@@ -171,14 +172,14 @@ export function rocks(scene, obstacles, land, phone) {
     q.setFromEuler(e.set(b.tip, b.yaw, b.lean));
     m.compose(new T.Vector3(b.x, y, -b.s), q, new T.Vector3(b.sx, b.sy, b.sz));
     b.matrix = m.clone();
-    if (hypot(b.x, b.s) < reach + 4) {
+    if (distance(b.x, b.s) < reach + 4) {
       const vertices = solid(b.shape, m);
       let topY = -1e9;
       for (let i = 1; i < vertices.length; i += 3) topY = max(topY, vertices[i]);
       obstacles.push({ rock: true, vertices, x: b.x, s: b.s, r: b.r, topY, anchor: b.anchor || b.r > 0.75 });
     }
     // Group by place as well as shape, so rocks out of view are skipped.
-    const far = hypot(b.x, b.s) > reach;
+    const far = distance(b.x, b.s) > reach;
     const key =
       b.shape +
       ':' +

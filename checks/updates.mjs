@@ -81,6 +81,14 @@ try {
   await menu();
   assert.equal(await page.evaluate(() => localStorage.getItem('far-beyond-rig')), 'willys');
   assert.equal(new URL(page.url()).searchParams.get('track'), 'glasshouse');
+
+  // A link to a track this copy has never heard of waits for the newer game, with the link kept.
+  // Naming a truck would otherwise start a Wire Ridge drive before the update arrives.
+  release++;
+  await page.goto(page.url().split('?')[0] + '?track=not-known-yet&vehicle=jeep', { waitUntil: 'commit' });
+  await page.waitForSelector(`html[data-release="${release}"]`, { state: 'attached', timeout: 20000 });
+  assert.equal(new URL(page.url()).searchParams.get('track'), 'not-known-yet');
+  console.log('An unknown track waited for release', release);
 } finally {
   download?.resolve();
   await browser.close();

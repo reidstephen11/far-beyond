@@ -4,6 +4,7 @@ import { stream } from '../crossing/fracture.js';
 import { gumLeaves, sprig, bark } from './leaves.js';
 import { creekLine, creekAt, roadAt, upstream } from './terrain.js';
 import { places, reach } from './plan.js';
+import { out as distance } from './circuit.js';
 import { noise } from './noise.js';
 
 const { sin, cos, hypot, max, min, PI, floor, sqrt } = Math;
@@ -266,7 +267,7 @@ export function trees(scene, obstacles, land, rocks, phone) {
       d = 7.4 + 8 * rnd() ** 1.6;
     const x = p.x + d * cos(a),
       s = p.s + d * sin(a);
-    if (hypot(x, s) > reach - 4 || upstream(x, s) > 2) continue;
+    if (distance(x, s) > reach - 4 || upstream(x, s) > 2) continue;
     if ((creekAt(x, s)?.d ?? 99) < 7.3 || !spaced(x, s, 8.5) || !clear(x, s, 4.4)) continue;
     list.push({ x, s, size: 0.62 + 0.55 * rnd() });
   }
@@ -365,7 +366,7 @@ export function trees(scene, obstacles, land, rocks, phone) {
       d = 95 + 330 * rnd();
     const x = d * sin(a),
       s = d * cos(a);
-    const inside = d < reach + 6;
+    const inside = distance(x, s) < reach + 6;
     if (inside && (rnd() < 0.6 || !clear(x, s, 4.2) || (creekAt(x, s)?.d ?? 99) < 13)) continue;
     const lean = land.upright(x, s);
     if (lean < 0.64 || noise(x / 38, s / 38) + 0.4 * noise(x / 11, s / 11) < (inside ? 0.12 : -0.12))

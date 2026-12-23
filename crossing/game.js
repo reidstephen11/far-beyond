@@ -38,7 +38,8 @@ import { world } from './world.js';
 import { truck } from './truck.js';
 import { clamp, start, ground, road, staged, recoveryTools } from './drive.js';
 import { online } from './online.js';
-import { takeUpdates, holdUpdatesWhile } from './update.js';
+import { courses } from './postcards.js';
+import { takeUpdates, holdUpdatesWhile, newerGame } from './update.js';
 import { init, create, operate, step, engineHurt, shift } from './simulation.js';
 import { gearLabel } from '../src/sim/vehicle/drivetrain.ts';
 import { sound, mix } from './sound.js';
@@ -74,6 +75,14 @@ const finishView = country
       : tas
         ? headland
         : overlook;
+const knownTracks = [
+  ...Object.values(courses).map((course) => course.slug),
+  'wire',
+  'ridge',
+  'wire-ridge',
+  'cape-york',
+  'capeyork',
+];
 if (!offline) takeUpdates();
 async function play() {
   const query = new URLSearchParams(location.search);
@@ -84,6 +93,11 @@ async function play() {
     }
     const { trial } = await import('../quest/play.js');
     return trial(preferences.difficulty);
+  }
+  // A saved copy of the game can be older than the link. Without this it would open Wire Ridge.
+  if (!offline && query.get('track') && !knownTracks.includes(query.get('track'))) {
+    $('load').textContent = 'Getting the new track';
+    await newerGame();
   }
   if (query.get('quick') === '1') {
     location.replace(quickPlayURL());
@@ -189,7 +203,7 @@ async function play() {
                 : training
                   ? trainingGuide
                   : null;
-  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset, travel);
+  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset, travel, id, weather?.id);
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
   $('rig').textContent = {
@@ -343,7 +357,7 @@ async function play() {
     (trip
       ? trip.points.slice(1).some(([s]) => s === saved.at)
       : country
-        ? country.places.some((p) => p.stop === saved.at)
+        ? country.at(saved.at).stop === saved.at
         : saved.at > home[0] + 0.5)
       ? saved
       : null;
@@ -357,6 +371,8 @@ async function play() {
     drive.vehicle.setGearboxMode(preferences.gearbox);
     // Manual starts in first, not neutral, so the first press of GAS moves off and starts the clock fairly.
     if (drive.vehicle.manualGearbox) Object.assign(drive.vehicle.drivetrain, { gear: 0, neutral: false });
+    // Each driver's place is a little apart, so ask which area it belongs to.
+    if (country) drive.retryAt = country.nearest(side, at).stop;
     if (freeTow) drive.towBoat();
     return drive;
   };
@@ -564,6 +580,7 @@ async function play() {
       if (!challenge) hud.toast(c.flagNews + ' · Flag reached', 3200);
       c.flagNews = '';
     }
+    for (const text of guide?.news?.(c) ?? []) hud.toast(text, 4200);
     const device = padMode
       ? 'gamepad'
       : document.body.classList.contains('touch-mode')
@@ -773,7 +790,12 @@ async function play() {
     }
     // Moved along to clear another truck: it is still that stop's retry.
     else if (later) c.retryAt = old.retryAt;
-    if (country && retry) c.found = old.found;
+    if (country && retry) {
+      c.found = old.found;
+      // The lap clock keeps running through a retry.
+      if (old.race && c.retryAt >= country.circuit.stop)
+        c.race = { ...old.race, base: old.race.base + old.time };
+    }
     net?.attach(c, retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null);
     if (retry) {
       if (tas && old.shortcut && (trip ? tasStop(old.retryAt).m <= 704 : tasStop(old.retryAt).m >= 830))

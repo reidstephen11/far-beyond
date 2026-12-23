@@ -49,7 +49,7 @@ export const courses = {
     name: 'Flinders Ranges',
     slug: 'flinders',
     region: 'SA · Quandong Station',
-    detail: 'Open country · Ten areas in any order',
+    detail: 'Open country · Ten areas and a race circuit',
     pin: [62.79, 63.09], // near Wilpena, 138.6 E, 31.5 S
   },
   moab: {
