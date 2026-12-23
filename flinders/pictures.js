@@ -20,7 +20,7 @@ async function stack(name, size, colour) {
   map.magFilter = T.LinearFilter;
   map.minFilter = T.LinearMipmapLinearFilter;
   map.generateMipmaps = true;
-  map.anisotropy = size > 600 ? 8 : 4;
+  map.anisotropy = size > 600 && !globalThis.tvConvoy ? 8 : 4;
   map.needsUpdate = true;
   // The graphics card has its own copy after the first frame.
   map.onUpdate = () => {

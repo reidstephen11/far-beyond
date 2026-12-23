@@ -26,6 +26,15 @@ function rough(w, h, d) {
   g.computeVertexNormals();
   return g;
 }
+/** A flat sign with its own front. The plain sides are drawn in one go. */
+function plate(w, h, d, face, plain) {
+  const g = new T.BoxGeometry(w, h, d);
+  g.clearGroups();
+  g.addGroup(0, 24, 0);
+  g.addGroup(24, 6, 1);
+  g.addGroup(30, 6, 0);
+  return new T.Mesh(g, [plain, face]);
+}
 function woodPicture() {
   const rnd = stream(207),
     a = document.createElement('canvas');
@@ -490,7 +499,7 @@ export function station(scene, obstacles, land, trees) {
     const y = land.height(x, s);
     post(x, s, 2.1, 0.075, y);
     const face = new T.MeshLambertMaterial({ map: board(name, detail) });
-    const b = new T.Mesh(new T.BoxGeometry(2.3, 0.67, 0.07), [timber, timber, timber, timber, face, timber]);
+    const b = plate(2.3, 0.67, 0.07, face, timber);
     b.quaternion.copy(yaw(heading));
     b.position.set(x, y + 1.62, -s).add(V(0, 0, 0.1).applyQuaternion(b.quaternion));
     b.castShadow = b.receiveShadow = true;
@@ -522,7 +531,21 @@ export function station(scene, obstacles, land, trees) {
   }
   sign(camp.x + 7.4, camp.s + 9.5, 0.3, 'Quandong Station', 'Ten areas  ·  any order');
   sign(-1, -120, 3.3, 'Claypan Circuit', 'Give way to racing trucks');
-  raceway({ scene, obstacles, land, piece, bar, post, sign, stop, timber, iron, yaw, cloth });
+  const updates = raceway({
+    plate,
+    scene,
+    obstacles,
+    land,
+    piece,
+    bar,
+    post,
+    sign,
+    stop,
+    timber,
+    iron,
+    yaw,
+    cloth,
+  });
 
   for (const [material, list] of parts) {
     const mesh = new T.Mesh(
@@ -539,7 +562,7 @@ export function station(scene, obstacles, land, trees) {
     scene.add(mesh);
   }
   let shown = -1;
-  return (time, c) => {
+  const settle = (time, c) => {
     fan.rotation.z = -time * 0.9;
     head.rotation.y = 0.75 + 0.12 * sin(time * 0.21);
     flags.forEach((f, i) => (f.rotation.y = 0.5 + 0.16 * sin(time * 1.9 + i)));
@@ -548,4 +571,5 @@ export function station(scene, obstacles, land, trees) {
       flags.forEach((f, i) => (f.material = shown & (1 << i) ? reached : waiting));
     }
   };
+  return { settle, updates };
 }

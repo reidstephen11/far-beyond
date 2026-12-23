@@ -174,7 +174,7 @@ function build() {
       const inside = within(i, j);
       const key = inside
         ? floor((i - first[0]) / TILE) * 64 + floor((j - first[1]) / TILE)
-        : 1e5 + floor(i / 26) * 64 + floor(j / 26);
+        : 1e5 + floor(i / 52) * 64 + floor(j / 52);
       if (!tiles.has(key)) tiles.set(key, []);
       tiles.get(key).push(j * n + i);
     }
@@ -205,6 +205,61 @@ function build() {
     }
     parts.push({ start, count: k - start, cells });
   }
+  // The same ground with fewer triangles, for tiles further away. Each square keeps at most `most`
+  // steps a side. The tile's outer edge keeps every point, so it meets a full tile without a gap.
+  const simpler = (most) => {
+    const list = [];
+    for (const part of parts) {
+      const cells = new Set(part.cells);
+      part.far ??= [];
+      const start = list.length;
+      for (const cell of part.cells) {
+        const level = levels[cell],
+          steps = min(level, most),
+          k = level / steps,
+          i = cell % n;
+        const at = (a, b) => lattice[offset[cell] + b * (level + 1) + a];
+        const edges = [
+          !cells.has(cell - n),
+          i === n - 1 || !cells.has(cell + 1),
+          !cells.has(cell + n),
+          i === 0 || !cells.has(cell - 1),
+        ];
+        for (let b = 0; b < level; b += k)
+          for (let a = 0; a < level; a += k) {
+            const outer = [
+              edges[0] && b === 0,
+              edges[1] && a + k === level,
+              edges[2] && b + k === level,
+              edges[3] && a === 0,
+            ];
+            if (k === 1 || !outer.includes(true)) {
+              const q = at(a + k, b),
+                r = at(a, b + k);
+              list.push(at(a, b), q, r, q, at(a + k, b + k), r);
+              continue;
+            }
+            // Fan out from the middle to each point kept around the outside.
+            const ring = [];
+            for (let side = 0; side < 4; side++)
+              for (let m = 0; m < k; m += outer[side] ? 1 : k)
+                ring.push(
+                  [
+                    [a + m, b],
+                    [a + k, b + m],
+                    [a + k - m, b + k],
+                    [a, b + k - m],
+                  ][side],
+                );
+            const middle = at(a + k / 2, b + k / 2);
+            ring.forEach((p, m) => list.push(middle, at(...p), at(...ring[(m + 1) % ring.length])));
+          }
+      }
+      part.far.push({ start, count: list.length - start });
+    }
+    return new Uint32Array(list);
+  };
+  const coarse = [simpler(4), simpler(2)];
   const normal = new Float32Array(count * 3);
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [3 * index[i], 3 * index[i + 1], 3 * index[i + 2]];
@@ -272,5 +327,5 @@ function build() {
     const [a, wa, b, wb, c, wc] = locate(x, s);
     return normal[3 * a + 1] * wa + normal[3 * b + 1] * wb + normal[3 * c + 1] * wc;
   };
-  return { position, normal, blend, marks, index, parts, height, upright, count };
+  return { position, normal, blend, marks, index, coarse, parts, height, upright, count };
 }

@@ -51,7 +51,8 @@ export function sky(scene) {
     }`,
   });
   const dome = new T.Mesh(new T.SphereGeometry(1300, 48, 24), mat);
-  dome.renderOrder = -5;
+  // After the ground, so only the sky that shows is painted. The plants follow.
+  dome.renderOrder = 1.8;
   dome.frustumCulled = false;
   scene.add(dome);
   return dome;

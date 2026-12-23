@@ -61,7 +61,11 @@ const bump = (amount) => `
 `;
 
 export function soilMaterial() {
-  const mat = new T.MeshLambertMaterial();
+  const mat = new T.MeshLambertMaterial({
+    stencilWrite: true,
+    stencilRef: 0,
+    stencilZPass: T.ReplaceStencilOp,
+  });
   mat.customProgramCacheKey = () => 'flinders-soil';
   mat.onBeforeCompile = (shader) => {
     useSoil(shader);

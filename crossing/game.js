@@ -449,7 +449,7 @@ async function play() {
   // Development checks for challenges and trees obscuring the driving camera.
   if (import.meta.env.DEV) {
     window.farBeyondRun = () => c;
-    window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase });
+    window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase, updateScenery });
   }
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
@@ -1313,7 +1313,8 @@ async function play() {
       // Changing the drawing buffer erases it. Do this only on a frame that
       // will immediately draw the new size, never after presenting a frame.
       if (resizePending) {
-        if (phone) scenery?.set(preferences.low, scale < 1);
+        // Fewer pixels alone don't help a machine that is held up by the number of shapes.
+        if (phone || country) (scenery ?? quality)?.set(preferences.low || !!window.tvConvoy, scale < 1);
         resize();
         resizePending = false;
       }
@@ -1373,6 +1374,9 @@ async function play() {
   }
   $('perf').hidden = !location.hash.includes('fps');
   sound.prepare();
+  // Dust, flung dirt and the like stay hidden until they are needed. Prepare their shaders now, as
+  // building one during the drive holds the picture for up to a second on slower machines.
+  await draw.compileAsync(scene, cam);
   requestAnimationFrame(frame);
 }
 play().catch((error) => {

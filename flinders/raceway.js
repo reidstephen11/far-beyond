@@ -1,6 +1,7 @@
 // The start gantry, tyre walls, corner boards and shelter around the Claypan Circuit.
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
+import { crowd } from './crowd.js';
 import { place, HALF, length, lapAt, jump, hairpin, bumps, splash } from './circuit.js';
 
 const { sin, PI, max, round } = Math;
@@ -50,7 +51,21 @@ function arrows() {
   return t;
 }
 
-export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, timber, iron, yaw, cloth }) {
+export function raceway({
+  plate,
+  scene,
+  obstacles,
+  land,
+  piece,
+  bar,
+  post,
+  sign,
+  stop,
+  timber,
+  iron,
+  yaw,
+  cloth,
+}) {
   const rnd = stream(8801);
   const rad = (p) => (p.heading * PI) / 180;
   // Start gantry across the line.
@@ -62,7 +77,7 @@ export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, 
     for (const t of [6, 4.85]) bar(timber, V(l.x, y + t, -l.s), V(r.x, y + t, -r.s), 0.07);
     const face = new T.MeshLambertMaterial({ map: banner() }),
       side = new T.MeshLambertMaterial({ color: 0x8b7f70 });
-    const b = new T.Mesh(new T.BoxGeometry(12, 1.12, 0.05), [side, side, side, side, face, side]);
+    const b = plate(12, 1.12, 0.05, face, side);
     b.position.set((l.x + r.x) / 2, y + 5.42, -(l.s + r.s) / 2);
     b.quaternion.copy(yaw(rad(place(0))));
     b.castShadow = true;
@@ -121,8 +136,13 @@ export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, 
     });
   }
   tyres.castShadow = tyres.receiveShadow = true;
-  tyres.computeBoundingSphere();
   scene.add(tyres);
+  const updates = [
+    crowd(tyres, [
+      [ring, 40],
+      [new T.TorusGeometry(0.29, 0.125, 5, 10).rotateX(PI / 2), Infinity],
+    ]),
+  ];
 
   // Half-buried tyres mark both edges, white and red by turns.
   {
@@ -144,8 +164,13 @@ export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, 
       obstacles.push({ wood: true, x: p.x, s: p.s, y: y + 0.18, w: 0.25, h: 0.52, d: 0.78, turn });
     });
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
     scene.add(mesh);
+    updates.push(
+      crowd(mesh, [
+        [upright, 40],
+        [new T.TorusGeometry(0.3, 0.125, 5, 10).rotateY(PI / 2), Infinity],
+      ]),
+    );
   }
   // Striped posts show where the jump's lip is.
   for (const side of [-HALF - 2, HALF + 2]) {
@@ -171,12 +196,11 @@ export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, 
       const at = V(u, 0, 0).applyQuaternion(turn);
       bar(timber, V(p.x + at.x, y - 0.4, -p.s + at.z), V(p.x + at.x, y + 1.72, -p.s + at.z), 0.055, 6);
     }
-    const g = new T.BoxGeometry(2.6, 0.66, 0.05);
+    const b = plate(2.6, 0.66, 0.05, chevrons, back);
     if (right) {
-      const uv = g.attributes.uv;
+      const uv = b.geometry.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
     }
-    const b = new T.Mesh(g, [back, back, back, back, chevrons, back]);
     b.quaternion.copy(turn);
     b.position.set(p.x, y + 1.42, -p.s).add(V(0, 0, 0.09).applyQuaternion(turn));
     b.castShadow = b.receiveShadow = true;
@@ -270,4 +294,5 @@ export function raceway({ scene, obstacles, land, piece, bar, post, sign, stop, 
     mesh.computeBoundingSphere();
     scene.add(mesh);
   }
+  return updates;
 }
