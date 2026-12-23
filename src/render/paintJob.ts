@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { VehicleId } from '../data/vehicle';
 import { bigBroncoColors } from './bigBroncoPaint';
 import { broncoColors } from './broncoPaint';
+import { f150Colors } from './f150Paint';
 import { fj40Colors } from './fj40Paint';
 import { gqPaint } from './gqDetails';
 import { jeepColors } from './jeepSigns';
@@ -26,6 +27,7 @@ const coats: Partial<Record<VehicleId, readonly THREE.Color[]>> = {
   rangie: [rangieColors.paint],
   bronco: [broncoColors.paint, broncoColors.shade],
   bigbronco: [bigBroncoColors.paint],
+  f150: [f150Colors.paint, f150Colors.dark],
 };
 
 const light = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

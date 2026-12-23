@@ -97,6 +97,7 @@ const trucks = [
   'rangie',
   'bronco',
   'bigbronco',
+  'f150',
 ];
 assert.deepEqual(Object.keys(rations).sort(), trucks.slice().sort());
 const starts = [null, ...(glass ? lookouts : [{ id: '' }])];

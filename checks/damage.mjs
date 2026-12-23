@@ -62,6 +62,7 @@ for (const id of [
   'rangie',
   'bronco',
   'bigbronco',
+  'f150',
 ]) {
   const left = crash(id, -1, true),
     right = crash(id, 1, false);
@@ -209,5 +210,5 @@ updateDamage(v, dt);
 assert.equal(v.condition.engine, 0);
 physics.free();
 console.log(
-  'Ten vehicles, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
+  'Every vehicle, both corners, scuffs, dents, glass, lights, retry, tyre wear and engine failure passed.',
 );

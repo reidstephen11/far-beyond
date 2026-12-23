@@ -266,7 +266,7 @@ function bonnet(b: VehicleBuilder): void {
 }
 
 /** A sealed-beam lamp: a fluted glass dome in a bright ring. */
-function headlamp(b: VehicleBuilder, x: number, y: number, z: number): void {
+export function headlamp(b: VehicleBuilder, x: number, y: number, z: number): void {
   const r = 0.086,
     bulge = 0.24;
   b.tag = Z.Front;

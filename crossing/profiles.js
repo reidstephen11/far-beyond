@@ -8,6 +8,14 @@ const bodies = {
     'M49 14L55 6H68L73 14Z',
     'M45 14L53 2H106L117 15 M80 2V15 M83 3L102 15 M24 15V11H34L37 14 M54 0H66 M84 0H103 M2 26H8 M121 26H126 M44 32H80',
   ],
+  // Long bonnet, short cab and an open tray.
+  f150: [
+    29,
+    100,
+    'M6 32V20Q6 17 10 16.6L46 14L56 4H73L77 14V17H79V16H122L123 32H112Q110 24 100 24T88 32H41Q39 24 29 24T17 32Z',
+    'M51 14L58 6.5H71L73.5 14Z',
+    'M7 34H2V30H7 M122 33H127V29H122 M20 16V13H35 M80 14V7H90V14',
+  ],
   rangie: [
     33,
     94,
@@ -92,6 +100,7 @@ const lines = {
   bronco: 'M20 21.5H107 M51.5 18V31.5H74.5V18',
   shortie: 'M57 18V32H77.5V4 M77.5 21.5H111 M28 23H57',
   bigbronco: 'M20 20H121M78 16V28M46 16V28',
+  f150: 'M7 20.5H122M78 15V33M48 15V32M72 15V32M40 28H89',
 };
 export function profile(id, style = 'open') {
   let [front, rear, body, glass, trim] = bodies[id];

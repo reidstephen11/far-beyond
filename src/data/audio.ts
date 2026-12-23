@@ -1115,5 +1115,35 @@ export const engineSynthTunings = {
     },
   },
   bigbronco: bigBlockSynthTuning,
+  // Ford's 351M, 1-3-7-2-6-5-4-8, breathing through a small two-barrel carburettor and one large
+  // silencer on the right. Estimated starter, exhaust and idle variation.
+  f150: {
+    ...roverV8SynthTuning,
+    ...howl(4500, 'petrol'),
+    idleRpm: 650,
+    firingOrder: [1, 3, 7, 2, 6, 5, 4, 8],
+    runners: {
+      delayMs: [0.34, 0.2, 0.14, 0.3, 0.37, 0.18, 0.12, 0.33],
+      strength: [0.97, 1.02, 1.04, 0.97, 0.96, 1.02, 1.04, 0.98],
+    },
+    jitter: { idle: 0.08, load: 0.03, timingDeg: 2.4, lopeRpm: 10 },
+    exhaust: {
+      ...roverV8SynthTuning.exhaust,
+      headPipe: { ...roverV8SynthTuning.exhaust.headPipe, length: 1.4 },
+      tailPipe: { ...roverV8SynthTuning.exhaust.tailPipe, length: 2.05 },
+      muffler: { ...roverV8SynthTuning.exhaust.muffler, cutoffHz: 760, boomHz: 58, boomDb: 5.1, leak: 0.2 },
+    },
+    block: { cutoffHz: 124, gain: 0.37 },
+    starter: { ...roverV8SynthTuning.starter, seconds: 0.95, rpm: 180 },
+    catch: { seconds: 1.5, flareRpm: 1150, flareSeconds: 0.32, settleSeconds: 0.5 },
+    banks: {
+      of: [0, 0, 0, 0, 1, 1, 1, 1],
+      headPipe: [
+        { length: 1.15, reflection: -0.34, dampingHz: 2300 },
+        { length: 1.6, reflection: -0.34, dampingHz: 2150 },
+      ],
+      gain: [1, 0.82],
+    },
+  },
   xtracab: efiFourSynthTuning,
 } as const;
