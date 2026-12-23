@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 import { climbs } from '../expeditions/moab.js';
 import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
@@ -55,7 +55,8 @@ export function quickPlayURL(random = Math.random) {
   params.set('challenge', pick(runs).id);
   params.set('weather', pick(forecasts).id);
   if (destination === 'moab') params.set('obstacle', pick(climbs).id);
-  if (random() < 0.5) {
+  // The open track has no direction to reverse.
+  if (destination !== 'flinders' && random() < 0.5) {
     params.set('direction', 'reverse');
     if (destination === 'glass') params.set('lookout', pick(lookouts).id);
   }
@@ -262,6 +263,7 @@ export async function chooseVehicle() {
   multiplayer.hidden = offline;
   const direction = row('modes', 'direction', 'direction', '', '', '');
   direction.onclick = () => panel('directions');
+  direction.hidden = !!country;
   const picker = challengePicker({
     garage,
     url,
@@ -297,7 +299,8 @@ export async function chooseVehicle() {
   function imageSource(course, i = index, style = willysStyle) {
     const [vehicleId] = fleet[i];
     const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
-    if (['cape', 'moab', 'coffs'].includes(course)) return './garage/' + course + '/' + id + '.webp';
+    if (['cape', 'moab', 'coffs', 'flinders'].includes(course))
+      return './garage/' + course + '/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.webp'];
     if (course === 'tas') return imageFor(id);
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';

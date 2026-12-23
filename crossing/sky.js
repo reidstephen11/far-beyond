@@ -2,12 +2,23 @@ import * as T from 'three';
 import { atmosphere } from '../tasmania/air.js';
 import { showers } from '../tasmania/water.js';
 import { grain } from '../tasmania/grain.js';
+import { country } from '../expeditions/route.js';
 import { tas } from '../tasmania/route.js';
 import { glass, line, ends } from '../glasshouse/route.js';
 import { finish, road, ground } from './drive.js';
 
 // Track the ground under each mist bank, including both Glasshouse forks.
 function mistBanks(banks, random) {
+  if (country) {
+    for (let i = 0; i < 90; i++) {
+      const a = random() * 2 * Math.PI,
+        r = 200 * Math.sqrt(random()),
+        x = r * Math.cos(a),
+        s = r * Math.sin(a);
+      banks.push(x, ground(x, s) + 1.9 + random() * 2, -s, random());
+    }
+    return;
+  }
   for (let b = 0; b < (glass ? ends.length : 1); b++) {
     const from = [-25, 155, 295][b];
     for (let s = from; s < (glass ? ends[b] : finish) + 12; s += 7) {
@@ -64,7 +75,9 @@ export function weatherView(scene) {
   const [colour, density, direct, diffuse] = lighting[id];
   scene.background.copy(scene.fog.color.setHex(colour));
   // The Blackwater forest is streamed in shorter sections.
-  const base = tas ? Math.max(0.019, density) : density;
+  const open = rain ? 0.13 : 0.36;
+  // Quandong Station has much longer views than the other tracks.
+  const base = tas ? Math.max(0.019, density) : country ? density * open : density;
   scene.fog.density = base;
   const clear = id === 'clear';
   sky.color.setHex(clear ? 0xd0e7ff : 0xe0edff);
@@ -72,7 +85,7 @@ export function weatherView(scene) {
   sky.intensity = diffuse;
   sun.color.setHex(clear ? 0xffefce : 0xdfe8f2);
   sun.intensity = direct;
-  const air = atmosphere(scene, sun, sky, mistBanks);
+  const air = atmosphere(scene, sun, sky, mistBanks, country ? 1300 : undefined);
   const drops = rain ? showers(scene, rain) : null;
   if (rain && !tas) {
     for (const mesh of scene.children)
@@ -81,7 +94,7 @@ export function weatherView(scene) {
   }
   return (t, c) => {
     const squall = 0.5 + 0.32 * Math.sin(t * 0.66) + 0.18 * Math.sin(t * 1.68 + 0.3);
-    scene.fog.density = base + rain * 0.008 * squall;
+    scene.fog.density = base + rain * 0.008 * squall * (country ? open : 1);
     air(t, c);
     drops?.(t, c, rain * (0.23 + 0.54 * squall), squall);
   };

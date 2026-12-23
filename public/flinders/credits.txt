@@ -1,0 +1,9 @@
+Far Beyond Driven · Flinders Ranges
+
+Ground and rock pictures
+Made for the game by flinders/tools/ground.py. No photos were used.
+
+Sky
+Uses the sky in public/moab. See public/moab/credits.txt.
+
+The landscape and garage shots were made in Far Beyond Driven.

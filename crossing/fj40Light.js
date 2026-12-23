@@ -18,9 +18,10 @@ export function creekLight(renderer, scene) {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   });
-  const eye = new T.CubeCamera(0.08, 430, cube);
+  const eye = new T.CubeCamera(0.08, expedition?.open ? 1500 : 430, cube);
   eye.position.set(3.4, 1.45, -36);
   if (expedition) eye.position.set(0, 2.2, -15);
+  if (expedition?.open) eye.position.set(0, expedition.height(0, 14) + 2.2, -14);
   if (coffs) eye.position.set(0, 8.1, -13);
   if (fraser) eye.position.set(0, 2.6, -21);
   if (tas) eye.position.set(0, 1.6, -21);

@@ -79,8 +79,8 @@ try {
       }
       return [...seen.map((set) => set.size), pairs.size];
     });
-    // Wire Ridge and forward are represented by omitted parameters.
-    assert.deepEqual(counts, [6, 12, 11, 5, 1, 2, 3, (7 * 12 * 11 - 10) * 2]);
+    // The open Flinders Ranges track has no direction. Wire Ridge and forward are represented by omitted parameters.
+    assert.deepEqual(counts, [7, 12, 11, 5, 1, 2, 3, (7 * 12 * 11 - 10) * 2 + 12 * 11]);
     console.log('All eligible truck, track, challenge and direction combinations drawn.');
   }
 

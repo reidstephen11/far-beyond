@@ -1,0 +1,166 @@
+/* The station map takes over the Pause panel, so the pad and keyboard work as they do there. */
+#dialog.mapping > :not(#station-map) {
+  display: none !important;
+}
+body #dialog.ridge.mapping:not(.arrival) {
+  display: block;
+  background: #120f0ef2;
+  padding: max(2.4vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right))
+    max(2.4vh, env(safe-area-inset-bottom)) max(3vw, env(safe-area-inset-left));
+}
+#station-map[hidden] {
+  display: none;
+}
+#station-map {
+  display: grid;
+  box-sizing: border-box;
+  min-height: 100%;
+  grid-template-columns: minmax(0, 92vh) minmax(260px, 24vw);
+  gap: clamp(12px, 3vw, 60px);
+  place-content: center;
+  align-items: center;
+  text-align: left;
+}
+#station-map svg {
+  display: block;
+  width: 100%;
+  max-height: 92vh;
+}
+#station-map .creek {
+  fill: none;
+  stroke: #dcc9a6;
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+#station-map .roads {
+  fill: none;
+  stroke: #fff0d2;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+#station-map .line {
+  stroke: #ff8b3d;
+  stroke-width: 2.4;
+  stroke-dasharray: 5 4;
+}
+#station-map .spots g {
+  cursor: pointer;
+}
+#station-map .spots circle {
+  fill: #21160f;
+  stroke: #ff8b3d;
+  stroke-width: 2.6;
+}
+#station-map .spots .done circle,
+#station-map .spots .done .line {
+  stroke: #45c596;
+}
+#station-map .spots .chosen circle {
+  fill: #ff8b3d;
+}
+#station-map .spots .chosen text {
+  fill: #21160f;
+}
+#station-map svg text {
+  fill: #fff3dd;
+  font:
+    700 12.5px 'Barlow Condensed',
+    sans-serif;
+  text-anchor: middle;
+  pointer-events: none;
+}
+#station-map .truck {
+  fill: #fff;
+  stroke: #1c1310;
+  stroke-width: 1.8;
+}
+#station-map .others circle {
+  fill: #4aa6d8;
+  stroke: #10222c;
+  stroke-width: 1.6;
+}
+#station-map .others text {
+  font-size: 10px;
+}
+#station-map nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+body #dialog.ridge.mapping #station-map nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: clamp(38px, 4.4vh, 90px);
+  margin: 0;
+  padding: 4px 12px;
+  text-align: left;
+  font-size: clamp(16px, 2vh, 40px);
+}
+#station-map nav i {
+  width: 1.4em;
+  font-style: normal;
+  font-weight: 700;
+  color: #ffa262;
+  text-align: center;
+}
+#station-map nav .done i,
+#station-map nav .done small {
+  color: #58d3a5;
+}
+#station-map nav button:is(:focus, :hover) :is(i, small) {
+  color: inherit;
+}
+body #dialog.mapping #station-map nav small {
+  margin: 0 0 0 auto;
+  font-size: 0.82em;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+#station-map nav button:disabled {
+  opacity: 0.8;
+}
+body #dialog.mapping #station-map nav .close {
+  justify-content: center;
+}
+@media (max-height: 700px) and (orientation: landscape) {
+  #station-map {
+    grid-template-columns: minmax(0, 92vh) minmax(300px, 420px);
+  }
+  body #dialog.mapping #station-map nav {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 0;
+  }
+  body #dialog.ridge.mapping #station-map nav button {
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+  body #dialog.mapping #station-map :is(h2, p) {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  #station-map {
+    grid-template-columns: 1fr;
+  }
+  #station-map svg {
+    max-height: 46vh;
+  }
+  body #dialog.mapping #station-map nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  body #dialog.ridge.mapping #station-map nav button {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  body #dialog.mapping #station-map h2 {
+    margin: 0;
+  }
+  body #dialog.mapping #station-map p {
+    margin: 0;
+  }
+}

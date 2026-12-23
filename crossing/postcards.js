@@ -45,6 +45,13 @@ export const courses = {
     detail: 'Old Telegraph Track · Six crossings',
     pin: [74.6, 5.6],
   },
+  flinders: {
+    name: 'Flinders Ranges',
+    slug: 'flinders',
+    region: 'SA · Quandong Station',
+    detail: 'Open country · Ten areas in any order',
+    pin: [62.79, 63.09], // near Wilpena, 138.6 E, 31.5 S
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',
@@ -102,7 +109,7 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
   confirm.onclick = () => select(current);
 
   // Resolve overlapping hit areas by distance. The large cards below always offer
-  // all seven choices, including both NSW drives.
+  // every choice, including both NSW drives.
   map.onclick = (event) => {
     let nearest,
       distance = 24;

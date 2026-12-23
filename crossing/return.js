@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 // s always measures north, even on a return trip. Keep landscape and vehicle
 // controls unchanged. Only the order of the stops and the starting heading change.
 import { road, start, staged } from './drive.js';
@@ -65,7 +65,7 @@ function advice(s, b) {
 }
 
 export function returnTrip(params) {
-  if (params.get('direction') !== 'reverse') return null;
+  if (country || params.get('direction') !== 'reverse') return null;
   const b = glass
     ? Math.max(
         0,
