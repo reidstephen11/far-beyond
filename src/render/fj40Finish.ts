@@ -1,5 +1,7 @@
 import type { VehicleModel } from './vehicleModel';
 import * as T from 'three';
+import { FJ40_ROOF_SPARE, FJ40_SPARE } from './fj40Gear';
+import { BEZEL, LAMP } from './fj40Shape';
 import { surfaceState, surfaceTile } from './fj40Surface';
 
 function addFinish(
@@ -24,7 +26,7 @@ function addFinish(
     if (key === 'crown' || key === 'lens') {
       const bend =
         key === 'crown'
-          ? 'vec3(0.,.19*(position.y-.46),.028*sin(position.z*7.3))'
+          ? 'vec3(0.,.12*(position.y-.40),.02*sin(position.z*7.3))'
           : 'vec3(position.x-sign(position.x)*lampPos.x,position.y-lampPos.y,0.)/lampPos.z';
       if (key === 'lens') shader.vertexShader = 'uniform vec3 lampPos;\n' + shader.vertexShader;
       shader.vertexShader =
@@ -75,10 +77,10 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
   }
   Object.assign(paint, {
     envMap: probe,
-    envMapIntensity: 0.76,
+    envMapIntensity: 0.56,
     metalness: 0.06,
     roughness: 0.34,
-    clearcoat: 0.84,
+    clearcoat: 0.66,
     clearcoatRoughness: 0.205,
   });
   addFinish(
@@ -115,57 +117,42 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     float outside=max(smoothstep(.57,.74,abs(p.x)),smoothstep(1.58,1.72,abs(p.z)));
     dust*=outside;
     wetness*=outside;
+    // The black mesh between the lamps and in the slots under them isn't glossy, and holds little dust.
+    float mesh=step(p.z,-1.49)*step(abs(p.x),${BEZEL.mesh.toFixed(3)})*step(abs(p.y-${LAMP.y.toFixed(3)}),${BEZEL.meshHigh.toFixed(3)});
+    dust*=1.-.6*mesh;
     vec3 earth=mix(vec3(.115,.047,.021),vec3(.42,.245,.131),soil.r);
     diffuseColor.rgb=mix(diffuseColor.rgb,earth,dust);
     diffuseColor.rgb*=1.-.23*wetness;
     diffuseColor.rgb*=1.+(.028+.21*dust)*(grit.g-.5)+.052*(soil.r-.5);
-    // Shade around the door hardware and below the lip of the hardtop.
-    if(abs(p.x)>.75 && p.y<.89 && p.z>-.50 && p.z<.55){
-      vec2 handle=max(vec2(0.),abs(p.zy-vec2(.321,.654))-vec2(.073,.030));
-      float hinge=length(max(vec2(0.),vec2(abs(p.z+.305)-.083,min(abs(p.y-.318),abs(p.y-.75))-.041)));
-      float seam=min(abs(p.z+.312),abs(p.z-.45));
-      diffuseColor.rgb*=1.-.37*(1.-smoothstep(.0,.036,length(handle)))
-        -.24*(1.-smoothstep(.0,.025,hinge))-.34*(1.-smoothstep(.0,.018,seam));
+    // Shade around the door's handle and hinges, in its shut lines and along the belt seam.
+    float height=p.y, side=abs(p.x), fore=p.z;
+    if(side>.62 && fore>-.30 && fore<.72 && height<.88){
+      vec2 handle=max(vec2(0.),abs(p.zy-vec2(.494,.586))-vec2(.071,.026));
+      float hinge=length(max(vec2(0.),vec2(abs(fore+.175)-.068,min(abs(height-.396),abs(height-.77))-.030)));
+      float seam=min(abs(fore+.22),abs(fore-.643))+.5*max(0.,.172-height);
+      float foot=abs(height-.172)+max(0.,abs(fore-.21)-.35);
+      diffuseColor.rgb*=1.-.34*(1.-smoothstep(.0,.024,length(handle)))
+        -.22*(1.-smoothstep(.0,.020,hinge))-.30*(1.-smoothstep(.0,.014,min(seam,foot)));
     }
-    // The rear can is painted steel. Keep dull paint around its pressed X
-    // and collect run-off below the strap.
-    if(p.z>2.015 && abs(p.x-.35)<.178 && abs(p.y-.582)<.24){
-      vec2 local=p.xy-vec2(.35,.582);
-      float strap=1.-smoothstep(.012,.05,abs(local.y-.023));
-      float ribs=1.-smoothstep(.0,.027,abs(abs(local.x)*1.5-abs(local.y)));
-      diffuseColor.rgb*=1.-.34*strap-.18*ribs+.15*(soil.a-.5);
-      dust=max(dust,.48);
+    if(fore>.64 && fore<1.95){
+      float crease=1.-smoothstep(0.,.022,abs(height-.63));
+      diffuseColor.rgb*=1.-.20*crease;
     }
-    // Deep pressed centres on both spare wheels.
-    if(fjPoint.y>1.70 && fjPoint.y<2.13) {
-      vec2 v=fjPoint.xz-vec2(-.24,1.24);
-      float slot=length(vec2((length(v)-.147)/.022,abs(fract(atan(v.x,v.y)*.95493+.5)-.5)/.144));
-      diffuseColor.rgb*=1.-.93*(1.-smoothstep(.81,1.14,slot));
+    // Soft shade under the roof's lip.
+    if(fore>-.32 && height<1.344){
+      float lip=1.-smoothstep(0.,.085,1.344-height);
+      diffuseColor.rgb*=1.-.36*lip;
     }
-    float height=fjPoint.y;
-    float side=abs(fjPoint.x);
-    float fore=fjPoint.z;
-    // Soft shade in the roof return, along the belt crease and on the cowl.
-    if(fore>-.38 && height<1.36){
-      float lip=1.-smoothstep(0.,.115,1.361-height);
-      float crease=1.-smoothstep(0.,.029,abs(height-.688));
-      diffuseColor.rgb *= 1.-.38*lip-.21*crease;
+    // Under the bonnet's edge.
+    if(fore<-.43 && fore>-1.52 && height<.68){
+      float seam=1.-smoothstep(.0,.036,abs(height-.614));
+      seam*=1.-smoothstep(-.47,-.43,fore);
+      diffuseColor.rgb*=1.-seam*.32;
     }
-    if(fore<-.58 && fore> -1.68 && height<.705){
-      float seam=1.-smoothstep(.0,.048,abs(height-.643));
-      float joint=1.-smoothstep(.51,.61,side);
-      diffuseColor.rgb *= 1.-seam*.41-joint*.23;
-    }
-    if(fore>1.86 && fore<1.922){
-      float spare=length(fjPoint.xy-vec2(-.365,.78));
-      float can=length(max(abs(fjPoint.xy-vec2(.35,.582))-vec2(.16,.22),vec2(0.)));
-      diffuseColor.rgb *= 1.-.55*(1.-smoothstep(.26,.49,spare))-.42*(1.-smoothstep(.0,.095,can));
-    }
-    if(fore>2.018 && fore<2.145 && fjPoint.x<-.115){
-      vec2 disc=fjPoint.xy-vec2(-.365,.78);
-      float rad=length(disc);
-      float vent=length(vec2((rad-.147)/.022,(abs(fract(atan(disc.x,disc.y)*.95493+.5)-.5))/.144));
-      diffuseColor.rgb *= (1.-.94*(1.-smoothstep(.81,1.14,vent))) * (.46+.54*smoothstep(.062,.126,rad));
+    // The door spare's shadow on the back of the body.
+    if(fore>1.86 && fore<1.94){
+      float spare=length(p.xy-vec2(${FJ40_SPARE.x},${FJ40_SPARE.y}));
+      diffuseColor.rgb*=1.-.5*(1.-smoothstep(.27,.47,spare));
     }
   `,
   );
@@ -174,8 +161,10 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     paint,
     'crown',
     `
-    if(abs(fjPoint.x)>.765 && fjPoint.y>.12 && fjPoint.y<.84 && fjPoint.z>-.31 && fjPoint.z<1.7){
-      normal=normalize(normal+fjBend);
+    if(abs(fjPoint.x)>.68){
+      float panel=smoothstep(.10,.20,fjPoint.y)*(1.-smoothstep(.72,.84,fjPoint.y))
+        *smoothstep(-.21,-.08,fjPoint.z)*(1.-smoothstep(1.45,1.7,fjPoint.z));
+      normal=normalize(normal+fjBend*panel);
     }
   `,
     '#include <normal_fragment_maps>',
@@ -185,7 +174,9 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     'varnish',
     `
     material.roughness=mix(material.roughness,.86,dust);
-    material.clearcoat*=1.-.94*dust;
+    material.clearcoat*=(1.-.94*dust)*(1.-.96*mesh);
+    material.specularF90*=1.-.8*mesh;
+    material.specularColor*=1.-.8*mesh;
     material.clearcoatRoughness=mix(material.clearcoatRoughness,.62,dust);
     material.clearcoatRoughness=mix(material.clearcoatRoughness,.09,wetness);
   `,
@@ -197,7 +188,7 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     `
     float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
     vec3 trees=fjReflection(normal,vViewPosition,1.18);
-    float gloss=(.085+.22*edge+.23*wetness)*(1.-.92*dust);
+    float gloss=(.055+.2*edge+.23*wetness)*(1.-.92*dust)*(1.-.94*mesh);
     outgoingLight=mix(outgoingLight,trees,gloss);
   `,
   );
@@ -231,15 +222,13 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     outgoingLight=mix(outgoingLight,scenery,.018+.29*chrome);
   `,
   );
-  // White pressed-steel wheels in the beige hardtop reference have a deep ring of
-  // small ventilation recesses and darker manual locking hubs. Keep tyre mesh and physics.
+  // White pressed-steel wheels under chromed covers, as on the red 1982 hardtop.
   const hub = new T.MeshStandardMaterial({
     vertexColors: true,
-    color: 0x5a5954,
-    roughness: 0.47,
-    metalness: 0.55,
+    roughness: 0.17,
+    metalness: 0.92,
     envMap: probe,
-    envMapIntensity: 0.45,
+    envMapIntensity: 1.1,
     fog: false,
   });
   // Separate the rubber from the dark chassis. Pick out the raised tread and the
@@ -262,18 +251,14 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
       vec4 soil=texture2D(fjSoil,fjPoint.yz*2.16);
       float damp=dot(fjWet,fjCorner);
       float radius = length(fjPoint.yz);
-      float angle = atan(fjPoint.z, fjPoint.y);
-      float arc = abs(fract(angle * 0.9549297 + 0.5) - 0.5);
-      float slot = length(vec2((radius-.147)/.022,arc/.144));
-      float vent = 1.-smoothstep(.78,1.13,slot);
-      float rimEdge = smoothstep(1.,1.15,slot)*(1.-smoothstep(1.15,1.44,slot));
-      diffuseColor.rgb *= 1.+rimEdge*.28;
-      float well = 1.0 - smoothstep(0.080, 0.112, radius);
-      diffuseColor.rgb *= (1.0 - 0.96 * vent) * (1.0 - 0.54 * well);
+      // Shade deep in the gutter and round the cover's edge.
+      float gutter=1.-smoothstep(.0,.016,abs(radius-.180));
+      float cover=1.-smoothstep(.0,.012,abs(radius-.137));
+      diffuseColor.rgb *= 1.-.30*gutter-.34*cover;
       float rust=1.-smoothstep(.004,.033,abs(radius-.19));
-      float soilMask=clamp(.068+.38*rust+.25*well+.44*soil.b+.35*fjDirt.w,0.,1.);
+      float soilMask=clamp(.05+.30*rust+.16*gutter+.40*soil.b+.35*fjDirt.w,0.,1.);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.093,.036)*(soil.r+.5),
-        soilMask*(1.-.58*damp)*(1.-vent));
+        soilMask*(1.-.58*damp));
       diffuseColor.rgb*=1.-.19*damp;
     `,
     );
@@ -289,7 +274,7 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
       rim,
       'rim',
       `
-      outgoingLight+=fjReflection(normal,vViewPosition,1.)*(.028+.076*damp)*(1.-vent);
+      outgoingLight+=fjReflection(normal,vViewPosition,1.)*(.028+.076*damp);
     `,
       corner,
     );
@@ -354,10 +339,10 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     mats[3],
     'spare',
     `
-    bool tail=fjPoint.z>1.926 && fjPoint.x<.025;
-    bool rack=fjPoint.y>1.72;
+    bool tail=fjPoint.z>1.97 && fjPoint.y>.24 && fjPoint.x<.0;
+    bool rack=fjPoint.y>1.59;
     if(tail||rack){
-      vec2 centre=tail?fjPoint.xy-vec2(-.365,.78):fjPoint.xz-vec2(-.24,1.24);
+      vec2 centre=tail?fjPoint.xy-vec2(${FJ40_SPARE.x},${FJ40_SPARE.y}):fjPoint.xz-vec2(${FJ40_ROOF_SPARE.x},${FJ40_ROOF_SPARE.z});
       float r=length(centre);
       if(r>.201 && r<.384){
         vec4 soil=texture2D(fjSoil,centre*1.70);
@@ -389,7 +374,7 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
     `
     float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
     vec3 sky=fjReflection(normal,vViewPosition,-.25);
-    float lip=1.-smoothstep(.0,.064,min(abs(fjPoint.y-.884),abs(fjPoint.y-1.327)));
+    float lip=1.-smoothstep(.0,.064,min(abs(fjPoint.y-.866),abs(fjPoint.y-1.283)));
     float grime=lip*(.05+.16*film.r+.08*film.a)+film.b*.07;
     outgoingLight=vec3(.010,.018,.022)+.04*outgoingLight+sky*vec3(.59,.71,.79)*(.81+.43*grazing);
     outgoingLight=mix(outgoingLight,vec3(.32,.203,.109),grime);
@@ -411,9 +396,7 @@ export function finishFj40(model: VehicleModel, probe: T.Texture) {
   }
   // Bow the two headlamp highlights with the vehicle.
   const mat = mats[8];
-  const x = 0.347,
-    y = 0.515,
-    r = 0.092;
+  const { x, y, r } = LAMP;
   Object.assign(mat, { envMap: probe, envMapIntensity: 0.42, roughness: 0.26 });
   addFinish(
     mat,

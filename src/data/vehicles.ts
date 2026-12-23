@@ -27,6 +27,8 @@ type Point = { x: number; y: number; z: number };
 export interface DialLayout {
   /** Optional lower row, for a staggered instrument cluster. */
   y?: number;
+  /** How far the needle swings either side of upright, both ways together (rad), when it isn't 270°. */
+  sweep?: number;
   /** Centre across the dash (local x). */
   x: number;
   radius: number;
@@ -113,19 +115,10 @@ export const shortieCabin: CabinLayout = {
 };
 
 /**
- * How far the Blender FJ40's body stands above where its own hubs would put it (v1.86). At
- * the model's stock height the roof was 1.95 m and the front tyres were 9 cm under the wings.
- * Toyota's figure for the 1970s hardtop is 2,000 mm, and the photographs show 13 to 15 cm
- * over the front tyres. 42 mm more puts the roof at 1.99 m and that gap at 13 cm. The body,
- * the cab and everything bolted to the body rise together; the axles, wheels and bars do not.
+ * The centre of the FJ40's snorkel head beside the left windscreen pillar
+ * (src/render/fj40Gear.ts draws it here).
  */
-export const FJ40_BODY_LIFT = 0.042;
-
-/**
- * The centre of the FJ40's snorkel head beside the left windscreen pillar, before the body's
- * lift (src/render/vehicleEquipment.ts draws it here).
- */
-export const FJ40_SNORKEL_HEAD = { x: -0.825, y: 1.395, z: -0.375 } as const;
+export const FJ40_SNORKEL_HEAD = { x: -0.825, y: 1.437, z: -0.375 } as const;
 
 /**
  * The FJ40: the base tuning, breathing through its snorkel (v2.38). From v1.85 it was drawn
@@ -135,29 +128,45 @@ export const FJ40_SNORKEL_HEAD = { x: -0.825, y: 1.395, z: -0.375 } as const;
  */
 export const fj40Tuning: VehicleTuning = {
   ...vehicleTuning,
-  intake: { ...FJ40_SNORKEL_HEAD, y: FJ40_SNORKEL_HEAD.y + FJ40_BODY_LIFT },
+  intake: { ...FJ40_SNORKEL_HEAD },
   // Above the ground at rest: the intake's height over the wheel centre, the tyre and the lift.
   intakeHeight:
     FJ40_SNORKEL_HEAD.y +
-    FJ40_BODY_LIFT +
     vehicleTuning.wheelRadius +
     (vehicleTuning.intakeHeight - vehicleTuning.intake.y - vehicleTuning.wheelRadius),
 };
 
 /**
- * The Blender FJ40's roof and glass are 0.12 m lower than the code body's, so its seat, dash,
- * wheel and the driver's eye are too. Until v1.85 they were left at the code body's height: the
- * eye was 13 mm under the top of the glass and the dash stood across the windscreen.
+ * The FJ40's cab, laid out from photographs of a 1971 to 1978 right-hand-drive dash: a fan
+ * speedometer over two small gauges in one cluster, behind a big thin-rimmed wheel.
  */
-export const FJ40_CAB_DROP = -0.12 + FJ40_BODY_LIFT;
-let fj40CabLowered = false;
-/**
- * Called when the Blender body is in use (src/render/fj40Glb.ts). If the model fails to load
- * the FJ40 is drawn with the code body, which keeps the higher cab.
- */
-export function useFj40Cab(on: boolean): void {
-  fj40CabLowered = on;
-}
+export const fj40Cabin: CabinLayout = {
+  eye: { x: 0.385, y: 1.2, z: 0.42 },
+  pitch: -0.12,
+  dialY: 0.742,
+  dialZ: -0.2,
+  dials: {
+    speed: { x: 0.38, y: 0.742, radius: 0.088, sweep: 2.0, max: 140, major: 20, minor: 10 },
+    rpm: { x: 0.294, y: 0.667, radius: 0.046, sweep: 1.55, max: 5000, major: 1000, minor: 500 },
+    oil: { x: 0.466, y: 0.667, radius: 0.046, sweep: 1.55, max: 1, major: 0.5, minor: 0.25 },
+  },
+  lamps: { xs: [0.29, 0.32, 0.35, 0.38, 0.41, 0.44, 0.47], y: 0.63, z: -0.198 },
+  // A pull handle under the dash, left of the column.
+  handbrake: {
+    kind: 'pull',
+    base: { x: 0.2, y: 0.578, z: -0.23 },
+    tip: { x: 0.2, y: 0.566, z: -0.09 },
+    travel: 0.1,
+  },
+  steeringWheel: {
+    centre: { x: 0.385, y: 0.79, z: 0.07 },
+    columnBase: { x: 0.385, y: 0.545, z: -0.32 },
+    radius: 0.205,
+    // Full lock is about 1¼ turns.
+    ratio: 13,
+    spokes: 3,
+  },
+};
 
 /** The 70 Series cab as first drawn: the LC79's, and the Troop Carrier's until v2.08. */
 export const seventyCabin: CabinLayout = {
@@ -246,8 +255,6 @@ function raised(c: CabinLayout, dy: number): CabinLayout {
     },
   };
 }
-
-const fj40Cabin = raised(shortieCabin, FJ40_CAB_DROP);
 
 const perentieCabin: CabinLayout = {
   // Upright seat high on the seat box, close to the door and the screen's top rail.
@@ -346,11 +353,8 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
   },
   shortie: {
     tuning: fj40Tuning,
-    blurb:
-      '1970s Land Cruiser FJ40, open from the start. The Blender-built body, 4.2 L petrol six, three-speed automatic. The earlier body is listed next to it.',
-    get cabin() {
-      return fj40CabLowered ? fj40Cabin : shortieCabin;
-    },
+    blurb: '1970s Land Cruiser FJ40 hardtop, open from the start. 4.2 L petrol six, three-speed automatic.',
+    cabin: fj40Cabin,
   },
   forty: {
     tuning: fortyTuning,

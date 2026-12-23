@@ -1,4 +1,3 @@
-import { crebDetail } from './crebDetail';
 import * as THREE from 'three';
 import { IdleLope } from './idleLope';
 import { willysGauges } from '../data/willys';
@@ -123,8 +122,7 @@ export class VehicleInstruments {
       new THREE.Vector3(0, 0, 1),
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
-    const detailed =
-      ['rangie', 'bronco', 'bigbronco'].includes(tuning.id) || (crebDetail && tuning.id === 'shortie');
+    const detailed = ['shortie', 'rangie', 'bronco', 'bigbronco'].includes(tuning.id);
     const wheelMesh = new THREE.Mesh(
       buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
       materials,
@@ -219,7 +217,8 @@ export class VehicleInstruments {
     for (const key of ['speed', 'rpm', 'oil'] as const) {
       this.values[key] += (target[key] - this.values[key]) * Math.min(1, dt / NEEDLE_LAG[key]);
       const dial = this.cabin.dials[key];
-      const angle = DIAL_START + DIAL_SWEEP * Math.min(1.02, Math.max(0, this.values[key] / dial.max));
+      const sweep = dial.sweep ?? DIAL_SWEEP;
+      const angle = sweep * (Math.min(1.02, Math.max(0, this.values[key] / dial.max)) - 0.5);
       this.needles[key].rotation.z = -angle;
     }
     if (this.auxiliary) {

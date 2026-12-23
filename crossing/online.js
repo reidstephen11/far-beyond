@@ -17,7 +17,6 @@ import * as T from 'three';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
-import { loadFj40Glb } from '../src/render/fj40Glb.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
@@ -313,10 +312,8 @@ export function online({ room, vehicle, scene, server, trip }) {
     if (!p.vehicle) build(p, m.v);
   }
 
-  async function build(p, id) {
+  function build(p, id) {
     p.vehicle = id;
-    if (id === 'shortie') await loadFj40Glb();
-    if (peers.get(p.id) !== p) return;
     const model = new VehicleModel(p.tuning);
     model.root.traverse((m) => {
       if (m.isMesh) m.castShadow = false;

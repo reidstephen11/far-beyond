@@ -130,6 +130,100 @@ export function sheet(
   b.geometry(g, color);
 }
 
+/** Numbers from `from` to `to` no further apart than `step`, with extra ones where a panel bends. */
+export function ruled(from: number, to: number, step: number, extra: number[] = []): number[] {
+  const n = Math.max(1, Math.ceil((to - from) / step));
+  const even = Array.from({ length: n + 1 }, (_, i) => mix(from, to, i / n)).filter(
+    (x) => !extra.some((e) => Math.abs(e - x) < step * 0.3),
+  );
+  return [...even, ...extra].sort((a, b) => a - b);
+}
+
+/**
+ * Like `sheet`, but cut along ruled lines instead of split at random, so the light runs evenly over
+ * its curves and a pressed fold stays straight. `xs` and `ys` are the lines, over the whole outline.
+ */
+export function tiled(
+  b: Builder,
+  s: number,
+  edge: Line,
+  at: Surface,
+  color: T.Color,
+  xs: number[],
+  ys: number[],
+  holes: Line[] = [],
+  slot: VehicleMaterialId = M.Paint,
+) {
+  const flat = (line: Line) => line.map(([x, y]) => new T.Vector2(x, y));
+  const points = [edge, ...holes].flat(),
+    positions: number[] = [],
+    normals: number[] = [],
+    step = 0.0015;
+  const known = new Map<string, T.Vector3[]>();
+  const corner = ([x, y]: Line[number]) => {
+    const key = x.toFixed(6) + ',' + y.toFixed(6);
+    let p = known.get(key);
+    if (!p) {
+      const across = at(x + step, y).sub(at(x - step, y)),
+        rise = at(x, y + step).sub(at(x, y - step));
+      p = [at(x, y), rise.cross(across).multiplyScalar(s).normalize()];
+      known.set(key, p);
+    }
+    return p;
+  };
+  /** The part of a convex shape on one side of a ruled line. */
+  const keep = (shape: Line, axis: 0 | 1, line: number, sign: number): Line => {
+    const out: Line = [];
+    shape.forEach((p, i) => {
+      const q = shape[(i + 1) % shape.length],
+        dp = (p[axis] - line) * sign,
+        dq = (q[axis] - line) * sign;
+      if (dp >= 0) out.push(p);
+      if ((dp > 1e-9 && dq < -1e-9) || (dp < -1e-9 && dq > 1e-9)) {
+        const t = dp / (dp - dq);
+        const cut: Line[number] = [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+        cut[axis] = line;
+        out.push(cut);
+      }
+    });
+    return out;
+  };
+  const span = (shape: Line, axis: 0 | 1, lines: number[]) => {
+    const low = Math.min(...shape.map((p) => p[axis])),
+      high = Math.max(...shape.map((p) => p[axis]));
+    const cuts = lines.filter((l) => l > low + 1e-9 && l < high - 1e-9);
+    const strips: Line[] = [];
+    let rest = shape;
+    for (const cut of cuts) {
+      strips.push(keep(rest, axis, cut, -1));
+      rest = keep(rest, axis, cut, 1);
+    }
+    return [...strips, rest].filter((p) => p.length > 2);
+  };
+  for (const [i, j, k] of T.ShapeUtils.triangulateShape(flat(edge), holes.map(flat))) {
+    const [p, q, r] = [points[i], points[j], points[k]];
+    const turn = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    if (Math.abs(turn) < 1e-12) continue;
+    const face: Line = turn > 0 ? [p, q, r] : [p, r, q];
+    for (const strip of span(face, 1, ys))
+      for (const tile of span(strip, 0, xs))
+        for (let n = 2; n < tile.length; n++) {
+          const three = (s > 0 ? [tile[0], tile[n], tile[n - 1]] : [tile[0], tile[n - 1], tile[n]]).map(
+            corner,
+          );
+          for (const [p, normal] of three) {
+            positions.push(...p.toArray());
+            normals.push(...normal.toArray());
+          }
+        }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+  b.slot = slot;
+  b.geometry(g, color);
+}
+
 export const lay = (line: Line, at: Surface, back = 0) => line.map(([x, y]) => at(x, y).add(v(0, 0, back)));
 export const closed = (line: Line): Line => [...line, line[0]];
 /** Sides of a hole, from its edge back to `depth`, facing the middle of it. */

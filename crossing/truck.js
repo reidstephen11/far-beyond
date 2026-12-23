@@ -18,12 +18,7 @@ import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { boatView } from '../src/render/boatTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
-import { loadFj40Glb, fj40GlbActive } from '../src/render/fj40Glb.ts';
 export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicles[id].tuning) {
-  if (id === 'shortie') {
-    await loadFj40Glb();
-    if (!fj40GlbActive()) throw Error('FJ40 model could not be loaded');
-  }
   const kit = recoveryTools ? boards(scene, id) : null;
   const buildModel = () => new VehicleModel(tuning);
   const rain = scene.userData.weather?.rain ?? (tas ? 1 : 0);

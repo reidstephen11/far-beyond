@@ -223,7 +223,7 @@ const HALF_BASE = 1.15;
 const MOUNT_Y = 0.32;
 const SUSPENSION_LIFT = 0.12;
 
-// Bounds of trim_bumper_front in fj40.glb after the 30 mm body offset.
+// The FJ40's front bumper, also drawn from these figures (src/render/fj40Gear.ts).
 export const FJ40_FRONT_BUMPER = { cx: 0, cy: 0.13, cz: -1.8125, hx: 0.84, hy: 0.075, hz: 0.0475 };
 
 function fortySeriesBoxes(...front: VehicleTuning['bodyBoxes']): VehicleTuning['bodyBoxes'] {

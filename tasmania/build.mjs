@@ -6,7 +6,6 @@ import { resolve } from 'node:path';
 const island = process.argv.includes('--fraser');
 const label = island ? 'Fraser Island' : 'Blackwater Track';
 const data = async (path, type) => 'data:' + type + ';base64,' + (await readFile(path)).toString('base64');
-const truck = await data('public/models/fj40.glb', 'model/gltf-binary');
 const icon = await data('public/pwa-192x192.png', 'image/png');
 const result = await build({
   configFile: false,
@@ -40,10 +39,6 @@ const result = await build({
             .replace(/<nav class="tracks"[\s\S]*?<\/nav>/, '<nav class="tracks"></nav>');
         },
       },
-      transform(code, id) {
-        if (id.endsWith('/fj40Glb.ts'))
-          return code.replace('`${import.meta.env.BASE_URL}models/fj40.glb`', JSON.stringify(truck));
-      },
     },
   ],
 });
@@ -64,8 +59,7 @@ const html = out
     '</body>',
     () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script></body>',
   );
-if (!js.includes('data:model/gltf-binary') || !js.includes('data:image/webp') || !css.includes('data:font/'))
-  throw Error('Missing embedded asset');
+if (!js.includes('data:image/webp') || !css.includes('data:font/')) throw Error('Missing embedded asset');
 const target = resolve(
   process.argv.slice(2).find((a) => a !== '--fraser') || (island ? 'Fraser-Island.html' : 'Blackwater.html'),
 );

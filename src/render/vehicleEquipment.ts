@@ -1,9 +1,7 @@
-import { crebDetail } from './crebDetail';
-import { jerryCan, numberPlate } from './bodyKit';
+import { jerryCan } from './bodyKit';
 import { ROUND_BEND, continuousTube } from './bodyRefinement';
 import * as THREE from 'three';
-import { FJ40_FRONT_BUMPER, type VehicleTuning } from '../data/vehicle';
-import { FJ40_BODY_LIFT, FJ40_SNORKEL_HEAD } from '../data/vehicles';
+import type { VehicleTuning } from '../data/vehicle';
 import { pal } from './colors';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { HW, NOSE, ROOF, TAIL } from './vehicleBody';
@@ -13,15 +11,6 @@ import { boardKinds } from '../data/tools';
 
 /** The rack was laid out on a roof at 1.64 m; it rides on the lower hardtop by this much. */
 const rackDrop = () => ROOF - 1.64;
-
-/**
- * The Blender FJ40's roof is 0.12 m under the code body's, once its hubs sit on the game's
- * axles. The rack, the roof spare and the recovery boards drop by this much on that car only.
- */
-export const FJ40_GEAR_DROP = -0.12 + FJ40_BODY_LIFT;
-
-// The wider tread needs another 20 mm to clear the top carrier bracket.
-export const CREB_SPARE_Z = 2.065;
 
 const trim = new THREE.Color('#343D37'),
   steel = new THREE.Color('#959B94'),
@@ -243,22 +232,6 @@ const standardRack: RackLayout = {
   postReach: -0.05,
 };
 
-/**
- * The Blender FJ40's rack. Its hardtop is narrower, so the clamps come in to grip the gutter
- * (x 0.763, 1.815 m above the ground). The front legs stand 0.24 m behind the snorkel's head
- * (its rear end is at z -0.255); at z -0.17 until v2.27 the clamp was 35 mm behind the head
- * and level with it, and the two read as touching. Heights are before FJ40_GEAR_DROP and
- * rackDrop().
- */
-const fj40Rack: RackLayout = {
-  ...rackDeck,
-  legs: [-0.02, 0.76, 1.55],
-  clampX: 0.778,
-  clampY: 1.512,
-  elbow: { x: 0.8, y: 1.7 },
-  postReach: 0.03,
-};
-
 function roofGear(b: VehicleBuilder, r: RackLayout): void {
   b.push().translate(0, rackDrop(), 0);
   // Feet, basket deck, perimeter rails, uprights and tie-down rings.
@@ -392,10 +365,7 @@ export function addVehicleEquipment(
   /** Which front guard carries the aerial: -1 left, +1 right. */
   aerialSide: -1 | 1 = -1,
 ): void {
-  if (tuning.id === 'shortie') {
-    fj40Bumper(b);
-    fj40Winch(b, tuning);
-  } else bullBar(b, tuning);
+  bullBar(b, tuning);
   rearBumper(b, tuning);
   chassis(b);
   roofGear(b, standardRack);
@@ -405,108 +375,6 @@ export function addVehicleEquipment(
   const ax = aerialSide * (HW - 0.08);
   b.block(ax, 0.655, -0.95, 0.06, 0.04, 0.06, black, M.Rubber, Z.Front);
   b.rod({ x: ax, y: 0.67, z: -0.95 }, { x: ax + aerialSide * 0.02, y: 1.5, z: -0.91 }, 0.005, trim);
-}
-
-/**
- * Safari snorkel on the left (passenger) side. Its body is a flat box on the cowl side, over
- * the vent louvres just ahead of the door, where the air goes in to the engine bay. The tube
- * leaves the top of the box and runs up the windscreen pillar, leaning back with the screen,
- * to a ram head facing forward beside the roof. Two clamps hold the tube to the pillar.
- * Until v1.85 the box sat on the wing over the tyre and the tube crossed 1.2 m of air.
- */
-function fj40Snorkel(b: VehicleBuilder): void {
-  // 0.825 m out: inboard of the left mirror's head (from 0.885 m) with a gap that shows from
-  // the front, and clear of the gutter (0.763 m) and the rack's clamps.
-  const x = FJ40_SNORKEL_HEAD.x;
-  const rubber = new THREE.Color('#202325');
-  // Cowl side skin is at x -0.775, z -0.66..-0.30; the louvres are at z -0.50..-0.40.
-  b.block(-0.825, 0.535, -0.48, 0.1, 0.27, 0.16, rubber, M.Rubber, Z.Front, 0.02);
-  // The screen's face leans from z -0.33 at the belt to -0.26 at the gutter; the tube stays
-  // 55 mm ahead of it and outboard of the frame.
-  tubePath(b, [v(x, 0.62, -0.465), v(x, 0.76, -0.41), v(x, 0.84, -0.385), v(x, 1.36, -0.315)], 0.042, rubber);
-  b.slot = M.Rubber;
-  b.tag = Z.Front;
-  // The head: where the engine draws its air (fj40Tuning.intake, since v2.38).
-  const head = FJ40_SNORKEL_HEAD;
-  b.push()
-    .translate(head.x, head.y, head.z)
-    .rotate(Math.PI / 2, 0, 0);
-  b.geometry(new THREE.CylinderGeometry(0.046, 0.058, 0.17, 12), rubber);
-  b.pop();
-  // The head's mouth: a grey mesh disc set in its front face.
-  b.slot = M.Metal;
-  b.push()
-    .translate(x, 1.395, -0.462)
-    .rotate(Math.PI / 2, 0, 0);
-  b.geometry(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 12), steel.clone().multiplyScalar(0.55));
-  b.pop();
-  // Each clamp is a band round the tube and a strap back to the pillar's front corner.
-  for (const y of [0.95, 1.24]) {
-    const tz = -0.385 + ((y - 0.84) / 0.52) * 0.07;
-    b.ring(x, y, tz, 0.045, 0.008, steel, M.Metal, 'y', Z.Front);
-    b.rod(v(x + 0.03, y, tz + 0.02), v(-0.745, y, tz + 0.085), 0.012, steel, M.Metal, Z.Front);
-  }
-}
-
-/** The stock bumper is in fj40.glb. Match it on the fallback body as well. */
-function fj40Bumper(b: VehicleBuilder): void {
-  const { cy, cz, hx, hy, hz } = FJ40_FRONT_BUMPER;
-  b.block(0, cy, cz, hx * 2, hy * 2, hz * 2, new THREE.Color('#c4c5c7'), M.Metal, Z.Front, 0.007);
-  for (const x of [-0.47, 0.47]) b.block(x, cy, -1.65, 0.09, 0.09, 0.24, black, M.Metal, Z.Trim);
-}
-
-/** Compact recovery winch on a separate plate over the factory bumper. */
-function fj40Winch(b: VehicleBuilder, tuning: VehicleTuning): void {
-  const { cy, cz, hy, hz } = FJ40_FRONT_BUMPER;
-  const face = cz - hz;
-  const top = cy + hy;
-  const m = tuning.winchMount;
-  const drum = m.z + 0.157;
-  // Support the drum below the grille and bolt through the recessed face of the bumper.
-  b.block(0, top + 0.008, drum, 0.606, 0.016, 0.209, bar, M.Metal, Z.Front);
-  for (const side of [-1, 1]) {
-    const x = side * 0.47;
-    for (const dy of [-0.037, 0.037]) {
-      b.rod(v(x, cy + dy, face + 0.009), v(x, cy + dy, face - 0.007), 0.016, trim, M.Metal, Z.Front);
-      b.rod(v(x, cy + dy, face - 0.006), v(x, cy + dy, face - 0.017), 0.011, steel, M.Metal, Z.Front);
-    }
-    b.block(side * 0.144, m.y + 0.005, drum, 0.024, 0.135, 0.143, bar, M.Metal, Z.Front, 0.011);
-    b.rod(
-      v(side * 0.126, m.y + 0.006, drum),
-      v(side * 0.134, m.y + 0.006, drum),
-      0.064,
-      black,
-      M.Metal,
-      Z.Front,
-    );
-  }
-  b.rod(v(-0.13, m.y, drum), v(0.13, m.y, drum), 0.047, trim, M.Metal, Z.Front);
-  for (let i = -12; i <= 12; i++) b.ring(i * 0.01, m.y, drum, 0.047, 0.005, steel, M.Metal, 'x', Z.Front);
-  b.rod(v(-0.287, m.y, drum), v(-0.155, m.y, drum), 0.057, bar, M.Metal, Z.Front);
-  b.rod(v(0.155, m.y, drum), v(0.219, m.y, drum), 0.061, bar, M.Metal, Z.Front);
-  b.block(0.19, m.y + 0.064, drum, 0.015, 0.02, 0.062, steel, M.Metal, Z.Front, 0.005);
-
-  // Centre the rollers on the point the game's winch line actually leaves.
-  const z = m.z + 0.014;
-  for (const side of [-1, 1]) {
-    const x = m.x + side * 0.112,
-      y = m.y + side * 0.031;
-    b.block(x, m.y - 0.008, z + 0.029, 0.043, 0.116, 0.057, bar, M.Metal, Z.Front, 0.006);
-    b.rod(v(x, m.y - 0.046, z), v(x, m.y + 0.046, z), 0.014, steel, M.Metal, Z.Front);
-    b.rod(v(m.x - 0.098, y, z), v(m.x + 0.098, y, z), 0.014, steel, M.Metal, Z.Front);
-  }
-  b.rod(v(m.x, m.y, drum), m, 0.006, steel, M.Metal, Z.Front);
-  b.block(m.x, m.y - 0.007, m.z, 0.023, 0.026, 0.021, red, M.Paint, Z.Front, 0.004);
-  b.ring(m.x, m.y - 0.032, m.z - 0.007, 0.018, 0.006, red, M.Paint, 'z', Z.Front);
-  b.block(0, cy, face + 0.003, 0.37, 0.128, 0.014, black, M.Rubber, Z.Front);
-  numberPlate(b, 0, cy, face - 0.01, -1, 'FJ-40', black);
-  for (const x of [-0.162, 0.162])
-    b.rod(v(x, cy, face - 0.016), v(x, cy, face - 0.019), 0.005, steel, M.Metal, Z.Front);
-}
-
-/** A rubber flap hung just behind a tyre, its top tucked into the sill. */
-function fj40Flap(b: VehicleBuilder, x: number, z: number): void {
-  b.block(x, -0.06, z, 0.18, 0.34, 0.012, black, M.Rubber, Z.Trim);
 }
 
 /**
@@ -540,99 +408,6 @@ function doorCan(b: VehicleBuilder, door: number, x: number, y: number, stay: nu
   b.block(x, y + 0.03, z + 0.085, 0.36, 0.03, 0.01, black, M.Rubber, Z.Rear);
   for (const dx of [-0.175, 0.175])
     b.block(x + dx, y + 0.03, door + 0.1, 0.01, 0.03, 0.2, black, M.Rubber, Z.Rear);
-}
-
-/**
- * What holds the door spare: a swing-away carrier, as rear-34-left.jpg has. It is a frame
- * hinged at two brackets on the fixed left corner of the body: a lower arm along the rear sill,
- * under the doors and the tail lamps, to a catch on the rear bar, and an upper arm between the
- * left door's two hinges. A post stands on the lower arm, between the door skin and the tyre
- * (a 40 mm gap), up to a plate and boss behind the wheel's centre. A stud from the boss comes
- * out through the wheel's centre, where a bar across the rim and a tee handle clamp the wheel
- * on, as on the roof spare. Nothing is fixed to a door: the carrier swings clear of both before
- * they open, so the spare may stand across their seam. Until v2.27 there was no upper arm and
- * no clamp, and everything above the sill was hidden behind the tyre: from behind, the wheel
- * showed a post under its tread and nothing else. Heights are at the body's stock height (the
- * caller lifts them with the body).
- */
-function fj40SpareCarrier(b: VehicleBuilder): void {
-  const y = 0.1,
-    z = 1.925,
-    x = -0.365,
-    hub = 0.738;
-  // The spare's hub plane (the Blender wheel, moved by SPARE_SHIFT in fj40Glb.ts).
-  const hubZ = crebDetail ? CREB_SPARE_Z : 2.05;
-  // The body's rear corner is round (0.2 m): at x -0.69 its skin is at z 1.85.
-  b.block(-0.69, y, 1.895, 0.07, 0.1, 0.1, bar, M.Metal, Z.Rear, 0.004);
-  // Arm and post are 50 mm box section; the post is 30 mm deep to pass between door and tyre.
-  b.block((-0.69 + 0.12) / 2, y, z, 0.81, 0.05, 0.035, bar, M.Metal, Z.Rear, 0.004);
-  // The catch stands on the front of the rear bar, which is the chassis's.
-  b.block(0.12, y, 1.94, 0.05, 0.05, 0.04, bar, M.Metal, Z.Rear, 0.004);
-  b.block(x, (y + hub) / 2 + 0.01, 1.908, 0.06, hub - y + 0.02, 0.03, bar, M.Metal, Z.Rear, 0.004);
-  // A gusset from the arm up to the post on each side.
-  for (const dx of [-0.16, 0.16]) b.rod(v(x + dx, y, z), v(x, y + 0.2, 1.908), 0.012, bar, M.Metal, Z.Rear);
-  // The upper hinge bracket and arm, in the clear band between the door's hinges (which
-  // stand at y 0.34 to 0.46 and 0.66 to 0.78 here).
-  const upper = 0.56;
-  b.block(-0.69, upper, 1.895, 0.07, 0.08, 0.1, bar, M.Metal, Z.Rear, 0.004);
-  b.block((-0.69 + x) / 2, upper, 1.908, x + 0.69, 0.04, 0.03, bar, M.Metal, Z.Rear, 0.004);
-  b.block(x, hub, 1.918, 0.15, 0.15, 0.02, bar, M.Metal, Z.Rear, 0.004);
-  b.rod(v(x, hub, 1.92), v(x, hub, 2.03), 0.05, bar, M.Metal, Z.Rear);
-  // The clamp on the wheel's face. The rim's flange is 0.21 m out and 96 mm behind the hub's
-  // plane; the bar spans it, 2 mm clear, held by the stud's tee handle.
-  const face = hubZ + 0.098;
-  b.rod(v(x, hub, 2.03), v(x, hub, face + 0.05), 0.014, steel, M.Metal, Z.Rear);
-  b.block(x, hub, face + 0.01, 0.44, 0.06, 0.02, bar, M.Metal, Z.Rear, 0.006);
-  b.rod(v(x - 0.06, hub, face + 0.04), v(x + 0.06, hub, face + 0.04), 0.01, steel, M.Metal, Z.Rear);
-}
-
-/** Rear bar under the lamps, with the plate on the right (the spare takes the left) and a tow ball. */
-function fj40RearBar(b: VehicleBuilder): void {
-  // Under the tail lamps (their housings start at y 0.19) and clear of the door spare above.
-  const y = 0.095;
-  b.block(0, y, 2.0, 1.55, 0.12, 0.1, bar, M.Metal, Z.Rear, 0.012);
-  for (const x of [-0.5, 0.5]) b.block(x, y, 1.92, 0.06, 0.08, 0.12, bar, M.Metal, Z.Rear);
-  numberPlate(b, 0.48, y + 0.022, 2.06, 1, 'FJ-40', black);
-  b.slot = M.Metal;
-  b.tag = Z.Rear;
-  b.push().translate(0, y + 0.07, 2.02);
-  b.geometry(new THREE.SphereGeometry(0.028, 10, 8), steel);
-  b.pop();
-}
-
-/** Touring kit on the FJ40. The factory bumper and brackets are part of the model. */
-export function addFj40GlbEquipment(
-  b: VehicleBuilder,
-  tuning: VehicleTuning,
-  wheel: THREE.BufferGeometry,
-): void {
-  fj40Winch(b, tuning);
-  fj40RearBar(b);
-  // The snorkel, flaps, spare and can rise with the body.
-  b.push().translate(0, FJ40_BODY_LIFT, 0);
-  fj40Snorkel(b);
-  for (const x of [-0.7, 0.7]) {
-    // 12 cm behind each tyre, at the rear edge of its arch.
-    fj40Flap(b, x, -0.645);
-    fj40Flap(b, x, 1.655);
-  }
-  // The right door runs from the centre seam to x 0.52 and its handle ends at x 0.15: the can
-  // is clear of the handle, the door's outer edge, its window above and the spare.
-  doorCan(b, 1.89, 0.35, 0.54, 0.135);
-  fj40SpareCarrier(b);
-  // Whip aerial on the flat top of the left wing (0.99 m above the ground at stock height,
-  // x 0.50 to 0.67). Until v1.85 its base hung 0.3 m above the wing, beside the bonnet.
-  b.block(-0.61, 0.49, -1.02, 0.05, 0.03, 0.05, black, M.Rubber, Z.Front);
-  b.rod({ x: -0.61, y: 0.5, z: -1.02 }, { x: -0.63, y: 1.3, z: -0.98 }, 0.005, trim);
-  b.pop();
-  b.push().translate(0, FJ40_GEAR_DROP, 0);
-  roofGear(b, fj40Rack);
-  // The Blender wheel's rim flange is 0.21 m out and 93 mm above the hub's plane: the bar
-  // spans it and bears on the tyre's bead on both sides.
-  // The plate is 0.62 m square, out to where the sidewall is widest, so the tyre is seen to
-  // rest on it; on the standard 0.4 m plate it looked held up by a block under its middle.
-  roofSpare(b, tuning, wheel, { above: 0.098, length: 0.44, plate: 0.62 });
-  b.pop();
 }
 
 /** Index 0 or 1 of the two stacked pairs of recovery boards on the rack (v2.41; planks before). */
