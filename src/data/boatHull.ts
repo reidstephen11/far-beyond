@@ -1,11 +1,13 @@
 /**
  * The lines of a Quintrex 460 Renegade centre console, in the trailer's frame (see trailers.ts:
  * x right, y up, -z forward, origin on the axle line at the springs' top mounts). The drawn boat
- * and its collision shape both come from here. The 4.6 m length and 2.19 m beam are published
- * (https://theboatdb.com/boat/quintrex-460-renegade-cc-2022). The other curves follow photos.
+ * and its collision shape both come from here. The 4.65 m hull length is published
+ * (https://boatsonline.com.au/boat-review/quintrex/power-boats/quintrex-renegade-460/195), and so is
+ * the 2.19 m beam (https://theboatdb.com/boat/quintrex-460-renegade-cc-2022); that review says 2.22 m.
+ * The depth and the other curves are estimates from photos. No published depth was found.
  */
 const STERN = 1.15,
-  LENGTH = 4.6;
+  LENGTH = 4.65;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Where the chine runs out into the stem (share of the length from the stern). */
