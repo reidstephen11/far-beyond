@@ -7,8 +7,9 @@ import { relayPlugin } from './net/relay.mjs';
 
 /** Keep the game, asset URLs and offline cache under the same Pages path. */
 const PAGES_BASE = '/far-beyond/';
-const THEME_COLOR = '#14251f';
-const BACKGROUND_COLOR = '#14251f';
+// The menu's own dark (--dark in garage.css). Android paints it behind its status and navigation bars.
+const THEME_COLOR = '#12100f';
+const BACKGROUND_COLOR = '#12100f';
 
 // Short commit and UTC build time, shown when hovering the version number
 // so a tester can tell exactly which build GitHub Pages is serving.

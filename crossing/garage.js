@@ -116,6 +116,18 @@ function row(panel, id, symbol, label, title, detail) {
 function describe(button, title, detail) {
   button.querySelector('strong').textContent = title;
   button.querySelector('small').textContent = detail;
+  fitTitles();
+}
+/** Keep each menu row's title on one line, in smaller type when a long name needs it. */
+function fitTitles() {
+  for (const title of document.querySelectorAll('#setup strong')) {
+    title.style.fontSize = '';
+    const room = title.clientWidth,
+      wanted = title.scrollWidth;
+    if (wanted > room)
+      title.style.fontSize =
+        Math.floor((parseFloat(getComputedStyle(title).fontSize) * room * 10) / wanted) / 10 + 'px';
+  }
 }
 const roomCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(16).padStart(2, '0')).join('');
@@ -688,6 +700,10 @@ export async function chooseVehicle() {
   }
   fit();
   window.addEventListener('resize', fit);
+  // Runs when the rows appear or change size; the lettering can arrive later still.
+  const rows = new ResizeObserver(fitTitles);
+  rows.observe(get('setup'));
+  document.fonts.ready.then(fitTitles);
   await new Promise((resolve) => {
     function start() {
       if (switching || picker.dialog.open || preferences.open || page !== 'setup') return;
@@ -696,6 +712,7 @@ export async function chooseVehicle() {
       clearInterval(timer);
       window.removeEventListener('keydown', keys);
       window.removeEventListener('resize', fit);
+      rows.disconnect();
       const loading = get('load');
       loading.textContent = 'Loading ' + track + '…';
       loading.hidden = false;
