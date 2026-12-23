@@ -5,7 +5,7 @@ import { grain } from './grain.js';
 
 // An overcast sky and wisps at track height share a single drifting noise tile.
 // In the gullies the camera can go through the fog as well as look down on it.
-export function atmosphere(scene, sun, sky, mistBanks) {
+export function atmosphere(scene, sun, sky, mistBanks, radius = 280) {
   const weather = scene.userData.weather;
   const storm = !weather || weather.id === 'storm';
   const clear = weather?.id === 'clear';
@@ -18,9 +18,11 @@ export function atmosphere(scene, sun, sky, mistBanks) {
     stormTime: { value: 0 },
     flash: { value: 0 },
     haze: { value: scene.fog.color },
+    // How high the haze climbs. In fog, tall ranges must fade into the same grey as the sky behind them.
+    ceiling: { value: radius > 280 ? (weather?.id === 'fog' ? 1.1 : 0.4) : 0.19 },
   };
   const dome = new T.Mesh(
-    new T.SphereGeometry(280, 24, 12),
+    new T.SphereGeometry(radius, 24, 12),
     new T.ShaderMaterial({
       uniforms,
       defines: clear ? { CLEAR_DAY: 1 } : {},
@@ -32,7 +34,7 @@ export function atmosphere(scene, sun, sky, mistBanks) {
    uniform sampler2D grain;
    uniform float stormTime, flash;
    uniform vec3 haze, sunDirection;
-   uniform float brightness;
+   uniform float brightness, ceiling;
    varying vec3 ray;
    void main(){
      vec3 dir=normalize(ray);
@@ -49,7 +51,7 @@ export function atmosphere(scene, sun, sky, mistBanks) {
      float light=smoothstep(.23,.83,.74*front.r+.24*scud.r+.13*(front.g-.5));
      vec3 overcast=mix(vec3(.096,.134,.168),vec3(.49,.56,.59),light);
      overcast*=1.-.27*smoothstep(.47,.74,scud.r+.12*(scud.g-.5));
-     vec3 cloud=mix(haze,overcast*brightness,smoothstep(-.026,.19,dir.y));
+     vec3 cloud=mix(haze,overcast*brightness,smoothstep(ceiling > 1. ? .3 : -.026,ceiling,dir.y));
      vec3 glow=vec3(.5,.62,.76)*flash*(.47+light*.68);
      gl_FragColor=vec4(cloud+glow,1.);
      #endif

@@ -1,5 +1,6 @@
 import * as cape from './cape.js';
 import * as moab from './moab.js';
+import * as flinders from '../flinders/route.js';
 
 const selected =
   !['fraser', 'tasmania'].includes(import.meta.env.MODE) &&
@@ -8,7 +9,11 @@ export const expedition = ['cape', 'cape-york', 'capeyork'].includes(selected)
   ? course(cape)
   : selected === 'moab'
     ? course(moab)
-    : null;
+    : selected === 'flinders'
+      ? flinders
+      : null;
+/** The open track, or null on the ones with a line to follow. */
+export const country = expedition?.open ? expedition : null;
 
 export function course(route) {
   const { stages, line, end, section, waterAt } = route;

@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 import * as spur from '../coffs/route.js';
 const { coffs } = spur;
 // Like the landscape, the course for a scored run is fixed when the page loads.
@@ -42,8 +42,10 @@ export const finish = expedition
         : glass
           ? 'any lookout'
           : 'the hut';
-export const points =
-  expedition || coffs || fraser || tas
+// The open track counts flags in whichever order they are reached.
+export const points = country
+  ? [[country.home, 'Camp'], ...Array.from({ length: country.target }, (_, i) => [i + 1, 'Flag ' + (i + 1)])]
+  : expedition || coffs || fraser || tas
     ? (expedition ? expedition.stages : coffs ? spur.stages : fraser ? island : bogs).map(
         ({ stop, name }) => [stop, name],
       )
@@ -81,6 +83,7 @@ export function course(c) {
 }
 
 export function splitName(i, c) {
+  if (country) return c.foundNews.name;
   const [s, name] = splits[i];
   if (!glass) return name;
   const path = branch(c.x, c.s);

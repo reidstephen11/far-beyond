@@ -1,4 +1,4 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
 import { coffs, clearing } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
@@ -21,7 +21,7 @@ import { Groups, groups } from '../src/sim/physics.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
-import { road, recoveryTools } from './drive.js';
+import { road, ground, recoveryTools } from './drive.js';
 import { retrySpot, reservePlace } from './retry.js';
 
 const NAMES = {
@@ -70,11 +70,13 @@ export function online({ room, vehicle, scene, server, trip }) {
   // Relay names are capped at 40 characters. Even a 32-character code
   // must fit in full, with a separate room for each returning lookout.
   const route = expedition
-    ? expedition.id === 'cape'
-      ? 'y'
-      : expedition.obstacle?.id === 'escalator'
-        ? 'e'
-        : 'm'
+    ? country
+      ? 'q'
+      : expedition.id === 'cape'
+        ? 'y'
+        : expedition.obstacle?.id === 'escalator'
+          ? 'e'
+          : 'm'
     : glass && trip
       ? 'g' + trip.branch
       : coffs
@@ -108,6 +110,7 @@ export function online({ room, vehicle, scene, server, trip }) {
           s: saved.at,
           retryAt: Number.isFinite(saved.retryAt) ? saved.retryAt : null,
           side: typeof saved.side === 'number' ? saved.side : 0,
+          found: Number.isInteger(saved.found) ? saved.found : 0,
         }
       : null;
   const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
@@ -542,9 +545,11 @@ export function online({ room, vehicle, scene, server, trip }) {
         c?.phase === 'driving' &&
         c.vehicle.up().y > 0.96 &&
         c.depth < 0.02 &&
+        // A reload starts on the ground, so a place up on the old railway bridge won't do.
+        !(country && c.vehicle.position.y - ground(c.x, c.s) > 2.5) &&
         // On Cypress Creek the truck is on the logs but a reload starts on the bed.
         !(expedition?.bridge && c.s > expedition.bridge.from - 4 && c.s < expedition.bridge.to + 4) &&
-        Math.abs(glass ? offset(c.x, c.s) : c.x - road(c.s)) < 3
+        (country || Math.abs(glass ? offset(c.x, c.s) : c.x - road(c.s)) < 3)
       )
         safeAt = { s: c.s, side: c.x - road(c.s), retryAt: c.retryAt };
       if (now - lastSaved > 2000 && c) {
@@ -554,6 +559,7 @@ export function online({ room, vehicle, scene, server, trip }) {
           at: spot?.s ?? null,
           retryAt: spot?.retryAt ?? null,
           side: spot?.side ?? 0,
+          found: c.found ?? 0,
         });
       }
       for (const p of peers.values()) {
@@ -633,8 +639,11 @@ export function online({ room, vehicle, scene, server, trip }) {
           spot &&
           !occupied.some(
             (p) =>
-              Math.abs(spot[0] - p.s) < 6.5 &&
-              Math.abs(road(spot[0]) + spot[1] - p.x) < (trip && coffs && stop === trip.origin ? 2.35 : 2.65),
+              (country && country.sideBySide(stop, spot, p)) ||
+              (!country &&
+                Math.abs(spot[0] - p.s) < 6.5 &&
+                Math.abs(road(spot[0]) + spot[1] - p.x) <
+                  (trip && coffs && stop === trip.origin ? 2.35 : 2.65)),
           );
         return reservePlace(places, seat, occupied, free);
       }

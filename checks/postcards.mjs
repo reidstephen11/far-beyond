@@ -6,8 +6,17 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'moab'];
-const names = ['Wire Ridge', 'Glasshouse', 'Tasmania', 'Fraser Island', 'Coffs Harbour', 'Cape York', 'Moab'];
+const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'moab', 'flinders'];
+const names = [
+  'Wire Ridge',
+  'Glasshouse',
+  'Tasmania',
+  'Fraser Island',
+  'Coffs Harbour',
+  'Cape York',
+  'Moab',
+  'Flinders Ranges',
+];
 const args = (p) => new URL(p.url()).searchParams;
 const create = async (touch) => {
   const p = await browser.newPage({ hasTouch: touch, isMobile: touch });
@@ -31,9 +40,15 @@ async function expectSetup(p, id) {
     .waitFor();
   assert.equal(
     args(p).get('track'),
-    { glass: 'glasshouse', tas: 'tasmania', fraser: 'fraser', coffs: 'coffs', cape: 'cape', moab: 'moab' }[
-      id
-    ] ?? null,
+    {
+      glass: 'glasshouse',
+      tas: 'tasmania',
+      fraser: 'fraser',
+      coffs: 'coffs',
+      cape: 'cape',
+      moab: 'moab',
+      flinders: 'flinders',
+    }[id] ?? null,
   );
   assert.equal(args(p).get('rig'), null);
   assert.equal(args(p).get('vehicle'), null);
@@ -61,7 +76,7 @@ try {
     [568, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'wire']) {
+    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'wire']) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
       await p.touchscreen.tap(pin.x + pin.width / 2, pin.y + pin.height / 2);
       await expectCard(p, id);
@@ -121,7 +136,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 42 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 48 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
@@ -162,7 +177,7 @@ try {
   await press(14);
   await expectCard(keys, 'moab');
   await press(14);
-  await expectCard(keys, 'cape');
+  await expectCard(keys, 'flinders');
   await press(15);
   await expectCard(keys, 'moab');
   await press(15);

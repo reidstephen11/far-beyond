@@ -91,7 +91,9 @@ export function cabinView(scene, root, space) {
     }
     if (!mesh.visible) return;
     // Cape York's creeks run from clear to muddy. Carry the water of the nearest one.
-    const creek = expedition?.creeks?.reduce((a, b) => (Math.abs(b.s - c.s) < Math.abs(a.s - c.s) ? b : a));
+    const creek =
+      expedition?.creeks?.length &&
+      expedition.creeks.reduce((a, b) => (Math.abs(b.s - c.s) < Math.abs(a.s - c.s) ? b : a));
     if (creek) tint.copy(clear).lerp(mud, creek.s === 389 ? 1 : creek.s === 155 ? 0.56 : 0);
     const m = root.matrixWorld.elements;
     pose.right = m[1];

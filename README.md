@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -161,7 +161,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/boat.mjs` parks the boat behind a truck at every stop. It checks that it sits level, clear of rocks and still on the hitch, and that the hull floats. Set `TRACK` and `VEHICLE` to choose others, and `DIRECTION=reverse` for the return trip.
 - With the development server running, `node checks/tyreView.mjs` checks all seven tracks. Nearby trunks stay 35% visible over the truck or trailer and solid at the base. Leaves beside the truck stay visible. A spray of leaves blocking the truck or trailer clears as a whole, including the ends that hang past the panels. Beside a grass tree on Fraser Island, the flower spike clears with its crown and only forest shows through the faded trunk. Plants against the camera clear completely. The check includes Low picture mode on a phone-sized screen.
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
-- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab, Flinders Ranges and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 
@@ -264,6 +264,29 @@ Choose **Track → Moab** and pick one climb. Each has its own start, finish, be
 The shapes are interpretations of the [Red Rock 4-Wheelers description](https://rr4w.com/trail-details.cfm?trailid=70) and photos of [Hell’s Gate](https://www.trailsoffroad.com/US/utah/scout-routes/2124-hells-gate) and [The Escalator](https://www.trailsoffroad.com/US/utah/scout-routes/2127-escalator). The game uses invented dimensions. The rock and sky use [Poly Haven materials](public/moab/credits.txt).
 
 Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs`. Repeat with `TRACK=moab` and `TRACK=moab OBSTACLE=escalator`. The same choices work with `checks/reverse.mjs` and `challenges/courses.mjs`. Steve tests the driving.
+
+## Flinders Ranges · Quandong Station
+
+[Start at camp](https://reidstephen11.github.io/far-beyond/?track=flinders). This is open country with no set route. Ten areas surround the camp, each with a sign where it starts and an orange flag at the end. Drive to them in any order. The compass marks the flags you have left, and a flag turns green once you reach it. **Pause → Map** shows the whole station and the other drivers. In free play, choose an area on the map to start there. Retry returns you to the last area you reached.
+
+It suits a multiplayer room: everyone starts at camp and can split up or tackle the same obstacle, with six places at the start of each area. Every driver keeps their own flags. The timed run, **Five flags**, is any five flags and back to camp. There is no reverse direction.
+
+| Area                                                                                            | What to look for                                                                                         |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Gum Creek](https://reidstephen11.github.io/far-beyond/?track=flinders&start=gum-creek)         | Climb the creek bed from boulder to boulder. The gaps are wider on the outside of each bend.             |
+| [The Narrows](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-narrows)     | Wade the pool, then lift a wheel onto the wedged rocks. The walls close in at the top.                   |
+| [The Staircase](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-staircase) | Each ledge is lowest on the left and tallest on the right.                                               |
+| [Razorback](https://reidstephen11.github.io/far-beyond/?track=flinders&start=razorback)         | Line up before you climb. The crest is barely wider than the truck.                                      |
+| [The Slab](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-slab)           | The rock steepens to the right. Step over the broken sheet halfway up with one tyre at a time.           |
+| [The Soak](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-soak)           | Three lines cross the black soil. Drop the tyres to 18 psi and keep moving.                              |
+| [The Washouts](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-washouts)   | The middle line twists the axles. Straddle the gully on the left or drop through the holes on the right. |
+| [Red Dunes](https://reidstephen11.github.io/far-beyond/?track=flinders&start=red-dunes)         | Set 18 psi and carry speed. Turn back down the face if you stall.                                        |
+| [Old Ghan Bridge](https://reidstephen11.github.io/far-beyond/?track=flinders&start=old-ghan)    | Sleepers are missing on both sides. Check where each front tyre will land.                               |
+| [The Diggings](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-diggings)   | Three benches, each with a gentle ramp and a steep one. The mullock slides under your tyres.             |
+
+The station and its obstacles are invented. The landscape follows the country around Wilpena in South Australia. The ground pictures in `public/flinders` are made by `flinders/tools/ground.py`, and the sky is the one used at Moab.
+
+Check the ground, starting places, flags and scores with `node_modules/.bin/vite-node checks/flinders.mjs`. Steve tests the driving.
 
 ## Coffs Harbour · Sawtooth Spur
 

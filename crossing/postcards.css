@@ -195,7 +195,7 @@
   inset: auto var(--edge) var(--bottom);
   display: grid;
   height: var(--cards);
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 0.95vw;
 }
 #garage.postcards .postcard-row button {
@@ -244,7 +244,7 @@
   position: absolute;
   left: 7%;
   bottom: 12%;
-  font: 700 min(1.79vw, 3.85vh)/1.1 var(--serif);
+  font: 700 min(1.62vw, 3.85vh)/1.1 var(--serif);
   text-transform: uppercase;
   color: inherit;
   text-transform: none;
@@ -376,9 +376,6 @@
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: min(1vh, 5px) 2.4vw;
-  }
-  .postcard-row #moab {
-    grid-column: span 2;
   }
   #garage.postcards .postcard-row button {
     border-radius: 7px;

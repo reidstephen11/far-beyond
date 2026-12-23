@@ -1,4 +1,5 @@
-import { expedition } from '../expeditions/route.js';
+import { expedition, country } from '../expeditions/route.js';
+import { guide as stationGuide, campView } from '../flinders/guide.js';
 import { willysFor } from '../src/data/willys.ts';
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
@@ -64,7 +65,15 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
-const finishView = expedition || coffs ? lookout : fraser ? beachView : tas ? headland : overlook;
+const finishView = country
+  ? campView
+  : expedition || coffs
+    ? lookout
+    : fraser
+      ? beachView
+      : tas
+        ? headland
+        : overlook;
 if (!offline) takeUpdates();
 async function play() {
   const query = new URLSearchParams(location.search);
@@ -85,7 +94,8 @@ async function play() {
   const { id, options, willysStyle } = await chooseVehicle();
   const weather = forecast(options);
   const trip = returnTrip(options);
-  const pastStart = (c) => (trip ? c.retryAt < trip.origin : c.retryAt > start);
+  const pastStart = (c) =>
+    trip ? c.retryAt < trip.origin : country ? c.retryAt !== start || !!c.found : c.retryAt > start;
   $('garage')?.remove();
   $('change-vehicle').textContent = 'Main menu';
   $('hud').hidden = false;
@@ -162,22 +172,24 @@ async function play() {
   window.addEventListener('orientationchange', releaseInputs);
   window.addEventListener('resize', () => touch.measure());
 
-  const forwardGuide = expedition
-    ? expeditionGuide
-    : coffs
-      ? spurGuide
-      : fraser
-        ? islandGuide
-        : tas
-          ? tasGuide
-          : glass
-            ? glassGuide
-            : ridge
-              ? story
-              : training
-                ? trainingGuide
-                : null;
-  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset);
+  const forwardGuide = country
+    ? stationGuide
+    : expedition
+      ? expeditionGuide
+      : coffs
+        ? spurGuide
+        : fraser
+          ? islandGuide
+          : tas
+            ? tasGuide
+            : glass
+              ? glassGuide
+              : ridge
+                ? story
+                : training
+                  ? trainingGuide
+                  : null;
+  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset, travel);
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
   $('rig').textContent = {
@@ -217,7 +229,7 @@ async function play() {
     elapsed = 0,
     scale = 1;
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(52, 1, 0.046, 440);
+    cam = new T.PerspectiveCamera(52, 1, 0.046, country ? 1500 : 440);
   // Supersample the wet track on desktop. Multisampled edges on very small
   // grass triangles otherwise leave dark flecks in the distance on Metal.
   function renderer() {
@@ -257,7 +269,7 @@ async function play() {
   resize();
   window.addEventListener('resize', resize);
   scene.userData.weather = weather;
-  const { water, obstacles, shadeRock, ready } = world(scene);
+  const { water, obstacles, shadeRock, ready, quality } = world(scene);
   if (ready) await ready;
   const sky = weatherView(scene);
   function surroundings(t, c) {
@@ -268,7 +280,7 @@ async function play() {
   const continuous = ridge && !tas && !fraser && !training && !run;
   const scenery = window.tvConvoy
     ? null
-    : sceneryQuality(scene, draw, continuous, phone && continuous && !expedition);
+    : (quality ?? sceneryQuality(scene, draw, continuous, phone && continuous && !expedition));
   scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
@@ -279,7 +291,8 @@ async function play() {
     truck(scene, cam, shadeRock, draw, id, tuning),
     net?.ready,
   ]);
-  const updateScenery = scenery ? scenery.update : tvScenery(scene);
+  if (window.tvConvoy) quality?.set(true);
+  const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
@@ -302,7 +315,9 @@ async function play() {
   let home = trip
     ? trip.spot(trip.origin, seat)
     : section
-      ? [section.stop, 0]
+      ? country
+        ? country.clearing(section.stop)[0]
+        : [section.stop, 0]
       : climbStart === undefined
         ? beachSpot
         : [climbStart + 9 * seat, 0];
@@ -324,7 +339,12 @@ async function play() {
   let ownProgress = !net && !training && !section && climbStart === undefined && !requested(options);
   const saved = ownProgress ? savedStop(trackId, id) : null;
   const carryOn =
-    saved && (trip ? trip.points.slice(1).some(([s]) => s === saved.at) : saved.at > home[0] + 0.5)
+    saved &&
+    (trip
+      ? trip.points.slice(1).some(([s]) => s === saved.at)
+      : country
+        ? country.places.some((p) => p.stop === saved.at)
+        : saved.at > home[0] + 0.5)
       ? saved
       : null;
   const stopName =
@@ -343,42 +363,65 @@ async function play() {
   let initial = home;
   if (resume) initial = [resume.s, resume.side];
   else if (carryOn)
-    initial = trip ? trip.spot(carryOn.at) : glass ? grid(carryOn.at, 0, carryOn.branch) : [carryOn.at, 0];
+    initial = trip
+      ? trip.spot(carryOn.at)
+      : country
+        ? country.clearing(carryOn.at)[0]
+        : glass
+          ? grid(carryOn.at, 0, carryOn.branch)
+          : [carryOn.at, 0];
   let c = spawn(initial);
   c.vehicle.env.churn.restore((resume ?? carryOn)?.churn);
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (trip) c.retryAt = trip.origin;
   else if (glass || ((expedition || coffs) && net)) c.retryAt = start;
-  if (resume && !trip)
+  if (resume && !trip && !country)
     c.retryAt = staged
       ? staged.stageAt(resume.s).stop
       : glass
         ? stages[stageAt(resume.s)][0]
         : ridgeStop(resume.s)[0];
   if (resume?.retryAt != null) c.retryAt = resume.retryAt;
+  if (country && resume) c.found = resume.found;
   if (glass) c.retryBranch = trip?.branch ?? branch(c.x, c.s);
   if (carryOn) {
     c.retryAt = carryOn.at;
     if (glass && !trip) c.retryBranch = carryOn.branch;
+    if (country) c.found = carryOn.branch;
     c.retries = carryOn.retries;
     if (tas && carryOn.shortcut) c.shortcut = true;
   }
   /** Keep the solo run's last stop on the device; forget it at the finish or back at the start. */
-  const progressKey = () => [c.retryAt, c.retries || 0, c.retryBranch ?? 0, !!c.shortcut].join(':');
+  const progressKey = () =>
+    [c.retryAt, c.retries || 0, c.found ?? c.retryBranch ?? 0, !!c.shortcut].join(':');
   let kept = carryOn ? progressKey() : '';
-  let savedRevision = 0, nextSave = 0;
+  let savedRevision = 0,
+    nextSave = 0;
   function keepProgress(flush = false) {
     if (!ownProgress) return;
-    const passed = c.phase !== 'finished' && (trip ? pastStart(c) : c.retryAt > home[0] + 0.5);
+    const passed = c.phase !== 'finished' && (trip || country ? pastStart(c) : c.retryAt > home[0] + 0.5);
     const now = passed ? progressKey() : '';
     const churn = c.vehicle.env.churn;
     // Save a new stop immediately. Between stops, batch damage rather than
     // serialising every touched square on every physics step.
-    if (now === kept && (!passed || churn.revision === savedRevision || (!flush && performance.now() < nextSave))) return;
+    if (
+      now === kept &&
+      (!passed || churn.revision === savedRevision || (!flush && performance.now() < nextSave))
+    )
+      return;
     kept = now;
     savedRevision = churn.revision;
     nextSave = performance.now() + 2000;
-    if (passed) saveStop(trackId, id, c.retryAt, c.retryBranch ?? 0, c.retries || 0, !!c.shortcut, churn.snapshot());
+    if (passed)
+      saveStop(
+        trackId,
+        id,
+        c.retryAt,
+        c.found ?? c.retryBranch ?? 0,
+        c.retries || 0,
+        !!c.shortcut,
+        churn.snapshot(),
+      );
     else forgetStop(trackId, id);
   }
   window.addEventListener('pagehide', () => keepProgress(true));
@@ -498,7 +541,7 @@ async function play() {
     phoneMenu.hidden = !touch.visible;
   }
   const active = () => c.phase === 'ready' || c.phase === 'driving';
-  const discovered = new Set();
+  const discovered = new Set(country?.areas.map((a) => a.id));
   const compact = matchMedia('(orientation: portrait) and (max-height: 700px)');
   const smallTip = challenge ? explain(wanted, id, 'rule') : '';
   const crossingTip = 'Follow the pale gravel upstream. Use low range, both locks and crawl.';
@@ -517,6 +560,10 @@ async function play() {
       );
     if (c.tyreNews) hud.toast(c.tyreNews, 3200);
     c.tyreNews = '';
+    if (c.flagNews) {
+      if (!challenge) hud.toast(c.flagNews + ' · Flag reached', 3200);
+      c.flagNews = '';
+    }
     const device = padMode
       ? 'gamepad'
       : document.body.classList.contains('touch-mode')
@@ -532,7 +579,7 @@ async function play() {
       touchDrive: pedals ? 'pedals' : 'stick',
       mode: 'drive',
       cameraHeading: (360 + (Math.atan2(ahead.x, -ahead.z) * 180) / Math.PI) % 360,
-      pois: [],
+      pois: guide?.marks?.(c) ?? [],
       discovered,
       supplies: true,
       repair: offer(c),
@@ -694,13 +741,19 @@ async function play() {
       crawl = v.precisionCrawl;
     // Pick a place before freeing the old run. A full stop may have no safe spot yet.
     const back = beach || staged ? beachSpot : home;
-    const later = retry && (trip ? pastStart(old) : !glass && old.retryAt > Math.max(back[0], start));
+    const later =
+      retry && (trip || country ? pastStart(old) : !glass && old.retryAt > Math.max(back[0], start));
     let spot = back;
     if (trip) {
       const at = later ? old.retryAt : trip.origin;
       spot = net ? net.retrySpot(at, drySpot) : trip.spot(at);
     } else if (glass && retry) spot = grid(old.retryAt, seat, old.retryBranch);
-    else if (later) spot = net ? net.retrySpot(old.retryAt, drySpot) : [old.retryAt, 0];
+    else if (later)
+      spot = net
+        ? net.retrySpot(old.retryAt, drySpot)
+        : country
+          ? country.clearing(old.retryAt)[0]
+          : [old.retryAt, 0];
     if (spot == null) {
       const message = 'The stop is full. Retry when a truck moves clear.';
       if (paused || !active()) $('summary').textContent = message;
@@ -720,6 +773,7 @@ async function play() {
     }
     // Moved along to clear another truck: it is still that stop's retry.
     else if (later) c.retryAt = old.retryAt;
+    if (country && retry) c.found = old.found;
     net?.attach(c, retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null);
     if (retry) {
       if (tas && old.shortcut && (trip ? tasStop(old.retryAt).m <= 704 : tasStop(old.retryAt).m >= 830))
@@ -746,6 +800,12 @@ async function play() {
     releaseInputs();
     bucket = 0;
     dialog();
+  }
+  /** Open track only: put the truck at any area chosen on the map. */
+  function travel(stop) {
+    if (c.timed) return;
+    c.retryAt = stop;
+    reset();
   }
   function pause() {
     if (menu) {
@@ -1098,9 +1158,12 @@ async function play() {
       else chase.orbit(dx, dy);
     }
   };
-  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
-    pointers.delete(e.pointerId);
-  };
+  canvas.onpointerup =
+    canvas.onpointercancel =
+    canvas.onlostpointercapture =
+      (e) => {
+        pointers.delete(e.pointerId);
+      };
   canvas.onwheel = (e) => chase.zoom(Math.sign(e.deltaY));
   const down = (...names) => Number(names.some((k) => keys.has(k)));
   let padPrev = [];
