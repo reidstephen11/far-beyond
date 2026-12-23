@@ -48,6 +48,7 @@ try {
   assert.deepEqual(await a.locator('#setup b').allTextContents(), [
     'Drive mode',
     'Vehicle',
+    'Customise',
     'Track',
     'Weather',
   ]);

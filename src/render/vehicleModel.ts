@@ -11,6 +11,7 @@ import { pal } from './colors';
 import { patchFog } from './fog';
 import { BodyZone, groupVehicleMaterials, VehicleMaterial as M } from './vehicleGeometry';
 import { vehicleLooks, type VehicleLook } from './vehicleLooks';
+import { PaintJob } from './paintJob';
 import { StowedPlace } from './stowedBoards';
 import { blurTread, TyreBlur } from './tyreMotion';
 import { wheelBack, withBrake } from './wheelBack';
@@ -70,18 +71,27 @@ export class VehicleModel {
   private readonly wheelBaseCol: Float32Array;
   private readonly dirtWeight: Float32Array;
   private lastDirtKey = '';
+  private readonly paintJob: PaintJob | null;
   /** Each wheel's own copy of the wheel, squashed at the bottom while its tyre is down (made when first needed). */
   private readonly flatWheels: (THREE.BufferGeometry | null)[] = [null, null, null, null];
 
-  /** `beams`: it's dark enough for the headlights to light the ground (dusk and night). */
+  /**
+   * `beams`: it's dark enough for the headlights to light the ground (dusk and night).
+   * `colour`: a hex colour to paint it. Null is its own colour, ready for `repaint`. Leave it
+   * out for a vehicle that will only ever be its own colour.
+   */
   constructor(
     private readonly tuning: VehicleTuning,
     beams = false,
+    colour?: string | null,
   ) {
     const look = vehicleLooks[tuning.id];
     this.root.name = look.name;
     const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, ...look.paint });
-    look.finish?.(paint);
+    this.paintJob = colour === undefined ? null : new PaintJob(tuning.id, colour);
+    const finish = () => look.finish?.(paint);
+    if (this.paintJob) this.paintJob.inColour(finish);
+    else finish();
     this.bodyMaterial = patchFog(paint, look.finish ? look.name : '');
     const glass = patchFog(
       new THREE.MeshPhysicalMaterial({
@@ -145,11 +155,16 @@ export class VehicleModel {
     ];
     // Every wheel is drawn with its nuts and hub cap on the outer face (to +x) and its real
     // inner side in: the barrel, the back of the disc and, on the road wheels, the brake.
-    const spare = wheelBack(look.wheel(tuning));
-    const geometry = look.body(tuning, spare);
-    this.wheelGeo = withBrake(spare);
+    const build = () => {
+      const spare = wheelBack(look.wheel(tuning));
+      return { spare, geometry: look.body(tuning, spare), wheel: withBrake(spare) };
+    };
+    const { spare, geometry, wheel } = this.paintJob ? this.paintJob.marked(build) : build();
+    this.wheelGeo = wheel;
     const faceRadius = splitPanels(geometry);
     groupVehicleMaterials(geometry);
+    this.paintJob?.mask(geometry);
+    this.paintJob?.mask(this.wheelGeo);
     this.body = new THREE.Mesh(geometry, materials);
     this.body.name = 'body-cabin-and-equipment';
     this.body.castShadow = true;
@@ -206,6 +221,28 @@ export class VehicleModel {
     this.suspension = new VehicleSuspension(tuning, materials, look.springs, look.suspension);
     this.poseWheels([0, 0, 0, 0]);
     this.root.add(this.suspension.group);
+  }
+
+  /** Change the colour of a clean vehicle, as in the garage. Null is its own colour. */
+  repaint(colour: string | null): void {
+    if (!this.paintJob) return;
+    this.paintJob.spray(colour);
+    this.baseCol.set(this.body.geometry.getAttribute('color').array);
+    this.wheelBaseCol.set(this.wheelGeo.getAttribute('color').array);
+    // Some signs are printed on the body colour, and the Army enamel looks for its own.
+    const { finish } = vehicleLooks[this.tuning.id];
+    if (!finish || !['jeep', 'willys', 'perentie'].includes(this.tuning.id)) return;
+    const fresh = new THREE.MeshPhysicalMaterial();
+    this.paintJob.inColour(() => finish(fresh));
+    this.bodyMaterial.userData.coat?.copy(fresh.userData.coat);
+    if (fresh.map) {
+      const old = this.bodyMaterial.map;
+      if (this.dialMarksMaterial.map === old)
+        this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = fresh.map;
+      this.bodyMaterial.map = fresh.map;
+      old?.dispose();
+    }
+    fresh.dispose();
   }
 
   private dirtShader?: { levels: Float32Array; colour: THREE.Color };

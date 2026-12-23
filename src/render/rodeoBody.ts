@@ -13,8 +13,9 @@ import { buildStowedPair } from './stowedBoards';
 import { mark } from './rodeoFinish';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-const white = new T.Color('#f1f5f4'),
-  rubber = new T.Color('#12161c'),
+const white = new T.Color('#f1f5f4');
+export { white as rodeoPaint };
+const rubber = new T.Color('#12161c'),
   rim = new T.Color('#232932'),
   slate = new T.Color('#36404c'),
   liner = new T.Color('#4a555e'),
