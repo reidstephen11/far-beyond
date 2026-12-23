@@ -11,7 +11,11 @@ import { ChurnMap } from '../src/sim/world/churn.ts';
 const R = await loadRapier();
 const dt = 1 / 60;
 
-function donut(id, surface, { mode = '2H', steer = 1, seconds = 6, speed = 0, after = 'lift' } = {}) {
+function donut(
+  id,
+  surface,
+  { mode = '2H', steer = 1, seconds = 6, speed = 0, after = 'lift', gas = 1 } = {},
+) {
   const physics = new Physics(R, { surfaceAt: () => surface, waterSurfaceAt: () => null, heightAt: () => 0 });
   physics.addStaticBox({ x: 0, y: -1, z: 0, hx: 300, hy: 1, hz: 300, yaw: 0 }, surface);
   const v = new Vehicle(
@@ -43,7 +47,7 @@ function donut(id, surface, { mode = '2H', steer = 1, seconds = 6, speed = 0, af
     kmh = 0;
   for (let i = 0; i < powered + 150; i++) {
     const on = i < powered;
-    input.throttle = on ? 1 : 0;
+    input.throttle = on ? gas : 0;
     input.brake = !on && after === 'brake' ? 1 : 0;
     input.steer = keys.update(on ? steer : after === 'counter' ? -steer : 0, dt);
     step();
@@ -85,6 +89,14 @@ if (process.argv.includes('print')) {
       }
       const straight = donut(id, surface, { steer: 0, seconds: 3 });
       assert.ok(straight.peak < 3, id + ' should pull away straight');
+    }
+    // An ordinary bend under power must not bring the tail round.
+    for (const speed of [0, 6, 10]) {
+      const name = id + ' from ' + speed + ' m/s';
+      const half = donut(id, S.Dirt, { speed, steer: 0.5, seconds: 3 });
+      assert.ok(half.peak < 20, name + ' at half lock: ' + half.peak);
+      const easy = donut(id, S.Dirt, { speed, gas: 0.7, seconds: 3 });
+      assert.ok(easy.peak < 25, name + ' at part throttle: ' + easy.peak);
     }
     assert.ok(donut(id, S.Dirt, { mode: '4H' }).peak < 25, id + ' should stay planted in 4H');
   }
