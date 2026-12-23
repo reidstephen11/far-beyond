@@ -12,6 +12,7 @@ import { gqTuning } from './gq';
 import { patrolTuning } from './patrol';
 import { broncoCabin, broncoTuning } from './bronco';
 import { bigBroncoCabin, bigBroncoTuning } from './bigBronco';
+import { f150Cabin, f150Tuning } from './f150';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
 import { perentieTuning } from './perentie';
@@ -396,6 +397,13 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.2,
     cabin: bigBroncoCabin,
   },
+  f150: {
+    tuning: f150Tuning,
+    blurb:
+      '1977 Ford F-150 4x4, 351 V8, four-speed with a very low first gear, coils in front and leaves behind, a small lift and 31s.',
+    cameraScale: 1.15,
+    cabin: f150Cabin,
+  },
   perentie: {
     tuning: perentieTuning,
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
@@ -600,6 +608,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'camel',
   'rangie',
   'bronco',
+  'f150',
   'perentie',
   'ranger',
   'rodeo',

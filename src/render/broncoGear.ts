@@ -24,7 +24,14 @@ const RAIL = 0.285;
  * A chrome pressing with a rolled rib along its top and bottom edges: the front and rear bumpers.
  * `plan` runs from the middle to the end, and `out` is -1 for the front of the truck.
  */
-function bumper(b: VehicleBuilder, plan: Line, y: number, height: number, out: number, zone: number): void {
+export function bumper(
+  b: VehicleBuilder,
+  plan: Line,
+  y: number,
+  height: number,
+  out: number,
+  zone: number,
+): void {
   const path = curve(plan),
     h = height / 2;
   const profile = [
@@ -127,9 +134,11 @@ function front(b: VehicleBuilder, tuning: VehicleTuning): void {
   b.rod(v(-0.13, 0.225, -1.79), v(0.13, 0.225, -1.79), 0.05, C.steel);
   for (const s of sides) b.rod(v(s * 0.13, 0.225, -1.79), v(s * 0.25, 0.225, -1.79), 0.062, C.frame);
   b.block(0, 0.155, -1.79, 0.56, 0.012, 0.15, C.frame, M.Metal, Z.Trim);
+  fairlead(b, tuning.winchMount, face - 0.006);
+}
 
-  const m = tuning.winchMount,
-    plate = face - 0.006;
+/** A roller fairlead on a bumper's face at z `plate`, with the cable's red hook against it at `m`. */
+export function fairlead(b: VehicleBuilder, m: THREE.Vector3Like, plate: number): void {
   b.block(m.x, m.y, plate, 0.25, 0.086, 0.016, C.frame, M.Metal, Z.Front, 0.006);
   b.block(m.x, m.y, plate - 0.0085, 0.17, 0.046, 0.003, C.rubber, M.Rubber, Z.Front);
   for (const s of sides) {
@@ -356,32 +365,34 @@ export function buildBroncoBoards(index: number): THREE.BufferGeometry {
 
 // --- Wheel ----------------------------------------------------------------------------------------
 
-/**
- * Ford's bright sport wheel cover on a 15 x 8 steel wheel: a dished ring with a band of fine fins,
- * eight ribs, a cone with eight grooves, and a red centre. The tyre is a 31 x 10.50 all-terrain with
- * the thin white stripe of the original.
- */
-export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
-  const b = new VehicleBuilder(),
-    r = tuning.wheelRadius,
+/** Draws a turned part of a wheel: `profile` is radius against distance out from its middle. */
+export function spin(
+  b: VehicleBuilder,
+  profile: [number, number][],
+  color: THREE.Color,
+  slot: VehicleMaterialId,
+  steps = 56,
+): void {
+  b.slot = slot;
+  b.push().rotate(0, 0, -Math.PI / 2);
+  b.geometry(
+    new THREE.LatheGeometry(
+      profile.map(([radius, x]) => new THREE.Vector2(radius, x)),
+      steps,
+    ),
+    color,
+  );
+  b.pop();
+}
+
+/** A 31 x 10.50 all-terrain with the thin white stripe of the original tyres. */
+export function allTerrain31(b: VehicleBuilder, tuning: VehicleTuning): void {
+  const r = tuning.wheelRadius,
     half = tuning.wheelWidth / 2;
   const tyre = new THREE.Color('#1B1D1F'),
     lug = new THREE.Color('#232527'),
-    white = new THREE.Color('#E9E7DE'),
-    shadow = new THREE.Color('#2B2E30');
+    white = new THREE.Color('#E9E7DE');
   b.tag = Z.Trim;
-  const spin = (profile: [number, number][], color: THREE.Color, slot: VehicleMaterialId, steps = 56) => {
-    b.slot = slot;
-    b.push().rotate(0, 0, -Math.PI / 2);
-    b.geometry(
-      new THREE.LatheGeometry(
-        profile.map(([radius, x]) => new THREE.Vector2(radius, x)),
-        steps,
-      ),
-      color,
-    );
-    b.pop();
-  };
   const wall: [number, number][] = [
     [0.19, half - 0.024],
     [0.2, half - 0.0135],
@@ -395,11 +406,13 @@ export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     [r - 0.0105, 0.05],
   ];
   spin(
+    b,
     [...wall.map(([radius, x]): [number, number] => [radius, -x]), ...[...wall].reverse()],
     tyre,
     M.Rubber,
   );
   spin(
+    b,
     [
       [0.244, half - 0.0024],
       [0.2425, half - 0.0017],
@@ -443,7 +456,18 @@ export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
       b.pop();
       b.pop();
     }
+}
 
+/**
+ * Ford's bright sport wheel cover on a 15 x 8 steel wheel: a dished ring with a band of fine fins,
+ * eight ribs, a cone with eight grooves, and a red centre. The tyre is a 31 x 10.50 all-terrain with
+ * the thin white stripe of the original.
+ */
+export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
+  const b = new VehicleBuilder(),
+    shadow = new THREE.Color('#2B2E30');
+  b.tag = Z.Trim;
+  allTerrain31(b, tuning);
   // The cover: its rolled outer edge, the dish, the finned band, and the cone in to the centre.
   const cover: [number, number][] = [
     [0.1965, 0.107],
@@ -468,7 +492,7 @@ export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     [0.024, 0.1245],
     [0, 0.127],
   ];
-  spin(cover, C.chrome, M.Metal, 64);
+  spin(b, cover, C.chrome, M.Metal, 64);
   const fins = 96;
   for (let i = 0; i < fins; i++) {
     const rib = i % 12 === 0;
@@ -490,6 +514,7 @@ export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     b.pop();
   }
   spin(
+    b,
     [
       [0.0562, 0.1222],
       [0.0375, 0.1222],
@@ -499,6 +524,7 @@ export function buildBroncoWheel(tuning: VehicleTuning): THREE.BufferGeometry {
     40,
   );
   spin(
+    b,
     [
       [0.0237, 0.1252],
       [0.012, 0.1276],

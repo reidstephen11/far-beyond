@@ -71,7 +71,7 @@ try {
           !!lookout !== (track === 'glasshouse' && direction === 'reverse') ||
           (direction && direction !== 'reverse') ||
           (!track &&
-            ['perentie', 'willys', 'rangie', 'bronco', 'bigbronco'].includes(vehicle) &&
+            ['perentie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150'].includes(vehicle) &&
             ['opendiffs', 'highrange'].includes(run))
         )
           throw Error(params.toString());

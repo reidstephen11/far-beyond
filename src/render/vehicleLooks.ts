@@ -63,6 +63,9 @@ import { RANGIE_DRIVING_LAMPS } from './rangieGear';
 import { buildBroncoBoards, buildBroncoBody, buildBroncoWheel } from './broncoBody';
 import { broncoFinish } from './broncoPaint';
 import { LAMP as BRONCO_LAMP } from './broncoShape';
+import { F150_HEADLAMPS, buildF150Body } from './f150Body';
+import { buildF150Boards, buildF150Wheel } from './f150Gear';
+import { f150Finish } from './f150Paint';
 import { buildXtracabBody, buildXtracabPlank, buildXtracabWheel } from './xtracabBody';
 import { F as XTRACAB_NOSE, XTRACAB_DRIVING_LAMPS } from './xtracabLayout';
 import { DEFAULT_LAYOUT, type Springs, type SuspensionLayout } from './vehicleSuspension';
@@ -209,6 +212,23 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     },
     // The four lamps on the roof come on with high beam.
     lamps: { head: BIG_BRONCO_HEADLAMPS, roof: BIG_BRONCO_LAMPS },
+  },
+  f150: {
+    name: 'ford-f150-1977',
+    body: buildF150Body,
+    wheel: buildF150Wheel,
+    finish: f150Finish,
+    plank: buildF150Boards,
+    paint: { roughness: 0.34, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.18 },
+    springs: 'coilLeaf',
+    suspension: {
+      coilInboard: 0.34,
+      radiusArmAxleX: 0.42,
+      radiusArmChassisX: 0.4,
+      rearDamperOffset: 0,
+      leafShockTop: { front: 0.36, rear: 0.3, axleX: 0.55 },
+    },
+    lamps: { head: F150_HEADLAMPS },
   },
   ranger: {
     name: 'ford-ranger-wildtrak',
