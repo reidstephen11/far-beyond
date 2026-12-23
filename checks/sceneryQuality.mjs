@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { sceneryQuality } from '../crossing/sceneryQuality.js';
 
-for (const course of ['wire', 'glasshouse', 'island', 'phone']) {
+for (const course of ['wire', 'glasshouse', 'island', 'phone', 'cape']) {
   const scene = new T.Scene();
   const sun = new T.DirectionalLight();
   sun.shadow.mapSize.set(3072, 3072);
@@ -26,7 +26,9 @@ for (const course of ['wire', 'glasshouse', 'island', 'phone']) {
   water.name = 'Blackwater';
   if (course === 'island') scene.add(water);
   const phone = course === 'phone';
-  const settings = sceneryQuality(scene, renderer, course !== 'island', phone);
+  // Wire Ridge and Glasshouse skip what the camera can't see in the full picture as well.
+  const divided = ['wire', 'glasshouse'].includes(course);
+  const settings = sceneryQuality(scene, renderer, course !== 'island', phone, divided);
   const driver = plant('driver', new T.BoxGeometry());
   const detail = road.geometry.index;
   const count = scene.children.length;
@@ -35,7 +37,12 @@ for (const course of ['wire', 'glasshouse', 'island', 'phone']) {
     settings.set(low);
     if ((course === 'wire' || phone) && renderer.shadowMap.needsUpdate) {
       settings.update(camera);
-      assert.equal(road.visible, true);
+      const shown = scene.children.filter((m) => m.material === road.material && m.visible);
+      assert.ok(shown.every((m) => m.geometry.index === detail));
+      assert.equal(
+        shown.reduce((n, m) => n + Math.min(m.geometry.drawRange.count, detail.count), 0),
+        detail.count,
+      );
     }
     renderer.shadowMap.needsUpdate = false;
     settings.update(camera);
@@ -50,12 +57,13 @@ for (const course of ['wire', 'glasshouse', 'island', 'phone']) {
       if (!low) assert.equal(fern.geometry.index, full);
     } else {
       const reduced = low || phone;
-      if (reduced) tiles ??= scene.children.length;
+      if (reduced || divided) tiles ??= scene.children.length;
       assert.equal(scene.children.length, tiles ?? count);
-      assert.equal(road.visible, !reduced);
+      const split = !!tiles;
+      assert.equal(road.visible, !split);
       assert.equal(
         scene.children.filter((m) => m.material === road.material && m.visible).length,
-        reduced ? 3 : 1,
+        reduced ? 6 : split ? 8 : 1,
       );
     }
   }

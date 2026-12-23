@@ -91,7 +91,7 @@ try {
         }),
       ),
     );
-    assert.equal(photos.length, 8);
+    assert.equal(photos.length, 9);
     assert.ok(photos.every((src) => src.includes('willys-' + style)));
     await p.keyboard.press('Escape');
     await p.setViewportSize({ width: 390, height: 844 });

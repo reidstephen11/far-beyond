@@ -23,32 +23,46 @@ for (const rows of [2170, 2750]) {
   const update = tvScenery(scene);
   const tiles = scene.children.filter((m) => m.isInstancedMesh);
   assert.equal(tiles.length, 4);
-  const [before, near, after] = scene.children
-    .filter((m) => m.visible && m.material === road.material)
-    .map((m) => m.geometry);
-  assert.equal(near.index, road.geometry.index);
+  const lengths = scene.children.filter((m) => m !== road && m.material === road.material);
+  assert.ok(lengths.length > 20);
+  const position = road.geometry.attributes.position;
   const camera = new T.PerspectiveCamera();
-  for (let j = 0; j <= rows; j++) {
-    const z = road.geometry.attributes.position.getZ(j * 4);
-    camera.position.z = z;
-    update(camera);
-    let last;
-    for (const g of [before, near, after]) {
-      assert.equal(g.attributes.position, road.geometry.attributes.position);
-      const { start, count } = g.drawRange;
-      assert.ok(start >= 0 && count >= 0 && start + count <= g.index.count);
-      if (!count) continue;
-      const first = g.index.getX(start);
-      if (last !== undefined) assert.equal(first, last - 3);
-      last = g.index.getX(start + count - 2);
-      if (g === near) {
-        assert.ok(first === 0 || g.attributes.position.getZ(first) <= z - 46 + 1e-4);
-        assert.ok(
-          last === g.attributes.position.count - 1 || g.attributes.position.getZ(last) >= z + 46 - 1e-4,
-        );
+  // `limited` is Low and TV. The full picture keeps the whole road, simpler beyond 120 m.
+  for (const limited of [true, false])
+    for (let j = 0; j <= rows; j += 3) {
+      const z = position.getZ(j * 4);
+      camera.position.z = z;
+      if (limited) update(camera);
+      else update(camera, false, 120);
+      const near = limited ? 46 : 122;
+      let last;
+      for (const { geometry: g, visible } of lengths) {
+        if (!visible) {
+          assert.ok(limited);
+          continue;
+        }
+        assert.equal(g.attributes.position, position);
+        const { start, count } = g.drawRange;
+        assert.ok(start >= 0 && count > 0 && start + count <= g.index.count);
+        const first = g.index.getX(start);
+        if (last !== undefined) assert.equal(first, last - 3);
+        last = g.index.getX(start + count - 2);
+        // Anything close by keeps the triangles that the tyres roll on.
+        const from = position.getZ(first),
+          to = position.getZ(last);
+        assert.ok(g.index === road.geometry.index || to <= z - near + 1e-3 || from >= z + near - 1e-3);
+        assert.ok(g.boundingSphere.containsPoint(new T.Vector3().fromBufferAttribute(position, first)));
+        assert.ok(g.boundingSphere.containsPoint(new T.Vector3().fromBufferAttribute(position, last)));
       }
+      const shown = lengths.filter((m) => m.visible).map((m) => m.geometry);
+      const start = shown[0].index.getX(shown[0].drawRange.start);
+      assert.ok(start === 0 || position.getZ(start) <= z - (limited ? 174 : Infinity));
+      assert.ok(last === position.count - 1 || position.getZ(last) >= z + (limited ? 174 : Infinity));
     }
-  }
+  // The track's own limit on the road still applies in the full picture.
+  road.geometry.setDrawRange(18 * 640, 18 * 640);
+  update(camera, false);
+  assert.ok(lengths.every((m, i) => m.visible === (i >= 10 && i < 20)));
   for (const i of [0, 1, 0]) {
     camera.position.z = i * 240;
     update(camera);

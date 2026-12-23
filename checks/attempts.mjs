@@ -59,7 +59,10 @@ try {
     body.setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }, true);
   });
   await p.waitForFunction(
-    () => document.querySelector('.crawl-run-points').textContent.includes('Righting'),
+    // The warning sits beside the Upright button when there is one, otherwise under the clock.
+    () =>
+      /ends this attempt/.test(document.querySelector('#ui').textContent) &&
+      window.farBeyondRun().jack.state === 'available',
     null,
     { timeout: 30000 },
   );

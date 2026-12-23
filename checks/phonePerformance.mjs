@@ -65,7 +65,7 @@ try {
     assert.equal(result.uploads, 0);
     assert.ok(result.pickup);
     if (track !== 'tasmania') {
-      assert.equal(result.bands, 3);
+      assert.ok(result.bands > 3, 'The road is drawn in lengths');
       assert.ok(result.triangles < 1700000, track + ' drew the full course');
     } else {
       const width = await page.locator('#game-canvas').evaluate((el) => el.width);

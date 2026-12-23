@@ -1,8 +1,10 @@
 // Two retries can happen before either driver sees the other's new position.
 // Reserve a different place for each driver, even when a third truck is parked
 // in the way. A disconnected truck remains solid until it leaves the track.
+const queue = [0];
+for (let d = 7; d <= 56; d += 7) queue.push(-d, d);
 export function retrySpot(stop, seat, peers, dry) {
-  const places = [0, -7, 7, -14, 14, -21, 21].map((d) => stop + d).filter(dry);
+  const places = queue.map((d) => stop + d).filter(dry);
   const free = (s) => s !== undefined && !peers.some((p) => Math.abs(s - p.s) < 6.5);
   return reservePlace(places, seat, peers, free);
 }

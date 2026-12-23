@@ -19,6 +19,47 @@ export const stops = [
   [345, 'The Staircase'],
   [394, 'Wire Ridge'],
 ];
+// Six places for trucks at each stop: [metres up the track from the stop, metres right of centre].
+// The ridge is steep and broken between the shelves, so each was chosen where every truck sits level.
+// They suit both directions, and trucks are at least 6.5 m apart.
+const queue = [0, -7, 7, -14, 14, -21].map((d) => [d, 0]);
+const shelves = {
+  76: [0, -10, 7, 14, 28, 35].map((d) => [d, 0]),
+  209: [0, -7, 19, -14, -22, -29].map((d) => [d, 0]),
+  251: [
+    [0, 0],
+    [-7, 0],
+    [13, 1.2],
+    [-14, -1.2],
+    [23, -1.2],
+    [-23, 1.2],
+  ],
+  300: [
+    [0, 0],
+    [-8, -1.2],
+    [11, 1.2],
+    [-19, -1.2],
+    [19, -1.2],
+    [-26, -1.2],
+  ],
+  345: [
+    [0, 0],
+    [-11, 1.2],
+    [17, 1.2],
+    [-26, -1.2],
+    [-34, 1.2],
+    [-42, 0],
+  ],
+  394: [
+    [0, 0],
+    [-7, -1.2],
+    [7, 0],
+    [14, 0],
+    [21, 0],
+    [-32, 1.2],
+  ],
+};
+export const clearing = (stop) => (shelves[stop] ?? queue).map(([d, side]) => [stop + d, side]);
 export const at = (s) => stops.findLast(([start]) => s >= start) ?? stops[0];
 export function bend(s) {
   return (

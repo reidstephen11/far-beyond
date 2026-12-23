@@ -91,6 +91,18 @@ try {
       const s = id === 'glass' ? route.ends[2] + 0.05 : route.end + (id === 'tas' ? 0 : 0.1);
       const x = route.line(s, 2);
       const c = window.farBeyondRun();
+      if (id === 'moab') {
+        // The climb only counts if the truck has been through each notch.
+        const { features } = await import('./expeditions/moab.js');
+        c.phase = 'driving';
+        for (const at of features) {
+          const across = route.line(at);
+          for (let i = 0; i < 6; i++) {
+            c.vehicle.teleport({ x: across, y: ground(across, at) + 0.74, z: -at, headingDeg: 0 });
+            await new Promise((r) => setTimeout(r, 60));
+          }
+        }
+      }
       c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: 0 });
       return { s, x };
     }, id);

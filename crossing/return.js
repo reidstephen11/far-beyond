@@ -2,7 +2,7 @@ import { expedition, country } from '../expeditions/route.js';
 // s always measures north, even on a return trip. Keep landscape and vehicle
 // controls unchanged. Only the order of the stops and the starting heading change.
 import { road, start, staged } from './drive.js';
-import { stops, end } from '../ridge/route.js';
+import { stops, end, clearing } from '../ridge/route.js';
 import { destinations } from '../glasshouse/forks.js';
 import { glass, stages, ends, line as fork, metres } from '../glasshouse/route.js';
 import { tas, station } from '../tasmania/route.js';
@@ -117,7 +117,8 @@ export function returnTrip(params) {
       } else if (at === origin) {
         if (!staged && seat >= 4) return [seat === 4 ? 420 : 413, 2.85];
         s -= seat * 7;
-      } else if (seat) s += (seat % 2 ? -1 : 1) * Math.ceil(seat / 2) * 7;
+      } else if (!staged) return clearing(at)[seat];
+      else if (seat) s += (seat % 2 ? -1 : 1) * Math.ceil(seat / 2) * 7;
       // On the sand stop just clear of the crest so the trailer can pull away.
       if (fraser && at === staged.at(742)) s -= 3;
       return [s, line(s) - road(s) + side];

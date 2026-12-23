@@ -28,10 +28,15 @@ function foliage(scene) {
   };
 }
 
+// In the full picture, trunks, leaves and road beyond this many metres use simpler shapes. They are
+// too small on the screen there to tell apart.
+const FAR = 120;
+
 // Capture just the landscape, before any trucks, boards or other drivers are added.
 // On the long forest tracks, phones also limit distant detail in Auto. Keep
 // the normal shadow resolution and the original road under the wheels.
-export function sceneryQuality(scene, renderer, continuous, limitDistance = false) {
+// `divide` splits it in the full picture too, which skips whatever the camera can't see.
+export function sceneryQuality(scene, renderer, continuous, limitDistance = false, divide = false) {
   const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
   const original = shadow.mapSize.clone();
   const fixedSun = continuous && !scene.getObjectByName('ford terrain').userData.wide;
@@ -59,13 +64,15 @@ export function sceneryQuality(scene, renderer, continuous, limitDistance = fals
       // Wait for the loading-time reflection and vehicle shadow setup to
       // finish with the original meshes. Split the saved landscape only once.
       const reduced = limitDistance || low;
-      if (reduced && landscape) {
+      if ((reduced || divide) && landscape) {
         patches = tvScenery(scene, landscape);
         landscape = null;
       }
       // Wire Ridge bakes shadows once for the whole course, including distant trees.
       const baking = fixedSun && renderer.shadowMap.needsUpdate;
-      patches?.(camera, reduced && !baking);
+      if (baking) patches?.(camera, false);
+      else if (reduced) patches?.(camera);
+      else patches?.(camera, false, divide ? FAR : undefined);
     },
   };
 }

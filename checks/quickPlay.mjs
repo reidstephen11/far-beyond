@@ -55,7 +55,7 @@ try {
       const keys = ['track', 'vehicle', 'challenge', 'weather', 'direction', 'obstacle', 'lookout'];
       const seen = keys.map(() => new Set());
       const pairs = new Set();
-      for (let i = 0; i < 16000; i++) {
+      for (let i = 0; i < 48000; i++) {
         const params = quickPlayURL(random).searchParams;
         const [track, vehicle, run, weather, direction, obstacle, lookout] = keys.map((key, j) => {
           const value = params.get(key);
@@ -80,7 +80,7 @@ try {
       return [...seen.map((set) => set.size), pairs.size];
     });
     // The open Flinders Ranges track has no direction. Wire Ridge and forward are represented by omitted parameters.
-    assert.deepEqual(counts, [7, 12, 11, 5, 1, 2, 3, (7 * 12 * 11 - 10) * 2 + 12 * 11]);
+    assert.deepEqual(counts, [8, 13, 11, 5, 1, 2, 3, (8 * 13 * 11 - 12) * 2 + 13 * 11]);
     console.log('All eligible truck, track, challenge and direction combinations drawn.');
   }
 

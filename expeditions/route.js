@@ -33,7 +33,16 @@ export function course(route) {
     surface: (x, s) => sample(x, s).type,
     // Six places on each dry shelf. Keep the approach clear for a trailer.
     clearing(stop, reverse = false) {
-      return [0, reverse ? 7 : -7].flatMap((ds) => [0, -3.15, 3.15].map((side) => [stop + ds, side]));
+      return [0, reverse ? 7 : -7].flatMap((ds) =>
+        [0, -3.15, 3.15].map((side) => {
+          // Some shelves are shorter on the right. Tuck that pair in so the back truck isn't over the edge.
+          if (side > 0 && route.tight?.includes(stop)) {
+            if (reverse) return [stop + (ds ? 5.6 : -1), ds ? 2.7 : side];
+            if (ds) return [stop - 6.6, 2.7];
+          }
+          return [stop + ds, side];
+        }),
+      );
     },
     progress(c) {
       const dx = c.x - line(c.s);
