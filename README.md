@@ -79,7 +79,7 @@ Try the FJ40 in **4H** on the opening stretch of Fraser Island. Get up to about 
 
 Spinning tyres fling dirt, mud or sand out behind them, or forwards in reverse. The faster they spin, the more they throw. Phones and the TV version draw fewer pieces.
 
-Mud lets go sooner than dirt. **2H** makes it easier to swing the rear out on trucks that offer it. Ease off to straighten up. Use **4L** or crawl control for slow, precise work.
+Mud lets go sooner than dirt. In **2H**, full throttle on full lock swings the rear right out on loose ground, so you can do donuts. Steer into the slide and ease off to straighten up. Trucks with full-time four-wheel drive have no 2H. Use **4L** or crawl control for slow, precise work.
 
 ## Water inside
 
@@ -147,6 +147,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/bronco.mjs` checks the 1972 Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco ’79’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
 - With Vite running, `node checks/willysMenu.mjs` checks the three choices on phones and desktop, saved settings, previews on all seven tracks, links, rain and two drivers in one convoy. Set `URL` for another port.
+- `node_modules/.bin/vite-node checks/donut.mjs` checks on a flat pad that every truck with 2H can swing its rear out and stay upright.
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in all twelve trucks, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from all twelve cabins, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on all twelve vehicles, repeated hits, glass, lights, tyre wear, engine failure and retry.
