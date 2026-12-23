@@ -2,6 +2,7 @@ import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { SHAPES, boulder, solid } from './boulders.js';
 import { rockMaterial } from './ground.js';
+import { crowd } from './crowd.js';
 import {
   creekLine,
   frame,
@@ -165,8 +166,7 @@ export function rocks(scene, obstacles, land, phone) {
     q = new T.Quaternion(),
     e = new T.Euler(),
     colour = new T.Color();
-  const cells = new Map();
-  const small = [];
+  const groups = Array.from({ length: SHAPES }, () => []);
   for (const b of list) {
     const y = land.height(b.x, b.s) + b.sy * (2 * b.show - 1);
     q.setFromEuler(e.set(b.tip, b.yaw, b.lean));
@@ -178,19 +178,16 @@ export function rocks(scene, obstacles, land, phone) {
       for (let i = 1; i < vertices.length; i += 3) topY = max(topY, vertices[i]);
       obstacles.push({ rock: true, vertices, x: b.x, s: b.s, r: b.r, topY, anchor: b.anchor || b.r > 0.75 });
     }
-    // Group by place as well as shape, so rocks out of view are skipped.
-    const far = distance(b.x, b.s) > reach;
-    const key =
-      b.shape +
-      ':' +
-      (far
-        ? 'far' + Math.floor(Math.atan2(b.x, b.s) / 1.05)
-        : Math.floor(b.x / 90) + ',' + Math.floor(b.s / 90));
-    (b.r < 0.34 ? small : (cells.get(key) ?? cells.set(key, []).get(key))).push(b);
+    groups[b.shape].push(b);
   }
-  const shapes = Array.from({ length: SHAPES }, (_, i) => boulder(i, phone ? 4 : 6));
-  const place = (group, geometry) => {
-    const mesh = new T.InstancedMesh(geometry, material, group.length);
+  const updates = groups.map((group, shape) => {
+    // Fewer triangles further off, by how large the rock looks.
+    const shapes = [
+      [boulder(shape, 4), 38],
+      [boulder(shape, 2), Infinity],
+    ];
+    if (!phone) shapes.unshift([boulder(shape, 6), 16]);
+    const mesh = new T.InstancedMesh(shapes[0][0], material, group.length);
     group.forEach((b, i) => {
       mesh.setMatrixAt(i, b.matrix);
       mesh.setColorAt(
@@ -200,14 +197,8 @@ export function rocks(scene, obstacles, land, phone) {
     });
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.name = 'station rocks';
-    mesh.computeBoundingSphere();
     scene.add(mesh);
-  };
-  for (const [key, group] of cells) place(group, shapes[Number(key.split(':')[0])]);
-  const coarse = Array.from({ length: SHAPES }, (_, i) => boulder(i, 3));
-  for (let i = 0; i < SHAPES; i++) {
-    const group = small.filter((b) => b.shape === i);
-    if (group.length) place(group, coarse[i]);
-  }
-  return { material, list };
+    return crowd(mesh, shapes);
+  });
+  return { list, updates };
 }

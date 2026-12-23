@@ -26,6 +26,40 @@ for (let i = 0; i < g.index.length; i += 3 * 977) {
   assert.ok(Math.abs(ground(at(0), -at(2)) - at(1)) < 0.001, 'Ground height at ' + at(0) + ', ' + -at(2));
 }
 
+// Simpler ground for distant tiles covers the same area, faces up and meets its neighbours without a gap.
+const outline = (index, { start, count }, box) => {
+  const p = g.position,
+    edges = new Set();
+  let area = 0;
+  for (let i = start; i < start + count; i += 3) {
+    const t = [index[i], index[i + 1], index[i + 2]],
+      [a, b, c] = t.map((v) => 3 * v);
+    const up = (p[c] - p[a]) * (p[b + 2] - p[a + 2]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
+    assert.ok(up > 0);
+    area += up;
+    t.forEach((v, k) => {
+      const w = t[(k + 1) % 3];
+      if ([0, 2].some((axis) => box[axis].some((at) => p[3 * v + axis] === at && p[3 * w + axis] === at)))
+        edges.add(v + ',' + w);
+    });
+  }
+  return { area, edges: [...edges].sort().join(' ') };
+};
+for (const part of g.parts) {
+  const box = { 0: [Infinity, -Infinity], 2: [Infinity, -Infinity] };
+  for (let i = part.start; i < part.start + part.count; i++)
+    for (const axis of [0, 2]) {
+      const v = g.position[3 * g.index[i] + axis];
+      box[axis] = [Math.min(box[axis][0], v), Math.max(box[axis][1], v)];
+    }
+  const full = outline(g.index, part, box);
+  part.far.forEach((far, i) => {
+    const simple = outline(g.coarse[i], far, box);
+    assert.ok(Math.abs(simple.area - full.area) < 0.01);
+    assert.equal(simple.edges, full.edges, 'A distant tile of ground leaves a gap');
+  });
+}
+
 assert.equal(r.areas.length, 10);
 assert.equal(
   new Set(r.places.map((p) => p.stop)).size,
@@ -177,6 +211,40 @@ for (const order of [
 }
 for (const def of Object.values(challenges))
   assert.equal(requested(new URLSearchParams('track=flinders'), def.id).id, def.id);
+// Batches show every copy until the first frame, then only those in view, each in one shape.
+{
+  const T = await import('three');
+  const { crowd } = await import('../flinders/crowd.js');
+  const scene = new T.Scene(),
+    full = new T.IcosahedronGeometry(1, 2),
+    plain = new T.IcosahedronGeometry(1, 0);
+  const mesh = new T.InstancedMesh(full, new T.MeshBasicMaterial(), 3);
+  [-5, -50, 20].forEach((z, i) => {
+    mesh.setMatrixAt(i, new T.Matrix4().makeTranslation(0, 0, z));
+    mesh.setColorAt(i, new T.Color(i / 4, 0, 0));
+  });
+  scene.add(mesh);
+  const update = crowd(mesh, [
+    [full, 16],
+    [plain, Infinity],
+  ]);
+  const far = scene.children[1],
+    camera = new T.PerspectiveCamera();
+  assert.deepEqual([mesh.count, far.count], [3, 0]);
+  const at = (batch) => [batch.count, batch.instanceMatrix.array[14], batch.instanceColor.array[0]];
+  update(camera);
+  assert.deepEqual(
+    [at(mesh), at(far)],
+    [
+      [1, -5, 0],
+      [1, -50, 0.25],
+    ],
+  );
+  camera.rotation.y = Math.PI;
+  update(camera);
+  assert.ok(!mesh.visible);
+  assert.deepEqual(at(far), [1, 20, 0.5]);
+}
 console.log(
   'Quandong Station:',
   g.index.length / 3,

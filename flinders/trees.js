@@ -6,10 +6,13 @@ import { creekLine, creekAt, roadAt, upstream } from './terrain.js';
 import { places, reach } from './plan.js';
 import { out as distance } from './circuit.js';
 import { noise } from './noise.js';
+import { crowd } from './crowd.js';
 
 const { sin, cos, hypot, max, min, PI, floor, sqrt } = Math;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export const breeze = { value: 0 };
+/** Share of the normal distance at which low plants are drawn. */
+export const plantReach = { value: 1 };
 
 /** Leaves lit as one rounded crown, with some sun shining through from behind. */
 export function foliage(name, map, { sway = 0.05, alpha = 0.42, near = 0, glow = 0.34 } = {}) {
@@ -17,8 +20,9 @@ export function foliage(name, map, { sway = 0.05, alpha = 0.42, near = 0, glow =
   mat.customProgramCacheKey = () => 'flinders-leaves-' + near + '-' + sway + '-' + glow;
   mat.onBeforeCompile = (s) => {
     s.uniforms.breeze = breeze;
+    s.uniforms.plantReach = plantReach;
     s.vertexShader =
-      'uniform float breeze; attribute vec4 bulge; varying float inner;\n' +
+      'uniform float breeze, plantReach; attribute vec4 bulge; varying float inner;\n' +
       s.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n inner=bulge.w;')
         .replace(
@@ -35,7 +39,7 @@ export function foliage(name, map, { sway = 0.05, alpha = 0.42, near = 0, glow =
           '#include <project_vertex>',
           `
           vec3 root=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-          ${near ? `transformed*=1.-smoothstep(${(near * 0.62).toFixed(1)},${near.toFixed(1)},distance(cameraPosition.xz,root.xz));` : ''}
+          ${near ? `transformed*=1.-smoothstep(${(near * 0.62).toFixed(1)},${near.toFixed(1)},distance(cameraPosition.xz,root.xz)/plantReach);` : ''}
           float gust=sin(breeze*1.7+root.x*.35+root.z*.21)+.5*sin(breeze*4.1+root.x*1.3+position.x*3.);
           transformed.xz+=${sway.toFixed(3)}*gust*(.4+max(0.,position.y))*vec2(.8,.5);
           #include <project_vertex>`,
@@ -108,8 +112,11 @@ const solidify = ({ p, n, uv, i }) => {
   return g;
 };
 
-/** One river red gum, about fifteen metres tall: a leaning trunk, a few heavy limbs, drooping ends. */
-function gum(seed, phone) {
+/**
+ * One river red gum, about fifteen metres tall: a leaning trunk, a few heavy limbs, drooping ends.
+ * `distant` keeps the same tree and leaves out most of the points along and around its wood.
+ */
+function gum(seed, phone, distant = false) {
   const rnd = stream(seed),
     wood = { p: [], n: [], uv: [], i: [] },
     leaves = [];
@@ -131,7 +138,7 @@ function gum(seed, phone) {
       fork,
     ],
     [girth * 1.75, girth * 1.3, girth * 1.05, girth, girth * 0.94, girth * 0.9],
-    phone ? 8 : 11,
+    distant ? 6 : phone ? 8 : 11,
     wood,
   );
   const spray = (p, size) => leaves.push({ p, size });
@@ -151,7 +158,10 @@ function gum(seed, phone) {
       path.push(p.clone());
       radii.push(r * (1 - (0.55 * i) / n));
     }
-    tube(path, radii, max(4, (phone ? 6 : 8) - 2 * depth), wood);
+    if (distant) {
+      const keep = (_, i) => i % 2 === 0;
+      tube(path.filter(keep), radii.filter(keep), depth ? 3 : 5, wood);
+    } else tube(path, radii, max(4, (phone ? 6 : 8) - 2 * depth), wood);
     const tip = path.at(-1);
     if (depth < 2) {
       const kids = depth ? 3 : 4 + floor(rnd() * 2);
@@ -240,7 +250,8 @@ export function clump(cards, middle, seed) {
 
 export function trees(scene, obstacles, land, rocks, phone) {
   const rnd = stream(6120);
-  const variants = Array.from({ length: phone ? 4 : 6 }, (_, i) => gum(400 + 31 * i, phone));
+  const variants = Array.from({ length: phone ? 4 : 6 }, (_, i) => gum(400 + 31 * i, phone)),
+    updates = [];
   const list = [];
   const spaced = (x, s, gap) => list.every((t) => hypot(t.x - x, t.s - s) > gap);
   const clear = (x, s, gap) =>
@@ -326,8 +337,13 @@ export function trees(scene, obstacles, land, rocks, phone) {
       mesh.setColorAt(j, colour.setHex(0xfff4e6).multiplyScalar(0.78 + 0.28 * t.tone));
     });
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
     scene.add(mesh);
+    updates.push(
+      crowd(mesh, [
+        [v.wood, 3],
+        [gum(400 + 31 * i, phone, true).wood, Infinity],
+      ]),
+    );
   });
   for (const group of cells.values()) {
     if (!group.length) continue;
@@ -344,6 +360,7 @@ export function trees(scene, obstacles, land, rocks, phone) {
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     mesh.name = 'gum leaves';
+    mesh.matrixAutoUpdate = false;
     scene.add(mesh);
   }
 
@@ -414,6 +431,7 @@ export function trees(scene, obstacles, land, rocks, phone) {
     for (const mesh of [tops, trunks]) {
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
+      mesh.matrixAutoUpdate = false;
       scene.add(mesh);
     }
     trunks.name = 'pine trunks';
@@ -451,5 +469,5 @@ export function trees(scene, obstacles, land, rocks, phone) {
   const timber = new T.Mesh(solidify(log), new T.MeshLambertMaterial({ map: barkMap, color: 0xb5a698 }));
   timber.castShadow = timber.receiveShadow = true;
   scene.add(timber);
-  return list;
+  return { list, updates };
 }

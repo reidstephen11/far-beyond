@@ -55,6 +55,8 @@ export function trail(scene) {
     m.frustumCulled = false;
     m.count = 0;
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    // Give it colours from the start, so its shader is ready before the first mark or cloud.
+    m.setColorAt(0, colour);
     scene.add(m);
   }
   clouds.renderOrder = 3;

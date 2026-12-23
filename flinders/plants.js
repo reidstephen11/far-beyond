@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { shard } from '../crossing/rockForms.js';
-import { foliage, clump } from './trees.js';
+import { foliage, clump, plantReach } from './trees.js';
 import { sprig } from './leaves.js';
 import { shape } from './terrain.js';
 import { noise } from './noise.js';
@@ -11,12 +11,14 @@ import { out as distance } from './circuit.js';
 import { rockMaterial } from './ground.js';
 
 const { sin, cos, floor, hypot, PI } = Math;
-function tussock(seed, blades) {
+/** `every` draws one blade in so many, that much wider. `bent` blades have a joint half way up. */
+function tussock(seed, blades, every = 1, bent = true) {
   const rnd = stream(seed),
     p = [],
     c = [],
     b = [],
-    uv = [];
+    uv = [],
+    index = [];
   for (let i = 0; i < blades; i++) {
     const a = rnd() * 2 * PI,
       r = 0.17 * rnd(),
@@ -24,7 +26,7 @@ function tussock(seed, blades) {
       z = r * sin(a),
       lean = 0.2 + 0.75 * rnd(),
       h = (0.45 + 0.55 * rnd()) * (1.1 - 0.35 * lean),
-      w = 0.007 + 0.008 * rnd();
+      w = every * (0.007 + 0.008 * rnd());
     const q = a + rnd() - 0.5,
       sx = -sin(q) * w,
       sz = cos(q) * w;
@@ -33,18 +35,22 @@ function tussock(seed, blades) {
       h * (t - 0.24 * t * t * lean),
       z + sin(q) * lean * t * t + sz * side,
     ];
+    if (i % every) continue;
+    const k = p.length / 3;
+    if (bent) index.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4);
+    else index.push(k, k + 1, k + 2);
     const base = [0.42, 0.34, 0.25],
       mid = [0.86, 0.76, 0.56],
       tip = [1.12, 1.02, 0.8];
     for (const [t, side, col] of [
       [0, -1, base],
       [0, 1, base],
-      [0.55, 0.8, mid],
-      [0, -1, base],
-      [0.55, 0.8, mid],
-      [0.55, -0.8, mid],
-      [0.55, -0.8, mid],
-      [0.55, 0.8, mid],
+      ...(bent
+        ? [
+            [0.55, 0.8, mid],
+            [0.55, -0.8, mid],
+          ]
+        : []),
       [1, 0, tip],
     ]) {
       p.push(...at(t, side));
@@ -65,11 +71,12 @@ function tussock(seed, blades) {
   g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   g.setAttribute('bulge', new T.Float32BufferAttribute(b, 4));
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
   return g;
 }
 export function plants(scene, land, rocks, phone) {
   const rnd = stream(8812),
-    SIZE = 36;
+    SIZE = 24;
   const cells = new Map();
   const put = (kind, x, s, size, tone, y) => {
     const key = kind + ':' + floor(x / SIZE) + ',' + floor(s / SIZE);
@@ -140,20 +147,27 @@ export function plants(scene, land, rocks, phone) {
   grass.defines = { WHOLE: 1 };
   const kinds = {
     grass: {
-      shapes: [tussock(5, phone ? 16 : 34)],
+      // Beyond each distance a blade is narrower than a pixel, so fewer, wider ones look the same.
+      shapes: phone
+        ? [[tussock(5, 16), Infinity]]
+        : [
+            [tussock(5, 34), 16],
+            [tussock(5, 34, 2), 32],
+            [tussock(5, 34, 2, false), Infinity],
+          ],
       material: grass,
       range: phone ? 46 : 74,
       tints: [0xe6d3a2, 0xd8bf88, 0xf0e2bd, 0xcdbb8a, 0xc2b98c],
     },
     bush: {
-      shapes: [clump(cards, new T.Vector3(0, 0.15, 0), 4)],
+      shapes: [[clump(cards, new T.Vector3(0, 0.15, 0), 4), Infinity]],
       material: bush,
       range: phone ? 90 : 170,
       cast: true,
       tints: [0xb9c8b4, 0xc6d2c0, 0xa8b99f, 0xccd0b4, 0xb5b98f],
     },
     stone: {
-      shapes: [shard(5)],
+      shapes: [[shard(5), Infinity]],
       material: rockMaterial(),
       range: phone ? 32 : 55,
       tints: [0xc9a894, 0xa98b7e, 0xddd0c2, 0xb58e76, 0x978784],
@@ -166,7 +180,7 @@ export function plants(scene, land, rocks, phone) {
   const tiles = [];
   for (const [key, group] of cells) {
     const kind = kinds[key.split(':')[0]];
-    const mesh = new T.InstancedMesh(kind.shapes[0], kind.material, group.length);
+    const mesh = new T.InstancedMesh(kind.shapes[0][0], kind.material, group.length);
     group.forEach((t, j) => {
       m.compose(
         new T.Vector3(t.x, t.y, -t.s),
@@ -184,12 +198,18 @@ export function plants(scene, land, rocks, phone) {
     mesh.castShadow = !!kind.cast;
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
+    mesh.matrixAutoUpdate = false;
     scene.add(mesh);
-    tiles.push({ mesh, range: kind.range + mesh.boundingSphere.radius });
+    tiles.push({ mesh, kind });
   }
   /** Skip plants too far away to see. `scale` shortens the distance on slower devices. */
   return (eye, scale = 1) => {
-    for (const { mesh, range } of tiles)
-      mesh.visible = mesh.boundingSphere.center.distanceTo(eye) < range * scale;
+    plantReach.value = scale;
+    for (const { mesh, kind } of tiles) {
+      const { center, radius } = mesh.boundingSphere,
+        away = center.distanceTo(eye) - radius;
+      mesh.visible = away < kind.range * scale;
+      if (mesh.visible) mesh.geometry = kind.shapes.find(([, limit]) => away <= limit)[0];
+    }
   };
 }
