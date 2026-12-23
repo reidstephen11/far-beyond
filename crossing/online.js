@@ -15,6 +15,7 @@ import { glass, offset } from '../glasshouse/route.js';
 // pulls their truck back along it, so the pull reaches both trucks, one message late.
 import * as T from 'three';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
+import { paintFor } from '../src/data/paintwork.ts';
 import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
@@ -47,7 +48,7 @@ const DELAY = 140;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
-export function online({ room, vehicle, scene, server, trip }) {
+export function online({ room, vehicle, paint, scene, server, trip }) {
   // The published game uses the Cloudflare relay (cloud/relay.js); a local server has its own.
   const origin = server
     ? server.replace(/\/$/, '')
@@ -277,13 +278,15 @@ export function online({ room, vehicle, scene, server, trip }) {
     if (!Object.hasOwn(vehicles, m.v)) return;
     const tuning = m.v === 'willys' ? willysFor(m.top) : vehicles[m.v].tuning;
     let p = peer(m.from);
-    // A driver can reopen the same room and seat with a different top.
+    const colour = paintFor(m.v, m.c)?.hex;
+    // A driver can reopen the same room and seat with a different top or colour.
     // Replace both their drawn body and the shape other trucks can hit.
-    if (p.tuning && p.tuning !== tuning) {
+    if (p.tuning && (p.tuning !== tuning || p.colour !== colour)) {
       drop(p.id);
       p = peer(m.from, p.seat);
     }
     p.tuning = tuning;
+    p.colour = colour;
     // Their page reloaded: its clock started again.
     if (p.poses.length && m.t < p.poses[p.poses.length - 1].t) {
       p.poses = [];
@@ -320,7 +323,7 @@ export function online({ room, vehicle, scene, server, trip }) {
 
   function build(p, id) {
     p.vehicle = id;
-    const model = new VehicleModel(p.tuning);
+    const model = new VehicleModel(p.tuning, false, p.colour);
     model.root.traverse((m) => {
       if (m.isMesh) m.castShadow = false;
     });
@@ -447,6 +450,7 @@ export function online({ room, vehicle, scene, server, trip }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
+    if (paint) m.c = paint;
     if (v.tuning.willysStyle) m.top = v.tuning.willysStyle;
     const dents = v.condition.dents;
     if (!sentDents || sentDents.length !== dents.length || sentDents.some((d, i) => d !== dents[i])) {
@@ -621,6 +625,7 @@ export function online({ room, vehicle, scene, server, trip }) {
         lap: p.lap,
         vehicle: p.vehicle,
         top: p.tuning?.willysStyle,
+        colour: p.colour,
         at: p.model?.root.position.toArray(),
         pull: p.pull,
         winch: p.winch,

@@ -105,7 +105,7 @@ async function play() {
   }
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const { id, options, willysStyle } = await chooseVehicle();
+  const { id, options, willysStyle, paint } = await chooseVehicle();
   const weather = forecast(options);
   const trip = returnTrip(options);
   const pastStart = (c) =>
@@ -298,11 +298,13 @@ async function play() {
   scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
-  const net = room ? online({ room, trip, vehicle: id, scene, server: options.get('server') }) : null;
+  const net = room
+    ? online({ room, trip, vehicle: id, paint: paint?.id, scene, server: options.get('server') })
+    : null;
   const tuning = id === 'willys' ? willysFor(willysStyle) : undefined;
   const [R, { pose, chase, head, anchorView }] = await Promise.all([
     init(),
-    truck(scene, cam, shadeRock, draw, id, tuning),
+    truck(scene, cam, shadeRock, draw, id, tuning, paint?.hex),
     net?.ready,
   ]);
   if (window.tvConvoy) quality?.set(true);

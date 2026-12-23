@@ -3,6 +3,13 @@ import { jeepCabin, jeepTuning } from '../data/jeep';
 import { DIAL_START, DIAL_SWEEP } from './vehicleInstruments';
 import { VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 
+/** Red enamel, with the darker red of its edges and shut lines. The side badges are printed on it too. */
+export const jeepColors = {
+  red: new T.Color('#cf2430'),
+  lip: new T.Color('#b21f29'),
+  darkRed: new T.Color('#50161c'),
+};
+
 // One small texture shared by both side badges, a fictional plate and the instrument faces.
 const signs = {
   badge: [8, 8, 239, 280],
@@ -37,7 +44,7 @@ export function jeepFinish(mat: T.MeshPhysicalMaterial) {
     ctx.fillText('QUEENSLAND', w / 2, 130);
   });
   stamp('badge', (w, h) => {
-    ctx.fillStyle = '#cf2430';
+    ctx.fillStyle = jeepColors.red.getStyle();
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#e6e2d2';
     ctx.shadowColor = '#351118';

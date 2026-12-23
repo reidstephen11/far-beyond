@@ -54,6 +54,28 @@ function measureBead(g: THREE.BufferGeometry): number {
   throw new Error('wheelBack: no tyre found');
 }
 
+/**
+ * While a repaint is being drawn (paintJob.ts), painted parts carry a marker with a negative red
+ * and their coat in the ratio of green to red. A marker can't be averaged with anything else, so
+ * use the most common kind.
+ */
+function averageColour(colours: [number, number, number][]): THREE.Color {
+  const kinds = new Map<number, [number, number, number][]>();
+  for (const c of colours) {
+    const kind = c[0] < 0 ? Math.round(c[1] / c[0]) : 0;
+    if (!kinds.has(kind)) kinds.set(kind, []);
+    kinds.get(kind)!.push(c);
+  }
+  const most = [...kinds.values()].sort((a, b) => b.length - a.length)[0];
+  const sum = new THREE.Color(0, 0, 0);
+  for (const [r, g, b] of most) {
+    sum.r += r;
+    sum.g += g;
+    sum.b += b;
+  }
+  return sum.multiplyScalar(1 / most.length);
+}
+
 /** Measure a wheel as its builder drew it, or after `wheelBack`. */
 export function measureWheel(g: THREE.BufferGeometry): WheelFit {
   const p = g.getAttribute('position');
@@ -74,7 +96,7 @@ export function measureWheel(g: THREE.BufferGeometry): WheelFit {
     }
   }
   // The outer face's disc: the parts between the hub and the rim on the outer half.
-  const rim = new THREE.Color(0, 0, 0);
+  const colours: [number, number, number][] = [];
   const slots = new Map<number, number>();
   let n = 0,
     discBack = Infinity;
@@ -84,14 +106,12 @@ export function measureWheel(g: THREE.BufferGeometry): WheelFit {
       r = radius(p, i);
     if (x <= 0.005 || r < 0.35 * bead || r > 0.9 * bead) continue;
     discBack = Math.min(discBack, x);
-    rim.r += col.getX(i);
-    rim.g += col.getY(i);
-    rim.b += col.getZ(i);
+    colours.push([col.getX(i), col.getY(i), col.getZ(i)]);
     slots.set(slot.getX(i), (slots.get(slot.getX(i)) ?? 0) + 1);
     n++;
   }
   if (n === 0) throw new Error('wheelBack: no rim found');
-  rim.multiplyScalar(1 / n);
+  const rim = averageColour(colours);
   const rimSlot = [...slots].sort((u, v) => v[1] - u[1])[0][0];
   return { bead, beadIn, beadOut, halfWidth, discBack, rim, rimSlot };
 }

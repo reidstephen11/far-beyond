@@ -26,6 +26,11 @@ async function capture(p, name) {
   await p.waitForTimeout(350);
   await p.screenshot({ path: process.env.CAPTURE + '/' + name + '.png' });
 }
+/** The roof is a row on the Customise page. */
+async function openRoof(p) {
+  if (await p.locator('#customise').isVisible()) await p.tap('#customise');
+  await p.tap('#willys-top');
+}
 async function loaded(p, style) {
   await p.waitForFunction(() => window.farBeyondRun && document.querySelector('#load').hidden, null, {
     timeout: 60000,
@@ -61,20 +66,22 @@ try {
   const p = await page(true);
   await p.goto(url + '?rig=willys');
   assert.equal(await p.textContent('#willys-top strong'), 'Open');
-  await p.tap('#willys-top');
+  await openRoof(p);
   await p.keyboard.press('ArrowDown');
   await capture(p, 'roof-choices-landscape');
+  await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   assert.equal(await p.textContent('#willys-top strong'), 'Open');
   for (const [style, title] of [
     ['canvas', 'Canvas top'],
     ['down', 'Windscreen down'],
   ]) {
-    await p.tap('#willys-top');
+    await openRoof(p);
     await p.tap('#top-' + style);
     assert.equal(await p.textContent('#willys-top strong'), title);
     assert.equal(await p.evaluate(() => localStorage.getItem('far-beyond-willys-top')), style);
     await capture(p, 'roof-setup-' + style);
+    await p.keyboard.press('Escape');
     await p.tap('#track');
     const photos = await p.locator('.postcard-row img').evaluateAll((imgs) =>
       Promise.all(
@@ -84,15 +91,16 @@ try {
         }),
       ),
     );
-    assert.equal(photos.length, 7);
+    assert.equal(photos.length, 8);
     assert.ok(photos.every((src) => src.includes('willys-' + style)));
     await p.keyboard.press('Escape');
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(url + '?rig=willys');
     assert.equal(await p.textContent('#willys-top strong'), title);
     await capture(p, 'roof-portrait-' + style);
-    await p.tap('#willys-top');
+    await openRoof(p);
     await capture(p, 'roof-choices-' + style);
+    await p.keyboard.press('Escape');
     await p.keyboard.press('Escape');
   }
   await p.keyboard.press('ArrowLeft');
@@ -101,16 +109,17 @@ try {
   await p.keyboard.press('ArrowRight');
   await p.setViewportSize({ width: 1280, height: 720 });
   await capture(p, 'roof-desktop');
-  await p.tap('#willys-top');
+  await openRoof(p);
   await capture(p, 'roof-choices-desktop');
   await p.tap('#top-canvas');
+  await p.keyboard.press('Escape');
   await p.tap('#track');
   await p.tap('#fraser');
   await p.tap('#select-track');
   await p.waitForURL('**/*track=fraser*');
   assert.equal(await p.textContent('#willys-top strong'), 'Canvas top');
   console.log(
-    'Willys-only menu, keyboard, touch, saved choices, track switch and all fourteen previews passed.',
+    'Willys-only menu, keyboard, touch, saved choices, track switch and all sixteen previews passed.',
   );
   for (const [query, style] of [
     ['screen=down', 'down'],

@@ -48,6 +48,7 @@ const [silver, black, trim, slate, alloy, bright, glass, amber, red, accent, ste
   '#fb6516',
   '#808991',
 ].map((c) => new T.Color(c));
+export { silver as rangerPaint };
 const sides = [-1, 1],
   front = v(0, 0, -1),
   up = v(0, 1, 0),

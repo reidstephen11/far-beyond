@@ -3,16 +3,21 @@ import type { VehicleTuning } from '../data/vehicle';
 import { cleanGeometry } from './bodyRefinement';
 import { VehicleBuilder, VehicleMaterial as M, BodyZone as Z } from './vehicleGeometry';
 
+/** The painted split rims, a little darker than the body. */
+export const willysRim = {
+  steel: new T.Color('#515538'),
+  shadow: new T.Color('#393e28'),
+  edge: new T.Color('#68694a'),
+};
+
 // 6.00-16 non-directional tread. The shoulders alternate either side of a
 // continuous centre rib. The split rim's perimeter bolts are separate from
 // the five wheel nuts. Section profiles estimated from photos 01, 03 and 20.
 export function willysWheel(t: VehicleTuning) {
   const b = new VehicleBuilder();
   const rubber = new T.Color('#242526'),
-    lug = new T.Color('#30302e'),
-    steel = new T.Color('#515538'),
-    shadow = new T.Color('#393e28'),
-    edge = new T.Color('#68694a');
+    lug = new T.Color('#30302e');
+  const { steel, shadow, edge } = willysRim;
   const r = t.wheelRadius,
     half = t.wheelWidth / 2,
     bead = 0.2032;

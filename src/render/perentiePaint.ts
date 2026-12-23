@@ -9,6 +9,8 @@ export const perentieColors = {
   galv: new THREE.Color('#8C908A'),
 };
 
+const ARMY_GREEN = perentieColors.paint.getHex();
+
 /** Uneven fading for the canvas: broad stains with a little wear, about 1. */
 export function canvasFade(x: number, z: number): number {
   const u = ((x + 4) / 8) % 1,
@@ -19,13 +21,19 @@ export function canvasFade(x: number, z: number): number {
 /**
  * Brushed Army enamel over hand-fitted alloy panels: faded on top, streaked and dusty down the
  * sides, with slightly uneven reflections. It is projected in the truck's own metres, so it stays
- * put as the truck moves, and only green paint takes it. The simulation's mud goes over the top.
+ * put as the truck moves, and only the paint takes it. The simulation's mud goes over the top.
  */
 export function perentieFinish(material: THREE.MeshPhysicalMaterial): void {
   const map = wearTile();
+  // A repainted truck weathers wherever its new colour is. Army green keeps its own test.
+  const stock = perentieColors.paint.getHex() === ARMY_GREEN;
+  const { r, g, b } = perentieColors.paint;
+  const coat = new THREE.Vector4(r, g, b, stock ? 0 : 1);
+  material.userData.coat = coat;
   material.addEventListener('dispose', () => map.dispose());
   material.onBeforeCompile = (shader) => {
     shader.uniforms.armyEnamel = { value: map };
+    shader.uniforms.armyCoat = { value: coat };
     shader.vertexShader =
       'attribute float tag;\nvarying vec3 vArmyPos;\nvarying vec3 vArmyFace;\nvarying float vArmyBody;\n' +
       shader.vertexShader.replace(
@@ -37,7 +45,7 @@ export function perentieFinish(material: THREE.MeshPhysicalMaterial): void {
         vArmyBody = tag < 3.5 ? 1.0 : 0.0;`,
       );
     shader.fragmentShader =
-      'varying vec3 vArmyPos;\nvarying vec3 vArmyFace;\nvarying float vArmyBody;\nuniform sampler2D armyEnamel;\n' +
+      'varying vec3 vArmyPos;\nvarying vec3 vArmyFace;\nvarying float vArmyBody;\nuniform sampler2D armyEnamel;\nuniform vec4 armyCoat;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -49,6 +57,8 @@ export function perentieFinish(material: THREE.MeshPhysicalMaterial): void {
         vec3 armyFine = texture2D(armyEnamel, armyUv * 1.9).rgb - 0.5;
         // Other colours in this material (galvanising and mud) are left alone.
         float enamel = smoothstep(0.004, 0.02, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+        if (armyCoat.w > 0.5) enamel = smoothstep(0.985, 0.998,
+          dot(normalize(diffuseColor.rgb + 1e-5), normalize(armyCoat.rgb)));
         {
           float top = vArmyBody * smoothstep(0.7, 0.95, normalize(vArmyFace).y);
           float upright = vArmyBody * (1.0 - smoothstep(0.3, 0.7, armyFace.y));
@@ -57,7 +67,8 @@ export function perentieFinish(material: THREE.MeshPhysicalMaterial): void {
           float chalk = clamp(0.13 + 0.3 * top + 0.5 * armyBroad.r, 0.0, 0.5);
           worn = mix(worn, vec3(dot(worn, vec3(0.3, 0.59, 0.11))) * vec3(1.16, 1.13, 0.95), chalk);
           float streak = texture2D(armyEnamel, armyUv * vec2(1.3, 0.55)).g - 0.5;
-          worn *= 1.0 - upright * 0.42 * max(0.0, streak);
+          // Streaks this strong look like timber on lighter colours than the Army's.
+          worn *= 1.0 - upright * mix(0.42, 0.12, armyCoat.w) * max(0.0, streak);
           // Dry dust hangs below the waist and thins out up the panel.
           float dust = upright * (1.0 - smoothstep(-0.02, 0.5, vArmyPos.y + 0.5 * armyBroad.r + 0.16 * armyFine.b));
           worn = mix(worn, vec3(0.17, 0.125, 0.075), 0.3 * dust + 0.14 * (1.0 - vArmyBody));

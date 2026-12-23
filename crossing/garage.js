@@ -21,6 +21,8 @@ import { returnTrip, lookouts, returnDescription } from './return.js';
 import { route, track } from '../challenges/track.js';
 import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
+import { paintPreview } from './paintPreview.js';
+import { paintColours, paintFor, stockPaint } from '../src/data/paintwork.ts';
 
 const photos = import.meta.glob('../fraser/garage/*.webp', { eager: true, query: '?url', import: 'default' });
 export const offline = blackwater || import.meta.env.MODE === 'fraser';
@@ -81,6 +83,16 @@ function chosenTop(params) {
   return 'open';
 }
 
+const PAINT_KEY = 'far-beyond-paint';
+/** The colour last chosen for each vehicle on this device: { shortie: 'red' }. */
+function savedPaint() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PAINT_KEY));
+    if (saved && typeof saved === 'object') return saved;
+  } catch {}
+  return {};
+}
+
 function setTop(params, style) {
   params.delete('screen');
   params.delete('top');
@@ -134,7 +146,16 @@ export async function chooseVehicle() {
   else params.delete('lookout');
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
   let willysStyle = chosenTop(params);
-  if (direct) return { id: direct[0], options: params, willysStyle };
+  // As with the roof, a link's colour is for this drive and doesn't change the saved one.
+  const paints = savedPaint();
+  const linked = params.get('paint');
+  if (direct)
+    return {
+      id: direct[0],
+      options: params,
+      willysStyle,
+      paint: paintFor(direct[0], linked ?? paints[direct[0]]),
+    };
   params.delete('vehicle');
   if (offline || !params.get('room')) params.delete('room');
   if (params.has('room') || !requested(params)) params.delete('challenge');
@@ -151,6 +172,7 @@ export async function chooseVehicle() {
   const titles = {
     modes: 'Drive mode',
     fleet: 'Vehicle',
+    custom: 'Customise',
     tops: 'Roof & windscreen',
     tracks: offline ? 'Track' : 'Choose a track',
     rooms: 'Multiplayer',
@@ -164,6 +186,7 @@ export async function chooseVehicle() {
     modes: get('modes'),
     tracks,
     fleet: get('fleet'),
+    custom: get('custom'),
     tops: get('willys-tops'),
     rooms: get('rooms'),
     directions: get('directions'),
@@ -185,6 +208,7 @@ export async function chooseVehicle() {
   // Returning to the menu should show the truck just driven, even from a shared link.
   const returning = fleet.findIndex(([id]) => id === params.get('rig'));
   if (returning >= 0) index = returning;
+  if (returning >= 0 && linked) paints[fleet[index][0]] = linked;
   if (params.has('rig')) {
     params.delete('rig');
     history.replaceState(history.state, '', url);
@@ -201,7 +225,46 @@ export async function chooseVehicle() {
 
   const mode = row('setup', 'drive-mode', 'flag', 'Drive mode', '', '');
   const vehicle = row('setup', 'vehicle', 'truck', 'Vehicle', '', '');
-  const roof = row('setup', 'willys-top', 'top', 'Roof & windscreen', '', '');
+  const customise = row('setup', 'customise', 'paint', 'Customise', '', '');
+  customise.onclick = () => panel('custom');
+  const paintOf = (i = index) => paintFor(fleet[i][0], paints[fleet[i][0]]);
+  const preview = paintPreview(garage.querySelector('.photo'));
+  // Later options go in this panel too, above the colours.
+  const roof = row('custom', 'willys-top', 'top', 'Roof & windscreen', '', '');
+  const colourName = document.createElement('p');
+  colourName.id = 'colour-name';
+  const swatches = document.createElement('div');
+  swatches.id = 'colours';
+  swatches.setAttribute('role', 'group');
+  swatches.setAttribute('aria-label', 'Colour');
+  get('custom').append(colourName, swatches);
+  const swatchButtons = [null, ...paintColours].map((colour) => {
+    const b = document.createElement('button');
+    b.id = 'paint-' + (colour?.id ?? 'stock');
+    if (colour) b.style.setProperty('--paint', colour.hex);
+    else b.textContent = 'Stock';
+    b.onfocus = () => tryColour(colour);
+    b.onclick = () => {
+      const [id] = fleet[index];
+      if (colour) paints[id] = colour.id;
+      else delete paints[id];
+      try {
+        const saved = savedPaint();
+        if (colour) saved[id] = colour.id;
+        else delete saved[id];
+        localStorage.setItem(PAINT_KEY, JSON.stringify(saved));
+      } catch {}
+      selectTruck(index);
+      tryColour(colour);
+    };
+    swatches.append(b);
+    return { colour, b };
+  });
+  const stockName = () => 'Stock ' + stockPaint[fleet[index][0]].toLowerCase();
+  function tryColour(colour) {
+    colourName.textContent = 'Colour · ' + (colour?.name ?? stockName());
+    preview.show(fleet[index][0], fleet[index][0] === 'willys' ? willysStyle : '', colour?.hex ?? null);
+  }
   roof.onclick = () => panel('tops');
   const roofChoices = tops.map(([style, title, detail]) => {
     const b = row('willys-tops', 'top-' + style, style, '', title, detail);
@@ -212,7 +275,7 @@ export async function chooseVehicle() {
         localStorage.setItem('far-beyond-willys-top', style);
       } catch {}
       selectTruck(index);
-      panel('setup', drive);
+      panel('custom', roof);
     };
     return b;
   });
@@ -307,6 +370,10 @@ export async function chooseVehicle() {
     return './garage/' + id + '.webp';
   }
   function photo(i, course = route, style = willysStyle) {
+    const painted = paintOf(i);
+    if (course === route && (painted || page === 'custom'))
+      preview.show(fleet[i][0], fleet[i][0] === 'willys' ? style : '', painted?.hex ?? null);
+    else preview.hide();
     const img = get('preview');
     const src = imageSource(course, i, style);
     if (img.getAttribute('src') === src) return;
@@ -324,8 +391,23 @@ export async function chooseVehicle() {
     index = (i + fleet.length) % fleet.length;
     const [id, , name, engine, gearbox] = fleet[index];
     setTop(params, id === 'willys' ? willysStyle : null);
+    const painted = paintOf();
+    if (painted) params.set('paint', painted.id);
+    else params.delete('paint');
+    customise.hidden = !Object.hasOwn(stockPaint, id);
+    if (!customise.hidden) {
+      describe(
+        customise,
+        painted?.name ?? stockName(),
+        id === 'willys' ? 'Colour, roof and windscreen' : 'Vehicle colour',
+      );
+      swatchButtons.forEach(({ colour, b }) => {
+        b.setAttribute('aria-label', colour?.name ?? stockName());
+        b.setAttribute('aria-pressed', String(colour === painted));
+      });
+    }
     if (id === 'willys') {
-      vehicle.after(roof);
+      get('custom').prepend(roof);
       const selected = tops.findIndex(([style]) => style === willysStyle);
       describe(roof, tops[selected][1], tops[selected][2]);
       roofChoices.forEach((b, n) => b.setAttribute('aria-pressed', String(n === selected)));
@@ -495,7 +577,7 @@ export async function chooseVehicle() {
     copy.onclick = async () => {
       if (!input.reportValidity()) return;
       const link = new URL(url);
-      for (const k of ['start', 'vehicle', 'challenge', 'trailer', 'top', 'screen'])
+      for (const k of ['start', 'vehicle', 'challenge', 'trailer', 'top', 'screen', 'paint'])
         link.searchParams.delete(k);
       link.searchParams.set('room', input.value);
       try {
@@ -539,7 +621,9 @@ export async function chooseVehicle() {
       focus = postcards.open(route);
     }
     if (wasMap && !mapOpen) fit();
-    if (home) photo(index);
+    if (home || page === 'fleet') photo(index);
+    else if (page === 'custom') tryColour(paintOf());
+    else if (page !== 'tops') preview.hide();
     if (page === 'climbs')
       get('preview').src = './moab/' + (expedition?.obstacle?.id ?? climbs[0].id) + '.webp';
     if (page === 'rooms' && !tv) {
@@ -554,14 +638,35 @@ export async function chooseVehicle() {
     if (page === 'climbs') {
       panel('tracks');
       get('moab').focus();
-    } else if (page === 'lookouts') panel('directions', reverse);
+    } else if (page === 'tops') panel('custom', roof);
+    else if (page === 'lookouts') panel('directions', reverse);
     else if (page === 'directions') panel('modes', direction);
     else if (page === 'rooms') panel('modes', multiplayer);
     else if (page !== 'setup')
-      panel('setup', { modes: mode, tracks: course, fleet: vehicle, forecasts: weather, tops: roof }[page]);
+      panel(
+        'setup',
+        { modes: mode, tracks: course, fleet: vehicle, forecasts: weather, custom: customise }[page],
+      );
   }
   function items() {
     return [...sheet.querySelectorAll('button,a,input')].filter((b) => !b.disabled && b.offsetWidth);
+  }
+  /** Up and down between rows of colours. Left and right go through them in order. */
+  function moveInColours(dir) {
+    const from = document.activeElement?.getBoundingClientRect();
+    if (!from || !swatches.contains(document.activeElement)) return false;
+    const middle = (r) => r.left + r.width / 2;
+    const rows = swatchButtons
+      .map(({ b }) => ({ b, r: b.getBoundingClientRect() }))
+      .filter(({ r }) => (r.top - from.top) * dir > from.height / 2)
+      .sort(
+        (a, b) =>
+          Math.abs(a.r.top - from.top) - Math.abs(b.r.top - from.top) ||
+          Math.abs(middle(a.r) - middle(from)) - Math.abs(middle(b.r) - middle(from)),
+      );
+    if (rows[0]) rows[0].b.focus();
+    else (dir > 0 || roof.isConnected === false ? back : roof).focus();
+    return true;
   }
   function navigate(dir) {
     const list = items().filter((item) => item !== get('garage-settings')),
@@ -637,7 +742,13 @@ export async function chooseVehicle() {
           else if (document.activeElement === drive || document.activeElement === quick)
             (right ? drive : quick).focus();
         } else selectTruck(index + (right ? 1 : -1));
-      } else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
+      } else if (
+        page === 'custom' &&
+        (key === 'ArrowDown' || key === 'ArrowUp') &&
+        moveInColours(key === 'ArrowDown' ? 1 : -1)
+      )
+        return;
+      else navigate(key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1);
     }
     function keys(e) {
       if (preferences.open || e.altKey || e.metaKey || e.ctrlKey) return;
@@ -697,11 +808,12 @@ export async function chooseVehicle() {
     }
     const timer = setInterval(poll, 65);
   });
+  preview.close();
   saveTruck();
   const id = fleet[index][0];
   if (!offline) {
     params.set('vehicle', id);
     history.replaceState(null, '', url);
   }
-  return { id, options: params, willysStyle };
+  return { id, options: params, willysStyle, paint: paintOf() };
 }

@@ -8,7 +8,7 @@ import { movingWipers } from './wipers';
 import { cleanGeometry } from './bodyRefinement';
 import { buildStowedPair } from './stowedBoards';
 import { mountSpare } from './spares';
-import { lettering } from './jeepSigns';
+import { jeepColors, lettering } from './jeepSigns';
 export { jeepFinish } from './jeepSigns';
 
 // Short TJ with half doors, a black soft top and the single silver hoop from the reference.
@@ -16,10 +16,8 @@ export { jeepFinish } from './jeepSigns';
 // https://bringatrailer.com/listing/1998-jeep-wrangler-88/
 const c = (hex: string) => new T.Color(hex),
   v = (x: number, y: number, z: number) => ({ x, y, z });
-const red = c('#cf2430'),
-  lip = c('#b21f29'),
-  darkRed = c('#50161c'),
-  black = c('#151719'),
+const { red, lip, darkRed } = jeepColors;
+const black = c('#151719'),
   rubber = c('#242527'),
   vinyl = c('#292a2d'),
   flare = c('#37383a'),

@@ -35,14 +35,16 @@ export function willysFinish(mat: T.MeshPhysicalMaterial) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const ink = '#eeeada',
-    green = drab.getStyle();
+    green = drab.getStyle(),
+    // White stencils don't show on a light repaint.
+    stencilInk = drab.g > 0.4 ? '#2b3026' : ink;
   function print(id: Stamp, background: string, draw: (w: number, h: number) => void) {
     const [x, y, w, h] = stamps[id];
     c.save();
     c.translate(x, y);
     c.fillStyle = background;
     c.fillRect(-2, -2, w + 4, h + 4);
-    c.fillStyle = c.strokeStyle = ink;
+    c.fillStyle = c.strokeStyle = background === green ? stencilInk : ink;
     draw(w, h);
     c.restore();
   }
@@ -57,7 +59,7 @@ export function willysFinish(mat: T.MeshPhysicalMaterial) {
         [...line].forEach((ch, i) => {
           const x = w / 2 + (i - (line.length - 1) / 2) * width,
             y = ((j + 0.5) * h) / lines.length;
-          c.fillStyle = ink;
+          c.fillStyle = stencilInk;
           c.save();
           c.translate(x, y);
           if (wide) c.scale(2.35, 1);

@@ -16,12 +16,12 @@ try {
   await p.waitForSelector('#setup');
   console.log(await p.textContent('#game-version'), await p.getAttribute('#game-version', 'title'));
   assert.equal(await focus(), 'start-drive');
-  for (const id of ['drive-mode', 'vehicle', 'track', 'weather', 'quick-play', 'start-drive']) {
+  for (const id of ['drive-mode', 'vehicle', 'customise', 'track', 'weather', 'quick-play', 'start-drive']) {
     await press('ArrowDown');
     assert.equal(await focus(), id);
     assert.equal(
       await p.locator(':focus').evaluate((el) => getComputedStyle(el).backgroundColor),
-      'rgb(255, 218, 145)',
+      'rgb(255, 118, 58)',
     );
   }
   await press('ArrowUp');

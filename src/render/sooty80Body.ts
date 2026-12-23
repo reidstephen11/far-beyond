@@ -38,8 +38,9 @@ const F = -2.06,
   ROOF = 1.275,
   CROWN = 0.045,
   CAB = 0.15;
-const paint = new THREE.Color('#98A0B1'),
-  ink = new THREE.Color('#101113'),
+const paint = new THREE.Color('#98A0B1');
+export { paint as sooty80Paint };
+const ink = new THREE.Color('#101113'),
   trim = new THREE.Color('#373942'),
   dark = new THREE.Color('#252B2D'),
   black = new THREE.Color('#1D2426'),
