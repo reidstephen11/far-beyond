@@ -34,6 +34,7 @@ import {
   updateDrivetrain,
   type GearboxMode,
 } from './drivetrain';
+import { DentedCorners } from './dentShape';
 import { floodPower, updateFlood, type FloodEvent } from './flooding';
 import { sandPressure } from './tyrePressure';
 import { mulberry32 } from '../world/rng';
@@ -181,6 +182,8 @@ export class Vehicle {
   readonly drivetrain = createDrivetrainState();
   readonly transfer = createTransferState();
   readonly condition = createCondition();
+  /** Keeps the corners of the collision boxes in line with the dents. */
+  private readonly corners: DentedCorners;
   /**
    * What the packing weighs against the standard load the tuned mass carries (null: no
    * packing, the tuned mass as it is). Fuel burnt and cans emptied lighten the car again.
@@ -388,6 +391,7 @@ export class Vehicle {
       );
       this.colliders.push(c);
     }
+    this.corners = new DentedCorners(R, t, this.colliders);
     const minLen = t.suspensionRestLength - t.suspensionTravel;
     for (const w of t.wheels) {
       // Bump stops: a sphere where the wheel sits at full compression, so wheels can't
@@ -698,6 +702,7 @@ export class Vehicle {
   step(input: VehicleInput, dt: number): void {
     this.snapshot();
     this.weighLoad();
+    this.corners.match(this.condition.dents);
     const t = this.tuning;
     const c = this.controller;
     const q = this.body.rotation();
@@ -1495,6 +1500,7 @@ export class Vehicle {
               bc.point.x = x;
               bc.point.y = y;
               bc.point.z = z;
+              this.corners.unbend(k, bc.point);
               bc.inward.x = -out.x;
               bc.inward.y = -out.y;
               bc.inward.z = -out.z;

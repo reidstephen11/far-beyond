@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import { wearTuning } from '../data/tools';
 import type { Dent } from '../sim/vehicle/condition';
+import { addDentPush, limitPush } from '../sim/vehicle/dentShape';
 import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleLook } from './vehicleLooks';
 import { BodyZone, VehicleMaterial as M } from './vehicleGeometry';
@@ -131,9 +132,8 @@ export class BodyDamage {
     if (glass) this.cracked = true;
     const side = Math.abs(d.nx) > Math.abs(d.nz),
       roof = Math.abs(d.ny) > 0.7;
-    const corner = Math.abs(d.nz) > 0.6 && Math.abs(d.x) > 0.43;
-    const r2 = d.radius * d.radius,
-      p = new T.Vector3();
+    const p = new T.Vector3(),
+      push = { x: 0, y: 0, z: 0 };
     // Cull the triangle only when even its furthest vertex is out of reach.
     const reach = (d.radius + this.faceRadius) ** 2;
     const paintReach = (d.radius + 0.28) ** 2;
@@ -201,28 +201,15 @@ export class BodyDamage {
           this.mark.setXYZ(k / 3, 0.5 + (u - angle * v) / width, 0.5 + (v + angle * u) / width, strength);
         }
         if (!deform) continue;
-        const dx = x - d.x,
-          dy = y - d.y,
-          dz = z - d.z;
-        const q = ((corner ? 1.85 : 1) * dx * dx + dy * dy + dz * dz) / r2;
-        if (q >= 1) continue;
-        // The centre caves in, the folded ridge stands proud and the
-        // metal draws in from the adjacent panel at a battered corner.
-        const fall = (1 - q) ** 2;
-        const crease = Math.abs(Math.sin(10 * dy + 4 * dx + 6 * dz));
-        const push = d.depth * fall * (1 - 0.29 * crease);
-        const tuck = 0.36 * push * Math.min(1, Math.abs(d.x) * 1.6);
-        const sx = d.nx * push - Math.sign(d.x) * Math.abs(d.nz) * tuck;
-        const sy = d.ny * push + (1 - Math.abs(d.ny)) * push * (0.36 * crease - 0.08);
-        const sz = d.nz * push - Math.sign(d.z) * Math.abs(d.nx) * tuck * Math.min(1, Math.abs(d.z) / 2);
-        // Overlapping hits cannot squeeze a corner through the engine bay.
-        const ax = out[k] - x + sx,
-          ay = out[k + 1] - y + sy,
-          az = out[k + 2] - z + sz;
-        const scale = 0.3 / Math.max(0.3, Math.sqrt(ax * ax + ay * ay + az * az));
-        out[k] = x + ax * scale;
-        out[k + 1] = y + ay * scale;
-        out[k + 2] = z + az * scale;
+        // The collision corners follow the same shape (src/sim/vehicle/dentShape.ts).
+        push.x = out[k] - x;
+        push.y = out[k + 1] - y;
+        push.z = out[k + 2] - z;
+        if (!addDentPush(d, x, y, z, push)) continue;
+        limitPush(push);
+        out[k] = x + push.x;
+        out[k + 1] = y + push.y;
+        out[k + 2] = z + push.z;
       }
     }
   }
