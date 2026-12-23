@@ -1,5 +1,5 @@
 import { expedition, country } from '../expeditions/route.js';
-import { coffs, clearing } from '../coffs/route.js';
+import { coffs } from '../coffs/route.js';
 import { fraser } from '../fraser/route.js';
 import { tas } from '../tasmania/route.js';
 import { boards, pack } from '../glasshouse/recovery.js';
@@ -25,6 +25,7 @@ import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road, ground, recoveryTools } from './drive.js';
 import { retrySpot, reservePlace } from './retry.js';
+import { places, queued, drySpot } from './places.js';
 
 const NAMES = {
   shortie: 'FJ40',
@@ -643,33 +644,28 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         dents: p.dents?.length ?? 0,
       }));
     },
-    retrySpot(stop, dry) {
+    retrySpot(stop) {
       const occupied = [...peers.values()].map((p) => ({
         seat: p.seat,
         away: p.away,
         s: -p.poses.at(-1)?.p[2],
         x: p.poses.at(-1)?.p[0],
       }));
-      if (trip || coffs || expedition) {
-        const places = trip
-          ? Array.from({ length: 6 }, (_, i) => trip.spot(stop, i)).filter(([s]) => glass || dry(s))
-          : expedition
-            ? expedition.clearing(stop)
-            : clearing(stop);
-        const free = (spot) =>
-          spot &&
-          !occupied.some(
-            (p) =>
-              (country && country.sideBySide(stop, spot, p)) ||
-              (!country &&
-                Math.abs(spot[0] - p.s) < 6.5 &&
-                Math.abs(road(spot[0]) + spot[1] - p.x) <
-                  (trip && coffs && stop === trip.origin ? 2.35 : 2.65)),
-          );
-        return reservePlace(places, seat, occupied, free);
+      if (queued(stop, trip)) {
+        const s = retrySpot(stop, seat, occupied, drySpot);
+        return s == null ? null : [s, 0];
       }
-      const s = retrySpot(stop, seat, occupied, dry);
-      return s == null ? null : [s, 0];
+      const free = (spot) =>
+        spot &&
+        !occupied.some(
+          (p) =>
+            (country && country.sideBySide(stop, spot, p)) ||
+            (!country &&
+              Math.abs(spot[0] - p.s) < 6.5 &&
+              Math.abs(road(spot[0]) + spot[1] - p.x) <
+                (trip && coffs && stop === trip.origin ? 2.35 : 2.65)),
+        );
+      return reservePlace(places(stop, trip), seat, occupied, free);
     },
     /** Another truck close enough to show the winch prompt. */
     inReach() {

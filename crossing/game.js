@@ -298,7 +298,8 @@ async function play() {
   const continuous = ridge && !tas && !fraser && !training && !run;
   const scenery = window.tvConvoy
     ? null
-    : (quality ?? sceneryQuality(scene, draw, continuous, phone && continuous && !expedition));
+    : (quality ??
+      sceneryQuality(scene, draw, continuous, phone && continuous && !expedition, continuous && !expedition));
   scenery?.set(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
@@ -538,6 +539,7 @@ async function play() {
         frames = elapsed = 0;
         scenery?.set(preferences.low);
         resize();
+        redraw();
       },
     });
   // A restriction challenge's banned controls (challenges/challenge.js), by touch button.
@@ -732,17 +734,6 @@ async function play() {
     }
     reset();
   }
-  function drySpot(s) {
-    const x = road(s);
-    const water = expedition
-      ? expedition.waterAt(x, s)
-      : fraser
-        ? island.waterAt(x, s)
-        : tas
-          ? tasWater(x, s)
-          : 0;
-    return water == null || ground(x, s) >= water;
-  }
   function reset(beach = false) {
     if (staged || trip) beach = beach === true || c.phase === 'finished';
     const retry = (ridge || training) && !beach && c.phase !== 'finished';
@@ -769,14 +760,10 @@ async function play() {
     let spot = back;
     if (trip) {
       const at = later ? old.retryAt : trip.origin;
-      spot = net ? net.retrySpot(at, drySpot) : trip.spot(at);
+      spot = net ? net.retrySpot(at) : trip.spot(at);
     } else if (glass && retry) spot = grid(old.retryAt, seat, old.retryBranch);
     else if (later)
-      spot = net
-        ? net.retrySpot(old.retryAt, drySpot)
-        : country
-          ? country.clearing(old.retryAt)[0]
-          : [old.retryAt, 0];
+      spot = net ? net.retrySpot(old.retryAt) : country ? country.clearing(old.retryAt)[0] : [old.retryAt, 0];
     if (spot == null) {
       const message = 'The stop is full. Retry when a truck moves clear.';
       if (paused || !active()) $('summary').textContent = message;
@@ -916,8 +903,15 @@ async function play() {
     updateScenery?.(cam);
     draw.render(scene, cam);
   }
+  // Resizing clears the picture. Behind Pause, the tools and the end screens nothing else draws it again.
+  function redraw() {
+    if (!paused && !menu && active()) return;
+    updateScenery?.(cam);
+    draw.render(scene, cam);
+  }
   window.addEventListener('resize', () => {
     if (menu && !choosing) previewTools();
+    else redraw();
   });
   function tools() {
     if (paused || !active()) return;
@@ -1293,7 +1287,7 @@ async function play() {
     resizePending = false;
   function frame(now) {
     const raw = (now - previous) / 1000;
-    if (due ? !due(now) : raw < 0.012) {
+    if (due ? !due(now) : raw < 0.0095) {
       requestAnimationFrame(frame);
       return;
     }

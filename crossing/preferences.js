@@ -109,7 +109,7 @@ panel.innerHTML = `
   </section>
   <section id="preferences-about" hidden>
     <p class="version">Far Beyond Driven · ${__GAME_VERSION__}<br>${__BUILD_LABEL__}</p>
-    <p>Four Australian off-road drives. The routes and challenges are fictional.</p>
+    <p>Off-road drives in Australia and Utah. The routes and challenges are fictional.</p>
     <h3>Track map and Glasshouse skyline</h3>
     <p>Map boundaries from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. The pins mark regions. Mt Coramba inspired part of Wire Ridge. Trial Harbour represents Tasmania’s west coast.</p>
     <p>Adapted from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Global elevation data from NASA, NGA and USGS.</p>

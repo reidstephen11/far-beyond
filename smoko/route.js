@@ -6,6 +6,8 @@ export const id = 'smoko',
   name = 'Smoko Spur',
   title = 'High Country',
   destination = 'Smoko Tower';
+// Stops with a shorter shelf on the right (clearing in expeditions/route.js).
+export const tight = [318, 392];
 export const offTrack = 'Off the spur',
   end = 526;
 // The top of the cloud lying in the valleys, in metres above the river.

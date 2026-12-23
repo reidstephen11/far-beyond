@@ -236,6 +236,16 @@ export function surface(x, s) {
 }
 // A single-file queue would put the last trucks back on a rock step.
 export function clearing(stop) {
+  // Rock drops away behind the left side of this shelf. Two trucks fit there, and one ahead.
+  if (stop === 221)
+    return [
+      [1.5, 0],
+      [1.5, -2.78],
+      [1.5, 2.78],
+      [-5, -1.4],
+      [-5, 1.5],
+      [8, 1.5],
+    ].map(([ds, side]) => [stop + ds, side]);
   return [2.2, -4.45].flatMap((ds) => [0, -2.78, 2.78].map((side) => [stop + ds, side]));
 }
 export function progress(c) {
