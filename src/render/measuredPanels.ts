@@ -15,23 +15,25 @@ const mix = T.MathUtils.lerp;
 /** A smooth line through [z, value] stations. */
 export function through(stations: [number, number][]) {
   const last = stations.length - 1;
-  const slope = (i: number) => {
+  const slopes = stations.map((_, i) => {
     const a = stations[Math.max(0, i - 1)],
       c = stations[Math.min(last, i + 1)];
     return (c[1] - a[1]) / (c[0] - a[0]);
-  };
+  });
   return (z: number) => {
     if (z <= stations[0][0]) return stations[0][1];
     if (z >= stations[last][0]) return stations[last][1];
-    const i = stations.findIndex(([at]) => at > z) - 1;
-    const [z0, a] = stations[i],
-      [z1, c] = stations[i + 1],
-      d = z1 - z0,
-      t = (z - z0) / d;
+    let i = 0;
+    while (stations[i + 1][0] <= z) i++;
+    const from = stations[i],
+      to = stations[i + 1],
+      d = to[0] - from[0],
+      t = (z - from[0]) / d,
+      r = 1 - t;
     return (
-      a * (1 + 2 * t) * (1 - t) ** 2 +
-      c * t * t * (3 - 2 * t) +
-      d * (slope(i) * t * (1 - t) ** 2 - slope(i + 1) * t * t * (1 - t))
+      from[1] * (1 + 2 * t) * r * r +
+      to[1] * t * t * (3 - 2 * t) +
+      d * (slopes[i] * t * r * r - slopes[i + 1] * t * t * r)
     );
   };
 }
@@ -95,11 +97,19 @@ export function sheet(
     positions: number[] = [],
     normals: number[] = [];
   const step = 0.0015;
+  // Corners are shared by several triangles: work each one out once.
+  const known = new Map<string, number[]>();
   const put = ([x, y]: Line[number]) => {
-    const across = at(x + step, y).sub(at(x - step, y)),
-      rise = at(x, y + step).sub(at(x, y - step));
-    positions.push(...at(x, y).toArray());
-    normals.push(...rise.cross(across).multiplyScalar(s).normalize().toArray());
+    const key = x + ',' + y;
+    let p = known.get(key);
+    if (!p) {
+      const across = at(x + step, y).sub(at(x - step, y)),
+        rise = at(x, y + step).sub(at(x, y - step));
+      p = [...at(x, y).toArray(), ...rise.cross(across).multiplyScalar(s).normalize().toArray()];
+      known.set(key, p);
+    }
+    positions.push(p[0], p[1], p[2]);
+    normals.push(p[3], p[4], p[5]);
   };
   // Halve the longest edge until all are short. Neighbours split a shared edge at the same places.
   const add = (p: Line[number], q: Line[number], r: Line[number]): void => {

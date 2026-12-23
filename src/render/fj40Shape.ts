@@ -89,14 +89,10 @@ function plan(u: number): { x: number; z: number; nx: number; nz: number } {
 }
 /** How far round the body the side is at `z`, ahead of the corner. */
 export function uAt(z: number): number {
-  let low = 0,
-    high = TURN;
-  for (let i = 0; i < 40; i++) {
-    const mid = (low + high) / 2;
-    if (plan(mid).z < z) low = mid;
-    else high = mid;
-  }
-  return low;
+  let i = 1;
+  while (i < RUN.length - 17 && PLAN[i][1] < z) i++;
+  const t = (z - PLAN[i - 1][1]) / (PLAN[i][1] - PLAN[i - 1][1]);
+  return T.MathUtils.clamp(mix(RUN[i - 1], RUN[i], t), 0, TURN);
 }
 /** How far along the car a place on the way round is. */
 export const zAt = (u: number) => plan(u).z;
