@@ -13,6 +13,7 @@ const rig =
     rangie: 'Range Rover',
     bronco: 'Ford Bronco',
     bigbronco: 'Bronco ’79',
+    f150: 'Ford F-150',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     perentie: 'Perentie',

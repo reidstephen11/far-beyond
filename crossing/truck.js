@@ -59,7 +59,13 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     creek.visible = true;
   }
   const canopyUte = id === 'triton' || id === 'rodeo' || id === 'ranger';
-  const wagon = id === 'sooty80' || id === 'gq' || id === 'rangie' || id === 'bronco' || id === 'bigbronco';
+  const wagon =
+    id === 'sooty80' ||
+    id === 'gq' ||
+    id === 'rangie' ||
+    id === 'bronco' ||
+    id === 'bigbronco' ||
+    id === 'f150';
   reflections(model, id, reflection);
   // Dry dust and creek rinses change the same colours as mud in the rain.
   // Send just the dirt levels instead of recolouring the entire truck each time.

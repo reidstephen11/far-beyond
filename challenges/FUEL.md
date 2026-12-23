@@ -23,7 +23,7 @@ The Smoko Spur figures are estimates from the distance and climbing, with a litt
 
 Wire Ridge uses the same margin as Steve’s Fraser run over the earlier 0.29 L FJ40 crawl. The other estimates use those two runs as guides, with extra fuel for bogs, ledges and creek crossings. Downhill starts have less. Glasshouse shares one outward allowance because you pick the fork on the move.
 
-For trucks with recorded Wire Ridge use, the estimate gives three quarters of the weight to that figure relative to the FJ40 and one quarter to the truck’s mass divided by engine efficiency and fuel energy per litre, also relative to the FJ40. That second figure estimates the cost of lifting the truck uphill. It supplies the whole estimate for the Willys, Range Rover, Bronco and Bronco ’79. See the truck settings in src/data and the allowances in fuel.js.
+For trucks with recorded Wire Ridge use, the estimate gives three quarters of the weight to that figure relative to the FJ40 and one quarter to the truck’s mass divided by engine efficiency and fuel energy per litre, also relative to the FJ40. That second figure estimates the cost of lifting the truck uphill. It supplies the whole estimate for the Willys, Range Rover, Bronco, Bronco ’79 and F-150. See the truck settings in src/data and the allowances in fuel.js.
 
 | Vehicle | Earlier Wire Ridge crawl (L) | Relative cost uphill | Share of FJ40 allowance |
 | --- | ---: | ---: | ---: |
@@ -39,5 +39,6 @@ For trucks with recorded Wire Ridge use, the estimate gives three quarters of th
 | Range Rover | — | 1.19 | 1.19 |
 | Bronco | — | 1.17 | 1.17 |
 | Bronco ’79 | — | 1.86 | 1.86 |
+| F-150 | — | 1.43 | 1.43 |
 
 Moab scores to the nearest millilitre because the shortest return starts with as little as 16 mL. Other routes score to the nearest 0.01 L. Time breaks ties. Old personal bests stay separate in both directions.
