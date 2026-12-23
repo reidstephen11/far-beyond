@@ -19,6 +19,7 @@ import { paintFor } from '../src/data/paintwork.ts';
 import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
+import { DentedCorners } from '../src/sim/vehicle/dentShape.ts';
 import { wearTuning } from '../src/data/tools.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
@@ -311,6 +312,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
             Math.abs(Math.hypot(d.nx, d.ny, d.nz) - 1) < 0.01,
         );
       p.model?.applyBodyDamage(p.dents);
+      if (c && p.proxy?.world === c.physics.world) p.proxy.corners.match(p.dents);
     }
     if (recoveryTools) {
       p.complete = !!m.done;
@@ -389,9 +391,13 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     const solid = (desc) => {
       const col = world.createCollider(desc.setFriction(0.6).setCollisionGroups(SOLID), body);
       c.physics.colliderSurface.set(col.handle, SurfaceId.Rock);
+      return col;
     };
-    for (const b of t.bodyBoxes)
-      solid(R.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.cx, b.cy, b.cz));
+    const boxes = t.bodyBoxes.map((b) =>
+      solid(R.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.cx, b.cy, b.cz)),
+    );
+    const corners = new DentedCorners(R, t, boxes);
+    if (p.dents) corners.match(p.dents);
     const hub = t.suspensionRestLength - t.suspensionTravel * 0.5;
     for (const w of t.wheels)
       solid(R.ColliderDesc.ball(t.wheelRadius * 0.9).setTranslation(w.x, w.y - hub, w.z));
@@ -414,7 +420,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     c.anchors.push(...anchors);
     // Its contacts are bumps, not crashes (src/sim/vehicle/vehicle.ts softenPeerPush).
     c.vehicle.softBodies.add(body.handle);
-    p.proxy = { world, body, anchors };
+    p.proxy = { world, body, anchors, corners };
   }
 
   function removeProxy(p) {
