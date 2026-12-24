@@ -119,7 +119,7 @@ The truck stays parked and the clock keeps running while you work. Choose **Stop
 
 ## Keyboard
 
-Drive with WASD or the arrow keys. K fixes a hurt tyre. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. On desktop, click or press shortcuts to make several changes. Q or Escape returns to driving. Y lets you choose a winch anchor. E attaches automatically or releases the cable. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
+Drive with WASD or the arrow keys. K fixes a hurt tyre. Use L for low range, P for crawl, Z and X for the locks, Space for the handbrake and Q for tools. Tap Space (Square/X on a controller) to leave the handbrake on or take it off, or hold it to lock the rear wheels only while it's held. On desktop, click or press shortcuts to make several changes. Q or Escape returns to driving. Y lets you choose a winch anchor. E attaches automatically or releases the cable. Hold R to pull in or F to pay out. C switches views, V centres the camera and Escape pauses.
 
 ## Multiplayer
 
