@@ -7,7 +7,7 @@ import { training, centre, height } from '../training/route.js';
 import { run } from '../playground/sections.js';
 import { elevation, line } from '../playground/course.js';
 import * as T from 'three';
-import { BodyZone, VehicleMaterial as M, groupVehicleMaterials } from '../src/render/vehicleGeometry.ts';
+import { BodyZone, VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
 import { shareVertices } from '../src/render/shareVertices.ts';
 
 // Capture the creek once before the car is added. Three filters this map for
@@ -49,7 +49,7 @@ export function cabinLight(model) {
     if (!insideCab(i) || !insideCab(i + 1) || !insideCab(i + 2)) continue;
     for (let j = i; j < i + 3; j++) materialSlot.setX(j, M.Fabric);
   }
-  groupVehicleMaterials(geometry);
+  model.regroupBody();
 
   // The lining and the painted firewall are flush. Let the lining win the depth test.
   const lining = material[M.Fabric];
