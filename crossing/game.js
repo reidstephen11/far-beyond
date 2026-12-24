@@ -56,6 +56,7 @@ import { cameraPresets } from '../src/data/camera.ts';
 import { jackTuning } from '../src/data/tools.ts';
 import { sceneryQuality } from './sceneryQuality.js';
 import { tvScenery } from './tvScenery.js';
+import { sharpness } from './sharpness.js';
 const $ = (id) => document.getElementById(id);
 /** Online starting spots on Wire Ridge, by seat: [distance up the track, metres right of centre]. */
 // Each checked with every truck: it starts level and dry and drives out to the creek.
@@ -245,8 +246,8 @@ async function play() {
     bucket = 0,
     clock = 0,
     frames = 0,
-    elapsed = 0,
-    scale = 1;
+    elapsed = 0;
+  const sharp = sharpness(!phone && !country && !window.tvConvoy);
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(52, 1, 0.046, country ? 1500 : 440);
   // Supersample the wet track on desktop. Multisampled edges on very small
@@ -278,7 +279,7 @@ async function play() {
       Math.min(
         tas && !phone ? Math.max(1.4, devicePixelRatio) : devicePixelRatio,
         Math.sqrt((phone ? 620000 : 1800000) / (innerWidth * innerHeight)),
-      ) * scale;
+      ) * sharp.scale;
     // Set both together. setPixelRatio followed by setSize reallocates the
     // canvas twice, just when a struggling phone needs a cheaper frame.
     draw.setDrawingBufferSize(innerWidth, innerHeight, pictureRatio(ratio, innerWidth, innerHeight));
@@ -536,7 +537,7 @@ async function play() {
         if (challenge) showScore();
       },
       onPicture() {
-        scale = 1;
+        sharp.reset();
         frames = elapsed = 0;
         scenery?.set(preferences.low);
         resize();
@@ -1329,7 +1330,8 @@ async function play() {
       // will immediately draw the new size, never after presenting a frame.
       if (resizePending) {
         // Fewer pixels alone don't help a machine that is held up by the number of shapes.
-        if (phone || country) (scenery ?? quality)?.set(preferences.low || !!window.tvConvoy, scale < 1);
+        if (phone || country)
+          (scenery ?? quality)?.set(preferences.low || !!window.tvConvoy, sharp.scale < 1);
         resize();
         resizePending = false;
       }
@@ -1377,10 +1379,7 @@ async function play() {
           draw.info.render.calls +
           ' draws · ' +
           sound.info().engineVoice;
-        if (fps < 48 && scale > 0.68) {
-          scale = Math.max(0.68, scale - 0.12);
-          resizePending = true;
-        }
+        if (sharp.reading(fps)) resizePending = true;
         frames = elapsed = 0;
       }
     }

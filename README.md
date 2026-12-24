@@ -16,7 +16,7 @@ The pins show the regions behind the fictional routes. Wire Ridge draws on [Mt C
 
 Try [High Side in the rain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=high-side&weather=rain). The weather stays selected when you switch trucks, change tracks or retry. **Track default** restores the usual conditions. You can share your choice in a link with `weather=clear`, `overcast`, `fog`, `rain` or `storm`.
 
-**Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
+**Settings** opens from the main menu or Pause. Adjust master, engine and surroundings volume separately. Auto keeps the usual picture. It lowers the sharpness while the frame rate is poor, and on a computer raises it again once the frame rate holds. Low draws fewer pixels, and High is available on desktop. These choices stay on this device. Open **About & credits** there for the build, terrain credits and licences.
 
 **Settings → Difficulty** applies to every vehicle. **Assisted** is the default. Low range softens the suspension and adds wheel travel. **Realistic** keeps each vehicle’s usual suspension in low range. Both keep the same gearing, diff locks, tyre grip and terrain.
 
