@@ -1136,7 +1136,8 @@ async function play() {
         if (menu) useSelection();
         else if (!active()) reset();
         else if (paused) pause();
-      } else if (binding[e.code]) act(binding[e.code]);
+      } else if (e.code === 'Space' && !menu) handbrake();
+      else if (binding[e.code]) act(binding[e.code]);
       else hotkeys[e.code]?.();
     }
     keys.add(e.code);
@@ -1189,6 +1190,20 @@ async function play() {
   canvas.onwheel = (e) => chase.zoom(Math.sign(e.deltaY));
   const down = (...names) => Number(names.some((k) => keys.has(k)));
   let padPrev = [];
+  // A short press latches the handbrake on or off. A longer one holds it on until the button is let go.
+  const handTap = 300;
+  let handPulled = null;
+  function handbrake() {
+    act('park');
+    handPulled = !menu && !paused && c.vehicle.parkBrake ? performance.now() : null;
+  }
+  function letHandbrakeGo() {
+    const long = performance.now() - handPulled >= handTap;
+    handPulled = null;
+    // Opening Tools or Pause lets the button go too, so this works behind them.
+    if (long && c.vehicle.parkBrake) operate(c, 'park', sound);
+    if (menu) drawTools();
+  }
   function controls(delta) {
     const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
     const btn = (i) => pad?.buttons[i]?.value || 0;
@@ -1243,7 +1258,7 @@ async function play() {
       } else if (!paused) {
         if (edge(4)) tools();
         if (edge(3)) act('range');
-        if (edge(2)) act('park');
+        if (edge(2)) handbrake();
         if (edge(5)) act('winch');
         if (edge(11)) act('view');
         if (edge(8)) chase.recenter();
@@ -1257,6 +1272,7 @@ async function play() {
         } else if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
       }
     }
+    if (handPulled !== null && !keys.has('Space') && !btn(2)) letHandbrakeGo();
     padPrev = pad?.buttons.map((b) => b.value) || [];
     const stick = throttleBrakeFromStick(pedals ? 0 : touchY, touchX);
     const pedal = Number(held.has('accelerate')) - Number(held.has('brake'));

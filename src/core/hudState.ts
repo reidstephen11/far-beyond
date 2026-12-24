@@ -236,8 +236,8 @@ export function buildHudState(i: HudInputs): HudState {
       { keys: g.back ?? 'Esc', text: 'Cancel' },
     );
   } else {
-    // Trying to drive off with the park brake on.
-    if (v.parkBrake && v.throttle > 0.1)
+    // Trying to drive off with the park brake on, not sliding the rear round with it.
+    if (v.parkBrake && v.throttle > 0.1 && !v.wheels.some((w) => w.skid > 0))
       prompts.push({ keys: g.handbrake ?? 'Space', text: 'Release the handbrake' });
     if (t.jack.state === 'available')
       prompts.push({ keys: `Hold ${g.jack}`, text: 'Right vehicle', progress: t.jack.holdProgress });

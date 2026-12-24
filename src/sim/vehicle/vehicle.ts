@@ -79,6 +79,14 @@ const TAIL_LOCK = [0.53, 0.95] as const;
 /** Seconds of full lock and full throttle before the tail is at its loosest. */
 const TAIL_BUILD = 0.8;
 
+/** Seconds for the rear tyres to roll and grip again after the handbrake is let off in a slide. */
+const HANDBRAKE_REGRIP = 0.35;
+/**
+ * Measured, not from Rapier's documents: at full stiffness its wheels take out this share of
+ * their sideways speed each step. Turns a wanted sideways force into a stiffness.
+ */
+const SIDE_DAMPING = 0.72;
+
 /** Rolling back against the selected gear slower than this (m/s), the pedal for that gear is throttle. */
 const SLIP_BACK = 1.5;
 
@@ -202,6 +210,8 @@ export class Vehicle {
   throttle = 0;
   /** 0..1 how far full lock and full throttle have worked the tail loose in 2H. */
   private tailHold = 0;
+  /** 1 while the handbrake has the rear wheels locked on the move, easing to 0 once they roll again. */
+  private handSlide = 0;
   brake = 0;
   /** The handbrake is holding the rear wheels this step (park brake or a hold). */
   handbrake = false;
@@ -698,6 +708,22 @@ export class Vehicle {
     this.prevRotation.w = q.w;
   }
 
+  /** The mass (kg) a sideways push at a wheel's contact point has to move, turning the truck included. */
+  private sideMass(point: Vec3, side: Vec3): number {
+    const com = this.body.worldCom();
+    const x = point.x - com.x,
+      y = point.y - com.y,
+      z = point.z - com.z;
+    const a = { x: y * side.z - z * side.y, y: z * side.x - x * side.z, z: x * side.y - y * side.x };
+    const m = this.body.effectiveWorldInvInertia();
+    const turn =
+      m.m11 * a.x * a.x +
+      m.m22 * a.y * a.y +
+      m.m33 * a.z * a.z +
+      2 * (m.m12 * a.x * a.y + m.m13 * a.x * a.z + m.m23 * a.y * a.z);
+    return 1 / (this.body.invMass() + turn);
+  }
+
   /** Apply one step of driver input. Call before the physics world steps. */
   step(input: VehicleInput, dt: number): void {
     this.snapshot();
@@ -831,6 +857,9 @@ export class Vehicle {
     // In 2H the rear can come right around, as in a donut. The truck then travels partly
     // sideways, so go by its speed over the ground instead of its speed along the heading.
     const travel = Math.hypot(vel.x, vel.z);
+    // Pulled on the move, the handbrake locks the rear wheels and drops their drive.
+    const handLocked = handbrake && travel > tyreLock.minSpeed;
+    this.handSlide = handLocked ? 1 : handbrake ? 0 : Math.max(0, this.handSlide - dt / HANDBRAKE_REGRIP);
     const twoWheel =
       this.precisionCrawl || this.transfer.mode !== '2H' || frontDriven(t, this.transfer)
         ? 0
@@ -845,7 +874,8 @@ export class Vehicle {
     const tail = twoWheel && !reverse && !handbrake && brake === 0 ? twoWheel * this.tailHold : 0;
     const rearSlide = (this.wheels[2].slide + this.wheels[3].slide) / 2;
     // Off the pedal in 2H the tyres still scrub until the slide ends, so they don't grab and trip it.
-    const sliding = Math.max(looseSpeed, twoWheel) * smoothstep(0.45, 2.5, rearSlide);
+    // With the handbrake on the front tyres keep their full grip, to pull the nose round.
+    const sliding = handLocked ? 0 : Math.max(looseSpeed, twoWheel) * smoothstep(0.45, 2.5, rearSlide);
     const oppositeLock = smoothstep(0, 0.55, input.steer * dot(vel, right));
     // Loosest at donut speed. Faster, the tail slides but can still be caught with opposite lock.
     const tailFree = tail * (TAIL_FREE + (TAIL_FREE_FAST - TAIL_FREE) * smoothstep(5, 9.5, travel));
@@ -1054,7 +1084,25 @@ export class Vehicle {
         bf = cap * slide;
         c.setWheelSideFrictionStiffness(i, side * this.sideCreep[i]);
       } else if (grounded) bf = Math.min(bf, cap);
-      if (bf > 0 && (holding || !(throttle > 0 && !handbrake))) {
+      if (!front && this.handSlide > 0 && grounded) {
+        // A locked tyre drags straight back against the way it is sliding, so the further round
+        // the truck comes, the less it brakes and the more it holds the tail.
+        const slick = this.env.skidGrip?.[w.surface]?.slideGrip ?? tyreLock.slideGrip;
+        const drag = (cap * slick) / Math.max(travel, tyreLock.minSpeed);
+        const side = Math.min(1, (drag * dt) / (SIDE_DAMPING * this.sideMass(w.contactPoint, right)));
+        if (handLocked) {
+          bf = drag * Math.abs(this.speed);
+          w.skid = travel;
+          c.setWheelSideFrictionStiffness(i, side * this.sideCreep[i]);
+        } else {
+          const rolling = c.wheelSideFrictionStiffness(i) ?? 1;
+          c.setWheelSideFrictionStiffness(i, rolling + this.handSlide * (Math.min(rolling, side) - rolling));
+        }
+      }
+      if (handLocked && !front) {
+        c.setWheelEngineForce(i, 0);
+        c.setWheelBrake(i, bf * dt);
+      } else if (bf > 0 && (holding || !(throttle > 0 && !handbrake))) {
         c.setWheelEngineForce(i, 0);
         c.setWheelBrake(i, bf * dt);
       } else {
@@ -1639,9 +1687,11 @@ export class Vehicle {
                 ),
             );
       const extra = powered ? rate * dt * (this.drivetrain.gear < 0 ? -1 : 1) : 0;
-      this.wheelRotationDelta[i] = w.skid > 0 ? 0 : rolling + extra;
+      // The handbrake holds a rear wheel still even while it is off the ground.
+      const held = w.skid > 0 || (this.handSlide === 1 && !hp.front);
+      this.wheelRotationDelta[i] = held ? 0 : rolling + extra;
       w.turnRate = dt > 0 ? this.wheelRotationDelta[i] / dt : 0;
-      w.treadSlip = dt > 0 && !w.skid ? (extra * this.tuning.wheelRadius) / dt : 0;
+      w.treadSlip = dt > 0 && !held ? (extra * this.tuning.wheelRadius) / dt : 0;
       this.rawWheelRotation[i] = rotation;
       w.rotation += this.wheelRotationDelta[i];
       w.load = w.contact ? Math.min(this.tuning.maxSuspensionForce, c.wheelSuspensionForce(i) ?? 0) : 0;
