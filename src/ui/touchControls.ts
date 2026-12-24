@@ -29,7 +29,7 @@ export interface TouchControlsState {
   manual?: boolean;
   /** The gear the shifter shows: N, R or the number. */
   gear?: string;
-  /** Buttons (their data-tap names) a challenge has switched off: shown dimmed. */
+  /** Buttons (their data-tap or data-hold names) a challenge has switched off: shown dimmed. */
   banned?: readonly string[];
 }
 
@@ -69,6 +69,7 @@ export class TouchControls {
         <div class="touch-grid touch-drive">
           <button type="button" class="touch-btn touch-tools" data-tap="toolMenu" aria-label="Tools: range, crawl, diff locks, handbrake, tyres and lights">TOOLS<span class="touch-pile-marks" aria-hidden="true"><i data-mark="lowRange">L</i><i data-mark="precision">C</i><i data-mark="frontLocked">F</i><i data-mark="rearLocked">R</i><i data-mark="parkBrake">H</i></span></button>
           <button type="button" class="touch-btn" data-tap="winch" data-state="winchAttached" title="Attach or release winch">WINCH</button>
+          <button type="button" class="touch-btn touch-hand" data-hold="handbrake" data-state="parkBrake" title="Tap for handbrake on or off, or hold it on">HAND</button>
           <button type="button" class="touch-btn" data-hold="winchIn" data-show="winchAttached">IN</button>
           <button type="button" class="touch-btn" data-hold="winchOut" data-show="winchAttached">OUT</button>
           <button type="button" class="touch-btn touch-wide" data-hold="jack" data-show="jackAvailable">UPRIGHT</button>
@@ -201,8 +202,8 @@ export class TouchControls {
     gear.setAttribute('aria-label', 'Gear ' + (s.gear ?? ''));
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-state]'))
       b.setAttribute('aria-pressed', String(s[b.dataset.state as keyof TouchControlsState] === true));
-    for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap]'))
-      if (s.banned?.includes(b.dataset.tap!)) b.setAttribute('aria-disabled', 'true');
+    for (const b of this.el.querySelectorAll<HTMLElement>('[data-tap], [data-hold]'))
+      if (s.banned?.includes(b.dataset.tap ?? b.dataset.hold!)) b.setAttribute('aria-disabled', 'true');
       else b.removeAttribute('aria-disabled');
     // The TOOLS button's letters show which drivetrain settings are on.
     for (const m of this.el.querySelectorAll<HTMLElement>('[data-mark]'))
