@@ -1,0 +1,55 @@
+// Sharing matching corners must leave every triangle of every truck exactly as it was drawn before,
+// clean, repainted, dirty, dented and repaired.
+import assert from 'node:assert/strict';
+import { vehicles } from '../src/data/vehicles.ts';
+
+const context = new Proxy(
+  { measureText: () => ({ width: 10, actualBoundingBoxAscent: 5, actualBoundingBoxDescent: 1 }) },
+  { get: (t, k) => t[k] ?? (() => ({ addColorStop() {}, data: [] })), set: () => true },
+);
+globalThis.Path2D = function () {
+  return context;
+};
+globalThis.document = { createElement: () => ({ getContext: () => context }) };
+const { VehicleModel } = await import('../src/render/vehicleModel.ts');
+
+function matches(geometry, full, what) {
+  const { index } = geometry;
+  assert.equal(index.count, full.count);
+  for (const [name, { array, itemSize }] of Object.entries(geometry.attributes))
+    for (let i = 0; i < full.count; i++) {
+      const a = index.getX(i) * itemSize,
+        b = full.getX(i) * itemSize;
+      if (a === b) continue;
+      for (let k = 0; k < itemSize; k++)
+        if (array[a + k] !== array[b + k]) assert.fail(`${what}: ${name} differs at corner ${i}`);
+    }
+}
+const used = (index) => new Set(index.array).size;
+const clean = { front: 0, sides: 0, rear: 0, wheels: 0 };
+const muddy = { front: 0.7, sides: 0.4, rear: 0.9, wheels: 0.8 };
+const dent = { x: -0.73, y: 0.7, z: -1.5, nx: 1, ny: 0, nz: 0, depth: 0.2, radius: 0.5 };
+for (const [id, { tuning }] of Object.entries(vehicles)) {
+  const painted = !['triton'].includes(id);
+  const model = new VehicleModel(tuning, false, painted ? null : undefined);
+  const body = model.body.geometry,
+    wheel = model.wheels[0].mesh.geometry,
+    { full } = model.damage;
+  const check = (state) => {
+    matches(body, full, id + ' ' + state);
+    matches(wheel, model.wheelOrder, id + ' wheel ' + state);
+  };
+  check('clean');
+  const [from, to] = [used(full), used(body.index)];
+  assert.ok(to < from * 0.6, id + ' shares its corners');
+  model.repaint('#2f6f4f');
+  check('repainted');
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [] });
+  check('dirty');
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent] });
+  assert.equal(body.index, full, id + ' draws every corner once it is dented');
+  model.applyCondition({ dirt: clean, mudShare: 0, dents: [] });
+  assert.notEqual(body.index, full);
+  check('repaired');
+  console.log(id, Math.round(from / 1000) + 'k corners, now', Math.round(to / 1000) + 'k');
+}
