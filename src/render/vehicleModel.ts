@@ -1,5 +1,6 @@
 import { BodyDamage } from './bodyDamage';
 import { splitPanels } from './damagePanels';
+import { shareVertices } from './shareVertices';
 import { finishFj40 } from './fj40Finish';
 import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
@@ -69,6 +70,7 @@ export class VehicleModel {
   private readonly damage: BodyDamage;
   private readonly baseCol: Float32Array;
   private readonly wheelBaseCol: Float32Array;
+  private readonly wheelOrder: THREE.BufferAttribute;
   private readonly dirtWeight: Float32Array;
   private lastDirtKey = '';
   private readonly paintJob: PaintJob | null;
@@ -194,6 +196,8 @@ export class VehicleModel {
     this.instruments = new VehicleInstruments(tuning, vehicles[tuning.id].cabin, materials);
     this.bodyGroup.add(this.instruments.group);
     groupVehicleMaterials(this.wheelGeo);
+    this.wheelOrder = this.wheelGeo.index!.clone();
+    shareVertices(this.wheelGeo);
     this.wheelBaseCol = Float32Array.from(this.wheelGeo.getAttribute('color').array);
     for (const wheel of tuning.wheels) {
       const pivot = new THREE.Group();
@@ -229,6 +233,8 @@ export class VehicleModel {
     this.paintJob.spray(colour);
     this.baseCol.set(this.body.geometry.getAttribute('color').array);
     this.wheelBaseCol.set(this.wheelGeo.getAttribute('color').array);
+    this.damage.share();
+    shareVertices(this.wheelGeo, this.wheelOrder);
     // Some signs are printed on the body colour, and the Army enamel looks for its own.
     const { finish } = vehicleLooks[this.tuning.id];
     if (!finish || !['jeep', 'willys', 'perentie'].includes(this.tuning.id)) return;

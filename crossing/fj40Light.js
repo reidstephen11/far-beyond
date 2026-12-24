@@ -8,6 +8,7 @@ import { run } from '../playground/sections.js';
 import { elevation, line } from '../playground/course.js';
 import * as T from 'three';
 import { BodyZone, VehicleMaterial as M, groupVehicleMaterials } from '../src/render/vehicleGeometry.ts';
+import { shareVertices } from '../src/render/shareVertices.ts';
 
 // Capture the creek once before the car is added. Three filters this map for
 // the different roughness of paint, brightwork and glass, then reuses it.
@@ -84,6 +85,7 @@ export function vehicleLight(renderer, scene, model) {
     for (let i = group.start; i < group.start + group.count; i++) indices.push(source.index.getX(i));
   }
   g.setIndex(indices);
+  shareVertices(g);
   const body = new T.Mesh(g, depth);
   body.matrixAutoUpdate = false;
   const wheels = new T.InstancedMesh(model.wheels[0].mesh.geometry, depth, 4);

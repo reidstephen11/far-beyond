@@ -7,6 +7,7 @@ import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleLook } from './vehicleLooks';
 import { BodyZone, VehicleMaterial as M } from './vehicleGeometry';
 import { addDamageMarks } from './damageMarks';
+import { shareVertices } from './shareVertices';
 
 const d2 = (a: Vec3, b: Vec3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
 // Depths and reaches here go with wearTuning.dentPerMs (see there).
@@ -15,7 +16,13 @@ const broken = (d: Dent, p: Vec3) =>
 
 /** Find the nearest piece of actual glazing. On a roll the roof hits first;
  * in a heavy frontal crash the windscreen can crack from the frame twisting. */
-function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent, style: VehicleTuning['willysStyle']) {
+function glassHit(
+  g: T.BufferGeometry,
+  full: T.BufferAttribute,
+  base: Float32Array,
+  d: Dent,
+  style: VehicleTuning['willysStyle'],
+) {
   const folded = style === 'down';
   if (d.depth < 0.11) return;
   const glass = g.groups.find((group) => group.materialIndex === M.Glass);
@@ -31,7 +38,7 @@ function glassHit(g: T.BufferGeometry, base: Float32Array, d: Dent, style: Vehic
   let best = Infinity,
     side = false;
   for (let i = glass.start; i < glass.start + glass.count; i += 3) {
-    const a = g.index!.getX(i) * 3;
+    const a = full.getX(i) * 3;
     // The clear panel sewn into the canvas bends with it but cannot shatter.
     if (style === 'canvas' && g.attributes.tag.getX(a / 3) === BodyZone.Roof) continue;
     tri.a.fromArray(base, a);
@@ -71,6 +78,9 @@ export class BodyDamage {
   private readonly base: Float32Array;
   private readonly normals: Float32Array;
   private readonly mark: T.BufferAttribute;
+  /** The drawing order with every corner its own, for a marked body, and with matching corners shared. */
+  private readonly full: T.BufferAttribute;
+  private readonly shared: T.BufferAttribute;
   private previous: Dent[] = [];
   readonly dispose: () => void;
   readonly cockpit = { value: false };
@@ -90,6 +100,16 @@ export class BodyDamage {
     this.mark = new T.BufferAttribute(new Float32Array(this.base.length), 3);
     g.setAttribute('bodyMark', this.mark);
     this.dispose = addDamageMarks(materials, this.cockpit);
+    this.full = g.index!;
+    this.shared = this.full.clone();
+    this.share();
+  }
+
+  /** Call again after a repaint, which can part two corners that matched. */
+  share() {
+    this.g.setIndex(this.shared);
+    shareVertices(this.g, this.full);
+    if (this.previous.length) this.g.setIndex(this.full);
   }
 
   apply(dents: readonly Dent[]) {
@@ -103,6 +123,8 @@ export class BodyDamage {
     const changedShape =
       pending.some((d) => d.depth > 0) || (!append && this.previous.some((d) => d.depth > 0));
     this.previous = dents.slice();
+    // A mark or a bent face gives its corners their own values.
+    g.setIndex(dents.length ? this.full : this.shared);
     const fraction = (points?: readonly Vec3[]) =>
       points?.length ? points.filter((p) => !dents.some((d) => broken(d, p))).length / points.length : 1;
     this.head = fraction(this.lamps.head);
@@ -128,7 +150,7 @@ export class BodyDamage {
       base = this.base,
       out = g.attributes.position.array;
     const slots = g.attributes.materialSlot.array;
-    const glass = glassHit(g, base, d, this.style);
+    const glass = glassHit(g, this.full, base, d, this.style);
     if (glass) this.cracked = true;
     const side = Math.abs(d.nx) > Math.abs(d.nz),
       roof = Math.abs(d.ny) > 0.7;
