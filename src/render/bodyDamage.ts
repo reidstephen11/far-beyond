@@ -78,9 +78,11 @@ export class BodyDamage {
   private readonly base: Float32Array;
   private readonly normals: Float32Array;
   private readonly mark: T.BufferAttribute;
-  /** The drawing order with every corner its own, for a marked body, and with matching corners shared. */
+  /** The drawing order with every corner its own, and the matching corner each can share. */
   private readonly full: T.BufferAttribute;
-  private readonly shared: T.BufferAttribute;
+  private readonly match: T.BufferAttribute;
+  /** Corners the latest hits could have changed. */
+  private readonly touched: Uint8Array;
   private previous: Dent[] = [];
   readonly dispose: () => void;
   readonly cockpit = { value: false };
@@ -101,15 +103,42 @@ export class BodyDamage {
     g.setAttribute('bodyMark', this.mark);
     this.dispose = addDamageMarks(materials, this.cockpit);
     this.full = g.index!;
-    this.shared = this.full.clone();
+    this.match = this.full.clone();
+    this.touched = new Uint8Array(this.base.length / 3);
+    g.setIndex(this.full.clone());
     this.share();
   }
 
   /** Call again after a repaint, which can part two corners that matched. */
   share() {
-    this.g.setIndex(this.shared);
+    const drawn = this.g.index!;
     shareVertices(this.g, this.full);
-    if (this.previous.length) this.g.setIndex(this.full);
+    this.match.copy(drawn);
+  }
+
+  /** A hit gives some corners their own values. Those stop sharing, and the rest carry on. */
+  private split() {
+    const { position, normal } = this.g.attributes;
+    const values = [position.array, normal.array, this.mark.array];
+    const drawn = this.g.index!,
+      out = drawn.array,
+      full = this.full.array,
+      match = this.match.array,
+      touched = this.touched;
+    const same = (own: number, other: number) =>
+      values.every(
+        (array) =>
+          array[own] === array[other] &&
+          array[own + 1] === array[other + 1] &&
+          array[own + 2] === array[other + 2],
+      );
+    for (let i = 0; i < out.length; i++) {
+      const own = full[i],
+        other = match[i];
+      if (own !== other && (touched[own] || touched[other])) out[i] = same(own * 3, other * 3) ? other : own;
+    }
+    touched.fill(0);
+    drawn.needsUpdate = true;
   }
 
   apply(dents: readonly Dent[]) {
@@ -123,8 +152,6 @@ export class BodyDamage {
     const changedShape =
       pending.some((d) => d.depth > 0) || (!append && this.previous.some((d) => d.depth > 0));
     this.previous = dents.slice();
-    // A mark or a bent face gives its corners their own values.
-    g.setIndex(dents.length ? this.full : this.shared);
     const fraction = (points?: readonly Vec3[]) =>
       points?.length ? points.filter((p) => !dents.some((d) => broken(d, p))).length / points.length : 1;
     this.head = fraction(this.lamps.head);
@@ -132,6 +159,7 @@ export class BodyDamage {
     if (!append) {
       this.cracked = false;
       this.mark.array.fill(0);
+      this.touched.fill(1);
       if (changedShape) {
         pos.array.set(this.base);
         normal.array.set(this.normals);
@@ -143,6 +171,7 @@ export class BodyDamage {
       if (dents.some((d) => d.depth > 0)) this.bendNormals();
       pos.needsUpdate = normal.needsUpdate = true;
     }
+    this.split();
   }
 
   private strike(d: Dent, deform: boolean) {
@@ -170,6 +199,7 @@ export class BodyDamage {
       const dist = d2(d, p);
       const pane = slot === M.Glass && glass && d2(glass.centre, p) < (0.22 + glass.width * 0.5) ** 2;
       if (dist > reach && !pane) continue;
+      this.touched.fill(1, i / 3, i / 3 + 3);
       const ax = Math.abs(this.normals[i] + this.normals[i + 3] + this.normals[i + 6]) / 3;
       const az = Math.abs(this.normals[i + 2] + this.normals[i + 5] + this.normals[i + 8]) / 3;
       let centre: Vec3 = d,
