@@ -140,6 +140,7 @@ async function play() {
     touchHold(a, on) {
       if (on) held.add(a);
       else held.delete(a);
+      if (on && a === 'handbrake') handbrake();
     },
     touchJoystick(x, y) {
       touchX = x;
@@ -831,7 +832,7 @@ async function play() {
     paused = !paused;
     dialog();
   }
-  // Tools holds the settings chosen at the start of a trip, handbrake included (touch has no HAND button).
+  // Tools holds the settings chosen at the start of a trip, handbrake included.
   const actions = ['range', 'crawl', 'front', 'rear', 'park', 'tyres', 'winch', 'lights', 'view'];
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
   actions.push('target', 'mend');
@@ -1272,7 +1273,7 @@ async function play() {
         } else if (btn(14) || btn(15)) chase.zoom((btn(15) - btn(14)) * 6 * delta);
       }
     }
-    if (handPulled !== null && !keys.has('Space') && !btn(2)) letHandbrakeGo();
+    if (handPulled !== null && !keys.has('Space') && !btn(2) && !held.has('handbrake')) letHandbrakeGo();
     padPrev = pad?.buttons.map((b) => b.value) || [];
     const stick = throttleBrakeFromStick(pedals ? 0 : touchY, touchX);
     const pedal = Number(held.has('accelerate')) - Number(held.has('brake'));

@@ -103,6 +103,8 @@ Tap **Menu** at the top right to pause. Change or reset the view, mute sound, tr
 
 Tap **Tools** for low range, crawl, diff locks, tyre pressure and lights. The letters on the button show low range, crawl, front and rear locks and the handbrake. Faults and the handbrake still show on the dash. Tap **Back to driving** when you're done. **View** changes camera.
 
+Tap **Hand** to leave the handbrake on or take it off. Hold it to lock the rear wheels only while your thumb is down.
+
 Tap **Winch** for an overhead view with the truck facing up. Pick a number to preview the pull. When several points are close together, use the arrows or **List** to reach every one. **Left**, **Ahead** and **Right** zoom in on that direction. Tap **Attach**, then hold **In** or **Out** to adjust the cable. Tap **Release** to unhook.
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.

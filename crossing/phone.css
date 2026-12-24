@@ -46,7 +46,7 @@ body {
   margin: 9px 0;
 }
 .touch-mode #ui .touch-wide {
-  grid-column: span 2;
+  grid-column: span 3;
 }
 .touch-mode #ui .touch-stick {
   --stick-size: clamp(124px, min(44vw, 41dvh), 172px);
@@ -170,8 +170,9 @@ body {
   }
 }
 
+/* Sideways, TOOLS, WINCH and HAND share one row, so the pedals and prompts keep their places. */
 .touch-mode #ui[data-hud] .touch-grid {
-  grid-template-columns: repeat(2, 66px);
+  grid-template-columns: repeat(3, 58px);
 }
 .touch-mode #ui[data-hud] .touch-pile-marks {
   gap: 1px;
@@ -184,6 +185,13 @@ body {
   font-size: 10px;
 }
 @media (orientation: portrait) {
+  /* Upright, three across would run over the stick. */
+  .touch-mode #ui[data-hud] .touch-grid {
+    grid-template-columns: repeat(2, 66px);
+  }
+  .touch-mode #ui :is(.touch-hand, .touch-wide) {
+    grid-column: span 2;
+  }
   .touch-mode:has(#logbook:not([hidden])) #ui :is(.inst-cluster, .inst-compass) {
     visibility: hidden;
   }
