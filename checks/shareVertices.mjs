@@ -47,9 +47,24 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
   model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [] });
   check('dirty');
   model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent] });
-  assert.equal(body.index, full, id + ' draws every corner once it is dented');
+  check('dented');
+  const dented = used(body.index);
+  assert.ok(dented < from * 0.8, id + ' still shares the corners a dent leaves alone');
+  const scuff = { ...dent, depth: 0, z: 1 };
+  const started = performance.now();
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent, scuff] });
+  const took = performance.now() - started;
+  check('scuffed');
+  model.repaint('#8a3324');
+  check('repainted with a dent');
   model.applyCondition({ dirt: clean, mudShare: 0, dents: [] });
-  assert.notEqual(body.index, full);
   check('repaired');
-  console.log(id, Math.round(from / 1000) + 'k corners, now', Math.round(to / 1000) + 'k');
+  console.log(
+    id,
+    Math.round(from / 1000) + 'k corners, now',
+    Math.round(to / 1000) + 'k, dented',
+    Math.round(dented / 1000) + 'k, a hit takes',
+    took.toFixed(1),
+    'ms',
+  );
 }
