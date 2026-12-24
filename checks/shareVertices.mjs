@@ -1,6 +1,7 @@
 // Sharing matching corners must leave every triangle of every truck exactly as it was drawn before,
 // clean, repainted, dirty, dented and repaired.
 import assert from 'node:assert/strict';
+import { BufferGeometry } from 'three';
 import { vehicles } from '../src/data/vehicles.ts';
 
 const context = new Proxy(
@@ -12,7 +13,17 @@ globalThis.Path2D = function () {
 };
 globalThis.document = { createElement: () => ({ getContext: () => context }) };
 const { VehicleModel } = await import('../src/render/vehicleModel.ts');
+const { groupVehicleMaterials } = await import('../src/render/vehicleGeometry.ts');
+const { cabinLight } = await import('../crossing/fj40Light.js');
 
+/** The plain drawing order, worked out separately from the truck's own. */
+function plain({ attributes, groups }) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('materialSlot', attributes.materialSlot);
+  groupVehicleMaterials(geometry);
+  assert.deepEqual(groups, geometry.groups);
+  return geometry.index;
+}
 function matches(geometry, full, what) {
   const { index } = geometry;
   assert.equal(index.count, full.count);
@@ -33,8 +44,10 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
   const painted = !['triton'].includes(id);
   const model = new VehicleModel(tuning, false, painted ? null : undefined);
   const body = model.body.geometry,
-    wheel = model.wheels[0].mesh.geometry,
-    { full } = model.damage;
+    wheel = model.wheels[0].mesh.geometry;
+  // The game does this to the FJ40 once it's built, moving its cabin trim to another material.
+  if (id === 'shortie') cabinLight(model);
+  const full = plain(body);
   const check = (state) => {
     matches(body, full, id + ' ' + state);
     matches(wheel, model.wheelOrder, id + ' wheel ' + state);

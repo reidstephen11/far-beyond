@@ -5,7 +5,7 @@ import type { Dent } from '../sim/vehicle/condition';
 import { addDentPush, limitPush } from '../sim/vehicle/dentShape';
 import type { Vec3 } from '../sim/vehicle/math';
 import type { VehicleLook } from './vehicleLooks';
-import { BodyZone, VehicleMaterial as M } from './vehicleGeometry';
+import { BodyZone, groupVehicleMaterials, VehicleMaterial as M } from './vehicleGeometry';
 import { addDamageMarks } from './damageMarks';
 import { shareVertices } from './shareVertices';
 
@@ -79,8 +79,8 @@ export class BodyDamage {
   private readonly normals: Float32Array;
   private readonly mark: T.BufferAttribute;
   /** The drawing order with every corner its own, and the matching corner each can share. */
-  private readonly full: T.BufferAttribute;
-  private readonly match: T.BufferAttribute;
+  private full!: T.BufferAttribute;
+  private match!: T.BufferAttribute;
   /** Corners the latest hits could have changed. */
   private readonly touched: Uint8Array;
   private previous: Dent[] = [];
@@ -102,10 +102,15 @@ export class BodyDamage {
     this.mark = new T.BufferAttribute(new Float32Array(this.base.length), 3);
     g.setAttribute('bodyMark', this.mark);
     this.dispose = addDamageMarks(materials, this.cockpit);
-    this.full = g.index!;
-    this.match = this.full.clone();
     this.touched = new Uint8Array(this.base.length / 3);
-    g.setIndex(this.full.clone());
+    this.regroup();
+  }
+
+  /** Call after moving any triangle to another material. */
+  regroup() {
+    groupVehicleMaterials(this.g);
+    this.full = this.g.index!.clone();
+    this.match = this.full.clone();
     this.share();
   }
 

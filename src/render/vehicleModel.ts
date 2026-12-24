@@ -164,7 +164,6 @@ export class VehicleModel {
     const { spare, geometry, wheel } = this.paintJob ? this.paintJob.marked(build) : build();
     this.wheelGeo = wheel;
     const faceRadius = splitPanels(geometry);
-    groupVehicleMaterials(geometry);
     this.paintJob?.mask(geometry);
     this.paintJob?.mask(this.wheelGeo);
     this.body = new THREE.Mesh(geometry, materials);
@@ -225,6 +224,11 @@ export class VehicleModel {
     this.suspension = new VehicleSuspension(tuning, materials, look.springs, look.suspension);
     this.poseWheels([0, 0, 0, 0]);
     this.root.add(this.suspension.group);
+  }
+
+  /** Call after moving any of the body's triangles to another material. */
+  regroupBody(): void {
+    this.damage.regroup();
   }
 
   /** Change the colour of a clean vehicle, as in the garage. Null is its own colour. */
