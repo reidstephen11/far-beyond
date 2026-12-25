@@ -8,7 +8,7 @@ import type { CabinLayout } from './vehicles';
  * (127 kW at 3400, 410 Nm from 1600 to 2800, 180 L, 2,790 mm wheelbase, 1,575 mm tracks)
  * https://gearboxlist.com/toyota/a750f/ (3.520, 2.042, 1.400, 1.000, 0.716, reverse 3.224)
  * The final drive, low range, loaded weight, centre of mass, converter and spring rates are game
- * estimates. So is the automatic: the photographs of the car don't show its gearbox.
+ * estimates. The real car is an automatic.
  */
 const R = (17 * 0.0254) / 2 + 0.265 * 0.7;
 // The wider wheels sit a little further out than the factory's 0.7875.
