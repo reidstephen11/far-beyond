@@ -2,11 +2,13 @@ import { winchTuning as W } from '../../data/tools';
 import type { Vehicle } from '../vehicle/vehicle';
 import { v3, type Vec3 } from '../vehicle/math';
 import { anchorPoint, type Anchor } from './anchors';
+import type { RopeRoute } from './ropeRoute';
 
 /**
  * Front winch (SPEC §7.1): 30 m cable, winch in/out at ~1 m/s, and when taut a
  * spring-damper pull capped at 1.5× vehicle weight. Works with the engine off.
- * Dynamic anchors (the Fallen Tree) get the opposite pull.
+ * Dynamic anchors (the Fallen Tree) get the opposite pull. With a `route` the rope bends
+ * round what is in its way, and pulls along its first and last runs.
  */
 export class Winch {
   anchor: Anchor | null = null;
@@ -21,6 +23,12 @@ export class Winch {
   /** Snatch block at a fixed anchor, with the rope returned to a front chassis point. */
   doubleLine = false;
   readonly returnMount = v3();
+  /** Bends a single line round the ground, rocks and trees. Without it the rope is straight. */
+  route: RopeRoute | null = null;
+  /** A hook set in a rock or a bank is raised this far to stand clear of it (m). */
+  private lift = 0;
+  /** Why the last attach failed. */
+  refused: 'reach' | 'blocked' | null = null;
 
   get treeProtector(): boolean {
     return this.anchor?.kind === 'tree';
@@ -35,6 +43,7 @@ export class Winch {
   /** The strap's working end stands clear of the trunk; hardware never sits inside it. */
   private updateAnchor(a: Anchor): void {
     anchorPoint(a, this.anchorPos);
+    this.anchorPos.y += this.lift;
     if (a.kind === 'tree') {
       const dx = this.mount.x - this.anchorPos.x;
       const dz = this.mount.z - this.anchorPos.z;
@@ -50,13 +59,30 @@ export class Winch {
 
   attach(v: Vehicle, a: Anchor): boolean {
     if (this.doubleLine && a.kind !== 'tree' && a.kind !== 'rock') return false;
+    const lifted = this.lift;
     this.updateMounts(v);
+    this.lift = 0;
     this.updateAnchor(a);
+    if (this.route && !a.body) {
+      this.lift = this.route.liftFor(this.anchorPos);
+      this.anchorPos.y += this.lift;
+    }
     const d =
       dist(this.mount, this.anchorPos) + (this.doubleLine ? dist(this.returnMount, this.anchorPos) : 0);
-    if (d > W.cableLength - W.slackOnAttach) return false;
+    this.refused = d > W.cableLength - W.slackOnAttach ? 'reach' : null;
+    let path = d;
+    if (!this.refused && this.route && !this.doubleLine) {
+      const laid = this.route.lay(this.mount, this.anchorPos, W.cableLength - W.slackOnAttach);
+      if (laid === 'laid') path = this.route.length;
+      else this.refused = laid;
+    }
+    if (this.refused) {
+      // A line that is already hooked up stays as it was.
+      this.lift = lifted;
+      return false;
+    }
     this.anchor = a;
-    this.length = Math.min(W.cableLength, d + W.slackOnAttach);
+    this.length = Math.min(W.cableLength, path + W.slackOnAttach);
     this.tension = 0;
     return true;
   }
@@ -74,12 +100,21 @@ export class Winch {
     const t = v.tuning;
     this.updateMounts(v);
     this.updateAnchor(a);
-    const dx = this.anchorPos.x - this.mount.x;
-    const dy = this.anchorPos.y - this.mount.y;
-    const dz = this.anchorPos.z - this.mount.z;
+    const route = this.doubleLine ? null : this.route;
+    // Laid out afresh, the longer way round comes off the drum without a jerk.
+    if (route) this.length += route.follow(this.mount, this.anchorPos);
+    const ahead = route ? route.pullFrom('winch') : this.anchorPos;
+    const behind = route ? route.pullFrom('anchor') : this.mount;
+    const dx = ahead.x - this.mount.x;
+    const dy = ahead.y - this.mount.y;
+    const dz = ahead.z - this.mount.z;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const b = dist(behind, this.anchorPos) || 1;
+    const ax = (this.anchorPos.x - behind.x) / b;
+    const ay = (this.anchorPos.y - behind.y) / b;
+    const az = (this.anchorPos.z - behind.z) / b;
     const back = this.doubleLine ? dist(this.returnMount, this.anchorPos) : 0;
-    const path = d + back;
+    const path = route ? route.length : d + back;
     if (path > W.cableLength + 3) {
       // Teleported away or something went badly wrong: let go.
       this.detach();
@@ -103,7 +138,7 @@ export class Winch {
     const vm = v.body.velocityAtPoint(this.mount);
     const va = a.body ? a.body.velocityAtPoint(this.anchorPos) : { x: 0, y: 0, z: 0 };
     // Rate the cable is being stretched.
-    let rate = (va.x - vm.x) * nx + (va.y - vm.y) * ny + (va.z - vm.z) * nz;
+    let rate = va.x * ax + va.y * ay + va.z * az - (vm.x * nx + vm.y * ny + vm.z * nz);
     const rx = (this.anchorPos.x - this.returnMount.x) / (back || 1);
     const ry = (this.anchorPos.y - this.returnMount.y) / (back || 1);
     const rz = (this.anchorPos.z - this.returnMount.z) / (back || 1);
@@ -119,12 +154,18 @@ export class Winch {
     if (this.doubleLine)
       v.body.applyImpulseAtPoint({ x: rx * imp, y: ry * imp, z: rz * imp }, this.returnMount, true);
     if (a.body)
-      a.body.applyImpulseAtPoint({ x: -nx * imp, y: -ny * imp, z: -nz * imp }, this.anchorPos, true);
+      a.body.applyImpulseAtPoint({ x: -ax * imp, y: -ay * imp, z: -az * imp }, this.anchorPos, true);
   }
 
-  /** Straight-line distance from the winch mount to the anchor (m). */
+  /** The rope's bends in order from the winch to the anchor (none when it runs straight). */
+  get bends(): readonly Vec3[] {
+    return this.anchor && !this.doubleLine ? (this.route?.bends ?? []) : [];
+  }
+
+  /** Distance from the winch mount to the anchor along the rope (m). */
   distance(): number {
-    return this.anchor ? dist(this.mount, this.anchorPos) : 0;
+    if (!this.anchor) return 0;
+    return this.route && !this.doubleLine ? this.route.length : dist(this.mount, this.anchorPos);
   }
 }
 

@@ -14,6 +14,7 @@ import { creekLight, vehicleLight } from './fj40Light.js';
 import { ground, recoveryTools } from './drive.js';
 
 import { reflections } from './reflections.js';
+import { ropeView } from './ropeView.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { boatView } from '../src/render/boatTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
@@ -121,14 +122,8 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   if (tas) chase.orbit(0, 0.085);
   const forward = new T.Vector3(),
     q = new T.Quaternion();
-  const cable = new T.Mesh(
-    new T.CylinderGeometry(0.018, 0.018, 1, 7),
-    new T.MeshBasicMaterial({ color: 0xf0b756 }),
-  );
-  const a = new T.Vector3(),
-    b = new T.Vector3(),
-    up = new T.Vector3(0, 1, 0);
-  scene.add(cable);
+  const rope = ropeView(scene);
+  const fairlead = new T.Vector3();
   function head(c, dt) {
     const v = c.vehicle,
       eye = chase.seat.eye,
@@ -184,21 +179,15 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
       slopeDeg: (Math.abs(Math.asin(T.MathUtils.clamp(forward.y, -1, 1))) * 180) / Math.PI,
     });
     const w = c.winch;
-    cable.visible = w.attached;
-    if (w.attached) {
-      const m = v.tuning.winchMount;
-      a.set(m.x, m.y, m.z).applyQuaternion(model.root.quaternion).add(model.root.position);
-      b.copy(w.anchorPos);
-      cable.position.lerpVectors(a, b, 0.5);
-      cable.scale.y = a.distanceTo(b);
-      cable.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
-    }
+    if (w.attached)
+      fairlead.copy(v.tuning.winchMount).applyQuaternion(model.root.quaternion).add(model.root.position);
+    rope.show(w.attached && [fairlead, ...w.bends, w.anchorPos]);
     cast(tow?.root);
     shadeRock(c);
   }
   // The chooser draws its own preview cable. pose() restores the driving view.
   function anchorView() {
-    cable.visible = false;
+    rope.show(null);
     model.setCockpitView(false);
   }
   return { pose, chase, head, anchorView };

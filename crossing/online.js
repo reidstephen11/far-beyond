@@ -25,6 +25,7 @@ import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road, ground, recoveryTools } from './drive.js';
 import { retrySpot, reservePlace } from './retry.js';
+import { ropeView } from './ropeView.js';
 import { places, queued, drySpot } from './places.js';
 
 const NAMES = {
@@ -340,12 +341,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     if (recoveryTools) p.boards = boards(scene, id);
     p.tag = tag(label(p) + (p.away ? ' · away' : ''));
     scene.add(p.tag);
-    p.cable = new T.Mesh(
-      new T.CylinderGeometry(0.018, 0.018, 1, 7),
-      new T.MeshBasicMaterial({ color: 0xf0b756 }),
-    );
-    p.cable.visible = false;
-    scene.add(p.cable);
+    p.cable = ropeView(scene);
     if (c) addProxy(p);
     show();
   }
@@ -355,12 +351,11 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     if (!p) return;
     removeProxy(p);
     if (p.boards && c) p.boards.remove(c.physics);
-    for (const o of [p.model?.root, p.tag, p.cable]) if (o) scene.remove(o);
+    for (const o of [p.model?.root, p.tag]) if (o) scene.remove(o);
     p.model?.dispose();
     p.tag?.material.map.dispose();
     p.tag?.material.dispose();
-    p.cable?.geometry.dispose();
-    p.cable?.material.dispose();
+    p.cable?.dispose();
     peers.delete(id);
     show();
   }
@@ -477,6 +472,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
       m.w = {
         m: [r3(w.mount.x), r3(w.mount.y), r3(w.mount.z)],
         a: [r3(w.anchorPos.x), r3(w.anchorPos.y), r3(w.anchorPos.z)],
+        ...(w.bends.length && { b: w.bends.map((p) => [r3(p.x), r3(p.y), r3(p.z)]) }),
         T: Math.round(w.tension),
         to: w.anchor.peer ?? null,
         at: w.anchor.at ?? null,
@@ -484,8 +480,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     return m;
   }
 
-  const ends = [new T.Vector3(), new T.Vector3()],
-    up = new T.Vector3(0, 1, 0);
+  const ends = [new T.Vector3(), new T.Vector3()];
 
   const api = {
     /** Which driver this is in the room (0 for the first): later drivers start further up the track. */
@@ -535,12 +530,13 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         for (const a of p.proxy.anchors) anchorPoint(a, a.point);
         const w = p.winch;
         if (w?.to === me && c.phase === 'driving') {
-          // Their winch is hooked to this truck: pull it towards their winch.
+          // Their winch is hooked to this truck: pull it along the last run of their rope.
           p.pull += (w.T - p.pull) * Math.min(1, dt * 10);
           const h = hookPoint(w.at);
-          const dx = w.m[0] - h.x,
-            dy = w.m[1] - h.y,
-            dz = w.m[2] - h.z;
+          const from = w.b?.at(-1) ?? w.m;
+          const dx = from[0] - h.x,
+            dy = from[1] - h.y,
+            dz = from[2] - h.z;
           const d = Math.hypot(dx, dy, dz);
           if (w.T > 0) c.towed = true;
           if (d > 0.3) {
@@ -608,17 +604,16 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         if (recoveryTools) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
         p.tag.position.copy(root.position).y += 2.7;
         const w = p.winch;
-        p.cable.visible = !!w;
-        if (w) {
+        if (!w) p.cable.show(null);
+        else {
           const m = t.winchMount;
           ends[0].set(m.x, m.y, m.z).applyQuaternion(root.quaternion).add(root.position);
           if (w.to === me) {
             const h = hookPoint(w.at);
             ends[1].set(h.x, h.y, h.z);
           } else ends[1].fromArray(w.a);
-          p.cable.position.lerpVectors(ends[0], ends[1], 0.5);
-          p.cable.scale.y = ends[0].distanceTo(ends[1]);
-          p.cable.quaternion.setFromUnitVectors(up, ends[1].sub(ends[0]).normalize());
+          const bends = (w.b ?? []).map((at) => new T.Vector3().fromArray(at));
+          p.cable.show([ends[0], ...bends, ends[1]]);
         }
       }
     },

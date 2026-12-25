@@ -975,7 +975,11 @@ async function play() {
           if (!anchor) return done();
           const attached = c.anchors.includes(anchor) && c.winch.attach(c.vehicle, anchor);
           done(
-            attached ? anchor.label + ' attached · ' + c.winch.distance().toFixed(1) + ' m' : 'Out of reach',
+            attached
+              ? anchor.label + ' attached · ' + c.winch.distance().toFixed(1) + ' m'
+              : c.winch.refused === 'blocked'
+                ? 'No clear way for the rope'
+                : 'Out of reach',
           );
         },
         padMode || !!window.tvConvoy,
