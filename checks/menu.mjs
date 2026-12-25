@@ -69,7 +69,9 @@ try {
     ['kimberley', 'The Kimberley', 'River run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
-    await pickTrack(a, id, track, climb);
+    // The Kimberley is off the menu. A link still opens it.
+    if (id === 'kimberley') await a.goto(base + '?track=kimberley&rig=jeep&challenge=hutrun');
+    else await pickTrack(a, id, track, climb);
     assert.match(await a.textContent('#drive-mode'), new RegExp(name));
     await a.click('#start-drive');
     await a.waitForSelector('.run-tip');

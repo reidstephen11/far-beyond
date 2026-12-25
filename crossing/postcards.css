@@ -195,8 +195,8 @@
   inset: auto var(--edge) var(--bottom);
   display: grid;
   height: var(--cards);
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.85vw;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 0.95vw;
 }
 #garage.postcards .postcard-row button {
   display: block;
@@ -293,7 +293,7 @@
     --top: max(2.8vh, env(safe-area-inset-top));
     --bottom: max(3vh, env(safe-area-inset-bottom));
     --logo: min(15vw, 10vh);
-    --cards: max(240px, 36vh);
+    --cards: max(193px, 34vh);
     --above: calc(var(--cards) + var(--bottom) + 4vh);
     --map: min(37vw, 28vh);
   }
@@ -373,9 +373,9 @@
     width: 6.5vw;
   }
   .postcard-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(5, minmax(0, 1fr));
-    gap: min(0.8vh, 5px) 2vw;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: min(1vh, 6px) 2vw;
   }
   #garage.postcards .postcard-row button {
     border-radius: 7px;
@@ -390,6 +390,21 @@
   }
   .postcard-row button span {
     font-size: clamp(12px, 3.35vw, 2.2vh);
+  }
+}
+/* Room for a tenth card. */
+.postcard-row:has(button:nth-child(10)) {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.85vw;
+}
+@media (max-aspect-ratio: 9/8) {
+  #garage.postcards:has(.postcard-row button:nth-child(10)) {
+    --cards: max(240px, 36vh);
+  }
+  .postcard-row:has(button:nth-child(10)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: min(0.8vh, 5px) 2vw;
   }
 }
 /* Utah has its own inset in the space above the Kimberley. */
