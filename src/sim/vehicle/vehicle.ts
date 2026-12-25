@@ -1398,7 +1398,12 @@ export class Vehicle {
     dt: number,
   ): number {
     const K = saltTuning;
-    // Held clear of the bottom of its own hole by the belly, a wheel stays as deep as it is.
+    // A wheel hanging in its own hole, with the belly on the salt, can still reach the bottom. Any other
+    // wheel off the ground, in a jump or on a truck lying on its side, has nothing to go through.
+    if (!w.contact && !(w.bog > 0.05 && this.hangingInHole(travel))) {
+      w.bog = Math.max(0, w.bog - K.firm * dt);
+      return 0;
+    }
     const p = w.contactPoint;
     const weak = !w.contact || w.surface === SurfaceId.Salt ? crust.weakAt(p.x, p.z) : 0;
     if (weak <= 0.01) {
@@ -1430,7 +1435,7 @@ export class Vehicle {
     const w = this.wheels[i];
     // In the air a wheel keeps its depth: held up by the belly, it is still down its hole.
     if (!w.contact) {
-      if (travel > 1) w.dug = Math.max(0, w.dug - soilTuning.firm * dt);
+      if (!this.hangingInHole(travel)) w.dug = Math.max(0, w.dug - soilTuning.firm * dt);
       return;
     }
     const g = softGround[w.surface];
@@ -1462,6 +1467,11 @@ export class Vehicle {
     soil.press(p.x, p.z, Math.atan2(f.x, f.z) - w.steer, this.tuning.wheelWidth / 2, r, depth);
   }
   private readonly soilForward = v3();
+
+  /** Whether a wheel off the ground can still be down its hole: the truck is upright and hardly moving. */
+  private hangingInHole(travel: number): boolean {
+    return travel < 1 && this.up(this.tmpUp).y > 0.7;
+  }
 
   /**
    * Water running at different speeds past the nose and the tail turns the truck. Driving into a
