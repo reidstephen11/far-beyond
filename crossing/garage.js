@@ -12,7 +12,7 @@ import '@fontsource/oswald/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import './garage.css';
-import { trackPicker, courses } from './postcards.js';
+import { trackPicker, courses, offered } from './postcards.js';
 import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
 import { profile } from './profiles.js';
@@ -47,7 +47,7 @@ const fleet = [
 // so the resulting link, retry and Main menu all refer to the same setup.
 export function quickPlayURL(random = Math.random) {
   const pick = (list) => list[Math.floor(random() * list.length)];
-  const destination = offline ? route : pick(Object.keys(courses));
+  const destination = offline ? route : pick(offered);
   const [vehicle] = pick(fleet);
   const runs = Object.values(challenges).filter((def) => !unavailable({ def, vehicle, route: destination }));
   const target = new URL(location.href);

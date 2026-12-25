@@ -62,6 +62,8 @@ export const courses = {
   kimberley: {
     name: 'The Kimberley',
     slug: 'kimberley',
+    // Off the menu and out of Quick play for now. Links, rooms and saved drives still open it.
+    hidden: true,
     region: 'WA · Pentecost River',
     detail: 'Clear water · Choose your own way across',
     pin: [39.8, 16.2], // near El Questro, 127.9 E, 15.7 S
@@ -75,6 +77,9 @@ export const courses = {
   },
 };
 
+/** The tracks a player can pick. */
+export const offered = Object.keys(courses).filter((id) => !courses[id].hidden);
+
 export function trackPicker(panel, imageSource, showPhoto, select) {
   const map = panel.querySelector('.track-map');
   map.style.backgroundImage = 'url("./garage/australia.webp")';
@@ -86,7 +91,8 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
   const caption = panel.querySelector('.track-caption');
   const confirm = panel.querySelector('#select-track');
   let current;
-  const cards = Object.entries(courses).map(([id, course], i) => {
+  const cards = offered.map((id, i) => {
+    const course = courses[id];
     const pin = document.createElement('i');
     pin.style.left = course.pin[0] + '%';
     pin.style.top = course.pin[1] + '%';
@@ -146,8 +152,10 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
     open(route) {
       current = null;
       for (const card of cards) card.button.querySelector('img').src = imageSource(card.id);
-      preview(route);
-      return cards.find((card) => card.id === route).button;
+      // A drive on a hidden track has no card. Start from the first one and leave the drive as it is.
+      const card = cards.find((c) => c.id === route) ?? cards[0];
+      preview(card.id);
+      return card.button;
     },
     move(key) {
       const i = cards.findIndex((card) => card.id === current);

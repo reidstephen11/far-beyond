@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [The Kimberley](https://reidstephen11.github.io/far-beyond/?track=kimberley) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -300,6 +300,8 @@ The shapes are interpretations of the [Red Rock 4-Wheelers description](https://
 Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs`. Repeat with `TRACK=moab` and `TRACK=moab OBSTACLE=escalator`. The same choices work with `checks/reverse.mjs` and `challenges/courses.mjs`. Steve tests the driving.
 
 ## The Kimberley · Pentecost River
+
+This track is off the menu for now. The links below still open it. To bring it back, remove `hidden: true` from `kimberley` in `crossing/postcards.js`.
 
 [Start at East Camp](https://reidstephen11.github.io/far-beyond/?track=kimberley). A wide, clear river lies between you and Range Camp, under the red cliffs. There is no route. Pale water is shallow and dark green water is deep, so read the river and choose your own way across. The straight line is too deep. Seven other places are left for you to find:
 
