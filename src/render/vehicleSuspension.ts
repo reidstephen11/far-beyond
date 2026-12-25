@@ -7,6 +7,9 @@ import { BodyZone, VehicleBuilder, VehicleMaterial as M, groupVehicleMaterials }
 /** Coil seats, as an offset across from each wheel and a height on the chassis. */
 const COIL = { inboard: 0.24, top: 0.24, axleTop: 0.09 };
 
+/** Height of an independent front end's differential, which stays on the chassis. */
+const DIFF_Y = -0.08;
+
 /** Height of a leaf-sprung shock's top eye. */
 function leafTop(layout: SuspensionLayout, front: boolean): number {
   return layout.leafShockTop ? (front ? layout.leafShockTop.front : layout.leafShockTop.rear) : 0.34;
@@ -18,6 +21,8 @@ export interface SuspensionLayout {
   radiusArmAxleX: number;
   radiusArmChassisX: number;
   rearDamperOffset: number;
+  /** Double wishbones in front: a differential on the chassis, with a shaft and two arms to each wheel. */
+  independentFront?: boolean;
   /** One-ton axles: thicker tubes, a bigger differential under a skid, and a truss over the housing. */
   heavyAxles?: boolean;
   /**
@@ -89,6 +94,15 @@ export class VehicleSuspension {
   private readonly coils: { mesh: THREE.Mesh; wheel: number }[] = [];
   private readonly arms: { mesh: THREE.Mesh; wheel: number; chassis: THREE.Vector3; axle: THREE.Vector3 }[] =
     [];
+  /** Independent front suspension: rods between the chassis and each hub carrier. */
+  private readonly links: {
+    mesh: THREE.Mesh;
+    wheel: number;
+    from: THREE.Vector3;
+    /** Whether `from` moves with the wheel too, as on the hub carrier. */
+    carried: boolean;
+    to: THREE.Vector3;
+  }[] = [];
   private readonly from = new THREE.Vector3();
   private readonly to = new THREE.Vector3();
   private readonly delta = new THREE.Vector3();
@@ -162,6 +176,23 @@ export class VehicleSuspension {
       groupVehicleMaterials(geometry);
       return geometry;
     };
+    const frontDiff = () => {
+      const diff = new VehicleBuilder();
+      diff.slot = M.Metal;
+      diff.tag = BodyZone.Trim;
+      diff.push().translate(-0.08, 0, 0).scale(1, 0.85, 1.1);
+      diff.geometry(new THREE.SphereGeometry(0.11, 16, 10), dark);
+      diff.pop();
+      diff.rod({ x: -0.2, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }, 0.045, dark);
+      for (const side of [-1, 1])
+        diff.rod({ x: side * 0.19, y: 0, z: 0 }, { x: side * 0.25, y: 0, z: 0 }, 0.056, dark);
+      // Crossmembers carry it and the lower arms.
+      for (const z of [-0.24, 0.24])
+        diff.block(0, -0.03, z, 0.72, 0.06, 0.06, dark, M.Metal, BodyZone.Trim, 0.008);
+      const geometry = diff.build();
+      groupVehicleMaterials(geometry);
+      return geometry;
+    };
     const leaves = new VehicleBuilder();
     for (const side of springs !== 'coil' && !mb ? [-1, 1] : []) {
       for (let leaf = 0; leaf < 4; leaf++) {
@@ -196,10 +227,12 @@ export class VehicleSuspension {
       this.axleOf[left.i] = this.axleOf[right.i] = this.layouts.length;
       this.poses.push(solidAxlePose(right.w.x - left.w.x, 0, 0));
       this.layouts.push({ left: left.i, right: right.i, z: left.w.z });
-      const mesh = new THREE.Mesh(front ? frontAxle : rearAxle, materials);
-      mesh.name = front ? 'front-solid-axle' : 'rear-solid-axle';
+      const swing = front && layout.independentFront;
+      const mesh = new THREE.Mesh(swing ? frontDiff() : front ? frontAxle : rearAxle, materials);
+      mesh.name = swing ? 'front-differential' : front ? 'front-solid-axle' : 'rear-solid-axle';
       mesh.castShadow = true;
-      mesh.scale.x = (tuning.drawnWheels?.halfTrack ?? (right.w.x - left.w.x) / 2) / (hub - 0.005);
+      if (!swing)
+        mesh.scale.x = (tuning.drawnWheels?.halfTrack ?? (right.w.x - left.w.x) / 2) / (hub - 0.005);
       this.axles.push(mesh);
       this.group.add(mesh);
       if (this.leafAt(front)) {
@@ -289,6 +322,36 @@ export class VehicleSuspension {
         coil.castShadow = true;
         this.coils.push({ mesh: coil, wheel: i });
         this.group.add(coil);
+        if (w.front && layout.independentFront) {
+          const joint = Math.abs(w.x) - 0.16;
+          const tube = (radius: number) => {
+            const rod = new VehicleBuilder();
+            rod.rod({ x: 0, y: -0.5, z: 0 }, { x: 0, y: 0.5, z: 0 }, radius, dark);
+            const g = rod.build();
+            groupVehicleMaterials(g);
+            return g;
+          };
+          const [thick, slim] = [tube(0.026), tube(0.017)];
+          const link = (g: THREE.BufferGeometry, from: number[], to: number[], carried = false) => {
+            const mesh = new THREE.Mesh(g, materials);
+            this.links.push({
+              mesh,
+              wheel: i,
+              from: new THREE.Vector3(side * from[0], from[1], w.z + from[2]),
+              carried,
+              to: new THREE.Vector3(side * to[0], to[1], w.z + to[2]),
+            });
+            this.group.add(mesh);
+          };
+          // Drive shaft, the wide lower arm, the short upper arm and the steering rod behind.
+          link(thick, [0.24, DIFF_Y, 0], [joint + 0.06, 0, 0]);
+          for (const z of [-0.24, 0.24]) link(thick, [0.33, DIFF_Y - 0.05, z], [joint, -0.14, 0]);
+          for (const z of [-0.13, 0.13]) link(slim, [0.41, 0.16, z], [joint - 0.02, 0.21, 0]);
+          link(slim, [0.32, DIFF_Y + 0.02, 0.17], [joint, -0.02, 0.15]);
+          // The hub carrier between the two arms.
+          link(thick, [joint, -0.14, 0], [joint - 0.02, 0.21, 0], true);
+          continue;
+        }
         // Radius arms (front) and trailing links (rear) run forward or back to the chassis.
         const toward = w.front ? 1 : -1;
         for (const [ax, cx, len] of [
@@ -316,8 +379,9 @@ export class VehicleSuspension {
       const span = this.tuning.wheels[layout.right].x - this.tuning.wheels[layout.left].x;
       const pose = solidAxlePose(span, left, right);
       this.poses[i] = pose;
-      this.axles[i].position.set(0, pose.y, layout.z);
-      this.axles[i].rotation.z = pose.roll;
+      const fixed = this.layout.independentFront && this.tuning.wheels[layout.left].front;
+      this.axles[i].position.set(0, fixed ? DIFF_Y : pose.y, layout.z);
+      this.axles[i].rotation.z = fixed ? 0 : pose.roll;
       for (const w of [layout.left, layout.right]) {
         const x = this.tuning.drawnWheels
           ? Math.sign(this.tuning.wheels[w].x) * this.tuning.drawnWheels.halfTrack
@@ -384,6 +448,14 @@ export class VehicleSuspension {
       this.axlePoint(i, x, COIL.axleTop, wheel.z);
       this.stretch(mesh, this.from, this.to);
     }
+    for (const { mesh, wheel, from, carried, to } of this.links) {
+      const y = this.hubs[wheel].y;
+      this.from.copy(from);
+      if (carried) this.from.y += y;
+      this.to.copy(to);
+      this.to.y += y;
+      this.stretch(mesh, this.from, this.to);
+    }
     for (const arm of this.arms) {
       this.axlePoint(arm.wheel, arm.axle.x, arm.axle.y, arm.axle.z);
       this.stretch(arm.mesh, arm.chassis, this.to);
@@ -395,8 +467,14 @@ export class VehicleSuspension {
     return this.springs === 'leaf' || (this.springs === 'coilLeaf' && !front);
   }
 
-  /** A spring, shock or link attaches to the beam, inboard of its hub. */
+  /** A spring, shock or link attaches to the beam, inboard of its hub, or to the lower arm. */
   private axlePoint(wheel: number, x: number, y: number, z: number): void {
+    const w = this.tuning.wheels[wheel];
+    if (w.front && this.layout.independentFront) {
+      const share = (Math.abs(x) - 0.33) / (Math.abs(w.x) - 0.16 - 0.33);
+      this.to.set(x, THREE.MathUtils.lerp(DIFF_Y - 0.05, this.hubs[wheel].y - 0.14, share) + 0.04, w.z);
+      return;
+    }
     const p = this.poses[this.axleOf[wheel]];
     this.to.set(x * p.cos - y * p.sin, p.y + x * p.sin + y * p.cos, z);
   }

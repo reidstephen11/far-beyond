@@ -1145,5 +1145,22 @@ export const engineSynthTunings = {
       gain: [1, 0.82],
     },
   },
+  // Toyota's 3.0 L common-rail four with its variable turbo, through one silencer to the right rear.
+  // Pilot injection softens the knock. Estimated starter, exhaust and idle variation.
+  prado: {
+    ...dieselSynthTuning,
+    ...howl(4300, 'diesel', true),
+    idleRpm: 720,
+    turbo: v8DieselSynthTuning.turbo,
+    jitter: { idle: 0.07, load: 0.03, timingDeg: 1.8, lopeRpm: 6 },
+    exhaust: {
+      ...dieselSynthTuning.exhaust,
+      tailPipe: { ...dieselSynthTuning.exhaust.tailPipe, length: 2.3 },
+      muffler: { ...dieselSynthTuning.exhaust.muffler, cutoffHz: 640, leak: 0.16 },
+    },
+    starter: { ...dieselSynthTuning.starter, seconds: 0.9, rpm: 190 },
+    catch: { seconds: 1.35, flareRpm: 1080, flareSeconds: 0.28, settleSeconds: 0.45 },
+    knock: { ...dieselSynthTuning.knock!, idle: 0.5, load: 0.2 },
+  },
   xtracab: efiFourSynthTuning,
 } as const;

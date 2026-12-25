@@ -41,6 +41,7 @@ const NAMES = {
   bronco: 'Bronco',
   bigbronco: 'Bronco ’79',
   f150: 'F-150',
+  prado: 'Prado',
   sooty80: 'Sooty',
 };
 const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';
