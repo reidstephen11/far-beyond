@@ -252,6 +252,15 @@ assert.ok(!over.reason, over.reason);
 const slow = truckAt(...spot, 0, 0);
 assert.ok(drive(slow, 12, () => ({ drive: 0.35 })) > 0.6, 'A slow truck stays on top');
 assert.ok(fast.speed ?? fast.vehicle.speed > 6);
+// A wheel in the air has no salt to go through, whether the truck is jumping or on its roof.
+for (const roof of [false, true]) {
+  const c = truckAt(...spot, 0, 8),
+    { body } = c.vehicle,
+    p = body.translation();
+  body.setTranslation({ x: p.x, y: p.y + (roof ? 1.5 : 3), z: p.z }, true);
+  if (roof) body.setRotation({ x: 0, y: 0, z: 1, w: 0 }, true);
+  assert.ok(drive(c, roof ? 1.5 : 0.5, () => ({ drive: 1 })) < 0.05, 'Wheels sink in the air');
+}
 const ford = truckAt(64, -232, 10, 2.5),
   before = ford.yaw;
 drive(ford, 6, () => ({ drive: 0.8 }));
