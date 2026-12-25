@@ -77,7 +77,8 @@ export function tvScenery(scene, landscape = [...scene.children]) {
 // The original triangles remain in use for tyres, rocks and recovery gear.
 // The road is drawn in short lengths, so those behind the camera are skipped.
 const STEP = 4,
-  LENGTH = 16; // Lengths of road, in groups of four rows.
+  LENGTH = 16, // Lengths of road, in groups of four rows.
+  CLOSE = 16; // On fine ground, how far every triangle is drawn, in metres.
 function roadBands(scene) {
   const road = scene.getObjectByName('ford terrain');
   const source = road.geometry;
@@ -116,18 +117,21 @@ function roadBands(scene) {
       const g = new T.BufferGeometry();
       for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, attr);
       g.setIndex(index);
-      g.setDrawRange(start * size, (end - start) * size);
+      if (end) g.setDrawRange(start * size, (end - start) * size);
       g.boundingSphere = bounds;
       return g;
     };
     const full = shape(source.index, from, to),
-      thin = shape(sparse, first, last);
+      thin = road.userData.fine
+        ? shape(joined(cols, from, to, STEP, road.userData.fine))
+        : shape(sparse, first, last),
+      middle = road.userData.fine ? shape(joined(cols, from, to, STEP / 2, road.userData.fine)) : full;
     const mesh = new T.Mesh(full, road.material);
     mesh.receiveShadow = road.receiveShadow;
     mesh.castShadow = road.castShadow;
     mesh.renderOrder = road.renderOrder;
     scene.add(mesh);
-    lengths.push({ mesh, full, thin, first, last, from: from * size, to: to * size });
+    lengths.push({ mesh, full, middle, thin, first, last, from: from * size, to: to * size });
   }
   road.visible = false;
   // Both tracks store rows in increasing world Z. Find the closest shared
@@ -145,15 +149,50 @@ function roadBands(scene) {
   return (z, reduced, near) => {
     const a = row(z - near) - 1,
       b = row(z + near),
+      closeA = row(z - CLOSE) - 1,
+      closeB = row(z + CLOSE),
       far = row(z - 175),
       end = row(z + 175);
     // In the full picture, cover the same stretch of road that the track itself asks for.
     const { start, count } = source.drawRange;
-    for (const { mesh, full, thin, first, last, from, to } of lengths) {
-      mesh.geometry = last > a && first < b ? full : thin;
+    for (const { mesh, full, middle, thin, first, last, from, to } of lengths) {
+      if (last <= a || first >= b) mesh.geometry = thin;
+      else mesh.geometry = !reduced || (last > closeA && first < closeB) ? full : middle;
+      // Nearest first, so the ground behind a rise is never painted.
+      if (reduced) mesh.renderOrder = road.renderOrder - 1 / (2 + Math.abs(full.boundingSphere.center.z - z));
       mesh.visible = reduced ? last > far && first < end : to > start && from < start + count;
     }
   };
+}
+
+// The sandstone's rows and columns are 7 cm apart, a dot or less on the screen from a distance.
+// Skip rows, and every second column between the `fine` pair, but keep them all along both ends
+// of the length so that it meets its neighbours exactly.
+function joined(cols, from, to, step, [left, right]) {
+  const indices = [],
+    stride = cols + 1;
+  for (let j = from; j < to; j += step) {
+    const next = Math.min(j + step, to);
+    for (let i = 0; i < cols;) {
+      const end = i >= left && i < right ? i + 2 : i + 1;
+      const edge = (row) => (row === from || row === to ? 1 : end - i);
+      let a = i,
+        b = i;
+      while (a < end || b < end) {
+        const corner = a + j * stride,
+          below = b + next * stride;
+        if (b < end && b <= a) {
+          b += edge(next);
+          indices.push(corner, below, b + next * stride);
+        } else {
+          a += edge(j);
+          indices.push(corner, below, a + j * stride);
+        }
+      }
+      i = end;
+    }
+  }
+  return new T.Uint32BufferAttribute(indices, 1);
 }
 
 // The stone, leaf litter and bank leaves are single meshes. Group complete

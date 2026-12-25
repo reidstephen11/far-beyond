@@ -15,7 +15,8 @@ export function dawn(scene, sun) {
   const canopy = { value: 0 },
     source = { value: sunward };
   const phone = globalThis.matchMedia?.('(pointer: coarse)').matches;
-  const taps = phone ? 12 : 32;
+  const tv = !!globalThis.window?.tvConvoy;
+  const taps = phone ? 12 : tv ? 24 : 32;
   function light(material) {
     if (custom) return;
     const prev = material.onBeforeCompile,
@@ -100,6 +101,12 @@ export function dawn(scene, sun) {
   sun.color.copy(amber);
   Object.assign(sun.shadow.camera, { left: -39, right: 39, top: 34, bottom: -34, near: 1, far: 186 });
   sun.shadow.radius = 1.85;
+  if (tv) {
+    // The leaves are drawn again from the sun every 12 m, which holds up a frame.
+    // A smaller map takes about half as long. Keep the edges as soft as before.
+    sun.shadow.mapSize.setScalar(1536);
+    sun.shadow.radius = 1.4;
+  }
   sun.shadow.normalBias = 0.028;
   sun.shadow.bias = -0.000095;
   const mist = new T.Color(0x839f94),

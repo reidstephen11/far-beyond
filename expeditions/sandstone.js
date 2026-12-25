@@ -5,6 +5,8 @@ import { grain } from '../tasmania/grain.js';
 import { stream } from '../crossing/fracture.js';
 
 const { sin, cos, abs, min, max, PI } = Math;
+// The columns that are 7 cm apart. Beyond them the spacing grows.
+export const fineColumns = [34, 150];
 // 7 cm samples between the tyres. Leave the distant edges coarse. Each patch
 // of sand, varnish and tyre rubber follows the same triangles as the physics.
 export function slickrock(trail) {
@@ -68,11 +70,13 @@ export function slickrock(trail) {
   return g;
 }
 
-function rockMaterial(albedo, normalMap, axle) {
+// `broad` is the same picture for the large, soft patterns, which need no extra sharpening.
+function rockMaterial(albedo, broad, normalMap, axle) {
   const mat = new T.MeshLambertMaterial({ map: albedo, normalMap, normalScale: new T.Vector2(0.81, 0.81) });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.axle = axle;
     shader.uniforms.fleck = { value: grain() };
+    shader.uniforms.broad = { value: broad };
     shader.vertexShader =
       'attribute vec3 patina; varying vec3 wear; varying vec3 rock;\n' +
       shader.vertexShader.replace(
@@ -80,17 +84,17 @@ function rockMaterial(albedo, normalMap, axle) {
         '#include <begin_vertex>\n wear=patina; rock=position;',
       );
     shader.fragmentShader =
-      'uniform vec4 axle; uniform sampler2D fleck; varying vec3 wear; varying vec3 rock;\n' +
+      'uniform vec4 axle; uniform sampler2D fleck, broad; varying vec3 wear; varying vec3 rock;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
       vec2 uvRock=vMapUv;
       vec3 stone=texture2D(map,uvRock).rgb;
       float small=dot(stone,vec3(.22,.66,.12));
-      vec2 warp=texture2D(map,uvRock*.163).rg-.5;
-      float mineral=texture2D(map,mat2(.36,-.68,.68,.36)*uvRock*.34+warp*.17).r;
-      float grain=texture2D(map,uvRock*4.04).g;
-      float haze=texture2D(map,uvRock*.052).g;
+      vec2 warp=texture2D(broad,uvRock*.163).rg-.5;
+      float mineral=texture2D(broad,mat2(.36,-.68,.68,.36)*uvRock*.34+warp*.17).r;
+      float grain=texture2D(broad,uvRock*4.04).g;
+      float haze=texture2D(broad,uvRock*.052).g;
       float strata=rock.y*.89+rock.x*.21-rock.z*.18+.24*sin(.39*rock.x+.19*rock.z)+.23*warp.g;
       float lamina=sin(12.*strata)+.56*sin(36.*strata+warp.r);
       lamina*=1.-smoothstep(.02,.24,fwidth(strata));
@@ -328,7 +332,9 @@ function eyes(scene, g, obstacles) {
 export function sandstone(scene, sun, g, axle, obstacles) {
   const rnd = stream(854),
     loader = new T.TextureLoader(),
-    ready = [];
+    ready = [],
+    // Sharpening the rock seen edge-on is a quarter of the work on the TV.
+    tv = !!globalThis.window?.tvConvoy;
   function texture(file, colour = true) {
     const map = new T.Texture();
     ready.push(
@@ -339,10 +345,17 @@ export function sandstone(scene, sun, g, axle, obstacles) {
     );
     if (colour) map.colorSpace = T.SRGBColorSpace;
     map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.anisotropy = 4;
+    map.anisotropy = tv && file !== 'sky' ? 2 : 4;
     return map;
   }
-  const mat = rockMaterial(texture('sandstone', false), texture('sandstone-normal', false), axle);
+  const stone = texture('sandstone', false);
+  let broad = stone;
+  if (tv) {
+    broad = stone.clone();
+    broad.anisotropy = 1;
+    ready[0] = ready[0].then(() => (broad.needsUpdate = true));
+  }
+  const mat = rockMaterial(stone, broad, texture('sandstone-normal', false), axle);
   scene.fog = new T.FogExp2(0xb8b5c1, 0.00315);
   scene.background.copy(scene.fog.color);
   const hemi = scene.children.find((o) => o.isHemisphereLight);
