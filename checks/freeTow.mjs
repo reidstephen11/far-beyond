@@ -17,7 +17,7 @@ const info = () =>
     return [c.retryAt, c.trailer?.hitchedTo === c.vehicle, c.trailer?.mass, c.trailer?.drums, c.phase];
   });
 try {
-  await page.goto(base + '?start=climb');
+  await page.goto(base + '?start=climb&rig=shortie');
   await page.click('#drive-mode');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');

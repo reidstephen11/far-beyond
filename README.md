@@ -26,7 +26,7 @@ Select **Drive mode → Free play + trailer** to [tow the boat without a timer](
 
 Free play remembers the last checkpoint for each truck and track for a week on this device. Returning to the start or finishing clears that drive. In a challenge, retrying from a later checkpoint continues as practice. Go back to the beginning for a fresh score.
 
-Direct links skip the title screen. Add `&start=climb` to start that vehicle at Big Red.
+Links that name a vehicle or a starting place skip the title screen. Without a vehicle, you get the last one you drove on this device, or the FJ40. Links to a whole track, a challenge or a multiplayer room open the menu so you can choose. Add `&start=climb` to start that vehicle at Big Red.
 
 - [Toyota Land Cruiser FJ40](https://reidstephen11.github.io/far-beyond/?vehicle=shortie)
 - [Land Rover Perentie](https://reidstephen11.github.io/far-beyond/?vehicle=perentie)
@@ -108,7 +108,7 @@ Tap **Tools** for low range, crawl, diff locks, tyre pressure and lights. The le
 
 Tap **Hand** to leave the handbrake on or take it off. Hold it to lock the rear wheels only while your thumb is down.
 
-Tap **Winch** for an overhead view with the truck facing up. Pick a number to preview the pull. When several points are close together, use the arrows or **List** to reach every one. **Left**, **Ahead** and **Right** zoom in on that direction. Tap **Attach**, then hold **In** or **Out** to adjust the cable. Tap **Release** to unhook.
+Tap **Winch** for an overhead view with the truck facing up. Pick a number to preview the pull. When several points are close together, use the arrows or **List** to reach every one. **Left**, **Ahead** and **Right** zoom in on that direction. Tap **Attach**, then hold **In** or **Out** to adjust the cable. Tap **Release** to unhook. From behind the truck, a faint line shows where the rope runs and a ring marks the anchor.
 
 The rope bends over the ground and round rocks and trees, and pulls the truck towards the first bend. Bends use up some of its 30 m.
 
@@ -169,6 +169,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
+- `node checks/directLinks.mjs` checks which links go straight to the drive and which open the menu.
 - `node_modules/.bin/vite-node checks/winchRope.mjs` hooks the winch to anchors along a track and checks that the rope never runs through the ground, rocks, trees or timber, then reels in parked trucks. Set `TRACK`, `OBSTACLE` for the Moab climbs and `EVERY` for the metres between tests.
 - With the development server running, `node checks/restarts.mjs` checks that churned ground survives a reload and a checkpoint retry, and clears on a full restart.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
