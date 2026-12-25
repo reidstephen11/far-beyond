@@ -32,7 +32,7 @@ const options = [
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   p.on('pageerror', (e) => errors.push(e.message));
-  await visit(p, '?start=climb');
+  await visit(p, '?start=climb&rig=shortie');
   await p.keyboard.press('c');
   assert.equal(await active(p), 'free');
   await p.keyboard.press('ArrowRight');

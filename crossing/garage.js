@@ -138,6 +138,7 @@ export async function chooseVehicle() {
   const url = new URL(location.href);
   const params = url.searchParams;
   const tv = window.tvConvoy;
+  const placed = ['start', 'obstacle', 'direction'].some((k) => params.has(k));
   // Links from when the trailer carried a quad bike now tow the boat.
   for (const k of ['trailer', 'challenge']) if (params.get(k) === 'quad') params.set(k, 'boat');
   if (expedition?.obstacle) {
@@ -158,6 +159,26 @@ export async function chooseVehicle() {
   else params.delete('direction');
   if (glass && trip) params.set('lookout', lookouts[trip.branch].id);
   else params.delete('lookout');
+  let index = 0;
+  try {
+    const saved = localStorage.getItem('far-beyond-rig');
+    index = Math.max(
+      0,
+      fleet.findIndex(([id]) => id === saved),
+    );
+  } catch {}
+  // A link to a place on a track starts there in the last truck driven. Invites, challenges and the
+  // menu's own address (rig, or a reload with the menu open) still offer the choice.
+  if (
+    placed &&
+    !offline &&
+    !tv &&
+    !['vehicle', 'rig', 'room', 'challenge'].some((k) => params.has(k)) &&
+    !history.state?.menu
+  ) {
+    params.set('vehicle', fleet[index][0]);
+    history.replaceState(null, '', url);
+  }
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
   let willysStyle = chosenTop(params);
   // As with the roof, a link's colour is for this drive and doesn't change the saved one.
@@ -208,17 +229,9 @@ export async function chooseVehicle() {
     climbs: get('climbs'),
     forecasts: get('forecasts'),
   };
-  let index = 0,
-    page = 'setup',
+  let page = 'setup',
     switching = false,
     invite = '';
-  try {
-    const saved = localStorage.getItem('far-beyond-rig');
-    index = Math.max(
-      0,
-      fleet.findIndex(([id]) => id === saved),
-    );
-  } catch {}
   // Returning to the menu should show the truck just driven, even from a shared link.
   const returning = fleet.findIndex(([id]) => id === params.get('rig'));
   if (returning >= 0) index = returning;
@@ -535,7 +548,7 @@ export async function chooseVehicle() {
       get('crew').setAttribute('aria-pressed', String(!!room && room === tv.crew));
     }
     if (offline) return;
-    history.replaceState(null, '', url);
+    history.replaceState({ menu: true }, '', url);
   }
 
   async function setMode(id, room, trailer = false) {

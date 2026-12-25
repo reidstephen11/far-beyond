@@ -15,6 +15,7 @@ import { ground, recoveryTools } from './drive.js';
 
 import { reflections } from './reflections.js';
 import { ropeView } from './ropeView.js';
+import { winchCue } from './winchCue.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { boatView } from '../src/render/boatTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
@@ -124,6 +125,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   const forward = new T.Vector3(),
     q = new T.Quaternion();
   const rope = ropeView(scene);
+  const cue = winchCue(scene, cam);
   const fairlead = new T.Vector3();
   function head(c, dt) {
     const v = c.vehicle,
@@ -182,13 +184,17 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     const w = c.winch;
     if (w.attached)
       fairlead.copy(v.tuning.winchMount).applyQuaternion(model.root.quaternion).add(model.root.position);
-    rope.show(w.attached && [fairlead, ...w.bends, w.anchorPos]);
+    const line = w.attached && [fairlead, ...w.bends, w.anchorPos];
+    rope.show(line);
+    const behind = chase.preset === 'follow' || chase.preset === 'rear';
+    cue.show(behind && (c.phase === 'ready' || c.phase === 'driving') && line);
     cast(tow?.root);
     shadeRock(c);
   }
   // The chooser draws its own preview cable. pose() restores the driving view.
   function anchorView() {
     rope.show(null);
+    cue.show(null);
     model.setCockpitView(false);
   }
   return { pose, chase, head, anchorView };
