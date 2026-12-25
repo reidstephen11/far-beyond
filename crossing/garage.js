@@ -40,6 +40,7 @@ const fleet = [
   ['bronco', 'Bronco', '1972 Ford Bronco', '4.9 L petrol V8', '3-speed manual'],
   ['bigbronco', 'Bronco ’79', 'Ford Bronco 1979 trail rig', '545 ci big-block V8', '3-speed automatic'],
   ['f150', 'F-150', '1977 Ford F-150', '5.8 L petrol V8', '4-speed manual'],
+  ['prado', 'Prado', 'LandCruiser Prado 120', '3.0 L turbo diesel', '5-speed automatic'],
 ];
 
 // The landscape is fixed at page load. Draw the whole run before navigating

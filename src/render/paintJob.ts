@@ -6,6 +6,7 @@ import { f150Colors } from './f150Paint';
 import { fj40Colors } from './fj40Paint';
 import { gqPaint } from './gqDetails';
 import { jeepColors } from './jeepSigns';
+import { pradoColors } from './pradoPaint';
 import { perentieColors } from './perentiePaint';
 import { rangerPaint } from './rangerBody';
 import { rangieColors } from './rangiePaint';
@@ -28,6 +29,7 @@ const coats: Partial<Record<VehicleId, readonly THREE.Color[]>> = {
   bronco: [broncoColors.paint, broncoColors.shade],
   bigbronco: [bigBroncoColors.paint],
   f150: [f150Colors.paint, f150Colors.dark],
+  prado: [pradoColors.paint],
 };
 
 const light = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

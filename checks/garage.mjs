@@ -28,6 +28,7 @@ try {
     bronco: 'Ford Bronco',
     bigbronco: 'Bronco ’79',
     f150: 'Ford F-150',
+    prado: 'Prado 120',
   };
   const menu = p.locator('#garage');
   const waitMenu = () => menu.waitFor({ state: 'visible', timeout: 30000 });

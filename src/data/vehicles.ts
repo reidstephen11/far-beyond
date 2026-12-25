@@ -13,6 +13,7 @@ import { patrolTuning } from './patrol';
 import { broncoCabin, broncoTuning } from './bronco';
 import { bigBroncoCabin, bigBroncoTuning } from './bigBronco';
 import { f150Cabin, f150Tuning } from './f150';
+import { pradoCabin, pradoTuning } from './prado';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
 import { perentieTuning } from './perentie';
@@ -404,6 +405,13 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.15,
     cabin: f150Cabin,
   },
+  prado: {
+    tuning: pradoTuning,
+    blurb:
+      '2008 LandCruiser Prado 120, 3.0 turbo-diesel automatic, full-time four-wheel drive, bull bar, snorkel, rack, awning and all-terrain tyres.',
+    cameraScale: 1.15,
+    cabin: pradoCabin,
+  },
   perentie: {
     tuning: perentieTuning,
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
@@ -609,6 +617,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'rangie',
   'bronco',
   'f150',
+  'prado',
   'perentie',
   'ranger',
   'rodeo',

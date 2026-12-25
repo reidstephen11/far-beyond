@@ -28,6 +28,7 @@ const relativeUse = {
   bronco: 1.17,
   bigbronco: 1.86,
   f150: 1.43,
+  prado: 0.9,
 };
 
 export function fuelAllowances(route, trip) {

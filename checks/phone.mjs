@@ -14,6 +14,7 @@ const rig =
     bronco: 'Ford Bronco',
     bigbronco: 'Bronco ’79',
     f150: 'Ford F-150',
+    prado: 'Prado 120',
     ranger: 'Ranger Wildtrak',
     rodeo: 'Holden Rodeo',
     perentie: 'Perentie',
