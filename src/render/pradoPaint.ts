@@ -71,7 +71,7 @@ export function pradoFinish(mat: THREE.MeshPhysicalMaterial): void {
   // The car's own Queensland plate, which its owner asked for.
   label('plate', (w, h) => {
     c.fillStyle = '#f3f1e6';
-    c.fillRect(0, 0, w, h);
+    c.fillRect(-3, -3, w + 6, h + 6);
     c.strokeStyle = c.fillStyle = '#6b1d2f';
     c.lineWidth = 4;
     c.strokeRect(6, 6, w - 12, h - 12);
@@ -173,7 +173,7 @@ export function pradoFinish(mat: THREE.MeshPhysicalMaterial): void {
   // Bright letters on the black garnish over the back plate.
   label('tail', (w, h) => {
     c.fillStyle = '#1b1d1f';
-    c.fillRect(0, 0, w, h);
+    c.fillRect(-3, -3, w + 6, h + 6);
     c.fillStyle = '#e2e5e4';
     c.font = 'bold 30px Arial, sans-serif';
     c.textAlign = 'left';
@@ -316,6 +316,39 @@ export const print = (
   slot: typeof b.slot = M.Paint,
 ) =>
   printOn(b, id, zone, (a, t) => new THREE.Vector3(x + dir * (a - 0.5) * w, y + (t - 0.5) * h, z), 1, slot);
+
+/** A round instrument face, so its corners don't show outside the bezel. */
+export function dialFace(
+  b: VehicleBuilder,
+  id: 'speed' | 'rpm' | 'oil',
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+): void {
+  const [u, t, w, h] = prints[id],
+    n = 48;
+  b.tag = Z.Trim;
+  b.slot = M.DialMarks;
+  const rim = (i: number) => {
+    const a = (i / n) * 2 * Math.PI;
+    return [Math.cos(a), Math.sin(a)];
+  };
+  for (let i = 0; i < n; i++) {
+    const points = [[0, 0], rim(i), rim(i + 1)],
+      k = b.uvs.length;
+    const [a, c, d] = points.map(([px, py]) => new THREE.Vector3(x + px * r, y + py * r, z));
+    b.tri(a, c, d, new THREE.Color('white'));
+    b.uvs.splice(
+      k,
+      6,
+      ...points.flatMap(([px, py]) => [
+        (u + (w / 2) * (1 + px * 0.99)) / SIZE,
+        1 - (t + (h / 2) * (1 - py * 0.99)) / SIZE,
+      ]),
+    );
+  }
+}
 
 /** The number plate on its black backing, facing backwards (`dir` 1) or forwards (-1). */
 export function pradoPlate(b: VehicleBuilder, x: number, y: number, z: number, dir: number): void {
