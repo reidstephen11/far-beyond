@@ -59,6 +59,13 @@ export const courses = {
     detail: 'River, logs and ledges · Up through the cloud',
     pin: [81.46, 81.78], // near Dargo, 147.3 E, 37.3 S
   },
+  kimberley: {
+    name: 'The Kimberley',
+    slug: 'kimberley',
+    region: 'WA · Pentecost River',
+    detail: 'Clear water · Choose your own way across',
+    pin: [38.3, 11.6],
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',

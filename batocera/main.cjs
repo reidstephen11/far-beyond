@@ -24,7 +24,7 @@ const types = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
 };
-const tracks = ['glasshouse', 'tasmania', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'smoko', 'ridge'];
+const tracks = ['glasshouse', 'tasmania', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'smoko', 'kimberley', 'ridge'];
 let listener,
   shared,
   track = 'glasshouse';

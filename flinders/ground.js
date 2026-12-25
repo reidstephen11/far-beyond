@@ -5,7 +5,17 @@ import { soil, relief } from './pictures.js';
 
 /** Where the truck stands, for the dark patch beneath it: x, s, sine and cosine of its heading. */
 export const axle = { value: new T.Vector4(0, 10, 0, 1) };
-export const palette = `
+// Tilted beds of purple shale, red sandstone and pale quartzite, as in the pound walls.
+const ranges = `  vec3 strata(vec3 p, float rough) {
+    float bed=p.y*.42+p.x*.071+p.z*.046+.5*rough;
+    float broad=texture2D(grit,vec2(bed*.031,.37)).r;
+    float thin=texture2D(grit,vec2(bed*.13,.71)).g;
+    vec3 c=mix(vec3(.62,.43,.38),vec3(1.05,.74,.56),smoothstep(.32,.68,broad));
+    c=mix(c,vec3(1.28,1.07,.88),smoothstep(.58,.74,thin)*.62);
+    return mix(c,vec3(.50,.40,.43),smoothstep(.58,.73,1.-broad)*.6);
+  }`;
+/** Shared by everything painted with the ground pictures. `strata(p, rough)` tints the beds of rock. */
+export const palette = (strata = ranges) => `
   precision highp sampler2DArray;
   uniform sampler2DArray soilMap, reliefMap;
   uniform sampler2D grit;
@@ -22,15 +32,7 @@ export const palette = `
     slope=vec3(n.xy*2.-1.,n.z)*(1.-.5*far);
     return vec4(a,n.z);
   }
-  // Tilted beds of purple shale, red sandstone and pale quartzite, as in the pound walls.
-  vec3 strata(vec3 p, float rough) {
-    float bed=p.y*.42+p.x*.071+p.z*.046+.5*rough;
-    float broad=texture2D(grit,vec2(bed*.031,.37)).r;
-    float thin=texture2D(grit,vec2(bed*.13,.71)).g;
-    vec3 c=mix(vec3(.62,.43,.38),vec3(1.05,.74,.56),smoothstep(.32,.68,broad));
-    c=mix(c,vec3(1.28,1.07,.88),smoothstep(.58,.74,thin)*.62);
-    return mix(c,vec3(.50,.40,.43),smoothstep(.58,.73,1.-broad)*.6);
-  }
+${strata}
   vec4 stone(vec3 p, vec3 n, float scale) {
     vec3 w=pow(abs(n),vec3(5.));
     w/=w.x+w.y+w.z;
@@ -55,7 +57,7 @@ export function useSoil(shader) {
   shader.uniforms.axle = axle;
 }
 /** Turn the lighting by the relief in the pictures. */
-const bump = (amount) => `
+export const bump = (amount) => `
   #include <normal_fragment_maps>
   normal=normalize(normal-(viewMatrix*vec4(relief3*${amount},0.)).xyz);
 `;
@@ -78,7 +80,7 @@ export function soilMaterial() {
       );
     shader.fragmentShader =
       `varying vec4 made, worn; varying vec2 open2; varying vec3 at, facing; vec3 relief3;\n` +
-      palette +
+      palette() +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -197,7 +199,7 @@ export function soilMaterial() {
 }
 
 /** Loose rocks use the same stone as the ground. Give each its own tint with the instance colour. */
-export function rockMaterial(options = {}) {
+export function rockMaterial({ strata, ...options } = {}) {
   const mat = new T.MeshLambertMaterial(options);
   mat.customProgramCacheKey = () => 'flinders-rock';
   mat.onBeforeCompile = (shader) => {
@@ -217,7 +219,7 @@ export function rockMaterial(options = {}) {
       );
     shader.fragmentShader =
       'varying vec3 at, facing; vec3 relief3;\n' +
-      palette +
+      palette(strata) +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',

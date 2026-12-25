@@ -16,6 +16,7 @@ export function trackWeather(route) {
     moab: 'Sun on the slickrock',
     smoko: 'Sunrise above the cloud',
     flinders: 'Late sun on the ranges',
+    kimberley: 'Early sun on the red cliffs',
     wire: 'Late sun over the ridge',
     glass: 'Warm afternoon light',
     coffs: 'Sunset over the spur',

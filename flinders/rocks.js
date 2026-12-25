@@ -159,10 +159,15 @@ export function layout(land) {
 }
 
 const tones = [0xd0b4a6, 0xc09a8a, 0xdccabb, 0xb3a09c, 0xe6dace, 0xcf9d84].map((c) => new T.Color(c));
-export function rocks(scene, obstacles, land, phone) {
-  const list = layout(land),
-    material = rockMaterial(),
-    m = new T.Matrix4(),
+export const rocks = (scene, obstacles, land, phone) =>
+  boulders(scene, obstacles, land, phone, layout(land), {
+    tones,
+    material: rockMaterial(),
+    solidAt: (x, s) => distance(x, s) < reach + 4,
+  });
+/** Draw a list of blocks, and make those `solidAt` allows solid. */
+export function boulders(scene, obstacles, land, phone, list, { tones, material, solidAt }) {
+  const m = new T.Matrix4(),
     q = new T.Quaternion(),
     e = new T.Euler(),
     colour = new T.Color();
@@ -172,7 +177,7 @@ export function rocks(scene, obstacles, land, phone) {
     q.setFromEuler(e.set(b.tip, b.yaw, b.lean));
     m.compose(new T.Vector3(b.x, y, -b.s), q, new T.Vector3(b.sx, b.sy, b.sz));
     b.matrix = m.clone();
-    if (distance(b.x, b.s) < reach + 4) {
+    if (solidAt(b.x, b.s)) {
       const vertices = solid(b.shape, m);
       let topY = -1e9;
       for (let i = 1; i < vertices.length; i += 3) topY = max(topY, vertices[i]);
@@ -192,7 +197,9 @@ export function rocks(scene, obstacles, land, phone) {
       mesh.setMatrixAt(i, b.matrix);
       mesh.setColorAt(
         i,
-        colour.copy(tones[Math.floor(b.tone * 6)]).multiplyScalar(0.86 + 0.3 * ((b.tone * 17) % 1)),
+        colour
+          .copy(tones[Math.floor(b.tone * tones.length)])
+          .multiplyScalar(0.86 + 0.3 * ((b.tone * 17) % 1)),
       );
     });
     mesh.castShadow = mesh.receiveShadow = true;

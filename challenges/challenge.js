@@ -64,7 +64,7 @@ export const challenges = {
   hutrun: {
     id: 'hutrun',
     name: country
-      ? 'Five flags'
+      ? country.run.name
       : expedition
         ? expedition.id === 'moab'
           ? expedition.title
@@ -81,7 +81,7 @@ export const challenges = {
                 ? 'Lookout run'
                 : 'Hut run',
     rule: country
-      ? 'Reach any five flags, then race back to camp.'
+      ? country.run.rule
       : expedition
         ? 'Race to ' + expedition.destination + '.'
         : coffs
@@ -94,7 +94,7 @@ export const challenges = {
                 ? 'Beat your time to each lookout.'
                 : 'Beat your time from the river to the hut.',
     tip: country
-      ? 'Reach any five flags in any order, then drive back to camp. Open Pause for the map.'
+      ? country.run.tip
       : expedition
         ? expedition.id === 'moab'
           ? expedition.obstacle.hint

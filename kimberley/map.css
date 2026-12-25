@@ -1,0 +1,4 @@
+/* Pentecost River's map starts blank and fills in. It shares the rest of its style with the station map. */
+#station-map.river-map nav button:disabled span {
+  opacity: 0.62;
+}

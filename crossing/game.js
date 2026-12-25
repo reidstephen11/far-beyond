@@ -1,5 +1,6 @@
 import { expedition, country } from '../expeditions/route.js';
 import { guide as stationGuide, campView } from '../flinders/guide.js';
+import { guide as riverGuide, rangeView } from '../kimberley/guide.js';
 import { willysFor } from '../src/data/willys.ts';
 import { forecast } from './weather.js';
 import { weatherView } from './sky.js';
@@ -68,8 +69,11 @@ const GRID = [
   [-8, 0],
   [10, -2.5],
 ];
+const kimberley = country?.id === 'kimberley';
 const finishView = country
-  ? campView
+  ? kimberley
+    ? rangeView
+    : campView
   : expedition?.id === 'smoko'
     ? towerView
     : expedition || coffs
@@ -192,7 +196,9 @@ async function play() {
   window.addEventListener('resize', () => touch.measure());
 
   const forwardGuide = country
-    ? stationGuide
+    ? kimberley
+      ? riverGuide
+      : stationGuide
     : expedition
       ? expeditionGuide
       : coffs
@@ -587,7 +593,7 @@ async function play() {
     if (c.tyreNews) hud.toast(c.tyreNews, 3200);
     c.tyreNews = '';
     if (c.flagNews) {
-      if (!challenge) hud.toast(c.flagNews + ' · Flag reached', 3200);
+      if (!challenge) hud.toast(c.flagNews + (kimberley ? ' · Found' : ' · Flag reached'), 3200);
       c.flagNews = '';
     }
     for (const text of guide?.news?.(c) ?? []) hud.toast(text, 4200);
@@ -788,7 +794,7 @@ async function play() {
     if (country && retry) {
       c.found = old.found;
       // The lap clock keeps running through a retry.
-      if (old.race && c.retryAt >= country.circuit.stop)
+      if (old.race && c.retryAt >= country.circuit?.stop)
         c.race = { ...old.race, base: old.race.base + old.time };
     }
     net?.attach(c, retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null);
@@ -818,7 +824,7 @@ async function play() {
     bucket = 0;
     dialog();
   }
-  /** Open track only: put the truck at any area chosen on the map. */
+  /** Open tracks only: put the truck at any area chosen on the map. */
   function travel(stop) {
     if (c.timed) return;
     c.retryAt = stop;

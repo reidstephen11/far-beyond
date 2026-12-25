@@ -12,7 +12,7 @@ import { rockMaterial } from './ground.js';
 
 const { sin, cos, floor, hypot, PI } = Math;
 /** `every` draws one blade in so many, that much wider. `bent` blades have a joint half way up. */
-function tussock(seed, blades, every = 1, bent = true) {
+export function tussock(seed, blades, every = 1, bent = true) {
   const rnd = stream(seed),
     p = [],
     c = [],
@@ -173,6 +173,11 @@ export function plants(scene, land, rocks, phone) {
       tints: [0xc9a894, 0xa98b7e, 0xddd0c2, 0xb58e76, 0x978784],
     },
   };
+  return cover(scene, cells, kinds);
+}
+
+/** Draw plants already sorted into cells, `kind:column,row` to a list of places. */
+export function cover(scene, cells, kinds) {
   const m = new T.Matrix4(),
     q = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0),
