@@ -237,18 +237,16 @@ assert.ok(weakAt(...spot) > 0.1);
 const fast = truckAt(...spot, 0, 12);
 assert.ok(drive(fast, 5, () => ({ drive: 0.8 })) < 0.2, 'A fast truck sinks');
 const parked = truckAt(...spot, 0, 0);
-drive(parked, 30, (t) => ({ drive: t < 0.1 ? 0.05 : 0, hold: true }));
-assert.equal(parked.reason, 'Down to the sills in salt');
-// A truck on its roof is not told that the salt has it.
-const over = truckAt(...spot, 0, 0);
-over.phase = 'driving';
-over.vehicle.up = () => ({ y: -0.9 });
-over.vehicle.wheels.forEach((w) => (w.bog = 1));
-for (let i = 0; i < 100; i++) {
-  over.time += 0.1;
-  r.progress(over);
-}
-assert.ok(!over.reason, over.reason);
+assert.ok(
+  drive(parked, 40, (t) => ({ drive: t < 0.1 ? 0.05 : 0, hold: true })) > 0.95,
+  'A parked truck stays up',
+);
+// Bogged to the axles is not the end of a drive. The recovery boards still get it out.
+drive(parked, 10, () => ({ drive: 1 }));
+assert.ok(!parked.reason, parked.reason);
+sim.operate(parked, 'boards');
+drive(parked, 8, () => ({ drive: 1 }));
+assert.ok(parked.vehicle.speed > 4 && !parked.reason, 'The boards do not get a bogged truck out');
 const slow = truckAt(...spot, 0, 0);
 assert.ok(drive(slow, 12, () => ({ drive: 0.35 })) > 0.6, 'A slow truck stays on top');
 assert.ok(fast.speed ?? fast.vehicle.speed > 6);

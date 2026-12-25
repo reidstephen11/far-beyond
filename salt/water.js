@@ -95,11 +95,11 @@ export function water(scene, land, sun) {
         seen*=mix(vec3(1.),vec3(.82,.60,.43),mud);
         float cover=1.-(1.-fresnel)*(1.-cloud);
         vec3 c=(seen*fresnel+body*cloud*(1.-fresnel))/max(cover,.001);
-        // The low sun breaks into sparks.
+        // The sun breaks into sparks.
         vec3 fine=normalize(vec3(n.x*1.5+(texture2D(grit,p*2.3+time*.05).g-.5)*.13,1.,n.z*1.5+(texture2D(grit,p*2.1-time*.06).b-.5)*.13));
         float gleam=max(0.,dot(reflect(-v,fine),sun));
         float spark=plain*lit*(.12*pow(gleam,22.)+1.6*pow(gleam,420.));
-        c+=vec3(1.,.78,.48)*spark;
+        c+=vec3(1.,.94,.82)*spark;
         cover=max(cover,min(1.,spark));
         // Broken white water over the shallows, torn into streaks by the current.
         vec2 torn=p-flow*time*.5+chop*.9;
@@ -111,7 +111,7 @@ export function water(scene, land, sun) {
           *smoothstep(.35,.75,texture2D(grit,(p-flow*time*.5)*.35).g)*smoothstep(.4,1.2,quick);
         float lap=smoothstep(.05,.012,abs(d-.035-.016*sin(time*1.1+p.x*.7+p.y*.5+4.*chop.x)))*.22*mud;
         float froth=clamp(foam*.85+white*.8+scum*.2+lap,0.,.92);
-        c=mix(c,vec3(.93,.82,.70)*mix(.5,1.,lit),froth);
+        c=mix(c,vec3(.95,.90,.83)*mix(.5,1.,lit),froth);
         float alpha=smoothstep(0.,.03,d)*max(cover,froth);
         float air=1.-exp(-thick*thick*eye*eye);
         air=max(air,smoothstep(700.,1230.,eye));
