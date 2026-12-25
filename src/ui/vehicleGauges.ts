@@ -174,7 +174,7 @@ export class VehicleGauges {
     this.el.classList.toggle('warn', this.warn);
     this.syncOpen();
     this.pressure.title =
-      'Choose 18 psi for rock and mud, 24 psi for trails or 36 psi for the road from Tools → Tyres.';
+      'Choose 12 psi for the softest sand and salt, 18 psi for rock and mud, 24 psi for trails or 36 psi for the road from Tools → Tyres.';
     for (const el of this.wheels) {
       const corner = el.dataset.corner!;
       const front = corner[0] === 'F';

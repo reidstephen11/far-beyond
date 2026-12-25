@@ -12,6 +12,7 @@ import { SAVE_KEY } from '../../core/config';
 import type { CrawlBests } from '../crawlRuns';
 import type { Checkpoint } from '../episode';
 import type { TyreFault } from '../vehicle/condition';
+import { tyrePressures } from '../vehicle/tyrePressure';
 import type { VehicleId } from '../../data/vehicle';
 import { isVehicleId } from '../../data/vehicles';
 import {
@@ -227,7 +228,7 @@ function readCheckpoint(raw: unknown): Checkpoint | null {
       Math.min(1, Math.max(0, h)),
     ),
     tyreFault: four(c.tyreFault, (x): x is TyreFault => faults.includes(x as TyreFault), 'none'),
-    ...([18, 24, 36].includes(c.tyrePressurePsi as number) ? { tyrePressurePsi: c.tyrePressurePsi } : {}),
+    ...(tyrePressures.some((p) => p === c.tyrePressurePsi) ? { tyrePressurePsi: c.tyrePressurePsi } : {}),
     discovered: strings(c.discovered),
     // Saves from before v0.09 have none.
     taken: strings(c.taken),

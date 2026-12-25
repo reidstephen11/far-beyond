@@ -114,6 +114,16 @@ The rope bends over the ground and round rocks and trees, and pulls the truck to
 
 On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. On Android, choose **Add to Home screen** in Chrome. First open the game online and let it finish loading so it can save the files for offline play.
 
+## Tyre pressure
+
+Stop and press **T**, or use **Tools → Tyres**, to step through 36, 24, 18 and 12 psi.
+
+- **36 psi** suits hard ground. It sinks and drags most in sand and salt.
+- **24 and 18 psi** grip better and float better. At 18, sharp stones pierce fewer tyres, but a hard corner can roll one off its rim.
+- **12 psi** is the last resort for the softest sand and salt. It rolls heavily on hard ground, comes off the rim in gentler corners and is cut by smaller drops and holes than any other setting.
+
+Check it with `node_modules/.bin/vite-node checks/tyrePressure.mjs`.
+
 ## Fixing a tyre
 
 Every truck carries one spare wheel and three tyre plugs. When a tyre is hurt, the game says which one and what will fix it. Stop, open **Tools** and choose the repair, or press **K**. On a controller the repair is already selected, so press **Cross/A**.

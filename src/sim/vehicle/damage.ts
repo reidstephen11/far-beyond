@@ -1,7 +1,7 @@
 import { damageTuning as D } from '../../data/damage';
 import { SurfaceId } from '../../data/surfaces';
 import { totalRatio } from './drivetrain';
-import { pressureSoftness } from './tyrePressure';
+import { pressureSlack, pressureSoftness } from './tyrePressure';
 import type { TyreFault, VehicleCondition } from './condition';
 import { unrotate } from './math';
 import type { Vehicle } from './vehicle';
@@ -51,20 +51,23 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
     events.push({ part: 'tyre', wheel: i, health: c.tyres[i], cause, fault });
   };
   const T = D.tyre;
-  const soft = pressureSoftness(c);
+  const soft = pressureSoftness(c),
+    slack = pressureSlack(c);
   const ground = Math.abs(v.speed);
   // Sharp stones: a chance for each metre rolled, more on rock and at speed, less let down.
   const sharp = ground * dt * (0.3 + (0.7 * ground) / (20 / 3.6)) * (1 + (T.sharpRockLowPressure - 1) * soft);
   // Sideways acceleration in a corner (m/s²): how hard the path bends, not how fast the body
   // yaws. A slide or a spin on sand swings the body round without loading the sidewalls.
   const lateral = v.cornering;
-  const rimRoll = lateral > T.rimRollAccel ? soft * (lateral - T.rimRollAccel) * T.rimRollPerSecond * dt : 0;
+  const rolls = T.rimRollAccel + (T.slackRollAccel - T.rimRollAccel) * slack;
+  const perSecond = T.rimRollPerSecond + (T.slackRollPerSecond - T.rimRollPerSecond) * slack;
+  const rimRoll = lateral > rolls ? soft * (lateral - rolls) * perSecond * dt : 0;
   for (let i = 0; i < 4; i++) {
     const hit = v.wheelLandings[i];
     const w = v.wheels[i];
     const intact = c.tyreFault[i] === 'none';
     // A tyre landing hard on rock is cut and starts going down; harder still tears the sidewall.
-    const low = 1 + (T.lowPressureCut - 1) * soft;
+    const low = 1 + (T.lowPressureCut - 1) * soft + (T.slackCut - T.lowPressureCut) * slack;
     if (hit > D.tyre.punctureSpeed * low && w.surface === SurfaceId.Rock && intact)
       cut(i, hit > D.tyre.sidewallSpeed ? 'sidewall' : 'puncture', 'rock');
     // A pothole or washout hit at speed pinches the tyre.

@@ -266,6 +266,8 @@ export const saltTuning = {
   /** How much more of that extra speed tyres at 36 psi need, over tyres let down to 18, and their extra drag. */
   hardCarry: 0.83,
   hardCling: 0.6,
+  /** How much less of it tyres at 12 psi need. */
+  slackCarry: 0.3,
   /** Drag of wet salt on a wheel riding on top, as a share of its load on the weakest crust. */
   cling: 0.3,
   /** Depth climbed back out of per metre travelled at speed. */

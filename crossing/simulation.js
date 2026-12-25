@@ -36,7 +36,7 @@ import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { VehicleTools } from '../src/sim/tools/tools.ts';
 import { RopeRoute } from '../src/sim/tools/ropeRoute.ts';
 import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
-import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { setPressure, pressurePsi, nextPressure } from '../src/sim/vehicle/tyrePressure.ts';
 import { stock, mend, work, reportCut } from './tyreWork.js';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
@@ -447,8 +447,7 @@ export function operate(c, key, sound) {
   }
   if (key === 'tyres') {
     if (Math.abs(v.speed) > 0.35) return 'Stop to change tyre pressure';
-    const psi = pressurePsi(v.condition);
-    setPressure(v.condition, psi === 36 ? 24 : psi === 24 ? 18 : 36);
+    setPressure(v.condition, nextPressure(pressurePsi(v.condition)));
     return pressurePsi(v.condition) + ' psi';
   }
   if (key === 'mend') return mend(c, sound);
