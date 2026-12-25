@@ -66,7 +66,8 @@ const LOST = 6;
 /** Buried past saving, with no boards down and nobody close enough to pull it out. */
 function buried(c) {
   const v = c.vehicle;
-  if (!v.wheels || Math.abs(v.speed) > 0.3) return false;
+  // A truck on its side or roof has other troubles.
+  if (!v.wheels || Math.abs(v.speed) > 0.3 || v.up().y < 0.5) return false;
   const deep = v.wheels.filter((w) => w.bog > 0.9).length;
   if (deep < 3 || c.tools?.planks.placed.length || c.winch?.attached) return false;
   return !c.anchors?.some((a) => a.kind === 'vehicle' && hypot(a.point.x - c.x, a.point.z + c.s) < 30);

@@ -248,6 +248,7 @@ export function guide(reset, travel) {
       return reached(c.found, range) ? count : 'Far Camp ' + round(toFlag(c, range)) + ' m · ' + count;
     },
     news(c) {
+      if (c.vehicle.up().y < 0.5) return [];
       const deep = max(0, ...(c.vehicle.wheels ?? []).map((w) => w.bog ?? 0));
       if (deep < 0.08) warned = 0;
       if (deep > 0.3 && warned < 1) {
