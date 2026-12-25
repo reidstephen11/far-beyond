@@ -60,6 +60,8 @@ export function water(scene, land, sun) {
         float eye=distance(cameraPosition,w);
         // How much the bed breaks up the water over it.
         float shoal=(1.-smoothstep(.70,1.12,d))*smoothstep(.02,.16,d)*smoothstep(.7,1.7,quick);
+        // The river dies away quietly where it runs out over the lake.
+        shoal*=smoothstep(.62,.92,mud);
         float foam=wakeFoam(wash,p,d,time,clamp((chop.x+chop.y)*2.2,-1.,1.));
         vec3 v=normalize(cameraPosition-w);
         // Standing waves lie across the current and stay where they are.

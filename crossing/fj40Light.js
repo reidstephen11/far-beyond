@@ -71,7 +71,14 @@ export function cabinLight(model) {
 export function vehicleLight(renderer, scene, model) {
   const n = globalThis.matchMedia?.('(pointer: coarse)').matches ? 384 : 768,
     // When the sun is low the shadow can run well past the truck on a downhill slope.
-    light = new T.OrthographicCamera(-2.94, 2.94, 2.94, -2.94, 0.1, fraser || expedition?.id === 'salt' ? 28 : 10);
+    light = new T.OrthographicCamera(
+      -2.94,
+      2.94,
+      2.94,
+      -2.94,
+      0.1,
+      fraser || expedition?.id === 'salt' ? 28 : 10,
+    );
   const sun = scene.children.find((o) => o.isDirectionalLight);
   const dir = sun.position.clone().sub(sun.target.position).normalize();
   const target = new T.WebGLRenderTarget(n, n, { depthTexture: new T.DepthTexture(n, n, T.UnsignedIntType) });
