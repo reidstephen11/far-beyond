@@ -30,7 +30,7 @@ export const home = camp.stop;
 /** Where the reflections on paint and glass are captured: x, s and height, over the salt. */
 export const eye = [40, 20, 2.6];
 
-const { hypot, min } = Math;
+const { hypot } = Math;
 export const line = () => 0;
 export const at = (stop) => places.find((p) => p.stop === stop) ?? camp;
 export const stageAt = at;
@@ -61,17 +61,7 @@ export const reached = (bits, a) => !!((bits ?? 0) & (1 << areas.indexOf(a)));
 /** The places found, not counting the far camp. */
 export const visited = (bits = 0) => finds.filter((a) => reached(bits, a));
 
-/** Seconds at the bottom of its own holes before a truck is given up for lost. */
-const LOST = 6;
-/** Buried past saving, with no boards down and nobody close enough to pull it out. */
-function buried(c) {
-  const v = c.vehicle;
-  // A truck on its side or roof has other troubles.
-  if (!v.wheels || Math.abs(v.speed) > 0.3 || v.up().y < 0.5) return false;
-  const deep = v.wheels.filter((w) => w.bog > 0.9).length;
-  if (deep < 3 || c.tools?.planks.placed.length || c.winch?.attached) return false;
-  return !c.anchors?.some((a) => a.kind === 'vehicle' && hypot(a.point.x - c.x, a.point.z + c.s) < 30);
-}
+/** Being bogged never ends a drive. Recovery boards, another vehicle or a retry are up to the driver. */
 export function progress(c) {
   c.found ??= 0;
   if (out(c.x, c.s) > fence) {
@@ -80,12 +70,6 @@ export function progress(c) {
   }
   if (c.vehicle.swept >= sweptTuning.seconds) {
     c.reason = 'Swept away by the flood';
-    return;
-  }
-  c.sinking = buried(c) ? (c.sinking ?? 0) + min(0.1, c.time - (c.sankAt ?? c.time)) : 0;
-  c.sankAt = c.time;
-  if (c.sinking > LOST) {
-    c.reason = 'Down to the sills in salt';
     return;
   }
   if (c.reason || c.vehicle.up().y < 0.8) return;

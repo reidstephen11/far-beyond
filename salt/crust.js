@@ -1,4 +1,4 @@
-// The skin of the salt: many-sided plates with a raised ridge around each one.
+// The skin of the salt: many-sided plates with a thin, low ridge around each one.
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 
@@ -51,9 +51,9 @@ export function crustPicture() {
       // Distance to the line half way between the two nearest plates.
       const gap = hypot(qx - px, qy - py) || 1,
         edge = ((qx + px) * (qx - px) + (qy + py) * (qy - py)) / (2 * gap);
-      const lip = exp(-((edge / 0.055) ** 2));
+      const lip = exp(-((edge / 0.03) ** 2));
       ridge[y * n + x] = lip;
-      high[y * n + x] = 0.075 * lip * (0.55 + 0.45 * tone) + 0.02 * exp(-edge / 0.16);
+      high[y * n + x] = 0.045 * lip * (0.35 + 0.65 * tone) + 0.012 * exp(-edge / 0.12);
     }
   const data = new Uint8Array(n * n * 4),
     step = SPAN / n;

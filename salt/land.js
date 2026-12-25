@@ -34,10 +34,10 @@ export function landscape(scene, sun) {
   const dome = plain ? sky(scene) : null;
   const hemi = scene.children.find((o) => o.isHemisphereLight);
   hemi.intensity = 1.75;
-  hemi.color.setHex(0xb4c6ea);
-  hemi.groundColor.setHex(0xcfa98c);
-  sun.color.setHex(0xffcf98);
-  sun.intensity = 4.6;
+  hemi.color.setHex(0xbcd2f4);
+  hemi.groundColor.setHex(0xd8cbbb);
+  sun.color.setHex(0xfff0da);
+  sun.intensity = 3.7;
   // One shadow for the whole place, drawn once.
   sun.target.position.set(0, 0, 0);
   sun.position.copy(sunward).multiplyScalar(620).add(sun.target.position);

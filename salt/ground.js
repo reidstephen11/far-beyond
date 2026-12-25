@@ -92,18 +92,22 @@ export function soilMaterial() {
         mat2 turn=mat2(.80,.60,-.60,.80);
         vec2 q=turn*uv*.41;
         vec4 b=textureGrad(crust,q/${SPAN.toFixed(1)}+.37,turn*dx*.0373,turn*dy*.0373);
-        float ridges=max(a.b*fine,.55*b.b*(1.-.5*fine));
+        // The plates are about a metre and a half wide with thin, low rims. A few strides away it is one white sheet.
+        float close=1.-smoothstep(9.,46.,away);
+        // Wide areas have no rims at all.
+        float rimmed=smoothstep(.34,.62,wide.g*.6+mid.b*.4)*.85+.15;
+        float ridges=max(a.b*rimmed*(.25*fine+.75*close),.06*b.b);
         // Pale where the salt is thick and dry. Grey, then brown, as the mud beneath soaks through.
         float wet=smoothstep(.30,.86,weak+(mid.r-.5)*.34+(near.g-.5)*.16);
-        vec3 dry=mix(vec3(.74,.695,.655),vec3(.87,.845,.815),smoothstep(.3,.7,wide.r*.5+mid.b*.5));
-        vec3 damp=mix(vec3(.46,.375,.325),vec3(.30,.225,.185),smoothstep(.55,1.,wet));
+        vec3 dry=mix(vec3(.845,.845,.84),vec3(.93,.93,.925),smoothstep(.3,.7,wide.r*.5+mid.b*.5));
+        vec3 damp=mix(vec3(.63,.585,.55),vec3(.40,.33,.285),smoothstep(.45,1.,wet));
         vec3 g=mix(dry,damp,wet);
         // Fresh salt grows along the ridges even where the plates have gone dark.
-        g=mix(g,vec3(.93,.91,.885),ridges*mix(.42,.5,wet));
-        g*=.94+.12*a.a*fine;
-        g=mix(g,g*vec3(1.03,.95,.92),smoothstep(.5,.72,wide.b)*.7);
+        g=mix(g,vec3(.96,.96,.955),ridges*mix(.5,.6,wet));
+        g*=.95+.08*a.a*fine;
+        g=mix(g,g*vec3(1.,.965,.945),smoothstep(.5,.72,wide.b)*.5);
         // Wet mud lies in the lowest places.
-        vec2 lean=(a.rg*2.-1.)*fine*1.05+transpose(turn)*(b.rg*2.-1.)*.4*(1.-.75*fine);
+        vec2 lean=(a.rg*2.-1.)*close*rimmed*.6+transpose(turn)*(b.rg*2.-1.)*.05;
         c.rgb=mix(c.rgb,g,white); c.a=mix(c.a,.6,white);
         bend=mix(bend,vec3(lean.x,0.,lean.y)*mix(1.,.6,wet),white);
         gloss=white*wet;
@@ -138,7 +142,7 @@ export function soilMaterial() {
           '#include <opaque_fragment>',
           `// Damp salt picks up the bright sky at a low angle.
           float satin=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),5.);
-          outgoingLight=mix(outgoingLight,vec3(.80,.66,.58),gloss*satin*.55);
+          outgoingLight=mix(outgoingLight,vec3(.70,.79,.90),gloss*satin*.55);
           #include <opaque_fragment>`,
         );
   };
