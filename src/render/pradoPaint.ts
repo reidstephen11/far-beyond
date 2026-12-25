@@ -68,17 +68,107 @@ export function pradoFinish(mat: THREE.MeshPhysicalMaterial): void {
     draw(w, h);
     c.restore();
   };
-  // A made-up Queensland plate.
+  // The car's own Queensland plate, which its owner asked for.
   label('plate', (w, h) => {
     c.fillStyle = '#f3f1e6';
     c.fillRect(0, 0, w, h);
-    c.lineWidth = 6;
     c.strokeStyle = c.fillStyle = '#6b1d2f';
+    c.lineWidth = 4;
     c.strokeRect(6, 6, w - 12, h - 12);
-    c.font = 'bold 122px Arial, sans-serif';
-    c.fillText('PRADO', w / 2, 80, w - 60);
-    c.font = 'bold 22px Arial, sans-serif';
-    c.fillText('QUEENSLAND  •  SUNSHINE STATE', w / 2, h - 26);
+    // Tall, narrow characters with rounded corners, drawn as strokes.
+    const [wide, high, r] = [46, 90, 20];
+    type Step = [x: number, y: number, cornerX?: number, cornerY?: number];
+    const six: Step[] = [
+      [wide, 24],
+      [wide / 2, 0, wide, 0],
+      [0, 30, 0, 0],
+      [wide / 2, high, 0, high],
+      [wide, 65, wide, high],
+      [wide / 2, 40, wide, 40],
+      [0, 60, 0, 40],
+    ];
+    const characters: Record<string, Step[][]> = {
+      '6': [six],
+      '9': [
+        six.map(([x, y, i, j]) =>
+          i === undefined || j === undefined
+            ? [wide - x, high - y]
+            : [wide - x, high - y, wide - i, high - j],
+        ),
+      ],
+      '0': [
+        [
+          [0, 45],
+          [wide / 2, 0, 0, 0],
+          [wide, 45, wide, 0],
+          [wide / 2, high, wide, high],
+          [0, 45, 0, high],
+        ],
+      ],
+      G: [
+        [
+          [wide, 24],
+          [wide / 2, 0, wide, 0],
+          [0, 45, 0, 0],
+          [wide / 2, high, 0, high],
+          [wide, 50, wide, high],
+          [24, 50],
+        ],
+      ],
+      T: [
+        [
+          [0, 0],
+          [wide, 0],
+        ],
+        [
+          [wide / 2, 0],
+          [wide / 2, high],
+        ],
+      ],
+      '3': [
+        [
+          [0, 20],
+          [wide / 2, 0, 0, 0],
+          [wide, 34, wide, 0],
+          [wide - 11, 45],
+          [wide, 56],
+          [wide / 2, high, wide, high],
+          [0, 70, 0, high],
+        ],
+        [
+          [wide - 11, 45],
+          [20, 45],
+        ],
+      ],
+    };
+    c.lineWidth = 15;
+    c.lineJoin = 'round';
+    [...'690GT3'].forEach((character, i) => {
+      c.save();
+      c.translate(34 + i * 69 + (i > 2 ? 21 : 0), 24);
+      for (const line of characters[character]) {
+        c.beginPath();
+        c.moveTo(line[0][0], line[0][1]);
+        for (const [x, y, i, j] of line.slice(1)) {
+          if (i !== undefined && j !== undefined) c.arcTo(i, j, x, y, r);
+          c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      c.restore();
+    });
+    // The diamond between the two halves.
+    c.beginPath();
+    for (const [x, y] of [
+      [0, -13],
+      [9, 0],
+      [0, 13],
+      [-9, 0],
+    ])
+      c.lineTo(235 + x, 69 + y);
+    c.fill();
+    c.font = 'bold 24px Arial, sans-serif';
+    c.fillText('QUEENSLAND - SUNSHINE STATE', w / 2, h - 25, w - 50);
   });
   // Bright letters on the black garnish over the back plate.
   label('tail', (w, h) => {
@@ -108,8 +198,7 @@ export function pradoFinish(mat: THREE.MeshPhysicalMaterial): void {
   });
   // The grin on one of the driving-lamp covers.
   label('grin', (w, h) => {
-    c.fillStyle = '#17191a';
-    c.fillRect(-3, -3, w + 6, h + 6);
+    c.clearRect(-3, -3, w + 6, h + 6);
     c.fillStyle = '#e4e4dc';
     for (const s of [-1, 1]) {
       c.beginPath();
@@ -123,7 +212,8 @@ export function pradoFinish(mat: THREE.MeshPhysicalMaterial): void {
     c.quadraticCurveTo(w / 2, 226, w - 24, 98);
     c.quadraticCurveTo(w / 2, 178, 24, 98);
     c.fill();
-    c.strokeStyle = '#17191a';
+    // Cut the gaps between the teeth through to the black cover.
+    c.globalCompositeOperation = 'destination-out';
     c.lineWidth = 5;
     for (let i = -3; i <= 3; i++) {
       c.beginPath();
