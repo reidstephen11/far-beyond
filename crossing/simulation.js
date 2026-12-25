@@ -33,6 +33,7 @@ import { ChurnMap } from '../src/sim/world/churn.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { VehicleTools } from '../src/sim/tools/tools.ts';
+import { RopeRoute } from '../src/sim/tools/ropeRoute.ts';
 import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
 import { stock, mend, work, reportCut } from './tyreWork.js';
@@ -254,7 +255,8 @@ export function create(
         kind: 'rock',
         label: 'Rock',
         radius: r,
-        point: { x, y: topY - 0.018, z: -s },
+        // Just clear of the top, so the rope runs over the rock and not through it.
+        point: { x, y: topY + 0.03, z: -s },
       });
   }
   const v = new Vehicle(
@@ -292,6 +294,7 @@ export function create(
   );
   const rates = v.tuning.steering;
   const tools = new VehicleTools();
+  tools.winch.route = new RopeRoute(physics);
   const c = {
     weather,
     trip,
