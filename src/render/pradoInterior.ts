@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pradoCabin as cabin } from '../data/prado';
-import { pradoColors as C, print } from './pradoPaint';
+import { dialFace, pradoColors as C, print } from './pradoPaint';
 import { BodyZone as Z, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
 import { addSteeringColumn } from './vehicleInstruments';
 
@@ -40,19 +40,21 @@ export function addPradoInterior(b: VehicleBuilder): void {
   ) => b.block(x, y, z, w, h, d, color, M.Fabric, Z.Trim, r);
 
   // Floor and tunnel, then the raised load floor between the wheel boxes.
-  part(0, floor, 0.12, 1.66, 0.03, 1.6, mat);
+  part(0, floor, 0.03, 1.7, 0.03, 1.84, mat);
   part(0, floor + 0.09, -0.15, 0.3, 0.17, 1.0, mat, 0.04);
   part(0, floor + 0.12, -0.8, 1.6, 0.26, 0.03, mat);
-  part(0, 0.5, -0.86, 1.56, 0.6, 0.03, mat);
+  part(0, 0.4, -0.84, 1.74, 0.58, 0.03, mat);
+  part(0, 0.74, -0.86, 1.46, 0.14, 0.03, mat);
+  for (const s of sides) part(s * 0.75, 0.755, -0.835, 0.12, 0.18, 0.02, mat);
   soft(0, 0.4, 1.55, 0.95, 0.03, 1.42, C.trim);
   part(0, 0.38, 1.55, 0.95, 0.012, 1.42, mat);
   part(0, 0.27, 0.86, 0.95, 0.28, 0.03, mat);
   for (const s of sides) soft(s * 0.7, 0.4, 2.08, 0.3, 0.03, 0.34, C.trim);
 
   // Dash: a deep padded top, the fascia, and the hood over the dials.
-  part(0, 0.832, -0.735, 1.5, 0.05, 0.3, pad, 0.02);
-  part(0, 0.765, -0.68, 1.56, 0.15, 0.16, pad, 0.03);
-  part(0, 0.62, -0.68, 1.56, 0.17, 0.13, fascia, 0.03);
+  part(0, 0.826, -0.735, 1.46, 0.05, 0.3, pad, 0.02);
+  part(0, 0.765, -0.68, 1.54, 0.15, 0.16, pad, 0.03);
+  part(0, 0.62, -0.68, 1.7, 0.17, 0.13, fascia, 0.03);
   part(0.4, 0.795, -0.61, 0.46, 0.15, 0.05, pad, 0.02);
   part(0.4, 0.88, -0.585, 0.47, 0.022, 0.12, pad, 0.01);
   for (const key of ['speed', 'rpm', 'oil'] as const) {
@@ -60,8 +62,12 @@ export function addPradoInterior(b: VehicleBuilder): void {
       y = cabin.dialY,
       z = cabin.dialZ;
     b.rod(v(x, y, z - 0.02), v(x, y, z), radius + 0.004, C.rubber, M.Rubber, Z.Trim);
-    b.ring(x, y, z + 0.001, radius + 0.003, 0.0035, silver, M.Metal, 'z', Z.Trim);
-    print(b, key, x, y, z + 0.0015, 2 * radius * 0.7, 2 * radius * 0.7, Z.Trim, 1, M.DialMarks);
+    b.slot = M.Metal;
+    b.tag = Z.Trim;
+    b.push().translate(x, y, z + 0.001);
+    b.geometry(new THREE.TorusGeometry(radius + 0.002, 0.0032, 8, 56), silver);
+    b.pop();
+    dialFace(b, key, x, y, z + 0.0015, radius);
   }
   // Centre stack: vents, screen, stereo and three heater knobs, in a silver frame.
   part(0, 0.68, -0.59, 0.33, 0.31, 0.06, silver, 0.02);

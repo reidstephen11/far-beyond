@@ -7,6 +7,7 @@ import { along, rect } from './dentsideCab';
 import {
   behind,
   closed,
+  curve,
   dense,
   even,
   lay,
@@ -47,6 +48,22 @@ const SHARES = [
   0, 0.1, 0.22, 0.34, 0.45, 0.51, 0.56, 0.61, 0.66, 0.73, 0.8, 0.85, 0.89, 0.92, 0.945, 0.965, 0.98, 0.99,
   0.997, 1,
 ];
+/** A line of points spread evenly along another. */
+function spaced(points: V[], n: number): V[] {
+  const run = points.reduce<number[]>(
+    (all, p, i) => (i ? [...all, all[i - 1] + p.distanceTo(points[i - 1])] : [0]),
+    [],
+  );
+  return steps(n).map((f) => {
+    const at = f * run[run.length - 1],
+      i = Math.max(
+        1,
+        run.findIndex((r) => r >= at - 1e-9),
+      );
+    return points[i - 1].clone().lerp(points[i], (at - run[i - 1]) / (run[i] - run[i - 1]));
+  });
+}
+
 /** A point on the bonnet: a share of the way out to its edge, and of the way back from its lip. */
 function hood(f: number, t: number): V {
   const side = mix(-1.684, S.COWL, t),
@@ -80,7 +97,10 @@ function bonnet(b: VehicleBuilder): void {
     // The gap along the guard, and round the front over the grille and lamp.
     gap(
       b,
-      rows.slice(2).map((t) => at(0.945, t).add(v(s * 0.0008, 0.0012, 0))),
+      [
+        ...rows.slice(2, -1).map((t) => at(0.945, t)),
+        ...[0.945, 0.92, 0.88, 0.845].map((f, i) => at(f, 0.985 + 0.005 * i)),
+      ].map((p) => p.add(v(s * 0.0008, 0.0012, 0))),
       Z.Front,
     );
     gap(
@@ -112,25 +132,32 @@ function bonnet(b: VehicleBuilder): void {
       C.black,
       M.Rubber,
     );
-    const post = S.skin(s)(S.post(0.845), 0.845);
-    press(
+    // The painted corner: from the back edge of the bonnet to the foot of the pillar and the top of the guard.
+    const from = steps(24).map((f) => hood(mix(0.735 / S.edge(S.COWL), 1, f), 1).add(v(0, -0.004, 0)));
+    const foot = pillar(0),
+      end = foot[foot.length - 1];
+    const to = [
+      ...foot,
+      ...steps(5)
+        .slice(1)
+        .map((f) => S.skin(1, 0.0012)(mix(end.z, S.COWL + 0.006, f), mix(end.y, 0.792, f))),
+      ...steps(5)
+        .slice(1)
+        .map((f) => S.skin(1, 0.0012)(S.COWL + 0.006, mix(0.792, S.foot(S.COWL) - 0.004, f))),
+    ];
+    const near = spaced(from, 36),
+      far = spaced(to, 36);
+    quilt(
       b,
-      [
-        [front[6], back[6]],
-        [S.skin(s)(S.COWL, 0.8), post],
-      ],
-      v(0, 1, 0),
-      C.paint,
-    );
-    // The painted corner behind the bonnet, down to the top of the guard.
-    const corner = steps(6);
-    press(
-      b,
-      [
-        corner.map((t) => at(mix(0.735 / S.edge(S.COWL), 1, t), 1).add(v(0, -0.003, 0))),
-        corner.map((t) => S.skin(s)(S.COWL + 0.006, mix(0.803, S.foot(S.COWL) - 0.004, t))),
-      ],
-      v(s * 0.4, 1, 0),
+      steps(5).map((t) =>
+        near.map((p, i) =>
+          p
+            .clone()
+            .lerp(far[i], t)
+            .multiply(v(s, 1, 1)),
+        ),
+      ),
+      -s,
       C.paint,
     );
     // Clips along the clear stone guard.
@@ -306,13 +333,41 @@ function flare(
     const pair = rim.slice(i - 1, i + 1);
     press(
       b,
-      [pair, pair.map((p) => v(p.x - s * 0.05, p.y + 0.002, p.z))],
+      [pair, pair.map((p) => v(s * 0.77, p.y + 0.002, p.z))],
       hub.clone().sub(pair[0]).setX(0),
       C.well,
       M.Rubber,
     );
   }
   return at;
+}
+
+/** A door handle: a rounded pull arched over a shallow dish. `at` is along, up and out from its middle. */
+function handle(
+  b: VehicleBuilder,
+  s: number,
+  at: (u: number, dy: number, out: number) => V,
+  zone: number,
+): void {
+  b.tag = zone;
+  const dish = steps(36)
+    .slice(1)
+    .map((t): [number, number] => [0.062 * Math.cos(t * 2 * Math.PI), 0.027 * Math.sin(t * 2 * Math.PI)]);
+  sheet(b, s, dish, (u, dy) => at(u, dy, 0.001), C.trim, M.Paint, [], 0.05);
+  const along = [-1, -0.985, -0.94, -0.86, -0.74, -0.58, -0.3, 0, 0.3, 0.58, 0.74, 0.86, 0.94, 0.985, 1];
+  quilt(
+    b,
+    along.map((t) => {
+      const round = Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 10)),
+        out = 0.003 + 0.021 * (1 - Math.abs(t) ** 5);
+      return steps(12).map((k) => {
+        const a = k * 2 * Math.PI;
+        return at(0.112 * t, 0.0155 * round * Math.sin(a), out + 0.0075 * round * Math.cos(a));
+      });
+    }),
+    s,
+    C.paint,
+  );
 }
 
 function side(b: VehicleBuilder, s: number): void {
@@ -330,7 +385,12 @@ function side(b: VehicleBuilder, s: number): void {
   const lamp = rounded(S.HEADLAMP)
     .filter(([u, y]) => u > 0.79 && (y < 0.6 || u > 0.93))
     .map(([u, y]): [number, number] => [S.nose(1)(u, y).z + 0.002, y]);
-  const flareFront = S.FRONT_FLARE;
+  // Panels run on a little way under the flares, so their edges are out of sight.
+  const under = (line: Line, arch: Line): Line => {
+    const to = even(arch, 32);
+    return even(line, 32).map(([z, y], i) => [mix(z, to[i][0], 0.05), mix(y, to[i][1], 0.05)]);
+  };
+  const flareFront = under(S.FRONT_FLARE, S.FRONT_ARCH);
   b.tag = Z.Front;
   tiled(
     b,
@@ -342,12 +402,12 @@ function side(b: VehicleBuilder, s: number): void {
       [S.DOOR, 0.857],
       [S.post(0.845), 0.845],
       [S.COWL, 0.8],
-      ...along(S.COWL, lamp[lamp.length - 1][0], (z) => S.foot(z) + 0.004, 0.05),
+      ...along(S.COWL, lamp[lamp.length - 1][0], (z) => S.foot(z) + 0.001, 0.03),
     ],
     at,
     C.paint,
-    ruled(-1.92, S.DOOR, 0.06),
-    ys,
+    ruled(-1.92, S.DOOR, 0.03),
+    [...ruled(0.02, 0.55, 0.02), ...ruled(0.56, 0.87, 0.01)],
   );
   // Both doors, the quarter and the pillars in one, with the windows cut out.
   // A little overlap with the corner panel, so no light shows through the join.
@@ -357,24 +417,34 @@ function side(b: VehicleBuilder, s: number): void {
   const end = 1.765;
   const pillar = [0.9, 0.98, 1.06, 1.14, 1.2].map((y): [number, number] => [S.post(y), y]);
   const glasshouse = rounded(S.GLASSHOUSE);
+  const panel: Line = [
+    [S.DOOR, S.SILL],
+    ...under(S.REAR_FLARE, S.REAR_ARCH),
+    // Down behind the top of the bumper.
+    [last[0], 0.4],
+    [back(0.4), 0.4],
+    ...levels.map((y): [number, number] => [back(y), y]),
+    ...along(end, -0.2, S.roofEdge, 0.05),
+    ...pillar.reverse(),
+    [S.DOOR, 0.857],
+  ];
+  const cuts = ruled(S.DOOR, 2.05, 0.075);
   b.tag = Z.Sides;
+  // It tucks in behind the corner panel at the very back.
+  const tucked: Surface = (z, y) => S.skin(s, -0.003 * ease(z, back(y) - 0.02, back(y) - 0.006))(z, y);
+  tiled(b, s, panel, tucked, C.paint, cuts, ys, [glasshouse]);
+  // The trim behind it, so the cabin is closed in below, between and above the windows.
+  b.tag = Z.Trim;
   tiled(
     b,
-    s,
-    [
-      [S.DOOR, S.SILL],
-      ...S.REAR_FLARE,
-      [back(last[1]), last[1]],
-      ...levels.map((y): [number, number] => [back(y), y]),
-      ...along(end, -0.2, S.roofEdge, 0.08),
-      ...pillar.reverse(),
-      [S.DOOR, 0.857],
-    ],
-    at,
-    C.paint,
-    ruled(S.DOOR, 2.05, 0.075),
+    -s,
+    panel,
+    behind(S.skin(s, -0.003), s, 0.032),
+    C.trim,
+    ruled(S.DOOR, 2.05, 0.2),
     ys,
     [glasshouse],
+    M.Fabric,
   );
   flare(b, s, S.FRONT_FLARE, S.FRONT_ARCH, Z.Front);
   const wheel = flare(b, s, S.REAR_FLARE, S.REAR_ARCH, Z.Sides);
@@ -418,13 +488,17 @@ function side(b: VehicleBuilder, s: number): void {
   shut([
     [S.DOOR, S.SILL],
     [S.DOOR, 0.7],
-    [-0.822, 0.76],
-    [-0.79, 0.82],
-    [-0.7, 0.905],
-    [-0.42, 1.128],
-    [-0.15, 1.262],
-    [0.1, 1.312],
-    [0.3, 1.33],
+    ...curve([
+      [S.DOOR, 0.7],
+      [-0.815, 0.79],
+      [-0.7, 0.905],
+      [-0.42, 1.128],
+      [-0.15, 1.262],
+      [0.1, 1.313],
+      [0.4, 1.332],
+      [0.75, 1.337],
+      [1.112, 1.338],
+    ]).slice(1),
   ]);
   shut([
     [S.PILLAR, S.SILL],
@@ -444,23 +518,13 @@ function side(b: VehicleBuilder, s: number): void {
     return from.lerp(to, (1.19 - from.z) / (to.z - from.z)).add(v(s * 0.001, 0.0005, 0));
   };
   gap(b, [0.02, 0.07, 0.15, 0.27, 0.42, 0.6, 0.8, 0.94, 1].map(cross));
-  // The gap between the flare and the bumper.
-  gap(b, lay([last, [back(0.43), 0.43]], S.skin(s, 0.001)), Z.Rear);
 
   // Handles: a pull standing over a shallow dish.
   for (const [z, y] of [
     [0.105, 0.668],
     [1.0, 0.7],
   ]) {
-    const p = at(z, y);
-    b.push()
-      .translate(p.x, p.y, p.z)
-      .rotate(0, 0, s * 0.07);
-    b.block(0, 0, 0, 0.01, 0.048, 0.12, C.shade, M.Paint, Z.Sides, 0.006);
-    b.block(s * 0.022, 0, 0, 0.016, 0.03, 0.225, C.paint, M.Paint, Z.Sides, 0.008);
-    for (const d of [-0.095, 0.095])
-      b.block(s * 0.012, 0, d, 0.024, 0.028, 0.03, C.paint, M.Paint, Z.Sides, 0.008);
-    b.pop();
+    handle(b, s, (u, dy, out) => S.skin(s, out)(z + u, y + dy), Z.Sides);
   }
   // Badge and side lamp ahead of the door.
   printOn(
@@ -486,7 +550,7 @@ function windows(b: VehicleBuilder, s: number, band: Line): void {
   b.tag = Z.Sides;
   const edge = closed(dense(band, 0.06));
   well(b, lay(edge, S.skin(s)), lay(edge, S.skin(s, -0.012)), C.rubber, M.Rubber);
-  sheet(b, s, dense(band, 0.08), face, C.frame, M.Paint, panes, 0.16);
+  sheet(b, s, dense(band, 0.08), face, C.frame, M.Rubber, panes, 0.16);
   lining(b, s, dense(band, 0.1), face, 0.032, C.trim, M.Fabric, panes, 0.3);
   for (const pane of panes) {
     const ring = closed(dense(pane, 0.08));
@@ -496,8 +560,8 @@ function windows(b: VehicleBuilder, s: number, band: Line): void {
     sheet(b, s, dense(pane, 0.1), S.skin(s, -0.013), C.glass, M.Glass, [], 0.22);
   }
   // The shut line between the back door and the quarter.
-  gap(b, [S.skin(s, -0.001)(1.166, 0.862), S.skin(s, -0.001)(1.117, 1.318)]);
-  gap(b, [S.skin(s, -0.001)(S.PILLAR + 0.01, 0.814), S.skin(s, -0.001)(0.3, 1.31)]);
+  gap(b, [S.skin(s, -0.001)(1.166, 0.862), S.skin(s, -0.001)(1.112, 1.338)]);
+  gap(b, [S.skin(s, -0.001)(S.PILLAR + 0.01, 0.814), S.skin(s, -0.001)(0.302, 1.327)]);
   // The smoked weathershield along the top of the front window.
   const top: Line = [
     [-0.545, 0.94],
@@ -526,6 +590,27 @@ function windows(b: VehicleBuilder, s: number, band: Line): void {
 }
 
 // --- Windscreen and roof --------------------------------------------------------------------------
+
+/** Across the painted post at a share of its height: beside the glass, its middle, and the door's edge. */
+function pillar(t: number): V[] {
+  const { low, top, foot, head } = S.SCREEN,
+    y = mix(low + 0.004, S.roofEdge(-0.2) + 0.004, t),
+    z = S.post(y),
+    a = S.screen()(mix(foot, head, t) - 0.004, mix(low + 0.004, top, t)),
+    c = v(S.sideAt(y, z), y, z);
+  // Rolled round the corner between the two.
+  const mid = a
+    .clone()
+    .lerp(c, 0.5)
+    .add(v(0.014, 0.004, -0.014));
+  return steps(6).map((f) =>
+    a
+      .clone()
+      .multiplyScalar((1 - f) ** 2)
+      .addScaledVector(mid, 2 * f * (1 - f))
+      .addScaledVector(c, f * f),
+  );
+}
 
 function windscreen(b: VehicleBuilder): void {
   const { low, top, foot, head } = S.SCREEN;
@@ -561,33 +646,36 @@ function windscreen(b: VehicleBuilder): void {
     b.rod(on(0.06, 0.03, 0.01), on(0.56, 0.058, 0.01), 0.008, C.rubber, M.Rubber, Z.Front);
   }
   // Slim painted posts, rolled round from the glass to the doors, and their lining.
-  const levels = [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1];
+  const levels = steps(16);
   for (const s of sides) {
-    const section = (t: number, depth: number) => {
-      const y = mix(low + 0.004, S.roofEdge(-0.2) + 0.004, t),
-        inner = S.screen()(mix(foot, head, t) - 0.004, mix(low + 0.004, top, t)),
-        z = S.post(y),
-        wide = S.sideAt(y, z);
-      const a = v(inner.x, inner.y, inner.z),
-        c = v(wide, y, z),
-        m = a
-          .clone()
-          .lerp(c, 0.55)
-          .add(v(0.012, 0.004, -0.014));
-      return [a, m, c].map((p, i) =>
-        v(s * (p.x - depth * (0.4 + 0.3 * i)), p.y, p.z + depth * (1 - 0.4 * i)),
-      );
-    };
+    const section = (t: number, depth: number) =>
+      pillar(t).map((p, i) => v(s * (p.x - depth * (0.4 + 0.1 * i)), p.y, p.z + depth * (1 - 0.133 * i)));
     b.tag = Z.Sides;
     quilt(
       b,
-      levels.map((t) => section(t, 0)),
+      levels.map((t) => {
+        // The outer edge tucks in under the door frame.
+        const row = section(t, 0),
+          { y, z } = row[row.length - 1];
+        return [...row, S.skin(s, -0.003)(z + 0.02, y)];
+      }),
       -s,
       C.paint,
     );
     quilt(
       b,
-      levels.map((t) => section(t, 0.034)),
+      levels.map((t) => {
+        // From the edge of the glass, so no light shows down the join.
+        const [near, ...rest] = section(t, 0.034),
+          edge = pillar(t)[0];
+        const last = rest[rest.length - 1];
+        return [
+          v(s * (edge.x - 0.006), edge.y, edge.z + 0.004),
+          near,
+          ...rest,
+          S.skin(s, -0.02)(last.z + 0.05, last.y),
+        ];
+      }),
       s,
       C.trim,
       M.Fabric,
@@ -595,13 +683,26 @@ function windscreen(b: VehicleBuilder): void {
   }
 }
 
+/** Where the top of the tail runs, at a distance out from the middle of the car. */
+const TAIL_TOP: [number, number][] = steps(24).map((t) => {
+  const p = S.corner(1)(t, 1.34);
+  return [p.x, p.z];
+});
+function tailTop(x: number): number {
+  if (x <= TAIL_TOP[0][0]) return S.tail()(x, 1.34).z;
+  const i = TAIL_TOP.findIndex(([wide]) => wide >= x);
+  if (i < 0) return TAIL_TOP[TAIL_TOP.length - 1][1];
+  const [a, c] = [TAIL_TOP[i - 1], TAIL_TOP[i]];
+  return mix(a[1], c[1], (x - a[0]) / (c[0] - a[0]));
+}
+
 /** The roof runs from the top of the glass to the back door, and round both rear corners. */
 function roofPoint(f: number, t: number): V {
   let x = 0,
     z = 0;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 12; i++) {
     const front = -0.335 + 0.085 * (x / 0.618) ** 2 + 0.004,
-      back = 2.1 - 0.325 * (x / 0.69) ** 9;
+      back = tailTop(x) + 0.003;
     z = mix(front, back, t);
     x = f * S.sideAt(S.roofEdge(z), Math.min(z, 1.95));
   }
@@ -623,6 +724,9 @@ function roof(b: VehicleBuilder): void {
     b.tag = Z.Roof;
     const rows = length.map((t) => across.map((f) => at(f, t)));
     quilt(b, rows, -s, C.paint, M.Paint, true);
+    // Its sides lap over the tops of the doors, so no light shows through the join.
+    const side = rows.map((row) => row[row.length - 1]);
+    quilt(b, [side, side.map((p) => S.skin(s, 0.0015)(p.z, p.y - 0.008))], s, C.paint);
     // The front edge folds down to the glass.
     const lip = rows[0];
     press(b, [lip, lip.map((p) => v(p.x * 0.985, p.y - 0.022, p.z - 0.014))], v(0, 0.4, -1), C.paint);
@@ -632,7 +736,9 @@ function roof(b: VehicleBuilder): void {
     b.tag = Z.Trim;
     quilt(
       b,
-      [0.03, 0.2, 0.45, 0.7, 0.93].map((t) => [0, 0.4, 0.7, 0.9, 1].map((f) => at(f, t, 0.035, 0.965))),
+      [0, 0.03, 0.1, 0.2, 0.32, 0.45, 0.7, 0.9, 0.97].map((t) =>
+        [0, 0.4, 0.7, 0.85, 0.94, 1].map((f) => at(f, t, 0.034, 0.985)),
+      ),
       s,
       C.liner,
       M.Fabric,
@@ -681,6 +787,18 @@ function tail(b: VehicleBuilder): void {
     [dense(pane, 0.1)],
     0.13,
   );
+  // The same frame from the cabin.
+  b.tag = Z.Trim;
+  sheet(
+    b,
+    -1,
+    dense(border(GLASS_LOW, TOP, -0.015), 0.12),
+    S.tail(-0.012),
+    C.trim,
+    M.Fabric,
+    [dense(pane, 0.1)],
+    0.13,
+  );
   b.tag = Z.Glass;
   sheet(b, 1, dense(pane, 0.1), S.tail(0.001), C.glass, M.Glass, [], 0.18);
   gap(b, lay(closed(dense(border(GATE, TOP, 0), 0.08)), S.tail(0.001)), Z.Rear, 0.0035);
@@ -726,12 +844,7 @@ function tail(b: VehicleBuilder): void {
     lamps(b, s);
   }
   // Door handle on the left, and the lock over the spare's edge.
-  const pull = S.tail(0.002)(0.545, 0.735);
-  b.push().translate(pull.x, pull.y, pull.z).rotate(-0.14, 0, 0);
-  b.block(0, -0.002, 0, 0.13, 0.05, 0.006, C.shade, M.Paint, Z.Rear, 0.004);
-  b.block(0, 0, 0.02, 0.24, 0.032, 0.018, C.paint, M.Paint, Z.Rear, 0.008);
-  for (const d of [-0.1, 0.1]) b.block(d, 0, 0.01, 0.034, 0.03, 0.022, C.paint, M.Paint, Z.Rear, 0.008);
-  b.pop();
+  handle(b, 1, (u, dy, out) => S.tail(out)(0.545 + u, 0.735 + dy), Z.Rear);
   const lock = S.tail(0)(0.345, 0.755);
   b.rod(lock, lock.clone().add(v(0, 0, 0.006)), 0.014, C.rubber, M.Rubber, Z.Rear);
   spoiler(b);
@@ -797,26 +910,53 @@ function lamps(b: VehicleBuilder, s: number): void {
 
 /** The lip over the back window: its clear coat has gone and left it brown. */
 function spoiler(b: VehicleBuilder): void {
-  const xs = [0, 0.15, 0.3, 0.42, 0.5, 0.545, 0.57];
+  const xs = [0, 0.15, 0.3, 0.42, 0.5, 0.54, 0.562, 0.574, 0.58];
+  // Its section: height and distance back, from the roof over the top to the underside.
+  const top = [
+    [1.374, -0.06],
+    [1.39, 0],
+    [1.392, 0.05],
+    [1.384, 0.086],
+    [1.372, 0.098],
+  ];
+  const low = [
+    [1.372, 0.098],
+    [1.328, 0.09],
+    [1.32, 0.04],
+    [1.32, -0.03],
+  ];
   for (const s of sides) {
-    const row = (y: number, back: number) =>
+    const row = ([height, behind]: number[], n: number) =>
       xs.map((x) => {
-        const drop = 0.016 * (x / 0.57) ** 4,
-          turn = 0.07 * (x / 0.57) ** 6;
-        return v(s * x, y - drop, 2.075 + back - turn);
+        const f = x / 0.58,
+          turn = 0.06 * f ** 6,
+          // The ends round off and close.
+          shut = Math.sqrt(1 - ease(x, 0.54, 0.58) ** 2),
+          y = mix(1.335, height - 0.016 * f ** 4, shut),
+          z = 2.075 + mix(0.02, behind, shut) - turn,
+          at = Math.min(z, tailTop(x)),
+          roof = S.roofAt(x / S.sideAt(S.roofEdge(at), Math.min(at, 1.95)), at);
+        // The front edge dips into the roof, and the top never drops below it.
+        if (n === 0) return v(s * x, roof - 0.003, z - 0.008);
+        return v(s * x, height > 1.37 && shut > 0.5 ? Math.max(y, roof + 0.004) : y, z);
       });
     b.tag = Z.Rear;
     quilt(
       b,
-      [row(1.374, -0.06), row(1.39, 0), row(1.392, 0.05), row(1.384, 0.086), row(1.372, 0.098)],
+      [top[0], ...top].map((p, n) => row(p, n)),
       -s,
       C.copper,
       M.Paint,
       true,
     );
-    quilt(b, [row(1.372, 0.098), row(1.328, 0.09), row(1.32, 0.04)], -s, C.bare, M.Paint, true);
-    const end = [row(1.374, -0.06), row(1.39, 0), row(1.384, 0.086), row(1.335, 0.088)].map((r) => r[6]);
-    press(b, [end.slice(0, 2), [end[3], end[2]]], v(s, 0, 0), C.copper);
+    quilt(
+      b,
+      low.map((p) => row(p, 1)),
+      -s,
+      C.bare,
+      M.Paint,
+      true,
+    );
   }
   b.block(0, 1.355, 2.174, 0.27, 0.026, 0.01, C.red, M.Red, Z.Rear, 0.004);
 }

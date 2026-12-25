@@ -1,6 +1,6 @@
 // node_modules/.bin/vite-node checks/prado.mjs
 import assert from 'node:assert/strict';
-import { Raycaster, Vector3 } from 'three';
+import { DoubleSide, Raycaster, Vector3 } from 'three';
 import { vehicles } from '../src/data/vehicles.ts';
 import { engineSynthTunings } from '../src/data/audio.ts';
 import { hitchPoint } from '../src/data/trailers.ts';
@@ -86,6 +86,39 @@ for (const x of [-0.5, -0.2, 0.05, 0.38])
     assert.equal(hit.face.materialIndex, M.Glass, 'nothing in front of the windscreen');
   }
 
+// Panels are drawn from one side only, so none may show its back: not from the driver's seat, nor from outside.
+const materials = [model.body.material].flat();
+const oneSided = materials.map((m) => m.side !== DoubleSide);
+const drawn = materials.map((m) => m.side);
+materials.forEach((m) => (m.side = DoubleSide));
+const showsBack = (origin, direction) => {
+  const hit = first(origin, direction);
+  return !!hit && oneSided[hit.face.materialIndex] && hit.face.normal.dot(direction) > 0;
+};
+let looks = 0,
+  backs = 0;
+for (let turn = 0; turn < 360; turn += 6)
+  for (let tilt = -72; tilt <= 78; tilt += 6) {
+    const a = (turn * Math.PI) / 180,
+      b = (tilt * Math.PI) / 180;
+    const way = new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b));
+    looks++;
+    if (showsBack(eye, way)) backs++;
+  }
+for (const y of [0.4, 1.3, 3])
+  for (let turn = 0; turn < 360; turn += 45) {
+    const a = (turn * Math.PI) / 180,
+      from = new Vector3(6 * Math.sin(a), y, 6 * Math.cos(a));
+    for (let across = -0.8; across <= 0.8; across += 0.4)
+      for (let up = 0.1; up <= 1.4; up += 0.26)
+        for (let along = -2.2; along <= 2.3; along += 0.5) {
+          looks++;
+          if (showsBack(from, new Vector3(across, up, along).sub(from))) backs++;
+        }
+  }
+materials.forEach((m, i) => (m.side = drawn[i]));
+assert.ok(backs / looks < 0.002, `${backs} of ${looks} looks land on the back of a panel`);
+
 // Check both shoulders of each tyre against the guards, with the axles level and fully crossed up.
 const bump = t.wheels[0].y - t.suspensionRestLength + t.suspensionTravel;
 const droop = bump - 2 * (t.suspensionTravel + t.crawling.extraDroop);
@@ -121,4 +154,6 @@ assert.ok(run.update({ phase: 'finished', time: 43, retryAt: 0, retries: 0 }).ne
 assert.equal(loadBest(challenges.hutrun, t.id, store).time, 43);
 assert.equal(loadBest(challenges.hutrun, 'rangie', store), null);
 assert.ok(rations.prado > 0);
-console.log('Prado drivetrain, springs, lamps, tyre clearance, winch, hitch, dash and scores passed.');
+console.log(
+  'Prado drivetrain, springs, lamps, tyre clearance, closed panels, winch, hitch, dash and scores passed.',
+);

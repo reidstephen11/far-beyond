@@ -4,7 +4,7 @@ import { press } from './bodyPanels';
 import { ROUND_BEND, cleanGeometry, continuousTube } from './bodyRefinement';
 import { fairlead, spin } from './broncoGear';
 import { closed, quilt, rounded, sheet, well, type Line } from './measuredPanels';
-import { mirrorHead } from './mirrors';
+import { mirrorGlass } from './mirrors';
 import { pradoColors as C, pradoPlate, print } from './pradoPaint';
 import * as S from './pradoShape';
 import { mountSpare } from './spares';
@@ -35,13 +35,25 @@ const BAR: [x: number, z: number, top: number, chin: number, foot: number][] = [
 
 function bar(b: VehicleBuilder, tuning: VehicleTuning): void {
   const paint = C.powder;
+  // Folded plate has a back as well: it shows through the wheel openings and from underneath.
+  const plate = (rows: V[][], out: V) => {
+    press(b, rows, out, paint, M.Rubber);
+    const inside = out.clone().normalize().multiplyScalar(-0.004);
+    press(
+      b,
+      rows.map((row) => row.map((p) => p.clone().add(inside))),
+      out.clone().negate(),
+      paint,
+      M.Rubber,
+    );
+  };
   for (const s of sides) {
     b.tag = Z.Front;
     const p = (i: number, y: number, back = 0) => v(s * BAR[i][0], y, BAR[i][1] + back);
     for (let i = 1; i < BAR.length; i++) {
       const pair = [i - 1, i];
       const row = (f: (n: number) => V) => pair.map(f);
-      const strip = (rows: V[][], out: V) => press(b, rows, out, paint, M.Rubber);
+      const strip = plate;
       strip([row((n) => p(n, BAR[n][2], 0.17)), row((n) => p(n, BAR[n][2], 0.016))], v(0, 1, 0));
       strip([row((n) => p(n, BAR[n][2], 0.016)), row((n) => p(n, BAR[n][2] - 0.014, 0))], v(s * 0.3, 1, -1));
       strip(
@@ -60,25 +72,16 @@ function bar(b: VehicleBuilder, tuning: VehicleTuning): void {
       p(4, 0.236),
     ];
     for (let i = 2; i < wing.length; i++)
-      press(
-        b,
+      plate(
         [
-          [wing[0], wing[i - 1]],
-          [wing[0], wing[i]],
+          [wing[i - 1], wing[0]],
+          [wing[i], wing[0]],
         ],
         v(s, 0, 0),
-        paint,
-        M.Rubber,
       );
     const rim = wing.map((q) => v(q.x - s * 0.1, q.y, q.z));
     for (let i = 1; i < wing.length; i++)
-      press(
-        b,
-        [wing.slice(i - 1, i + 1), rim.slice(i - 1, i + 1)],
-        v(0, i === 1 ? 1 : -1, i === 1 ? 0 : 1),
-        paint,
-        M.Rubber,
-      );
+      plate([wing.slice(i - 1, i + 1), rim.slice(i - 1, i + 1)], v(0, i === 1 ? 1 : -1, i === 1 ? 0 : 1));
 
     // A sunken panel in each wing, with a fog lamp and a small round indicator.
     const [a, c] = [BAR[2], BAR[3]];
@@ -106,8 +109,19 @@ function bar(b: VehicleBuilder, tuning: VehicleTuning): void {
     b.tag = Z.Front;
     sheet(b, s, panel, (t, y) => face(t, y, 0.0015), C.black, M.Rubber, [], 0.1);
     const round = (t: number, y: number, r: number, color: THREE.Color, slot: typeof b.slot) => {
-      b.rod(face(t, y), face(t, y, 0.01), r + 0.008, C.black, M.Rubber, Z.Front);
-      b.rod(face(t, y), face(t, y, 0.014), r, color, slot, Z.Front);
+      const disc = (out: number, radius: number, tint: THREE.Color, material: typeof b.slot) => {
+        const p = face(t, y, out);
+        b.slot = material;
+        b.tag = Z.Front;
+        b.push()
+          .translate(p.x, p.y, p.z)
+          .rotate(0, Math.atan2(s * Math.abs(nx), -Math.abs(nz)), 0);
+        b.geometry(new THREE.CircleGeometry(radius, 32), tint);
+        b.pop();
+      };
+      disc(0.003, r + 0.008, C.chrome, M.Metal);
+      disc(0.0045, r + 0.003, C.black, M.Rubber);
+      disc(0.006, r, color, slot);
     };
     round(0.32, 0.303, 0.036, C.steel, M.Lamp);
     round(0.72, 0.322, 0.026, C.lamp, M.Amber);
@@ -241,7 +255,9 @@ function rear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
     [0.888, 2.13, 0.431],
     [0.898, 2.02, 0.43],
     [0.908, 1.93, 0.429],
-    [0.922, 1.878, 0.428],
+    // Two stations on the back edge of the flare: level with it, then tucked under.
+    [0.92, 1.89, 0.43],
+    [0.92, 1.88, 0.43],
   ];
   const foot = (z: number) => 0.05 - 0.02 * THREE.MathUtils.smoothstep(-z, -2.3, -1.95);
   for (const s of sides) {
@@ -250,12 +266,17 @@ function rear(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.BufferGeome
         c = line[Math.min(line.length - 1, i + 1)],
         l = Math.hypot(c[0] - a[0], c[1] - a[1]);
       const [x, z, top] = line[i];
-      if (i === line.length - 1) {
-        // Its front end meets the back edge of the flare.
+      const tucked = i === line.length - 1;
+      if (i >= line.length - 2) {
         const y = mix(top, foot(z), t),
           k = THREE.MathUtils.clamp((0.43 - y) / 0.37, 0, 1),
-          out1 = Math.sin((k * Math.PI) / 2) ** 0.85;
-        return v(s * (mix(x, S.FLARE, out1) + Math.min(out, 0) - 0.004), y, mix(1.885, 1.836, k));
+          root = S.sideAt(0.43, 1.895) + 0.009,
+          wide = mix(root, S.FLARE, Math.sin((k * Math.PI) / 2) ** 0.85);
+        return v(
+          s * (wide + (tucked ? -0.006 : 0.0004) + Math.min(out, 0) * 0.5),
+          y,
+          mix(1.895, 1.862, k) - (tucked ? 0.03 : 0),
+        );
       }
       const nx = i ? -(c[1] - a[1]) / l : 0,
         nz = i ? (c[0] - a[0]) / l : 1;
@@ -389,12 +410,32 @@ function boards(b: VehicleBuilder): void {
         edge(-0.008, 0.004),
         edge(-0.035, 0),
         edge(-0.055, 0.014),
-        plan.map(([z]) => v(s * 0.8, y - 0.055, z)),
       ],
       v(s, 0.4, 0),
       C.black,
       M.Rubber,
     );
+    press(
+      b,
+      [edge(-0.055, 0.014), plan.map(([z]) => v(s * 0.8, y - 0.055, z))],
+      v(0, -1, 0),
+      C.black,
+      M.Rubber,
+    );
+    for (const [z, x, way] of [
+      [plan[0][0], plan[0][1], -1],
+      [plan[5][0], plan[5][1], 1],
+    ])
+      press(
+        b,
+        [
+          [v(s * 0.8, y, z), v(s * (x - 0.004), y - 0.004, z)],
+          [v(s * 0.8, y - 0.055, z), v(s * (x - 0.014), y - 0.055, z)],
+        ],
+        v(0, 0, way),
+        C.black,
+        M.Rubber,
+      );
     for (let i = 0; i < 22; i++) {
       const z = -0.7 + i * 0.072;
       b.block(s * 0.925, y + 0.003, z, 0.075, 0.007, 0.03, C.powder, M.Rubber, Z.Sides);
@@ -423,8 +464,23 @@ function boards(b: VehicleBuilder): void {
     }
     shell.computeVertexNormals();
     b.geometry(shell, C.chrome);
+    // The black rim behind it and the glass, to the same outline.
+    for (const [wide, high, deep, z, color, slot] of [
+      [0.109, 0.088, 0.016, 0.006, C.black, M.Rubber],
+      [0.099, 0.078, 0.004, 0.015, mirrorGlass, M.Mirror],
+    ] as const) {
+      const slab = new THREE.CylinderGeometry(1, 1, deep, 40).rotateX(Math.PI / 2);
+      const p = slab.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        const [x, y] = [p.getX(i), p.getY(i)],
+          square = (n: number) => Math.sign(n) * Math.abs(n) ** 0.5;
+        p.setXYZ(i, square(x) * wide, square(y) * high, p.getZ(i) + z);
+      }
+      slab.computeVertexNormals();
+      b.slot = slot;
+      b.geometry(slab, color);
+    }
     b.pop();
-    mirrorHead(b, s, v(head.x, head.y, head.z + 0.006), 0.2, 0.158, 0.016, C.black, 0.15);
   }
 }
 
@@ -564,7 +620,7 @@ function snorkel(b: VehicleBuilder): void {
     b.block(0, 0.004 + i * 0.021, -0.073, 0.096, 0.004, 0.005, C.powder, M.Rubber, Z.Sides);
   b.pop();
   const hold = v(0.742, 1.19, -0.33);
-  b.block(hold.x - 0.02, hold.y, hold.z, 0.06, 0.024, 0.05, C.rubber, M.Rubber, Z.Sides, 0.004);
+  b.block(hold.x + 0.004, hold.y, hold.z, 0.04, 0.024, 0.05, C.rubber, M.Rubber, Z.Sides, 0.004);
 }
 
 // --- Chassis --------------------------------------------------------------------------------------
@@ -596,6 +652,8 @@ function underside(b: VehicleBuilder): void {
     // Body mounts, inner sills, and the walls ahead of and behind each tyre.
     for (const z of [-0.6, 0.15, 0.75])
       b.block(s * 0.62, 0.055, z, 0.4, 0.05, 0.06, C.chassis, M.Metal, Z.Trim, 0.006);
+    // Closes the front of the wheel opening behind the bar.
+    b.block(s * 0.625, 0.315, -1.86, 0.45, 0.19, 0.012, C.well, M.Rubber, Z.Trim);
     b.block(s * 0.64, 0.3, -0.89, 0.46, 0.42, 0.012, C.well, M.Rubber, Z.Trim);
     b.block(s * 0.375, 0.33, -1.38, 0.012, 0.42, 1.0, C.well, M.Rubber, Z.Trim);
     b.block(s * 0.68, 0.26, 0.93, 0.4, 0.4, 0.012, C.well, M.Rubber, Z.Trim);

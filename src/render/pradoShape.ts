@@ -85,7 +85,8 @@ const SHARP = 7;
 export function sideAt(y: number, z: number): number {
   const wide = plan(z - lean(y, z));
   const door = wide + section(y);
-  const back = ease(z, COWL, -0.8);
+  // The roll ends at the foot of the windscreen pillar.
+  const back = ease(z, COWL, -0.866);
   if (back >= 1) return door;
   const start = shoulder(z) - deep(z);
   if (y <= start) return door;
