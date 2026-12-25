@@ -389,15 +389,24 @@ export function tyreView(scene) {
       columns.push(axis.clone().divideScalar(scale));
     }
     box.axes.set(
-      columns[0].x, columns[1].x, columns[2].x,
-      columns[0].y, columns[1].y, columns[2].y,
-      columns[0].z, columns[1].z, columns[2].z,
+      columns[0].x,
+      columns[1].x,
+      columns[2].x,
+      columns[0].y,
+      columns[1].y,
+      columns[2].y,
+      columns[0].z,
+      columns[1].z,
+      columns[2].z,
     );
     // Furthest corner from the lens, along the view direction.
     for (let i = 0; i < 8; i++) {
       corner.copy(box.centre);
       for (let j = 0; j < 3; j++)
-        corner.addScaledVector(columns[j], (i >> j) & 1 ? box.size.getComponent(j) : -box.size.getComponent(j));
+        corner.addScaledVector(
+          columns[j],
+          (i >> j) & 1 ? box.size.getComponent(j) : -box.size.getComponent(j),
+        );
       eye.w = Math.max(eye.w, -corner.z + FADE + 1);
       reach = Math.max(reach, corner.length() + FADE);
     }

@@ -44,7 +44,10 @@ export const finish = expedition
           : 'the hut';
 // The open track counts flags in whichever order they are reached.
 export const points = country
-  ? [[country.home, 'Camp'], ...Array.from({ length: country.target }, (_, i) => [i + 1, 'Flag ' + (i + 1)])]
+  ? [
+      [country.home, 'Camp'],
+      ...Array.from({ length: country.target }, (_, i) => [i + 1, country.run.split + ' ' + (i + 1)]),
+    ]
   : expedition || coffs || fraser || tas
     ? (expedition ? expedition.stages : coffs ? spur.stages : fraser ? island : bogs).map(
         ({ stop, name }) => [stop, name],

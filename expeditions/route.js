@@ -2,6 +2,7 @@ import * as cape from './cape.js';
 import * as moab from './moab.js';
 import * as smoko from '../smoko/route.js';
 import * as flinders from '../flinders/route.js';
+import * as kimberley from '../kimberley/route.js';
 
 const selected =
   !['fraser', 'tasmania'].includes(import.meta.env.MODE) &&
@@ -14,8 +15,10 @@ export const expedition = ['cape', 'cape-york', 'capeyork'].includes(selected)
       ? course(smoko)
       : selected === 'flinders'
         ? flinders
-        : null;
-/** The open track, or null on the ones with a line to follow. */
+        : selected === 'kimberley'
+          ? kimberley
+          : null;
+/** The open track chosen, or null on the ones with a line to follow. */
 export const country = expedition?.open ? expedition : null;
 
 export function course(route) {

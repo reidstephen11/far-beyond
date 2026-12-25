@@ -1,13 +1,14 @@
 // How much open sky each point of the ground sees, and whether distant ground is in the sun.
 import { sunward } from './sky.js';
-import { out as distance } from './circuit.js';
+import { out } from './circuit.js';
 
 const { hypot, max, min, floor, sin, cos, PI, round } = Math;
-export function daylight(g) {
+/** `edge` is how far out the drawn shadow gives way to the shade worked out here. */
+export function daylight(g, { distance = out, edge = 168, toSun = sunward, south = -318 } = {}) {
   const { position, normal, count, height } = g;
-  const out = new Uint8Array(count * 2);
+  const light = new Uint8Array(count * 2);
   const INNER = 214,
-    SOUTH = -318,
+    SOUTH = south,
     STEP = 1.5,
     n = floor((2 * INNER) / STEP) + 1,
     rows = floor((INNER - SOUTH) / STEP) + 1;
@@ -37,7 +38,7 @@ export function daylight(g) {
         s = j * STEP + SOUTH;
       grid[j * n + i] = open(x, height(x, s), s);
     }
-  const far = { x: sunward.x / sunward.y, s: -sunward.z / sunward.y };
+  const far = { x: toSun.x / toSun.y, s: -toSun.z / toSun.y };
   for (let i = 0; i < count; i++) {
     const x = position[3 * i],
       y = position[3 * i + 1],
@@ -58,7 +59,7 @@ export function daylight(g) {
     } else sky = open(x, y, s, 2.4);
     // The drawn shadow covers the station. Work out the shade on the ranges here.
     const r = distance(x, s);
-    if (r > 168) {
+    if (r > edge) {
       let clear = 1;
       for (let k = 1; k < 13; k++) {
         const up = 2.2 * k ** 1.75;
@@ -66,11 +67,11 @@ export function daylight(g) {
         clear = min(clear, 0.5 + over / (1.5 + 0.13 * up));
         if (clear <= 0) break;
       }
-      const k = min(1, max(0, (r - 168) / 20));
+      const k = min(1, max(0, (r - edge) / 20));
       sun = 1 - k * (1 - min(1, max(0, clear)));
     }
-    out[2 * i] = round(255 * min(1, sky * (0.86 + 0.14 * normal[3 * i + 1])));
-    out[2 * i + 1] = round(255 * sun);
+    light[2 * i] = round(255 * min(1, sky * (0.86 + 0.14 * normal[3 * i + 1])));
+    light[2 * i + 1] = round(255 * sun);
   }
-  return out;
+  return light;
 }

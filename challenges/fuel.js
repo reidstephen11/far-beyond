@@ -10,6 +10,7 @@ const fj40 = {
   cape: [0.57, 0.57],
   smoko: [0.43, 0.26], // an estimate, not driven yet
   flinders: [0.8], // an estimate for any five flags and back
+  kimberley: [0.7], // an estimate for any three places and Range Camp
   'moab-hells-gate': [0.11, 0.04],
   'moab-escalator': [0.07, 0.035],
 };

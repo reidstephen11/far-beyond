@@ -66,7 +66,7 @@ export function foliage(name, map, { sway = 0.05, alpha = 0.42, near = 0, glow =
   return mat;
 }
 
-function tube(path, radii, sides, out) {
+export function tube(path, radii, sides, out) {
   const rings = [];
   let up = 0;
   const side = V(1, 0, 0.2),
@@ -103,7 +103,7 @@ function tube(path, radii, sides, out) {
     rings.push(ring);
   });
 }
-const solidify = ({ p, n, uv, i }) => {
+export const solidify = ({ p, n, uv, i }) => {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
@@ -116,7 +116,7 @@ const solidify = ({ p, n, uv, i }) => {
  * One river red gum, about fifteen metres tall: a leaning trunk, a few heavy limbs, drooping ends.
  * `distant` keeps the same tree and leaves out most of the points along and around its wood.
  */
-function gum(seed, phone, distant = false) {
+export function gum(seed, phone, distant = false) {
   const rnd = stream(seed),
     wood = { p: [], n: [], uv: [], i: [] },
     leaves = [];
@@ -216,7 +216,7 @@ function gum(seed, phone, distant = false) {
 }
 
 /** A square of leaves with a crease, so it never disappears edge-on. */
-function card() {
+export function card() {
   const g = new T.PlaneGeometry(1, 1, 2, 2),
     p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, -0.55 * (p.getX(i) ** 2 + p.getY(i) ** 2));
@@ -248,9 +248,93 @@ export function clump(cards, middle, seed) {
   return mergeGeometries(parts);
 }
 
+/** The shapes the river gums are drawn from. */
+export const gums = (phone) => Array.from({ length: phone ? 4 : 6 }, (_, i) => gum(400 + 31 * i, phone));
+/** Plant a river gum at each place in a list, solid enough to winch from. */
+export function grove(scene, obstacles, land, list, options) {
+  const {
+    variants,
+    rnd,
+    wood,
+    phone,
+    updates,
+    trunk = 0xfff4e6,
+    hues = [0xc3cf9a, 0xd0d8a2, 0xb6c796, 0xdcdcaa],
+  } = options;
+  const m = new T.Matrix4(),
+    q = new T.Quaternion(),
+    up = V(0, 1, 0),
+    colour = new T.Color();
+  const leaf = foliage('canopy', gumLeaves(), { sway: 0.035 });
+  const cardShape = card();
+  const cells = new Map();
+  const byKind = variants.map(() => []);
+  for (const t of list) {
+    const kind = floor(rnd() * variants.length),
+      v = variants[kind];
+    t.y = land.height(t.x, t.s);
+    q.setFromAxisAngle(up, rnd() * 6.283);
+    m.compose(V(t.x, t.y, -t.s), q, V(t.size, t.size, t.size));
+    byKind[kind].push({ matrix: m.clone(), tone: rnd() });
+    const [foot, knee, fork] = [v.foot, v.knee, v.fork].map((p) => p.clone().applyMatrix4(m));
+    const r = v.girth * t.size;
+    // The cable goes around the trunk a metre up.
+    const tie = foot.clone().lerp(knee, min(1, (t.y + 1.05 - foot.y) / (knee.y - foot.y)));
+    obstacles.push({ tree: true, x: t.x, s: t.s, r, foot, knee, fork, tie });
+    const key = floor(t.x / 60) + ',' + floor(t.s / 60);
+    if (!cells.has(key)) cells.set(key, []);
+    const hue = hues[floor(rnd() * hues.length)];
+    for (const l of v.leaves) {
+      const k = l.size * t.size;
+      cells.get(key).push({
+        matrix: m.clone().multiply(new T.Matrix4().compose(l.p, l.turn, V(l.size, l.size, l.size))),
+        out: l.out.clone().applyQuaternion(q),
+        deep: l.deep,
+        hue,
+        tone: 0.84 + 0.3 * rnd(),
+        k,
+      });
+    }
+  }
+  variants.forEach((v, i) => {
+    if (!byKind[i].length) return;
+    const mesh = new T.InstancedMesh(v.wood, wood, byKind[i].length);
+    byKind[i].forEach((t, j) => {
+      mesh.setMatrixAt(j, t.matrix);
+      mesh.setColorAt(j, colour.setHex(trunk).multiplyScalar(0.78 + 0.28 * t.tone));
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    updates.push(
+      crowd(mesh, [
+        [v.wood, 3],
+        [gum(400 + 31 * i, phone, true).wood, Infinity],
+      ]),
+    );
+  });
+  for (const group of cells.values()) {
+    if (!group.length) continue;
+    const g = cardShape.clone(),
+      bulge = new Float32Array(group.length * 4);
+    const mesh = new T.InstancedMesh(g, leaf, group.length);
+    group.forEach((l, j) => {
+      mesh.setMatrixAt(j, l.matrix);
+      mesh.setColorAt(j, colour.setHex(l.hue).multiplyScalar(l.tone));
+      l.out.toArray(bulge, 4 * j);
+      bulge[4 * j + 3] = l.deep;
+    });
+    g.setAttribute('bulge', new T.InstancedBufferAttribute(bulge, 4));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    mesh.name = 'gum leaves';
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+  }
+}
+
 export function trees(scene, obstacles, land, rocks, phone) {
   const rnd = stream(6120);
-  const variants = Array.from({ length: phone ? 4 : 6 }, (_, i) => gum(400 + 31 * i, phone)),
+  const variants = gums(phone),
     updates = [];
   const list = [];
   const spaced = (x, s, gap) => list.every((t) => hypot(t.x - x, t.s - s) > gap);
@@ -298,71 +382,7 @@ export function trees(scene, obstacles, land, rocks, phone) {
     colour = new T.Color();
   const barkMap = bark();
   const wood = new T.MeshLambertMaterial({ name: 'bark', map: barkMap });
-  const leaf = foliage('canopy', gumLeaves(), { sway: 0.035 });
-  const cardShape = card();
-  const cells = new Map();
-  const byKind = variants.map(() => []);
-  for (const t of list) {
-    const kind = floor(rnd() * variants.length),
-      v = variants[kind];
-    t.y = land.height(t.x, t.s);
-    q.setFromAxisAngle(up, rnd() * 6.283);
-    m.compose(V(t.x, t.y, -t.s), q, V(t.size, t.size, t.size));
-    byKind[kind].push({ matrix: m.clone(), tone: rnd() });
-    const [foot, knee, fork] = [v.foot, v.knee, v.fork].map((p) => p.clone().applyMatrix4(m));
-    const r = v.girth * t.size;
-    // The cable goes around the trunk a metre up.
-    const tie = foot.clone().lerp(knee, min(1, (t.y + 1.05 - foot.y) / (knee.y - foot.y)));
-    obstacles.push({ tree: true, x: t.x, s: t.s, r, foot, knee, fork, tie });
-    const key = floor(t.x / 60) + ',' + floor(t.s / 60);
-    if (!cells.has(key)) cells.set(key, []);
-    const hue = [0xc3cf9a, 0xd0d8a2, 0xb6c796, 0xdcdcaa][floor(rnd() * 4)];
-    for (const l of v.leaves) {
-      const k = l.size * t.size;
-      cells.get(key).push({
-        matrix: m.clone().multiply(new T.Matrix4().compose(l.p, l.turn, V(l.size, l.size, l.size))),
-        out: l.out.clone().applyQuaternion(q),
-        deep: l.deep,
-        hue,
-        tone: 0.84 + 0.3 * rnd(),
-        k,
-      });
-    }
-  }
-  variants.forEach((v, i) => {
-    if (!byKind[i].length) return;
-    const mesh = new T.InstancedMesh(v.wood, wood, byKind[i].length);
-    byKind[i].forEach((t, j) => {
-      mesh.setMatrixAt(j, t.matrix);
-      mesh.setColorAt(j, colour.setHex(0xfff4e6).multiplyScalar(0.78 + 0.28 * t.tone));
-    });
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
-    updates.push(
-      crowd(mesh, [
-        [v.wood, 3],
-        [gum(400 + 31 * i, phone, true).wood, Infinity],
-      ]),
-    );
-  });
-  for (const group of cells.values()) {
-    if (!group.length) continue;
-    const g = cardShape.clone(),
-      bulge = new Float32Array(group.length * 4);
-    const mesh = new T.InstancedMesh(g, leaf, group.length);
-    group.forEach((l, j) => {
-      mesh.setMatrixAt(j, l.matrix);
-      mesh.setColorAt(j, colour.setHex(l.hue).multiplyScalar(l.tone));
-      l.out.toArray(bulge, 4 * j);
-      bulge[4 * j + 3] = l.deep;
-    });
-    g.setAttribute('bulge', new T.InstancedBufferAttribute(bulge, 4));
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    mesh.name = 'gum leaves';
-    mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
-  }
+  grove(scene, obstacles, land, list, { variants, rnd, wood, phone, updates });
 
   // Native pines hold on across the stony slopes, thickest in the gullies.
   const cards = [];

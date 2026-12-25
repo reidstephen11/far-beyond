@@ -59,8 +59,8 @@ export function quickPlayURL(random = Math.random) {
   params.set('challenge', pick(runs).id);
   params.set('weather', pick(forecasts).id);
   if (destination === 'moab') params.set('obstacle', pick(climbs).id);
-  // The open track has no direction to reverse.
-  if (destination !== 'flinders' && random() < 0.5) {
+  // The open tracks have no direction to reverse.
+  if (!['flinders', 'kimberley'].includes(destination) && random() < 0.5) {
     params.set('direction', 'reverse');
     if (destination === 'glass') params.set('lookout', pick(lookouts).id);
   }
@@ -376,7 +376,7 @@ export async function chooseVehicle() {
   function imageSource(course, i = index, style = willysStyle) {
     const [vehicleId] = fleet[i];
     const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
-    if (['cape', 'moab', 'coffs', 'flinders', 'smoko'].includes(course))
+    if (['cape', 'moab', 'coffs', 'flinders', 'smoko', 'kimberley'].includes(course))
       return './garage/' + course + '/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.webp'];
     if (course === 'tas') return imageFor(id);

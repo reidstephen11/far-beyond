@@ -1,6 +1,7 @@
 import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from './tyreWater.js';
 import { expedition, country } from '../expeditions/route.js';
 import { landscape as openCountry } from '../flinders/land.js';
+import { landscape as riverCountry } from '../kimberley/land.js';
 import { branchShape, leafSpray } from './treeShapes.js';
 import { shard } from '../crossing/rockForms.js';
 import { landscape as expeditionLandscape } from '../expeditions/land.js';
@@ -670,7 +671,7 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
-  if (country) return openCountry(scene, sun);
+  if (country) return (country.id === 'kimberley' ? riverCountry : openCountry)(scene, sun);
   if (expedition?.id === 'smoko') return highCountry(scene, sun, canopy, stoneMap);
   if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
   if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);

@@ -59,6 +59,13 @@ export const courses = {
     detail: 'River, logs and ledges · Up through the cloud',
     pin: [81.46, 81.78], // near Dargo, 147.3 E, 37.3 S
   },
+  kimberley: {
+    name: 'The Kimberley',
+    slug: 'kimberley',
+    region: 'WA · Pentecost River',
+    detail: 'Clear water · Choose your own way across',
+    pin: [39.8, 16.2], // near El Questro, 127.9 E, 15.7 S
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',
@@ -89,7 +96,8 @@ export function trackPicker(panel, imageSource, showPhoto, select) {
     const button = document.createElement('button');
     button.id = id;
     button.setAttribute('aria-label', course.name + ', ' + course.region);
-    button.innerHTML = '<img alt=""><span>0' + (i + 1) + '</span><b>' + course.name + '</b>';
+    button.innerHTML =
+      '<img alt=""><span>' + String(i + 1).padStart(2, '0') + '</span><b>' + course.name + '</b>';
     button.onfocus = button.onclick = () => preview(id);
     row.append(button);
     return { id, button, pin };

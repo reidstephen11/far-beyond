@@ -23,7 +23,10 @@ export function creekLight(renderer, scene) {
   eye.position.set(3.4, 1.45, -36);
   if (expedition) eye.position.set(0, 2.2, -15);
   if (expedition?.id === 'smoko') eye.position.set(0, 3.7, -12);
-  if (expedition?.open) eye.position.set(0, expedition.height(0, 14) + 2.2, -14);
+  if (expedition?.open) {
+    const [x, s, y] = expedition.eye ?? [0, 14, expedition.height(0, 14) + 2.2];
+    eye.position.set(x, y, -s);
+  }
   if (coffs) eye.position.set(0, 8.1, -13);
   if (fraser) eye.position.set(0, 2.6, -21);
   if (tas) eye.position.set(0, 1.6, -21);
