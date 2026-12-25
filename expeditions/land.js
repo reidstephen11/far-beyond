@@ -3,7 +3,7 @@ import { expedition as route } from './route.js';
 import { ramp } from './profile.js';
 import { grain } from '../tasmania/grain.js';
 import { creekCountry } from './creeks.js';
-import { sandstone, slickrock } from './sandstone.js';
+import { fineColumns, sandstone, slickrock } from './sandstone.js';
 import { waymarks, scrub } from './markers.js';
 
 const { sin, cos, abs, max, min } = Math;
@@ -209,6 +209,7 @@ export function landscape(scene, sun, plants, stoneMap) {
   const land = new T.Mesh(g, cape ? soilMaterial(stoneMap(), axle) : utah.mat);
   land.name = 'ford terrain';
   land.userData.wide = true;
+  if (utah && globalThis.window?.tvConvoy) land.userData.fine = fineColumns;
   land.receiveShadow = land.castShadow = true;
   scene.add(land);
   const height = surfaceHeight(g);

@@ -77,3 +77,61 @@ for (const rows of [2170, 2750]) {
   }
   console.log(rows, 'rows checked, shared edges intact, trees restored on return.');
 }
+
+// Hell's Gate and The Escalator skip columns as well as rows. Every length must still meet its
+// neighbours, whichever detail each one uses, and cover the same ground.
+{
+  const scene = new T.Scene();
+  const cols = 184,
+    rows = 1500;
+  const road = new T.Mesh(new T.PlaneGeometry(cols, rows * 0.08, cols, rows).rotateX(-Math.PI / 2));
+  road.name = 'ford terrain';
+  road.userData.fine = [34, 150];
+  scene.add(road);
+  const update = tvScenery(scene);
+  const lengths = scene.children.filter((m) => m !== road && m.material === road.material);
+  const camera = new T.PerspectiveCamera();
+  const p = road.geometry.attributes.position;
+  const counts = new Set();
+  for (const z of [-60, -20, 0, 33, 60]) {
+    camera.position.z = z;
+    update(camera);
+    const edges = new Map();
+    let area = 0;
+    for (const { geometry: g, visible } of lengths) {
+      if (!visible) continue;
+      const { start, count } = g.drawRange;
+      const last = Math.min(g.index.count, start + count);
+      counts.add(last - start);
+      for (let i = start; i < last; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => g.index.getX(i + k));
+        const up =
+          (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) -
+          (p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a));
+        assert.ok(up > 0, 'Every triangle faces up');
+        area += up / 2;
+        for (const [u, v] of [
+          [a, b],
+          [b, c],
+          [c, a],
+        ])
+          edges.set(u + ',' + v, true);
+      }
+      if (g.boundingSphere.center.distanceTo(camera.position) < 10)
+        assert.equal(g.index, road.geometry.index);
+    }
+    assert.ok(Math.abs(area - cols * rows * 0.08) < 0.01);
+    for (const key of edges.keys()) {
+      const [u, v] = key.split(',').map(Number);
+      if (edges.has(v + ',' + u)) continue;
+      const outside =
+        [u, v].every((i) => i % (cols + 1) === 0) ||
+        [u, v].every((i) => i % (cols + 1) === cols) ||
+        [u, v].every((i) => i <= cols) ||
+        [u, v].every((i) => i >= rows * (cols + 1));
+      assert.ok(outside, 'No gaps between lengths');
+    }
+  }
+  assert.ok(counts.size >= 3);
+  console.log('Sandstone lengths meet without gaps at all three levels of detail.');
+}

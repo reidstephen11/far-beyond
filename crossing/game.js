@@ -57,6 +57,7 @@ import { cameraPresets } from '../src/data/camera.ts';
 import { jackTuning } from '../src/data/tools.ts';
 import { sceneryQuality } from './sceneryQuality.js';
 import { tvScenery } from './tvScenery.js';
+import { depthFirst } from './depthFirst.js';
 import { sharpness } from './sharpness.js';
 const $ = (id) => document.getElementById(id);
 /** Online starting spots on Wire Ridge, by seat: [distance up the track, metres right of centre]. */
@@ -323,6 +324,8 @@ async function play() {
   ]);
   if (window.tvConvoy) quality?.set(true);
   const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
+  // Only the default morning has the light through the mist that makes the leaves slow to draw.
+  if (window.tvConvoy && fraser && !weather) depthFirst(scene, ['canopy', 'fern']);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].

@@ -29,6 +29,33 @@ const gtCrownTints = [0xf4f2e6, 0xe9edda, 0xf1efe0, 0xe2e7d0],
   gtScapeTints = [0xf6f1de, 0xefe9d2, 0xfaf6e8],
   gtTrunkTints = [0x5c5148, 0x4a4038, 0x6d5f50, 0x534a40];
 
+// On the TV, sections of forest further off than this use simpler shapes.
+const FAR = 30;
+// The same corners, joined by fewer triangles.
+function thinner(g, index, count = Infinity) {
+  const thin = new T.BufferGeometry().setIndex(index);
+  for (const [name, attribute] of Object.entries(g.attributes)) thin.setAttribute(name, attribute);
+  thin.setDrawRange(0, count);
+  return thin;
+}
+function simpler({ geometry: g, material }, poles) {
+  if (material.name === 'bark' && g.type === 'CylinderGeometry') return poles;
+  if (material.name === 'sedge') return thinner(g, null, 20 * 3); // 20 of the 34 blades.
+  // The dead leaves under the crown are the last of its 100.
+  if (material.name === 'grass-tree-crown') return thinner(g, null, 60 * 36);
+  if (material.name !== 'fern') return null;
+  // Half the bends along each frond.
+  const { widthSegments: across, heightSegments: along } = g.parameters;
+  const indices = [];
+  for (let row = 0; row < along; row += 2)
+    for (let i = 0; i < across; i++) {
+      const a = row * (across + 1) + i,
+        b = Math.min(along, row + 2) * (across + 1) + i;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  return thinner(g, new T.Uint16BufferAttribute(indices, 1));
+}
+
 // Build in short sections. Only nearby sections need to draw or cast shadows.
 function scatter(group, [geometry, material], count, shadow = true) {
   const mesh = new T.InstancedMesh(geometry, material, count);
@@ -103,7 +130,8 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
   // carry their own vertex-coloured materials and need the island light too.
   for (const pair of [bark, crown, palm, tussock, litter, gtCrownPair, gtScapePair]) light(pair[1]);
   const patches = [],
-    grass = wheelMarks();
+    grass = wheelMarks(),
+    poles = globalThis.window?.tvConvoy && new T.CylinderGeometry(0.66, 1, 1, 5, 1, true);
   const rot = (a, p = 0, z = 0) => new T.Euler(p, a, z, 'YXZ');
   const turn = () => rnd() * 2 * PI;
   const side = () => (rnd() < 0.5 ? -1 : 1);
@@ -111,7 +139,8 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     const group = new T.Group();
     group.visible = lo < 116;
     scene.add(group);
-    patches.push({ lo, group });
+    const shapes = [];
+    patches.push({ lo, group, shapes });
     const wood = scatter(group, bark, 1950),
       leaf = scatter(group, crown, 2050);
     const fern = scatter(group, palm, 1840),
@@ -387,11 +416,20 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         );
       }
     }
+    if (poles)
+      for (const mesh of group.children) {
+        const far = simpler(mesh, poles);
+        if (far) shapes.push({ mesh, near: mesh.geometry, far });
+      }
   }
   return (t, c) => {
     gust.value.set(t, 0.2);
     grass.press(t, c);
     const reach = c.s < 82 ? 161 : c.s > 520 ? 215 : 108;
-    for (const { lo, group } of patches) group.visible = lo < c.s + reach && lo + 48 > c.s - reach;
+    for (const { lo, group, shapes } of patches) {
+      group.visible = lo < c.s + reach && lo + 48 > c.s - reach;
+      const distant = lo > c.s + FAR || lo + 48 < c.s - FAR;
+      for (const { mesh, near, far } of shapes) mesh.geometry = distant ? far : near;
+    }
   };
 }
