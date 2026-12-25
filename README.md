@@ -156,7 +156,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/fj40.mjs` checks the FJ40’s size against Toyota’s figures, its lamps, bumper, winch, tow ball, snorkel, roof, dashboard, windscreen, spares and boards.
-- `node_modules/.bin/vite-node checks/bronco.mjs` checks the 1972 Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
+- `node_modules/.bin/vite-node checks/bronco.mjs` checks the 1972 Bronco’s V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, see-through panels, winch, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/bigBronco.mjs` checks the Bronco ’79’s wheelbase, gears, lumpy idle, lights, dashboard, trailer hitch, separate scores and that its 42-inch tyres clear the body at full bump and full lock.
 - `node_modules/.bin/vite-node checks/f150.mjs` checks the F-150’s wheelbase, V8, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/prado.mjs` checks the Prado’s wheelbase, tyres, gears, springs, lamps, dashboard, tyre clearance, spare, boards, winch, trailer hitch and separate scores.
