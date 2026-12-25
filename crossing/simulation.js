@@ -290,6 +290,8 @@ export function create(
       waterLevelOffset: 0,
       churn,
       skidGrip: tas ? bogland.skidGrip : undefined,
+      crust: country?.crust,
+      flood: country?.flood,
     },
   );
   const rates = v.tuning.steering;
@@ -375,7 +377,8 @@ function read(c) {
               : Math.abs(river(t.x, t.s)) < 15
                 ? Math.max(0, -t.h)
                 : 0;
-    t.soft = softness(t.x, t.s);
+    // Broken salt is mud underneath.
+    t.soft = Math.max(softness(t.x, t.s), w.bog);
     t.contact = w.contact;
     c.depth += t.depth / 4;
     if (tas && w.contact) c.deepest = Math.max(c.deepest ?? 0, t.depth);
@@ -408,7 +411,13 @@ export function operate(c, key, sound) {
     w = c.winch;
   // A restriction challenge switches a control off (challenges/challenge.js).
   if (c.banned?.[key]) return c.banned[key];
-  if (recoveryTools && ['boards', 'behind', 'collect'].includes(key)) return recovery(c, key);
+  if (recoveryTools && ['boards', 'behind', 'collect'].includes(key)) {
+    const carried = c.tools.planks.carried,
+      news = recovery(c, key);
+    // Laying boards on salt means digging the wheels out first. Spinning them fills the holes again.
+    if (v.env.crust && c.tools.planks.carried < carried) v.dugGround = { x: c.x, z: -c.s, relief: 1 };
+    return news;
+  }
   if (key === 'range') {
     const why = v.rangeShiftReason();
     if (why) return why;

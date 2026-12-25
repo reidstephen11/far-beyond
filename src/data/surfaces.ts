@@ -13,6 +13,8 @@ export const SurfaceId = {
   SoftBed: 10,
   /** A recovery board's top: toothed plastic, pressed steel or a ladder's slots (v2.42). */
   Board: 11,
+  /** The crust of a salt lake, over wet mud. See `VehicleEnv.crust` for what breaks it. */
+  Salt: 12,
 } as const;
 export type SurfaceId = (typeof SurfaceId)[keyof typeof SurfaceId];
 
@@ -153,6 +155,19 @@ export const surfaces: Record<SurfaceId, SurfaceDef> = {
     wetGripLoss: 0,
     dirtRate: -0.05,
   },
+  // Fast and fairly grippy while the crust holds. What happens once a wheel goes through it is
+  // worked out for each wheel (saltTuning).
+  [SurfaceId.Salt]: {
+    id: SurfaceId.Salt,
+    name: 'Salt crust',
+    grip: 0.8,
+    rollingResistance: 0.03,
+    sink: 0,
+    dust: true,
+    spray: false,
+    wetGripLoss: 0.25,
+    dirtRate: 0.004,
+  },
   [SurfaceId.Wood]: {
     id: SurfaceId.Wood,
     name: 'Timber plank',
@@ -234,6 +249,32 @@ export const waterLift = {
   /** Share of that creep while standing still (it rises to all of it by 1.5 m/s). */
   standingCreep: 0.75,
 };
+
+/**
+ * A wheel on a salt lake. The crust carries a truck that keeps moving. Stand still, crawl or spin a
+ * wheel and it goes through into the mud. `bog` is how far down a wheel is, 0 to 1.
+ */
+export const saltTuning = {
+  /** A wheel all the way down has sunk by this share of its radius, which puts the sills on the salt. */
+  depth: 0.62,
+  /** Share of that depth lost each second at a standstill, and to a fully spinning wheel, on the weakest crust. */
+  standing: 0.15,
+  spinning: 0.8,
+  /** Speed (m/s) at which the crust carries the truck: on the firmest salt, and how much more on the weakest. */
+  carry: 3.4,
+  carryWeak: 6.5,
+  /** Drag of wet salt on a wheel riding on top, as a share of its load on the weakest crust. */
+  cling: 0.3,
+  /** Depth climbed back out of per metre travelled at speed. */
+  climb: 0.045,
+  /** Depth lost each second once the wheel is on firm ground or a recovery board. */
+  firm: 1.6,
+  /** Drag as a share of the wheel's load: this much times the depth, and times its square. */
+  drag: 0.1,
+  dragDeep: 0.72,
+  /** Share of its grip a wheel has lost at the bottom of its hole. */
+  gripLoss: 0.5,
+} as const;
 
 /** When the current has taken the vehicle (an episode ends on Mild and Realistic damage). */
 export const sweptTuning = {

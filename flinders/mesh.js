@@ -2,13 +2,13 @@
 // ones where `detail` asks for it, and spreading out towards the horizon beyond the edges.
 const { floor, min, max, hypot } = Math;
 export const CELL = 2;
-function spread(from, to) {
+function spread(from, to, grow, widest) {
   const lines = [],
     beyond = [];
   let at = 0,
     step = CELL;
   while (at < 644) {
-    step = min(9, step * 1.045);
+    step = min(widest, step * grow);
     at += step;
     beyond.push(at);
   }
@@ -20,11 +20,22 @@ function spread(from, to) {
 
 /**
  * `detail(x, s)` gives the squares along each 2 m edge: 1, 2, 4 or 8. `shape(x, s)` gives the height and
- * what the ground is made of.
+ * what the ground is made of. `grow` and `widest` set how fast the squares spread beyond the edges, and
+ * `tile` how many squares along each side are drawn together.
  */
-export function terrainMesh({ west, east, south, north, detail, shape }) {
-  const across = spread(west, east),
-    up = spread(south, north);
+export function terrainMesh({
+  west,
+  east,
+  south,
+  north,
+  detail,
+  shape,
+  grow = 1.045,
+  widest = 9,
+  tile: TILE = 14,
+}) {
+  const across = spread(west, east, grow, widest),
+    up = spread(south, north, grow, widest);
   const n = across.length - 1,
     rows = up.length - 1;
   const first = [across.indexOf(west), up.indexOf(south)],
@@ -116,7 +127,6 @@ export function terrainMesh({ west, east, south, north, detail, shape }) {
     }
 
   // Triangles in square tiles, so distant and hidden ground can be skipped.
-  const TILE = 14;
   const tiles = new Map();
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < n; i++) {

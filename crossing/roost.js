@@ -16,6 +16,7 @@ const kinds = {
   earth: { rate: 260, small: 0.018, large: 0.07, stretch: 0.25 },
   stones: { rate: 180, small: 0.016, large: 0.05, stretch: 0 },
   sand: { rate: 300, small: 0.014, large: 0.045, stretch: 0.3 },
+  salt: { rate: 170, small: 0.012, large: 0.05, stretch: 0 },
 };
 
 /** The kind of dirt under a tyre, or null on rock, timber and recovery boards. */
@@ -27,6 +28,7 @@ export function dirtUnder(surface, boggy) {
   if (boggy || surface === S.Mud || surface === S.BlackSoil) return 'mud';
   if (surface === S.Sand) return 'sand';
   if (surface === S.Gravel) return 'stones';
+  if (surface === S.Salt) return 'salt';
   if (surface === undefined || surfaces[surface].dirtRate > 0) return 'earth';
   return null;
 }
@@ -313,7 +315,9 @@ export function roost(scene, tints) {
       const back =
         dir * Math.min(FASTEST, slip) * (spatter ? 0.5 + 0.35 * Math.random() : 0.3 + 0.4 * Math.random());
       const out = side * Math.random() * (spatter ? 0.12 * Math.abs(back) + 0.2 : 0.7);
-      colour.set(tints[spatter ? kind : kind === 'sand' ? 'sand' : 'dust']).multiplyScalar(spatter ? 0.8 : 1);
+      colour
+        .set(tints[spatter ? kind : kind === 'sand' || kind === 'salt' ? kind : 'dust'])
+        .multiplyScalar(spatter ? 0.8 : 1);
       fine.add(
         w.x - sn * dir * 0.2,
         w.h + w.depth + 0.12,

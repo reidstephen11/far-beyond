@@ -3,9 +3,16 @@ import { grain } from './grain.js';
 import { stream } from '../crossing/fracture.js';
 import { outsideTruck, shellUniforms } from '../crossing/truckShell.js';
 
+// Dark body and pale froth of each kind of water: the fan behind a tyre, then its drops.
+const waters = {
+  peat: ['vec3(.146,.067,.025),vec3(.65,.49,.29)', 'vec3(.085,.036,.014),vec3(.52,.37,.215)'],
+  clear: ['vec3(.11,.29,.26),vec3(.84,.94,.87)', 'vec3(.28,.52,.48),vec3(.9,.98,.94)'],
+  flood: ['vec3(.30,.165,.09),vec3(.86,.72,.58)', 'vec3(.36,.21,.12),vec3(.90,.78,.65)'],
+};
+
 // Water peels off a moving tyre in a fan. Each row follows the same arc at
 // a different launch angle. The thin outer edge breaks into airborne drops.
-function sheets(scene, peat) {
+function sheets(scene, water) {
   const mesh = new T.InstancedBufferGeometry();
   const grid = new T.PlaneGeometry(1, 1, 20, 12);
   mesh.setIndex(grid.index);
@@ -56,11 +63,7 @@ function sheets(scene, peat) {
         float fade=smoothstep(0.,.17,u)*(1.-smoothstep(.81,1.,u));
         float alpha=power*fade*(1.-smoothstep(.43,.82,edge));
         float froth=smoothstep(.24,.68,edge+.49*(n.b-.48));
-        vec3 tint=${
-          peat
-            ? 'mix(vec3(.146,.067,.025),vec3(.65,.49,.29),froth)'
-            : 'mix(vec3(.11,.29,.26),vec3(.84,.94,.87),froth)'
-        };
+        vec3 tint=mix(${waters[water][0]},froth);
         gl_FragColor=vec4(tint*(.58+n.g),alpha*.63);
         #include <colorspace_fragment>
       }`,
@@ -86,8 +89,9 @@ function sheets(scene, peat) {
   };
 }
 
-export function spray(scene, peat = true) {
-  const sheet = sheets(scene, peat);
+/** `peat` also throws mud from tyres out of the water. `kind` picks its colour. */
+export function spray(scene, peat = true, kind = peat ? 'peat' : 'clear') {
+  const sheet = sheets(scene, kind);
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches;
   const limit = coarse ? 390 : 780;
   const geo = new T.BufferGeometry();
@@ -121,11 +125,7 @@ export function spray(scene, peat = true) {
         float r=dot(q,q);
         float a=mix(1.-smoothstep(.38,1.,r),pow(max(0.,1.-r),2.),mist);
         float rim=1.-smoothstep(.0,.33,dot(q+vec2(.2,.32),q+vec2(.2,.32)));
-        vec3 c=${
-          peat
-            ? 'mix(vec3(.085,.036,.014),vec3(.52,.37,.215),min(1.,drop.z))'
-            : 'mix(vec3(.28,.52,.48),vec3(.9,.98,.94),min(1.,drop.z))'
-        };
+        vec3 c=mix(${waters[kind][1]},min(1.,drop.z));
         c+=rim*.29*drop.z*(1.-mist);
         gl_FragColor=vec4(c,a*drop.y);
         #include <colorspace_fragment>

@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { solidAxlePose } from './solidAxle';
 import {
   SurfaceId,
+  saltTuning,
   surfaceGrip,
   surfaces,
   sweptTuning,
@@ -63,6 +64,7 @@ const SIDE_SLIP: Partial<Record<SurfaceId, number>> = {
   [SurfaceId.Gravel]: 21,
   [SurfaceId.Dirt]: 18,
   [SurfaceId.Sand]: 12,
+  [SurfaceId.Salt]: 12,
   [SurfaceId.Grass]: 10,
 };
 
@@ -141,6 +143,8 @@ export interface WheelState {
   skid: number;
   /** Mud sink (m). */
   sink: number;
+  /** How far through a salt crust the wheel has gone: 0 on top, 1 as deep as it gets. */
+  bog: number;
   /** Normal load (N). */
   load: number;
   contactPoint: Vec3;
@@ -170,6 +174,18 @@ export interface VehicleEnv {
    * Simulator v0.31; absent: none, and the car drives as it always has). See `rutFeel`.
    */
   ruts?: RutField;
+  /** Salt that wheels break through when they stop, crawl or spin (absent: none). */
+  crust?: CrustField;
+  /**
+   * Floodwater that turns the truck as well as pushing it (absent: the current only pushes). `turn`
+   * scales how hard it swings the end standing in faster water, `surge` how much the flow comes and goes.
+   */
+  flood?: { turn: number; surge: number };
+}
+
+/** How weak a salt crust is at a point: 0 where the ground is solid, 1 for the wettest salt. */
+export interface CrustField {
+  weakAt(x: number, z: number): number;
 }
 
 /** How deep the ground is pressed in at a point (m). */
@@ -228,6 +244,10 @@ export class Vehicle {
   afloat = 0;
   /** The water's velocity at the vehicle this step (m/s, horizontal). */
   readonly current = { x: 0, z: 0 };
+  /** How weak the salt under each wheel is. */
+  private readonly wetSalt = [0, 0, 0, 0];
+  /** Seconds of floodwater so far, for its surges. */
+  private floodTime = 0;
   /** Seconds the current has been carrying the vehicle off (see sweptTuning). */
   swept = 0;
   /** Set when flooding stalls or restarts the engine this step. */
@@ -447,6 +467,7 @@ export class Vehicle {
       slide: 0,
       skid: 0,
       sink: 0,
+      bog: 0,
       load: 0,
       contactPoint: v3(),
       water: 0,
@@ -667,7 +688,7 @@ export class Vehicle {
     this.body.setRotation(yawQuat(headingToYaw(pose.headingDeg)), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    for (const w of this.wheels) w.sink = 0;
+    for (const w of this.wheels) w.sink = w.bog = 0;
     this.wheelRut.fill(0);
     this.rutPull.fill(0);
     this.dugGround = null;
@@ -901,7 +922,8 @@ export class Vehicle {
       const grip =
         surfaceGrip(w.surface, this.env.wetness) *
         tyreGripMultiplier(this.condition, i) *
-        (churn && w.contact ? churn.grip(w.contactPoint.x, w.contactPoint.z, w.surface) : 1);
+        (churn && w.contact ? churn.grip(w.contactPoint.x, w.contactPoint.z, w.surface) : 1) *
+        (1 - saltTuning.gripLoss * w.bog);
       this.caps[i] = w.contact ? t.longitudinalGrip * grip * w.load : 0;
       // A sliding tyre ploughs through loose ground. Ease the peak force as it
       // regrips so the truck settles back onto its line without tripping over.
@@ -1204,6 +1226,7 @@ export class Vehicle {
           Math.min(1, 0.4 + w.spin + (Math.abs(this.speed) < 2 ? 0.4 : 0))
         : 0;
       w.sink += (sinkTarget - w.sink) * Math.min(1, dt * (sinkTarget > w.sink ? 0.8 : 2.5));
+      this.wetSalt[i] = this.env.crust ? this.breakCrust(this.env.crust, w, travel, loadSink, relief, dt) : 0;
       // A wheel in a rut sits that much lower, and takes the corner of the car down with it.
       const ruts = this.env.ruts;
       if (ruts) {
@@ -1229,7 +1252,11 @@ export class Vehicle {
       );
       c.setWheelSuspensionStiffness(i, stiffness * suspensionStiffnessMultiplier(this.condition, i));
       // A tyre going down rolls on a smaller radius, dropping that corner.
-      c.setWheelRadius(i, t.wheelRadius - tyreDrop(this.condition, i, w.rotation));
+      // One that has gone through the salt stands in its hole, with the ground part way up the tyre.
+      c.setWheelRadius(
+        i,
+        t.wheelRadius * (1 - saltTuning.depth * w.bog) - tyreDrop(this.condition, i, w.rotation),
+      );
     }
 
     // At a crawl, with the car on at least two wheels, a tyre meets the far edge of a hole
@@ -1266,6 +1293,10 @@ export class Vehicle {
         w.load *
         (softGround ? 1 - 0.65 * relief : 1) *
         (isSand(w.surface) ? sandPressure(this.condition).drag : 1);
+      const wet = this.wetSalt[i];
+      if (wet > 0) rr += saltTuning.cling * wet * wet * w.load * (1 - 0.65 * relief);
+      if (w.bog > 0)
+        rr += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
       // A rut drags at the tyre's sides, and pulls the wheel back in when it tries to climb
       // out sideways: the ground beside it is felt a little way to each side.
       const ruts = this.env.ruts;
@@ -1311,6 +1342,7 @@ export class Vehicle {
       // Drag against the water, which may be running: then the current pushes the car.
       const at = this.body.translation();
       this.physics.ground.waterFlowAt?.(at.x, at.z, flow);
+      if (this.env.flood) this.swingInFlood(this.env.flood, fwd, right, vel, dt);
       const rx = vel.x - flow.x;
       const rz = vel.z - flow.z;
       const d = Math.min(depth, waterDrag.maxDepth);
@@ -1329,6 +1361,75 @@ export class Vehicle {
     if (this.afloat >= sweptTuning.lift && downstream > sweptTuning.speed) this.swept += dt;
     else this.swept = Math.max(0, this.swept - 2 * dt);
   }
+
+  /**
+   * One wheel on a salt lake. On the crust it goes down while it stands, crawls or spins, and rides
+   * back up once the truck is moving fast enough. On anything firm it climbs straight out. Returns how
+   * weak the salt under it is.
+   */
+  private breakCrust(
+    crust: CrustField,
+    w: WheelState,
+    travel: number,
+    loadSink: number,
+    relief: number,
+    dt: number,
+  ): number {
+    const K = saltTuning;
+    // Held clear of the bottom of its own hole by the belly, a wheel stays as deep as it is.
+    const p = w.contactPoint;
+    const weak = !w.contact || w.surface === SurfaceId.Salt ? crust.weakAt(p.x, p.z) : 0;
+    if (weak <= 0.01) {
+      w.bog = Math.max(0, w.bog - K.firm * dt);
+      return 0;
+    }
+    // Let down, the tyres spread the weight, as they do on sand.
+    const press = weak * loadSink * sandPressure(this.condition).sink * (1 - 0.65 * relief);
+    const carry = K.carry + K.carryWeak * weak * weak;
+    const slow = 1 - smoothstep(carry * 0.55, carry, travel);
+    const down = press * (K.standing * slow + K.spinning * w.spin ** 1.4);
+    const up = w.bog > 0 ? K.climb * travel * (1 - slow) : 0;
+    w.bog = Math.max(0, Math.min(1, w.bog + (down - up) * dt));
+    return w.contact ? weak : 0;
+  }
+
+  /**
+   * Water running at different speeds past the nose and the tail turns the truck. Driving into a
+   * current the nose meets it first and is carried round; on the way out it is the tail.
+   */
+  private swingInFlood(
+    flood: { turn: number; surge: number },
+    fwd: Vec3,
+    right: Vec3,
+    vel: Vec3,
+    dt: number,
+  ): void {
+    this.floodTime += dt;
+    const T = this.floodTime;
+    const at = this.body.translation();
+    const yaw = this.body.angvel().y;
+    const reach = Math.abs(this.tuning.wheels[0].z - this.tuning.wheels[2].z) * 0.62;
+    // The whole current swells and slackens, and each end meets its own eddies.
+    const swell = 1 + flood.surge * Math.sin(T * 0.9) * Math.sin(T * 0.37 + 1);
+    let turn = 0;
+    for (const end of [1, -1]) {
+      const [i, j] = end > 0 ? [0, 1] : [2, 3];
+      const depth = Math.min((this.wheels[i].water + this.wheels[j].water) / 2, waterDrag.maxDepth);
+      if (depth <= 0) continue;
+      const flow = this.endFlow;
+      flow.x = flow.z = 0;
+      this.physics.ground.waterFlowAt?.(at.x + fwd.x * reach * end, at.z + fwd.z * reach * end, flow);
+      const eddy = swell + flood.surge * Math.sin(T * 1.7 + end * 1.3 + at.x * 0.3);
+      // Sideways speed of the water past this end, whose own swing carries it along.
+      const side = (flow.x * eddy - vel.x) * right.x + (flow.z * eddy - vel.z) * right.z + yaw * reach * end;
+      turn +=
+        end * 0.5 * depth * (waterDrag.quadratic * Math.abs(side) + waterDrag.linear) * waterDrag.side * side;
+    }
+    this.current.x *= swell;
+    this.current.z *= swell;
+    this.body.applyTorqueImpulse({ x: 0, y: -turn * reach * flood.turn * dt, z: 0 }, true);
+  }
+  private readonly endFlow = { x: 0, z: 0 };
 
   /**
    * Deep water lifts each part of the body by a share of the water it displaces, pushing
