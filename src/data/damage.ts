@@ -13,6 +13,14 @@ export const damageTuning = {
      */
     lowPressureGrip: 1.15,
     lowPressureCut: 1.2,
+    /**
+     * At 12 psi there is a little more grip again, but too little air to keep the rim off the ground:
+     * landings and hole strikes cut the tyre sooner than at road pressure. It also rolls heavily on
+     * firm ground (rolling resistance times this).
+     */
+    slackGrip: 0.04,
+    slackCut: 0.8,
+    slackDrag: 1.8,
     /** Landing harder than this (m/s), about a 1.9 m drop, tears the sidewall instead. */
     sidewallSpeed: 6,
     /** Seconds until flat for each type of tyre failure. */
@@ -52,6 +60,9 @@ export const damageTuning = {
     rimRollAccel: 4.2,
     /** ...with this chance per second for each m/s² over it. */
     rimRollPerSecond: 0.5,
+    /** At 12 psi the tyre comes off in a gentler corner than that, and more readily. */
+    slackRollAccel: 3.2,
+    slackRollPerSecond: 1.5,
     /** How far down a cut tyre goes. */
     floor: 0,
     /** A flat tyre (health 0): its rolling radius drops this much (m), leaving the rim a few centimetres off the ground. */

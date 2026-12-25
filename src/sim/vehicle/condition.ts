@@ -1,5 +1,5 @@
 import { damageTuning as D } from '../../data/damage';
-import { pressureSoftness } from './tyrePressure';
+import { pressureSlack, pressureSoftness } from './tyrePressure';
 
 /**
  * Vehicle condition (SPEC §6.4, §11): dirt, dents and engine flooding, and the health
@@ -102,7 +102,8 @@ export function enginePowerMultiplier(c: VehicleCondition): number {
 }
 
 export function tyreGripMultiplier(c: VehicleCondition, wheel: number): number {
-  return (0.6 + 0.4 * c.tyres[wheel]) * (1 + (D.tyre.lowPressureGrip - 1) * pressureSoftness(c));
+  const soft = (D.tyre.lowPressureGrip - 1) * pressureSoftness(c) + D.tyre.slackGrip * pressureSlack(c);
+  return (0.6 + 0.4 * c.tyres[wheel]) * (1 + soft);
 }
 
 /** Cornering grip a soft or flat tyre keeps as its sidewall folds (1 when inflated). */

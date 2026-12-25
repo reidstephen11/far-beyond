@@ -52,7 +52,7 @@ import { buildHudState } from '../src/core/hudState.ts';
 import { applyUiSize } from '../src/ui/uiScale.ts';
 import { defaultUiSize } from '../src/data/uiSize.ts';
 import { applyHudStyle } from '../src/data/hudStyles.ts';
-import { pressurePsi } from '../src/sim/vehicle/tyrePressure.ts';
+import { pressurePsi, tyrePressures } from '../src/sim/vehicle/tyrePressure.ts';
 import { offer, tyreJob, workLabel } from './tyreWork.js';
 import { nextHeadlightMode } from '../src/data/headlights.ts';
 import { cameraPresets } from '../src/data/camera.ts';
@@ -814,7 +814,8 @@ async function play() {
       if (front) operate(c, 'front');
       if (rear) operate(c, 'rear');
       if (crawl) operate(c, 'crawl');
-      for (let i = 0; i < 2 && pressurePsi(c.vehicle.condition) !== psi; i++) operate(c, 'tyres');
+      for (let i = 1; i < tyrePressures.length && pressurePsi(c.vehicle.condition) !== psi; i++)
+        operate(c, 'tyres');
     }
     keepProgress();
     challenge?.update(c);

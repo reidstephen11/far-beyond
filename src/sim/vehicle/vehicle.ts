@@ -37,7 +37,7 @@ import {
 } from './drivetrain';
 import { DentedCorners } from './dentShape';
 import { floodPower, updateFlood, type FloodEvent } from './flooding';
-import { pressureSoftness, sandPressure } from './tyrePressure';
+import { pressureSlack, pressureSoftness, sandPressure } from './tyrePressure';
 import { mulberry32 } from '../world/rng';
 import { smoothstep } from '../world/noise';
 import { type Quat, type Vec3, dot, headingToYaw, rotate, v3, yawQuat } from './math';
@@ -1311,7 +1311,11 @@ export class Vehicle {
         surfaces[w.surface].rollingResistance *
         w.load *
         (softGround ? 1 - 0.65 * relief : 1) *
-        (isSand(w.surface) ? sandPressure(this.condition).drag : 1);
+        (isSand(w.surface)
+          ? sandPressure(this.condition).drag
+          : softGround || w.surface === SurfaceId.Salt
+            ? 1
+            : 1 + (damageTuning.tyre.slackDrag - 1) * pressureSlack(this.condition));
       const wet = this.wetSalt[i];
       if (wet > 0) {
         const hard = 1 - pressureSoftness(this.condition);
@@ -1417,7 +1421,8 @@ export class Vehicle {
     const press = weak * loadSink * sandPressure(this.condition).sink * (1 - 0.65 * relief);
     // Hard tyres stand on a smaller patch, so weak crust needs more speed to hold them.
     const hard = 1 - pressureSoftness(this.condition);
-    const carry = K.carry + K.carryWeak * weak * weak * (1 + K.hardCarry * hard);
+    const extra = K.hardCarry * hard - K.slackCarry * pressureSlack(this.condition);
+    const carry = K.carry + K.carryWeak * weak * weak * (1 + extra);
     const slow = 1 - smoothstep(carry * 0.55, carry, travel);
     const down = press * (K.standing * slow + K.spinning * w.spin ** 1.4);
     const up = w.bog > 0 ? K.climb * travel * (1 - slow) : 0;
