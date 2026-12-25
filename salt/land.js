@@ -6,7 +6,7 @@ import { axle } from '../flinders/ground.js';
 import { breeze } from '../flinders/trees.js';
 import { ground } from './grid.js';
 import { waterAt, out } from './terrain.js';
-import { dig, soilMaterial } from './ground.js';
+import { soilMaterial } from './ground.js';
 import { sky, sunward, haze } from './sky.js';
 import { trees } from './trees.js';
 import { plants } from './plants.js';
@@ -93,7 +93,6 @@ export function landscape(scene, sun) {
     },
     shadeRock(c) {
       axle.value.set(c.x, c.s, sin(c.yaw), cos(c.yaw));
-      dig(c);
     },
     water(time, c) {
       breeze.value = time;

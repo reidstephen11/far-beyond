@@ -10,6 +10,7 @@ import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
 import { ground, clamp, recoveryTools, softness } from './drive.js';
 import { roost } from './roost.js';
+import { rutMesh } from './rutMesh.js';
 import { SurfaceId } from '../src/data/surfaces.ts';
 
 // Colours of the dirt each track's tyres throw up, a little darker than its dry surface.
@@ -30,6 +31,7 @@ const printOnSalt = (bog) => (bog > 0.3 ? 0x2e211a : bog > 0.06 ? 0x5a463a : 0x9
 export function trail(scene) {
   const prints = scene.getObjectByName('ford terrain')?.userData.prints;
   const pools = !!scene.getObjectByName('mud pools');
+  const sunken = rutMesh(scene);
   // A line across the salt stays to be read, and followed.
   const max = expedition?.crust ? 5200 : 1300,
     marks = new T.InstancedMesh(
@@ -100,6 +102,8 @@ export function trail(scene) {
       sn = Math.sin(c.yaw),
       cs = Math.cos(c.yaw);
     prints?.(c);
+    const soil = c.vehicle.env?.soil;
+    sunken(soil, dt);
 
     const tyreCount = c.trailer ? 6 : 4;
     if (c.trailer) {
@@ -130,6 +134,8 @@ export function trail(scene) {
           continue;
         const u = (x + prev.x) / 2,
           v = (s + prev.s) / 2;
+        // A sunken track is part of the ground itself.
+        if (soil?.depthAt(u, -v) > 0.012) continue;
         matrix.position.set(u, ground(u, v) + 0.027, -v);
         matrix.rotation.set(
           Math.atan((ground(u, v + 0.13) - ground(u, v - 0.13)) / 0.26),

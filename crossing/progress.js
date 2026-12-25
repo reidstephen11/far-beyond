@@ -26,14 +26,15 @@ export function savedStop(track, vehicle) {
     retries: Number.isInteger(p.retries) && p.retries >= 0 ? p.retries : 0,
     shortcut: p.shortcut === true,
     churn: p.churn,
+    soil: p.soil,
   };
 }
 
-export function saveStop(track, vehicle, at, branch = 0, retries = 0, shortcut = false, churn) {
+export function saveStop(track, vehicle, at, branch = 0, retries = 0, shortcut = false, churn, soil) {
   const stop = { at, branch, retries, shortcut, when: Date.now() };
   try {
     try {
-      localStorage.setItem(key(track, vehicle), JSON.stringify({ ...stop, churn }));
+      localStorage.setItem(key(track, vehicle), JSON.stringify({ ...stop, churn, soil }));
     } catch {
       // A full device may still have room for the checkpoint itself.
       if (!churn) return;

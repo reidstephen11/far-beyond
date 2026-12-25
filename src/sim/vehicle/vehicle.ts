@@ -44,6 +44,8 @@ import { type Quat, type Vec3, dot, headingToYaw, rotate, v3, yawQuat } from './
 import { WALL_SPEED, WallSide, WheelContacts } from './wheelContacts';
 import { axleDriveCapacity } from './differential';
 import { rutFeel } from '../../data/rutFeel';
+import { softGround, soilTuning } from '../../data/soil';
+import type { RutField as SoilField } from '../world/ruts';
 import {
   createTransferState,
   frontDriven,
@@ -145,6 +147,8 @@ export interface WheelState {
   sink: number;
   /** How far through a salt crust the wheel has gone: 0 on top, 1 as deep as it gets. */
   bog: number;
+  /** How far down in soft ground the wheel stands (m). */
+  dug: number;
   /** Normal load (N). */
   load: number;
   contactPoint: Vec3;
@@ -174,6 +178,8 @@ export interface VehicleEnv {
    * Simulator v0.31; absent: none, and the car drives as it always has). See `rutFeel`.
    */
   ruts?: RutField;
+  /** Soft ground that wheels sink into and leave tracks in (absent: none, and no wheel sinks). */
+  soil?: SoilField;
   /** Salt that wheels break through when they stop, crawl or spin (absent: none). */
   crust?: CrustField;
   /**
@@ -373,6 +379,11 @@ export class Vehicle {
   /** How deep a rut each wheel sits in (m), and the sideways pull back into it (N, + = right). */
   private wheelRut = [0, 0, 0, 0];
   private rutPull = [0, 0, 0, 0];
+  /** Where soil gives way, `sink` no longer holds the body up off it. Eased, so changing ground isn't a jolt. */
+  private readonly lift = [0, 0, 0, 0];
+  /** Depth of the track a wheel would leave by rolling, and where it last pressed one. */
+  private readonly pressed = [0, 0, 0, 0];
+  private readonly stamped = [0, 1, 2, 3].map(() => ({ x: Infinity, z: 0, depth: 0 }));
   /** Sideways grip kept by each tyre in running water or going flat (1 = all of it). */
   private readonly sideCreep = [1, 1, 1, 1];
   private readonly wheelContacts: WheelContacts;
@@ -468,6 +479,7 @@ export class Vehicle {
       skid: 0,
       sink: 0,
       bog: 0,
+      dug: 0,
       load: 0,
       contactPoint: v3(),
       water: 0,
@@ -688,7 +700,8 @@ export class Vehicle {
     this.body.setRotation(yawQuat(headingToYaw(pose.headingDeg)), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    for (const w of this.wheels) w.sink = w.bog = 0;
+    for (const w of this.wheels) w.sink = w.bog = w.dug = 0;
+    this.lift.fill(0);
     this.wheelRut.fill(0);
     this.rutPull.fill(0);
     this.dugGround = null;
@@ -1227,6 +1240,10 @@ export class Vehicle {
         : 0;
       w.sink += (sinkTarget - w.sink) * Math.min(1, dt * (sinkTarget > w.sink ? 0.8 : 2.5));
       this.wetSalt[i] = this.env.crust ? this.breakCrust(this.env.crust, w, travel, loadSink, relief, dt) : 0;
+      if (this.env.soil) this.standInSoil(this.env.soil, i, travel, loadSink, relief, dt);
+      this.lift[i] = this.env.soil
+        ? this.lift[i] + ((softGround[w.surface] ? 0 : w.sink) - this.lift[i]) * Math.min(1, dt * 3)
+        : w.sink;
       // A wheel in a rut sits that much lower, and takes the corner of the car down with it.
       const ruts = this.env.ruts;
       if (ruts) {
@@ -1248,14 +1265,16 @@ export class Vehicle {
       );
       c.setWheelSuspensionRestLength(
         i,
-        t.suspensionRestLength + extraDroop + w.sink + this.preload[i] - this.wheelRut[i],
+        t.suspensionRestLength + extraDroop + this.lift[i] + this.preload[i] - this.wheelRut[i],
       );
       c.setWheelSuspensionStiffness(i, stiffness * suspensionStiffnessMultiplier(this.condition, i));
       // A tyre going down rolls on a smaller radius, dropping that corner.
-      // One that has gone through the salt stands in its hole, with the ground part way up the tyre.
+      // One that has gone into soft ground stands in its hole, with the ground part way up the tyre.
       c.setWheelRadius(
         i,
-        t.wheelRadius * (1 - saltTuning.depth * w.bog) - tyreDrop(this.condition, i, w.rotation),
+        t.wheelRadius -
+          Math.max(saltTuning.depth * w.bog * t.wheelRadius, w.dug) -
+          tyreDrop(this.condition, i, w.rotation),
       );
     }
 
@@ -1297,6 +1316,9 @@ export class Vehicle {
       if (wet > 0) rr += saltTuning.cling * wet * wet * w.load * (1 - 0.65 * relief);
       if (w.bog > 0)
         rr += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
+      // Soil piled against the front of a tyre that is down its own hole.
+      if (w.dug > this.pressed[i] && w.surface !== SurfaceId.Salt)
+        rr += ((soilTuning.drag * (w.dug - this.pressed[i])) / t.wheelRadius) * w.load * (1 - 0.65 * relief);
       // A rut drags at the tyre's sides, and pulls the wheel back in when it tries to climb
       // out sideways: the ground beside it is felt a little way to each side.
       const ruts = this.env.ruts;
@@ -1392,6 +1414,54 @@ export class Vehicle {
     w.bog = Math.max(0, Math.min(1, w.bog + (down - up) * dt));
     return w.contact ? weak : 0;
   }
+
+  /**
+   * One wheel on soft ground. It presses a track as it rolls, digs itself down as it spins, drops into
+   * tracks already there and climbs out of its hole only by rolling.
+   */
+  private standInSoil(
+    soil: SoilField,
+    i: number,
+    travel: number,
+    loadSink: number,
+    relief: number,
+    dt: number,
+  ): void {
+    const w = this.wheels[i];
+    // In the air a wheel keeps its depth: held up by the belly, it is still down its hole.
+    if (!w.contact) {
+      if (travel > 1) w.dug = Math.max(0, w.dug - soilTuning.firm * dt);
+      return;
+    }
+    const g = softGround[w.surface];
+    const r = this.tuning.wheelRadius;
+    if (!g) {
+      this.pressed[i] = 0;
+      w.dug = Math.max(0, w.dug - soilTuning.firm * dt);
+      return;
+    }
+    const p = w.contactPoint;
+    const deepest = soilTuning.deepest * r;
+    const wet = g.dry + (1 - g.dry) * Math.min(1, Math.max(0, this.env.wetness));
+    const give =
+      wet * loadSink * (isSand(w.surface) ? sandPressure(this.condition).sink : 1) * (1 - 0.65 * relief);
+    const press = (this.pressed[i] = Math.min(deepest, g.press * give));
+    const floor = Math.max(press, Math.min(deepest, soil.depthAt(p.x, p.z)));
+    if (floor > w.dug) w.dug += (floor - w.dug) * Math.min(1, dt / soilTuning.settle);
+    else w.dug = Math.max(floor, w.dug - soilTuning.climb * travel * dt);
+    const dig = Math.min(deepest, g.dig * Math.min(1.15, give));
+    if (w.spin > 0.05 && w.dug < dig) w.dug = Math.min(dig, w.dug + g.rate * give * w.spin ** 1.4 * dt);
+    const depth = Math.max(w.dug, w.surface === SurfaceId.Salt ? saltTuning.depth * w.bog * r : 0);
+    // Press the ground each time the wheel has moved, or gone down, far enough to see.
+    const last = this.stamped[i];
+    if (Math.hypot(p.x - last.x, p.z - last.z) < 0.06 && depth < last.depth + 0.006) return;
+    last.x = p.x;
+    last.z = p.z;
+    last.depth = depth;
+    const f = this.forward(this.soilForward);
+    soil.press(p.x, p.z, Math.atan2(f.x, f.z) - w.steer, this.tuning.wheelWidth / 2, r, depth);
+  }
+  private readonly soilForward = v3();
 
   /**
    * Water running at different speeds past the nose and the tail turns the truck. Driving into a

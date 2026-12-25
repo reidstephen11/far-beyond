@@ -1,4 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { softGround } from '../data/soil';
 import { SurfaceId, surfaceGrip, surfaces } from '../data/surfaces';
 import { DRUM, drumLoad, drumSpots, hitchPoint, trailerTuning, type TrailerTuning } from '../data/trailers';
 import { waterForce } from './trailerWater';
@@ -315,7 +316,7 @@ export class Trailer {
     for (let i = 0; i < this.wheels.length; i++) {
       const w = this.wheels[i];
       c.setWheelFrictionSlip(i, this.tuning.lateralGrip * surfaceGrip(w.surface, this.env.wetness));
-      c.setWheelRadius(i, this.tuning.wheelRadius * (this.tyres[i] > 0 ? 1 : 0.65));
+      c.setWheelRadius(i, this.tuning.wheelRadius * (this.tyres[i] > 0 ? 1 : 0.65) - this.pressSoil(i, dt));
       const drag = Math.max(surfaces[w.surface].rollingResistance, this.tuning.firmDrag ?? 0);
       const rolling = w.contact ? drag * w.load : 0;
       c.setWheelBrake(
@@ -326,6 +327,26 @@ export class Trailer {
     c.updateVehicle(dt, this.physics.R.QueryFilterFlags.EXCLUDE_SENSORS, WHEEL_FILTER);
     this.addRollTorque();
     this.water(dt);
+  }
+
+  /** How far down each wheel stands in soft ground or in the truck's tracks (m). It leaves its own as well. */
+  private readonly dug: number[] = [];
+  private pressSoil(i: number, dt: number): number {
+    const soil = this.env.soil,
+      w = this.wheels[i],
+      r = this.tuning.wheelRadius,
+      old = this.dug[i] ?? 0;
+    if (!soil) return 0;
+    const g = w.contact ? softGround[w.surface] : undefined;
+    const p = w.contactPoint;
+    const wet = g ? g.dry + (1 - g.dry) * Math.min(1, Math.max(0, this.env.wetness)) : 0;
+    const to = g ? Math.min(0.6 * r, Math.max(g.press * wet * 0.8, soil.depthAt(p.x, p.z))) : 0;
+    const dug = (this.dug[i] = old + (to - old) * Math.min(1, dt / 0.15));
+    if (g) {
+      const f = rotate(this.body.rotation(), 0, 0, -1, this.tmpB);
+      soil.press(p.x, p.z, Math.atan2(f.x, f.z), this.tuning.wheelWidth / 2, r, dug);
+    }
+    return dug;
   }
 
   /**

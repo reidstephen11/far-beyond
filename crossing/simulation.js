@@ -30,6 +30,7 @@ import { Trailer, clearPoseBehind } from '../src/sim/trailer.ts';
 import { boatLoad, boatTrailer } from '../src/data/trailers.ts';
 import { Vehicle } from '../src/sim/vehicle/vehicle.ts';
 import { ChurnMap } from '../src/sim/world/churn.ts';
+import { RutField } from '../src/sim/world/ruts.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { VehicleTools } from '../src/sim/tools/tools.ts';
@@ -122,6 +123,7 @@ export function create(
   trip,
   tuning = vehicles[id].tuning,
   churn = new ChurnMap(),
+  soil = new RutField(),
 ) {
   const physics = new Physics(R, terrain);
   // Directly reuse the renderer's indexed triangles. A vertical ray through
@@ -289,6 +291,7 @@ export function create(
       wetness: wetness(run?.wetness ?? 0.25, weather?.rain ?? 0),
       waterLevelOffset: 0,
       churn,
+      soil,
       skidGrip: tas ? bogland.skidGrip : undefined,
       crust: country?.crust,
       flood: country?.flood,
@@ -414,8 +417,9 @@ export function operate(c, key, sound) {
   if (recoveryTools && ['boards', 'behind', 'collect'].includes(key)) {
     const carried = c.tools.planks.carried,
       news = recovery(c, key);
-    // Laying boards on salt means digging the wheels out first. Spinning them fills the holes again.
-    if (v.env.crust && c.tools.planks.carried < carried) v.dugGround = { x: c.x, z: -c.s, relief: 1 };
+    // Laying boards for a bogged truck means digging the wheels out first. Spinning them fills the holes again.
+    const bogged = v.env.crust || v.wheels.some((w) => w.dug > 0.08);
+    if (bogged && c.tools.planks.carried < carried) v.dugGround = { x: c.x, z: -c.s, relief: 1 };
     return news;
   }
   if (key === 'range') {
