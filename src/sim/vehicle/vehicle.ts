@@ -37,7 +37,7 @@ import {
 } from './drivetrain';
 import { DentedCorners } from './dentShape';
 import { floodPower, updateFlood, type FloodEvent } from './flooding';
-import { sandPressure } from './tyrePressure';
+import { pressureSoftness, sandPressure } from './tyrePressure';
 import { mulberry32 } from '../world/rng';
 import { smoothstep } from '../world/noise';
 import { type Quat, type Vec3, dot, headingToYaw, rotate, v3, yawQuat } from './math';
@@ -1313,7 +1313,10 @@ export class Vehicle {
         (softGround ? 1 - 0.65 * relief : 1) *
         (isSand(w.surface) ? sandPressure(this.condition).drag : 1);
       const wet = this.wetSalt[i];
-      if (wet > 0) rr += saltTuning.cling * wet * wet * w.load * (1 - 0.65 * relief);
+      if (wet > 0) {
+        const hard = 1 - pressureSoftness(this.condition);
+        rr += saltTuning.cling * (1 + saltTuning.hardCling * hard) * wet * wet * w.load * (1 - 0.65 * relief);
+      }
       if (w.bog > 0)
         rr += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
       // Soil piled against the front of a tyre that is down its own hole.
@@ -1412,7 +1415,9 @@ export class Vehicle {
     }
     // Let down, the tyres spread the weight, as they do on sand.
     const press = weak * loadSink * sandPressure(this.condition).sink * (1 - 0.65 * relief);
-    const carry = K.carry + K.carryWeak * weak * weak;
+    // Hard tyres stand on a smaller patch, so weak crust needs more speed to hold them.
+    const hard = 1 - pressureSoftness(this.condition);
+    const carry = K.carry + K.carryWeak * weak * weak * (1 + K.hardCarry * hard);
     const slow = 1 - smoothstep(carry * 0.55, carry, travel);
     const down = press * (K.standing * slow + K.spinning * w.spin ** 1.4);
     const up = w.bog > 0 ? K.climb * travel * (1 - slow) : 0;

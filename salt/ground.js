@@ -85,29 +85,24 @@ export function soilMaterial() {
         c.rgb*=mix(.72,1.08,smoothstep(.0,.55,c.a+.4*far));
       }
       if(white>.005) {
-        // The first copy fades out with distance and the second, larger one hides the repeat.
-        float fine=1.-smoothstep(26.,110.,away);
-        vec2 bent=uv+(wide.gb-.5)*3.+(near.rg-.5)*.07;
+        // The first copy is the lumps, the second is the fine grain close to the camera.
+        float fine=1.-smoothstep(26.,110.,away), close=1.-smoothstep(5.,24.,away);
+        vec2 bent=uv+(wide.gb-.5)*.9;
         vec4 a=textureGrad(crust,bent/${SPAN.toFixed(1)},dx/${SPAN.toFixed(1)},dy/${SPAN.toFixed(1)});
         mat2 turn=mat2(.80,.60,-.60,.80);
-        vec2 q=turn*uv*.41;
-        vec4 b=textureGrad(crust,q/${SPAN.toFixed(1)}+.37,turn*dx*.0373,turn*dy*.0373);
-        // The plates are about a metre and a half wide with thin, low rims. A few strides away it is one white sheet.
-        float close=1.-smoothstep(9.,46.,away);
-        // Wide areas have no rims at all.
-        float rimmed=smoothstep(.34,.62,wide.g*.6+mid.b*.4)*.85+.15;
-        float ridges=max(a.b*rimmed*(.25*fine+.75*close),.06*b.b);
+        vec4 b=textureGrad(crust,turn*uv*.43+.37,turn*dx*.43,turn*dy*.43);
         // Pale where the salt is thick and dry. Grey, then brown, as the mud beneath soaks through.
-        float wet=smoothstep(.30,.86,weak+(mid.r-.5)*.34+(near.g-.5)*.16);
-        vec3 dry=mix(vec3(.845,.845,.84),vec3(.93,.93,.925),smoothstep(.3,.7,wide.r*.5+mid.b*.5));
+        float wet=smoothstep(.30,.86,weak+(mid.r-.5)*.34+(near.g-.5)*.16+(a.a-.5)*.3*fine);
+        vec3 dry=mix(vec3(.80,.795,.785),vec3(.93,.93,.925),smoothstep(.3,.7,wide.r*.5+mid.b*.5));
         vec3 damp=mix(vec3(.63,.585,.55),vec3(.40,.33,.285),smoothstep(.45,1.,wet));
         vec3 g=mix(dry,damp,wet);
-        // Fresh salt grows along the ridges even where the plates have gone dark.
-        g=mix(g,vec3(.96,.96,.955),ridges*mix(.5,.6,wet));
-        g*=.95+.08*a.a*fine;
-        g=mix(g,g*vec3(1.,.965,.945),smoothstep(.5,.72,wide.b)*.5);
-        // Wet mud lies in the lowest places.
-        vec2 lean=(a.rg*2.-1.)*close*rimmed*.6+transpose(turn)*(b.rg*2.-1.)*.05;
+        // Fresh white grains sit on the high points, and the hollows hold a little dust.
+        g*=1.+(a.a-.5)*.26*fine+(b.a-.5)*.22*close;
+        g=mix(g,g*vec3(1.,.955,.93),smoothstep(.45,.72,wide.b)*.6);
+        // A few broken scabs show the mud beneath.
+        float broken=a.b*smoothstep(.42,.60,mid.r*.5+wide.g*.5)*fine;
+        g=mix(g,vec3(.47,.385,.32),broken*.62);
+        vec2 lean=(a.rg*2.-1.)*fine*.85+transpose(turn)*(b.rg*2.-1.)*close*.5;
         c.rgb=mix(c.rgb,g,white); c.a=mix(c.a,.6,white);
         bend=mix(bend,vec3(lean.x,0.,lean.y)*mix(1.,.6,wet),white);
         gloss=white*wet;

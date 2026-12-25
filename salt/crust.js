@@ -1,73 +1,73 @@
-// The skin of the salt: many-sided plates with a thin, low ridge around each one.
+// The skin of the salt: white and grainy, lumpy underfoot, with a few broken scabs that show the mud.
+// Drawn after photos of Lake Gairdner, Lake Hart and Lake Eyre. Dry salt there has no honeycomb of ridges.
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 
 /** Metres across which the picture repeats. */
 export const SPAN = 11;
 let tile;
-/** Red and green tilt the light, blue is the ridges and alpha is a fine grain. */
+/** Red and green tilt the light, blue is the broken scabs and alpha is how pale the grains are. */
 export function crustPicture() {
   if (tile) return tile;
   const n = 512,
-    cells = 8,
     rnd = stream(733),
-    { floor, hypot, max, min, exp } = Math;
-  const at = Array.from({ length: cells * cells }, () => [rnd(), rnd(), rnd()]);
+    { floor, hypot, max, min, abs } = Math;
   const high = new Float32Array(n * n),
-    ridge = new Float32Array(n * n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const u = (x * cells) / n,
-        v = (y * cells) / n,
-        i = floor(u),
-        j = floor(v);
-      let first = 9,
-        second = 9,
-        px = 0,
-        py = 0,
-        qx = 0,
-        qy = 0,
-        tone = 0;
-      for (let b = -2; b <= 2; b++)
-        for (let a = -2; a <= 2; a++) {
-          const [cx, cy, t] = at[((j + b + cells) % cells) * cells + ((i + a + cells) % cells)];
-          const dx = i + a + 0.12 + 0.76 * cx - u,
-            dy = j + b + 0.12 + 0.76 * cy - v,
-            d = hypot(dx, dy);
-          if (d < first) {
-            second = first;
-            qx = px;
-            qy = py;
-            first = d;
-            px = dx;
-            py = dy;
-            tone = t;
-          } else if (d < second) {
-            second = d;
-            qx = dx;
-            qy = dy;
-          }
-        }
-      // Distance to the line half way between the two nearest plates.
-      const gap = hypot(qx - px, qy - py) || 1,
-        edge = ((qx + px) * (qx - px) + (qy + py) * (qy - py)) / (2 * gap);
-      const lip = exp(-((edge / 0.03) ** 2));
-      ridge[y * n + x] = lip;
-      high[y * n + x] = 0.045 * lip * (0.35 + 0.65 * tone) + 0.012 * exp(-edge / 0.12);
+    scab = new Float32Array(n * n),
+    pale = new Float32Array(n * n);
+  /** Adds soft noise that repeats with the picture: `cells` lumps across it, `tall` metres high. */
+  const lumps = (cells, tall, folded = false) => {
+    const at = Float32Array.from({ length: cells * cells }, rnd);
+    const ease = (t) => t * t * (3 - 2 * t);
+    for (let y = 0; y < n; y++) {
+      const v = (y * cells) / n,
+        j = floor(v),
+        fy = ease(v - j),
+        up = (j % cells) * cells,
+        down = ((j + 1) % cells) * cells;
+      for (let x = 0; x < n; x++) {
+        const u = (x * cells) / n,
+          i = floor(u),
+          fx = ease(u - i),
+          right = (i + 1) % cells;
+        const top = at[up + i] + (at[up + right] - at[up + i]) * fx,
+          low = at[down + i] + (at[down + right] - at[down + i]) * fx;
+        let h = top + (low - top) * fy;
+        if (folded) h = 1 - abs(2 * h - 1);
+        high[y * n + x] += tall * h;
+        pale[y * n + x] += h / 4;
+      }
     }
+  };
+  lumps(17, 0.03);
+  lumps(47, 0.02, true);
+  lumps(109, 0.011, true);
+  lumps(239, 0.006);
+  // Scabs where the crust has lifted: a ragged, raised rim round a low, dirty middle.
+  for (let k = 0; k < 46; k++) {
+    const cx = rnd() * n,
+      cy = rnd() * n,
+      size = 3 + 8 * rnd() ** 2,
+      wide = 1 + 1.2 * rnd();
+    for (let y = floor(-2 * size); y <= 2 * size; y++)
+      for (let x = floor(-2 * size * wide); x <= 2 * size * wide; x++) {
+        const p = ((floor(cy) + y + n) % n) * n + ((floor(cx) + x + 2 * n) % n);
+        const d = hypot(x / wide, y) / size + 1.1 * (pale[p] - 0.5);
+        const rim = max(0, 1 - abs(d - 1) / 0.35);
+        high[p] += 0.022 * rim - 0.012 * max(0, 1 - d);
+        scab[p] = max(scab[p], min(1, max(0, 1.5 * (1.05 - d))));
+      }
+  }
   const data = new Uint8Array(n * n * 4),
     step = SPAN / n;
+  const tilt = (d) => 255 * min(1, max(0, 0.5 + (0.5 * d) / (2 * step)));
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
-      const k = y * n + x,
-        g = rnd();
+      const k = y * n + x;
       const dx = high[y * n + ((x + 1) % n)] - high[y * n + ((x + n - 1) % n)],
         dy = high[((y + 1) % n) * n + x] - high[((y + n - 1) % n) * n + x];
-      const tilt = (d) => 255 * min(1, max(0, 0.5 + (0.5 * d) / (2 * step)));
-      data.set(
-        [tilt(dx) + 14 * (rnd() - 0.5), tilt(dy) + 14 * (rnd() - 0.5), 255 * ridge[k], 255 * g],
-        4 * k,
-      );
+      const light = 0.5 + 1.3 * (pale[k] - 0.5) + 0.25 * (rnd() - 0.5);
+      data.set([tilt(dx), tilt(dy), 255 * scab[k], 255 * min(1, max(0, light))], 4 * k);
     }
   tile = new T.DataTexture(data, n, n);
   tile.wrapS = tile.wrapT = T.RepeatWrapping;

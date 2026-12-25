@@ -247,6 +247,15 @@ assert.ok(!parked.reason, parked.reason);
 sim.operate(parked, 'boards');
 drive(parked, 8, () => ({ drive: 1 }));
 assert.ok(parked.vehicle.speed > 4 && !parked.reason, 'The boards do not get a bogged truck out');
+// On the weakest salt, tyres at 36 psi go through at a speed that carries tyres let down to 18.
+const { setPressure } = await import('../src/sim/vehicle/tyrePressure.ts');
+const [at36, at18] = [36, 18].map((psi) => {
+  const c = truckAt(...spot, 0, 12);
+  setPressure(c.vehicle.condition, psi);
+  c.vehicle.env = { ...c.vehicle.env, crust: { ...c.vehicle.env.crust, weakAt: () => 1 } };
+  return drive(c, 6, () => ({ drive: 1 }));
+});
+assert.ok(at36 > 0.9 && at18 < 0.4, 'Tyre pressure makes no difference on dark salt: ' + at36 + ', ' + at18);
 const slow = truckAt(...spot, 0, 0);
 assert.ok(drive(slow, 12, () => ({ drive: 0.35 })) > 0.6, 'A slow truck stays on top');
 assert.ok(fast.speed ?? fast.vehicle.speed > 6);
