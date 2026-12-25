@@ -10,21 +10,28 @@ import { training, clay, peat, waterline } from '../training/route.js';
 import * as T from 'three';
 import { ground, clamp, recoveryTools, softness } from './drive.js';
 import { roost } from './roost.js';
+import { SurfaceId } from '../src/data/surfaces.ts';
 
 // Colours of the dirt each track's tyres throw up, a little darker than its dry surface.
 const tints = fraser
   ? { mud: 0x7a5a3a, earth: 0x8a6540, stones: 0xa98a64, sand: 0xc29a64, dust: 0xcdb08a }
   : tas
     ? { mud: 0x2a1a10, earth: 0x3f2a1a, stones: 0x6f6559, sand: 0x8a7253, dust: 0x8a7253 }
-    : expedition?.open
-      ? { mud: 0x4a2a1a, earth: 0x7a4326, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50 }
-      : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
+    : expedition?.crust
+      ? { mud: 0x4b3a30, earth: 0x7a4f38, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50, salt: 0xd9cec4 }
+      : expedition?.open
+        ? { mud: 0x4a2a1a, earth: 0x7a4326, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50 }
+        : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
+
+/** Tyres press the crust grey. Where they go through it they turn up the mud. */
+const printOnSalt = (bog) => (bog > 0.3 ? 0x2e211a : bog > 0.06 ? 0x5a463a : 0x9d8c80);
 
 // The newest tracks replace the oldest. Creek drops have a small fixed pool.
 export function trail(scene) {
   const prints = scene.getObjectByName('ford terrain')?.userData.prints;
   const pools = !!scene.getObjectByName('mud pools');
-  const max = 1300,
+  // A line across the salt stays to be read, and followed.
+  const max = expedition?.crust ? 5200 : 1300,
     marks = new T.InstancedMesh(
       new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
       new T.MeshBasicMaterial({
@@ -40,7 +47,9 @@ export function trail(scene) {
   // Keep the trailer marks independent of the four tyres used by the driving controls.
   const patches = [{}, {}];
   const splash =
-    tas || fraser || expedition?.creeks || scene.getObjectByName('flowing creek') ? spray(scene, tas) : null;
+    tas || fraser || expedition?.creeks || scene.getObjectByName('flowing creek')
+      ? spray(scene, tas, expedition?.flood ? 'flood' : undefined)
+      : null;
   const dirt = roost(scene, tints);
   const n = 320,
     particles = [];
@@ -139,7 +148,17 @@ export function trail(scene) {
         marks.setColorAt(
           index,
           colour
-            .set(fraser ? 0x79583a : tas ? 0x281b12 : w.soft > 0.3 ? 0x382b20 : 0x744427)
+            .set(
+              wheel?.surface === SurfaceId.Salt
+                ? printOnSalt(wheel?.bog ?? 0)
+                : fraser
+                  ? 0x79583a
+                  : tas
+                    ? 0x281b12
+                    : w.soft > 0.3
+                      ? 0x382b20
+                      : 0x744427,
+            )
             .multiplyScalar(1 - 0.35 * (wheel?.spin ?? 0)),
         );
         marks.count = Math.min(marks.count + 1, max);
@@ -213,7 +232,7 @@ export function trail(scene) {
       matrix.scale.set(r, 1.6 * r, r);
       matrix.updateMatrix();
       clouds.setMatrixAt(j, matrix.matrix);
-      clouds.setColorAt(j++, colour.set(0xdaf4ea));
+      clouds.setColorAt(j++, colour.set(expedition?.flood ? 0xd8bfa4 : 0xdaf4ea));
     }
     clouds.count = j;
     if (j) {

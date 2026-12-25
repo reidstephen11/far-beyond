@@ -252,6 +252,12 @@ export const islands = [
   { x: 238, s: 233, a: 23, b: 17, turn: 0.5, high: 0.8 },
   { x: -208, s: 237, a: 22, b: 16, turn: 0.4, high: 1.7 },
 ];
+/** White heaps at the salt works: middle, radius, height. */
+export const heaps = [
+  [250, 222, 6.6, 3.1],
+  [255, 233, 5.4, 2.4],
+  [243, 246, 6, 2.8],
+];
 /** Still water under the coolabahs. */
 export const waterhole = { x: -266, s: -272, a: 24, b: 9, turn: -0.35 };
 

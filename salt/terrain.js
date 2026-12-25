@@ -4,6 +4,7 @@ import { curve, network } from '../flinders/curve.js';
 import {
   arm,
   bars,
+  heaps,
   islands,
   mainArm,
   northArm,
@@ -116,7 +117,9 @@ function wild(x, s) {
     const where =
       ramp(-0.22, 0.2, noise(x / 88 + 3, s / 88) + 0.35 * ramp(290, 330, r)) *
       ramp(13, 34, river) *
-      ramp(12, 34, e);
+      ramp(12, 34, e) *
+      // No dune has reached the old railway yet.
+      (abs(x - 10) < 70 && abs(s + 136) < 24 ? ramp(5, 20, hypot(max(0, abs(x - 10) - 46), s + 136)) : 1);
     const crest = (f < 0.62 ? ramp(0.06, 0.62, f) : 1 - ramp(0.62, 0.94, f)) * where;
     const high = 3.4 + 1.1 * noise(x / 40, s / 40) + 9 * ramp(312, 356, r);
     y += high * crest;
@@ -158,6 +161,18 @@ function wild(x, s) {
       weak *= ramp(0.98, 1.12, q);
       core = max(core, 1 - ramp(1, 1.2, q));
     }
+    // What the salt works left behind.
+    for (const [hx, hs, wide, high] of heaps) {
+      const d = hypot(x - hx, s - hs) + 0.5 * noise(x / 2.3, s / 2.3);
+      if (d > wide) continue;
+      const k = 1 - ramp(wide * 0.9, wide, d);
+      y += high * (1 - d / wide) ** 0.9 * k + 0.05 * k;
+      salt = max(salt, k);
+      sand *= 1 - k;
+      clay *= 1 - k;
+      weak = 0;
+      core = 1;
+    }
     weak *= salt;
   }
 
@@ -176,7 +191,7 @@ function wild(x, s) {
     const level = big ? mainLevel(near.l) : armLevel(near.l);
     const half = spec.half * fan;
     // Out on the lake the river spreads into nothing.
-    const fade = big ? 1 - ramp(mouth - 90, mouth + 25, near.l) : 1;
+    const fade = big ? 1 - ramp(mouth - 15, mouth + 50, near.l) : 1;
     let deep = spec.pool * (1 - ramp(-half * 0.62, -0.4, lip)) ** 0.7;
     deep += 0.16 * noise(x / 11, s / 11) + 0.05 * noise(x / 4, s / 4);
     deep = max(deep, 0.12 + 0.2 * ramp(0, -4, lip));
@@ -328,7 +343,7 @@ export function stream(x, s, to) {
       l = hypot(b.x - a.x, b.s - a.s) || 1;
     const middle = 1 - ramp(0.45, 1.08, near.d / spec.half);
     let speed = spec.fast * middle;
-    if (fan) speed *= 1 - 0.94 * ramp(mouth - 70, mouth + 40, near.l);
+    if (fan) speed *= 1 - 0.94 * ramp(mouth - 5, mouth + 65, near.l);
     else speed *= ramp(0, 14, near.l);
     // Where the arms meet, take whichever is stronger.
     const vx = (speed * (b.x - a.x)) / l,
@@ -338,6 +353,28 @@ export function stream(x, s, to) {
       to.z = vz;
     }
   }
+  return to;
+}
+/** How brown the water is: 1 in the river, clearing where it spreads over the lake. */
+export function silt(x, s) {
+  const main = nearMain(x, s),
+    north = nearArm(x, s);
+  let brown = 0;
+  if (main) {
+    const wide = mainArm.half * deltaWide(main.l);
+    brown = (1 - ramp(wide, wide + 16, main.d)) * (1 - 0.85 * ramp(mouth - 30, mouth + 80, main.l));
+  }
+  if (north) brown = max(brown, 1 - ramp(northArm.half + 4, northArm.half + 12, north.d));
+  if (abs(x - pool.x) < 40 && abs(s - pool.s) < 40) brown = max(brown, 0.75);
+  return brown;
+}
+/** Metres down the nearest arm of the river, and across it from the middle. */
+export function lane(x, s, to) {
+  const main = nearMain(x, s),
+    north = nearArm(x, s);
+  const near = !north || (main && main.d < north.d + 3) ? main : north;
+  to.along = near?.l ?? x;
+  to.across = near ? near.d * near.side + (near === north ? 400 : 0) : s;
   return to;
 }
 /** 0..1, how close to one of the ways through. */

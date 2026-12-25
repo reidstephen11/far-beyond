@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Lake Reckoning](https://reidstephen11.github.io/far-beyond/?track=salt) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -178,7 +178,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/boat.mjs` parks the boat behind a truck at every stop. It checks that it sits level, clear of rocks and still on the hitch, and that the hull floats. Set `TRACK` and `VEHICLE` to choose others, and `DIRECTION=reverse` for the return trip.
 - With the development server running, `node checks/tyreView.mjs` checks all the tracks. Nearby trunks stay 35% visible over the truck or trailer and solid at the base. Leaves beside the truck stay visible. A spray of leaves blocking the truck or trailer clears as a whole, including the ends that hang past the panels. Beside a grass tree on Fraser Island, the flower spike clears with its crown and only forest shows through the faded trunk. Plants against the camera clear completely. The check includes Low picture mode on a phone-sized screen.
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
-- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab, Flinders Ranges, Kimberley and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
+- With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab, Flinders Ranges, Kimberley, Lake Reckoning and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - With the development server running, `node checks/paint.mjs` checks the vehicle colours in the menu, links, saves, the drive and a shared room, without driving.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
@@ -298,6 +298,26 @@ Choose **Track → Moab** and pick one climb. Each has its own start, finish, be
 The shapes are interpretations of the [Red Rock 4-Wheelers description](https://rr4w.com/trail-details.cfm?trailid=70) and photos of [Hell’s Gate](https://www.trailsoffroad.com/US/utah/scout-routes/2124-hells-gate) and [The Escalator](https://www.trailsoffroad.com/US/utah/scout-routes/2127-escalator). The game uses invented dimensions. The rock and sky use [Poly Haven materials](public/moab/credits.txt).
 
 Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modules/.bin/vite-node checks/expeditions.mjs`. Repeat with `TRACK=moab` and `TRACK=moab OBSTACLE=escalator`. The same choices work with `checks/reverse.mjs` and `challenges/courses.mjs`. Steve tests the driving.
+
+## Lake Reckoning · Salt and floodwater
+
+[Start at River Camp](https://reidstephen11.github.io/far-beyond/?track=salt). A river in flood, in two arms, lies between you and a salt lake. Far Camp is on an island at the other end. There is no route. The current turns the truck and carries it downstream, so point upstream and keep correcting. The salt is a crust over mud. Stop, crawl or spin the wheels and you go through it, and there is nothing out there to winch from. Pale salt is firmest and dark salt drags. Recovery boards, or a friend with a rope, are the only ways out. Seven other places are left for you to find:
+
+| Place                                                                                         | Hint                                                                       |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [The Siding](https://reidstephen11.github.io/far-beyond/?track=salt&start=the-siding)         | The old railway stands on the ground between the two arms of the river.    |
+| [The Waterhole](https://reidstephen11.github.io/far-beyond/?track=salt&start=the-waterhole)   | Follow the coolabahs west, on the camp side of the river.                  |
+| [The Yacht Club](https://reidstephen11.github.io/far-beyond/?track=salt&start=yacht-club)     | Leave from the eastern shore. Get up to speed before you reach the salt.   |
+| [The Old Truck](https://reidstephen11.github.io/far-beyond/?track=salt&start=the-old-truck)   | Someone stopped here once. There is one firm patch beside it.              |
+| [Pelican Island](https://reidstephen11.github.io/far-beyond/?track=salt&start=pelican-island) | The salt is wet all the way along its western side. Come in from the east. |
+| [The Salt Works](https://reidstephen11.github.io/far-beyond/?track=salt&start=the-salt-works) | White heaps in the far north-east. The open lake begins just behind them.  |
+| [The Cairn](https://reidstephen11.github.io/far-beyond/?track=salt&start=the-cairn)           | The longest run on the lake. Pick the palest salt and do not lift.         |
+
+**Pause → Map** fills in as you explore and keeps what you have seen on this device. The timed Salt run asks for any three places and then Far Camp.
+
+The lake and everything on it are invented. The landscape follows the country around Kati Thanda (Lake Eyre) in South Australia. The layout is in `salt/plan.js`: change a bar's `deep` for a crossing's depth, or `fast` for the speed of the river. How the salt gives way is `saltTuning` in `src/data/surfaces.ts`.
+
+Check the ground, crossings, starting places, scores, and how the salt and the current act on a truck with `node_modules/.bin/vite-node checks/salt.mjs`. Steve tests the driving.
 
 ## The Kimberley · Pentecost River
 

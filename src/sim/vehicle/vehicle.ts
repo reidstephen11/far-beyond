@@ -244,6 +244,8 @@ export class Vehicle {
   afloat = 0;
   /** The water's velocity at the vehicle this step (m/s, horizontal). */
   readonly current = { x: 0, z: 0 };
+  /** How weak the salt under each wheel is. */
+  private readonly wetSalt = [0, 0, 0, 0];
   /** Seconds of floodwater so far, for its surges. */
   private floodTime = 0;
   /** Seconds the current has been carrying the vehicle off (see sweptTuning). */
@@ -1224,7 +1226,7 @@ export class Vehicle {
           Math.min(1, 0.4 + w.spin + (Math.abs(this.speed) < 2 ? 0.4 : 0))
         : 0;
       w.sink += (sinkTarget - w.sink) * Math.min(1, dt * (sinkTarget > w.sink ? 0.8 : 2.5));
-      if (this.env.crust) this.breakCrust(this.env.crust, w, travel, loadSink, relief, dt);
+      this.wetSalt[i] = this.env.crust ? this.breakCrust(this.env.crust, w, travel, loadSink, relief, dt) : 0;
       // A wheel in a rut sits that much lower, and takes the corner of the car down with it.
       const ruts = this.env.ruts;
       if (ruts) {
@@ -1291,6 +1293,8 @@ export class Vehicle {
         w.load *
         (softGround ? 1 - 0.65 * relief : 1) *
         (isSand(w.surface) ? sandPressure(this.condition).drag : 1);
+      const wet = this.wetSalt[i];
+      if (wet > 0) rr += saltTuning.cling * wet * wet * w.load * (1 - 0.65 * relief);
       if (w.bog > 0)
         rr += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
       // A rut drags at the tyre's sides, and pulls the wheel back in when it tries to climb
@@ -1360,7 +1364,8 @@ export class Vehicle {
 
   /**
    * One wheel on a salt lake. On the crust it goes down while it stands, crawls or spins, and rides
-   * back up once the truck is moving fast enough. On anything firm it climbs straight out.
+   * back up once the truck is moving fast enough. On anything firm it climbs straight out. Returns how
+   * weak the salt under it is.
    */
   private breakCrust(
     crust: CrustField,
@@ -1369,22 +1374,23 @@ export class Vehicle {
     loadSink: number,
     relief: number,
     dt: number,
-  ): void {
+  ): number {
     const K = saltTuning;
     // Held clear of the bottom of its own hole by the belly, a wheel stays as deep as it is.
     const p = w.contactPoint;
     const weak = !w.contact || w.surface === SurfaceId.Salt ? crust.weakAt(p.x, p.z) : 0;
     if (weak <= 0.01) {
       w.bog = Math.max(0, w.bog - K.firm * dt);
-      return;
+      return 0;
     }
     // Let down, the tyres spread the weight, as they do on sand.
     const press = weak * loadSink * sandPressure(this.condition).sink * (1 - 0.65 * relief);
-    const carry = K.carry + K.carryWeak * weak;
+    const carry = K.carry + K.carryWeak * weak * weak;
     const slow = 1 - smoothstep(carry * 0.55, carry, travel);
     const down = press * (K.standing * slow + K.spinning * w.spin ** 1.4);
     const up = w.bog > 0 ? K.climb * travel * (1 - slow) : 0;
     w.bog = Math.max(0, Math.min(1, w.bog + (down - up) * dt));
+    return w.contact ? weak : 0;
   }
 
   /**

@@ -6,7 +6,7 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'moab'];
+const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'salt', 'moab'];
 const names = [
   'Wire Ridge',
   'Glasshouse',
@@ -16,6 +16,7 @@ const names = [
   'Cape York',
   'Flinders Ranges',
   'Smoko Spur',
+  'Lake Reckoning',
   'Moab',
 ];
 const args = (p) => new URL(p.url()).searchParams;
@@ -48,6 +49,7 @@ async function expectSetup(p, id) {
       coffs: 'coffs',
       cape: 'cape',
       smoko: 'smoko',
+      salt: 'salt',
       moab: 'moab',
       flinders: 'flinders',
     }[id] ?? null,
@@ -78,7 +80,18 @@ try {
     [568, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'smoko', 'wire']) {
+    for (const id of [
+      'tas',
+      'glass',
+      'fraser',
+      'coffs',
+      'cape',
+      'moab',
+      'flinders',
+      'smoko',
+      'salt',
+      'wire',
+    ]) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
       await p.touchscreen.tap(pin.x + pin.width / 2, pin.y + pin.height / 2);
       await expectCard(p, id);
@@ -138,7 +151,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 54 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 60 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
@@ -179,7 +192,7 @@ try {
   await press(14);
   await expectCard(keys, 'moab');
   await press(14);
-  await expectCard(keys, 'smoko');
+  await expectCard(keys, 'salt');
   await press(15);
   await expectCard(keys, 'moab');
   await press(15);

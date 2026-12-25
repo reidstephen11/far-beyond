@@ -18,7 +18,9 @@ export function cabinView(scene, root, space) {
   const size = 2 * Math.hypot(space.halfWidth, space.top - space.floor, space.rear - space.front);
   const clock = { value: 0 },
     filling = { value: 0 };
-  const tint = new T.Color(tas ? 0x7a5233 : fraser ? 0x2f6f66 : expedition ? 0x34544a : 0x265a57);
+  const tint = new T.Color(
+    tas ? 0x7a5233 : fraser ? 0x2f6f66 : expedition?.flood ? 0x6e472d : expedition ? 0x34544a : 0x265a57,
+  );
   const clear = tint.clone(),
     mud = new T.Color(0x7d5c3c);
   const mesh = new T.Mesh(

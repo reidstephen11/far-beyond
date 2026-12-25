@@ -66,6 +66,7 @@ try {
     ['moab', 'Moab', 'The Escalator', 'escalator'],
     ['flinders', 'Flinders Ranges', 'Five flags'],
     ['smoko', 'Smoko Spur', 'Tower run'],
+    ['salt', 'Lake Reckoning', 'Salt run'],
     ['kimberley', 'The Kimberley', 'River run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
@@ -81,7 +82,7 @@ try {
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
       const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser', coffs: 'coffs' }[id];
-      const route = ['cape', 'moab', 'flinders', 'smoko', 'kimberley'].includes(id)
+      const route = ['cape', 'moab', 'flinders', 'smoko', 'salt', 'kimberley'].includes(id)
         ? (await import('./expeditions/route.js')).expedition
         : await import('./' + path + '/route.js');
       if (id === 'flinders') {
@@ -91,7 +92,7 @@ try {
         c.vehicle.teleport({ x: 0, y: ground(0, 0) + 0.74, z: 0, headingDeg: 0 });
         return { found: c.found };
       }
-      if (id === 'kimberley') {
+      if (id === 'salt' || id === 'kimberley') {
         // Any three finds count, and then the far camp.
         const c = window.farBeyondRun(),
           { range } = route;
@@ -129,6 +130,7 @@ try {
         tas: /Breaker Head/,
         flinders: /Back at camp/,
         smoko: /Smoko Tower/,
+        salt: /Far Camp/,
         kimberley: /Range Camp/,
         fraser: /Seventy Five Mile Beach/,
         glass: /Fern Hollow/,

@@ -262,7 +262,9 @@ export const saltTuning = {
   spinning: 0.8,
   /** Speed (m/s) at which the crust carries the truck: on the firmest salt, and how much more on the weakest. */
   carry: 3.4,
-  carryWeak: 4.6,
+  carryWeak: 6.5,
+  /** Drag of wet salt on a wheel riding on top, as a share of its load on the weakest crust. */
+  cling: 0.3,
   /** Depth climbed back out of per metre travelled at speed. */
   climb: 0.045,
   /** Depth lost each second once the wheel is on firm ground or a recovery board. */

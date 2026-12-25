@@ -68,6 +68,13 @@ export const courses = {
     detail: 'Clear water · Choose your own way across',
     pin: [39.8, 16.2], // near El Questro, 127.9 E, 15.7 S
   },
+  salt: {
+    name: 'Lake Reckoning',
+    slug: 'salt',
+    region: 'SA · Lake Eyre country',
+    detail: 'Fast floodwater, then salt that will not hold you',
+    pin: [61.75, 53.74], // Kati Thanda–Lake Eyre, 137.4 E, 28.4 S
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',

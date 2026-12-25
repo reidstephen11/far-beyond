@@ -17,6 +17,7 @@ export function trackWeather(route) {
     smoko: 'Sunrise above the cloud',
     flinders: 'Late sun on the ranges',
     kimberley: 'Early sun on the red cliffs',
+    salt: 'Low sun over the open lake',
     wire: 'Late sun over the ridge',
     glass: 'Warm afternoon light',
     coffs: 'Sunset over the spur',
