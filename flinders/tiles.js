@@ -46,6 +46,8 @@ export function groundTiles(scene, g, light, material, extra = {}) {
       land = mesh;
       land.name = 'ford terrain';
       land.userData.wide = true;
+      // Every triangle at its finest, for drawing wheel tracks (crossing/rutMesh.js).
+      land.userData.finest = tile;
       scene.add(land);
     }
     const shapes = [tile];

@@ -37,6 +37,7 @@ import { run } from '../playground/sections.js';
 import { fieldControls } from '../playground/cockpit.js';
 import * as T from 'three';
 import { trail } from './trail.js';
+import { shadeTracks } from './rutMesh.js';
 import { world } from './world.js';
 import { truck } from './truck.js';
 import { clamp, start, ground, road, staged, recoveryTools } from './drive.js';
@@ -296,6 +297,7 @@ async function play() {
   const { water, obstacles, shadeRock, ready, quality } = world(scene);
   if (ready) await ready;
   const sky = weatherView(scene);
+  shadeTracks(scene);
   function surroundings(t, c) {
     sky?.(t, c);
     water(t, c);
@@ -380,8 +382,8 @@ async function play() {
     trip?.name ??
     ((s) => (staged ? staged.stageAt(s).name : glass ? stages[stageAt(s)][1] : ridgeStop(s)[1]));
   const freeTow = !net && !requested(options) && options.get('trailer') === 'boat';
-  const spawn = ([at, side], churn) => {
-    const drive = create(R, obstacles, id, at, side, weather, trip, tuning, churn);
+  const spawn = ([at, side], worn) => {
+    const drive = create(R, obstacles, id, at, side, weather, trip, tuning, worn?.churn, worn?.soil);
     drive.vehicle.difficulty = preferences.difficulty;
     drive.vehicle.setGearboxMode(preferences.gearbox);
     // Manual starts in first, not neutral, so the first press of GAS moves off and starts the clock fairly.
@@ -403,6 +405,7 @@ async function play() {
           : [carryOn.at, 0];
   let c = spawn(initial);
   c.vehicle.env.churn.restore((resume ?? carryOn)?.churn);
+  c.vehicle.env.soil.restore((resume ?? carryOn)?.soil);
   // Retry from there goes to the last stop passed, not back to the spot it reloaded at.
   if (trip) c.retryAt = trip.origin;
   else if (glass || ((expedition || coffs) && net)) c.retryAt = start;
@@ -432,16 +435,14 @@ async function play() {
     if (!ownProgress) return;
     const passed = c.phase !== 'finished' && (trip || country ? pastStart(c) : c.retryAt > home[0] + 0.5);
     const now = passed ? progressKey() : '';
-    const churn = c.vehicle.env.churn;
+    const { churn, soil } = c.vehicle.env,
+      revision = churn.revision + soil.revision;
     // Save a new stop immediately. Between stops, batch damage rather than
     // serialising every touched square on every physics step.
-    if (
-      now === kept &&
-      (!passed || churn.revision === savedRevision || (!flush && performance.now() < nextSave))
-    )
+    if (now === kept && (!passed || revision === savedRevision || (!flush && performance.now() < nextSave)))
       return;
     kept = now;
-    savedRevision = churn.revision;
+    savedRevision = revision;
     nextSave = performance.now() + 2000;
     if (passed)
       saveStop(
@@ -452,6 +453,7 @@ async function play() {
         c.retries || 0,
         !!c.shortcut,
         churn.snapshot(),
+        soil.snapshot(),
       );
     else forgetStop(trackId, id);
   }
@@ -787,7 +789,7 @@ async function play() {
     old.physics.free();
     // A checkpoint replaces the truck, but the ground still belongs to
     // this attempt. Starting the entire course again gets untouched ground.
-    c = spawn(spot, retry && pastStart(old) ? v.env.churn : undefined);
+    c = spawn(spot, retry && pastStart(old) ? v.env : undefined);
     if (trip) {
       c.retryAt = later ? old.retryAt : trip.origin;
       if (glass) c.retryBranch = trip.branch;

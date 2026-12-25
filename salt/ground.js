@@ -3,29 +3,6 @@ import * as T from 'three';
 import { bump, palette, useSoil } from '../flinders/ground.js';
 import { crustPicture, SPAN } from './crust.js';
 
-/** Where wheels have broken through, and how far: x, z and depth (0 to 1). The oldest is reused. */
-const HOLES = 16;
-const holes = { value: Array.from({ length: HOLES }, () => new T.Vector3(0, 0, 0)) };
-const using = [-1, -1, -1, -1];
-let next = 0;
-export function dig(c) {
-  c.vehicle?.wheels?.forEach((w, i) => {
-    const at = c.tyres?.[i];
-    if (!at || i > 3) return;
-    if (!(w.bog > 0.05)) {
-      using[i] = -1;
-      return;
-    }
-    let hole = holes.value[using[i]];
-    if (!hole || Math.hypot(hole.x - at.x, hole.y + at.s) > 0.45) {
-      using[i] = next;
-      next = (next + 1) % HOLES;
-      hole = holes.value[using[i]].set(at.x, -at.s, 0);
-    }
-    hole.z = Math.max(hole.z, w.bog);
-  });
-}
-
 export function soilMaterial() {
   const mat = new T.MeshLambertMaterial({
     stencilWrite: true,
@@ -35,7 +12,6 @@ export function soilMaterial() {
   mat.customProgramCacheKey = () => 'salt-soil';
   mat.onBeforeCompile = (shader) => {
     useSoil(shader);
-    shader.uniforms.holes = holes;
     shader.uniforms.crust = { value: crustPicture() };
     shader.vertexShader =
       `attribute vec4 blend, marks; attribute vec2 light; attribute float under;
@@ -46,7 +22,7 @@ export function soilMaterial() {
       );
     shader.fragmentShader =
       `varying vec4 made, worn; varying vec2 open2; varying vec3 at, facing; varying float deep;
-       uniform sampler2D crust; uniform vec3 holes[${HOLES}]; vec3 relief3; float gloss;\n` +
+       uniform sampler2D crust; vec3 relief3; float gloss;\n` +
       palette() +
       shader.fragmentShader
         .replace(
@@ -132,16 +108,10 @@ export function soilMaterial() {
         bend=mix(bend,vec3(lean.x,0.,lean.y)*mix(1.,.6,wet),white);
         gloss=white*wet;
         if(away<60.) {
-          // Mud turned up round each wheel, with broken crust at its edge.
-          float open=0., lip=0.;
-          for(int k=0;k<${HOLES};k++) {
-            if(holes[k].z<.05) continue;
-            float d=length(uv-holes[k].xy)+(near.g-.5)*.34+(mid.b-.5)*.2;
-            float wide=.20+.36*holes[k].z;
-            open=max(open,1.-smoothstep(wide*.8,wide,d));
-            lip=max(lip,(1.-smoothstep(wide,wide+.24,d))*smoothstep(.05,.3,holes[k].z));
-          }
-          lip*=1.-open;
+          // Mud turned up where wheels have gone through, with broken crust heaped at its edge.
+          // "sunk" is how far down the ground has been pushed (crossing/rutMesh.js).
+          float open=smoothstep(.015,.05,sunk+(near.g-.5)*.03);
+          float lip=(1.-open)*smoothstep(.002,.014,-sunk);
           c.rgb=mix(c.rgb,vec3(.80,.755,.71)*(.55+.9*near.b),lip*.75*white);
           c.rgb=mix(c.rgb,vec3(.105,.068,.05)*(.6+.8*near.r),open*white);
           bend=mix(bend,vec3(near.r-.5,0.,near.b-.5)*2.2,max(open,lip)*white);
