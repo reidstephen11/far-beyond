@@ -3,7 +3,12 @@
 import * as T from 'three';
 
 export function mirror(scene, hidden) {
-  const target = new T.WebGLRenderTarget(960, 540, { type: T.HalfFloatType });
+  const target = new T.WebGLRenderTarget(960, 540, {
+    type: T.HalfFloatType,
+    // Softer copies stop the ripples from breaking the far reflections into specks.
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
   const eye = new T.PerspectiveCamera(),
     place = new T.Vector3(),
     look = new T.Vector3(),

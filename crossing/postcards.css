@@ -195,8 +195,8 @@
   inset: auto var(--edge) var(--bottom);
   display: grid;
   height: var(--cards);
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 0.95vw;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.85vw;
 }
 #garage.postcards .postcard-row button {
   display: block;
@@ -293,7 +293,7 @@
     --top: max(2.8vh, env(safe-area-inset-top));
     --bottom: max(3vh, env(safe-area-inset-bottom));
     --logo: min(15vw, 10vh);
-    --cards: max(193px, 34vh);
+    --cards: max(240px, 36vh);
     --above: calc(var(--cards) + var(--bottom) + 4vh);
     --map: min(37vw, 28vh);
   }
@@ -373,9 +373,9 @@
     width: 6.5vw;
   }
   .postcard-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: min(1vh, 6px) 2vw;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: min(0.8vh, 5px) 2vw;
   }
   #garage.postcards .postcard-row button {
     border-radius: 7px;

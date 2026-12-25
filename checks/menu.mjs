@@ -66,6 +66,7 @@ try {
     ['moab', 'Moab', 'The Escalator', 'escalator'],
     ['flinders', 'Flinders Ranges', 'Five flags'],
     ['smoko', 'Smoko Spur', 'Tower run'],
+    ['kimberley', 'The Kimberley', 'River run'],
     ['glass', 'Glasshouse', 'Lookout run'],
   ]) {
     await pickTrack(a, id, track, climb);
@@ -78,7 +79,7 @@ try {
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
       const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser', coffs: 'coffs' }[id];
-      const route = ['cape', 'moab', 'flinders', 'smoko'].includes(id)
+      const route = ['cape', 'moab', 'flinders', 'smoko', 'kimberley'].includes(id)
         ? (await import('./expeditions/route.js')).expedition
         : await import('./' + path + '/route.js');
       if (id === 'flinders') {
@@ -86,6 +87,14 @@ try {
         const c = window.farBeyondRun();
         c.found = 31;
         c.vehicle.teleport({ x: 0, y: ground(0, 0) + 0.74, z: 0, headingDeg: 0 });
+        return { found: c.found };
+      }
+      if (id === 'kimberley') {
+        // Any three finds count, and then the far camp.
+        const c = window.farBeyondRun(),
+          { range } = route;
+        c.found = 14;
+        c.vehicle.teleport({ x: range.x, y: ground(range.x, range.s) + 0.74, z: -range.s, headingDeg: 270 });
         return { found: c.found };
       }
       const s = id === 'glass' ? route.ends[2] + 0.05 : route.end + (id === 'tas' ? 0 : 0.1);
@@ -118,6 +127,7 @@ try {
         tas: /Breaker Head/,
         flinders: /Back at camp/,
         smoko: /Smoko Tower/,
+        kimberley: /Range Camp/,
         fraser: /Seventy Five Mile Beach/,
         glass: /Fern Hollow/,
       }[id],
