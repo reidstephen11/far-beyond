@@ -41,6 +41,7 @@ const kit: Record<VehicleId, { spareKg: number; roomKg: number }> = {
   bronco: { spareKg: 36, roomKg: 110 },
   bigbronco: { spareKg: 78, roomKg: 160 },
   f150: { spareKg: 38, roomKg: 200 },
+  prado: { spareKg: 39, roomKg: 150 },
   xtracab: { spareKg: 34, roomKg: 130 },
 };
 

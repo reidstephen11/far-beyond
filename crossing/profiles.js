@@ -8,6 +8,14 @@ const bodies = {
     'M49 14L55 6H68L73 14Z',
     'M45 14L53 2H106L117 15 M80 2V15 M83 3L102 15 M24 15V11H34L37 14 M54 0H66 M84 0H103 M2 26H8 M121 26H126 M44 32H80',
   ],
+  // Tall wagon with a bull bar, awning along the roof and the spare on its back door.
+  prado: [
+    30,
+    91,
+    'M7 32V27L11 20Q13 17.5 17 17L42 13L55 5.4Q58 4 63 3.8H103Q107 4 108.5 7L112.5 18L113 27L116 28V33H102Q100 25 91 25T80 33H41Q39 25 30 25T18 32Z',
+    'M47 13.5L57 7H68V14.5Z M70 7H85.5V14H70Z M87.5 7H102L105.5 12.5L100 14.6H87.5Z',
+    'M10 32H2L3 26H9 M3 26V20H12 M12 24H7 M44 1H104 M44 1V4 M74 2V4 M103 2V4 M114 12H120V27H114Z M51 11V5L49 3.5',
+  ],
   // Long bonnet, short cab and an open tray.
   f150: [
     29,
@@ -101,6 +109,7 @@ const lines = {
   shortie: 'M57 18V32H77.5V4 M77.5 21.5H111 M28 23H57',
   bigbronco: 'M20 20H121M78 16V28M46 16V28',
   f150: 'M7 20.5H122M78 15V33M48 15V32M72 15V32M40 28H89',
+  prado: 'M44 14V33M69 15V33M87 15V24M44 25.5H80M108 12V22M72 18H75M90 18H93',
 };
 export function profile(id, style = 'open') {
   let [front, rear, body, glass, trim] = bodies[id];

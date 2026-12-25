@@ -66,6 +66,9 @@ import { LAMP as BRONCO_LAMP } from './broncoShape';
 import { F150_HEADLAMPS, buildF150Body } from './f150Body';
 import { buildF150Boards, buildF150Wheel } from './f150Gear';
 import { f150Finish } from './f150Paint';
+import { PRADO_HEADLAMPS, buildPradoBody } from './pradoBody';
+import { PRADO_DRIVING_LAMPS, buildPradoBoards, buildPradoWheel } from './pradoGear';
+import { pradoFinish } from './pradoPaint';
 import { buildXtracabBody, buildXtracabPlank, buildXtracabWheel } from './xtracabBody';
 import { F as XTRACAB_NOSE, XTRACAB_DRIVING_LAMPS } from './xtracabLayout';
 import { DEFAULT_LAYOUT, type Springs, type SuspensionLayout } from './vehicleSuspension';
@@ -229,6 +232,23 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       leafShockTop: { front: 0.36, rear: 0.3, axleX: 0.55 },
     },
     lamps: { head: F150_HEADLAMPS },
+  },
+  prado: {
+    name: 'toyota-prado-120',
+    body: buildPradoBody,
+    wheel: buildPradoWheel,
+    finish: pradoFinish,
+    plank: buildPradoBoards,
+    paint: { roughness: 0.36, metalness: 0.06, clearcoat: 0.6, clearcoatRoughness: 0.24 },
+    springs: 'coil',
+    suspension: {
+      coilInboard: 0.33,
+      radiusArmAxleX: 0.42,
+      radiusArmChassisX: 0.4,
+      rearDamperOffset: -0.02,
+      independentFront: true,
+    },
+    lamps: { head: PRADO_HEADLAMPS, roof: PRADO_DRIVING_LAMPS },
   },
   ranger: {
     name: 'ford-ranger-wildtrak',

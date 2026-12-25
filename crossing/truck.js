@@ -66,7 +66,8 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     id === 'rangie' ||
     id === 'bronco' ||
     id === 'bigbronco' ||
-    id === 'f150';
+    id === 'f150' ||
+    id === 'prado';
   reflections(model, id, reflection);
   // Dry dust and creek rinses change the same colours as mud in the rain.
   // Send just the dirt levels instead of recolouring the entire truck each time.
