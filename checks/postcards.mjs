@@ -6,7 +6,7 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'kimberley', 'moab'];
+const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'moab'];
 const names = [
   'Wire Ridge',
   'Glasshouse',
@@ -16,7 +16,6 @@ const names = [
   'Cape York',
   'Flinders Ranges',
   'Smoko Spur',
-  'The Kimberley',
   'Moab',
 ];
 const args = (p) => new URL(p.url()).searchParams;
@@ -49,7 +48,6 @@ async function expectSetup(p, id) {
       coffs: 'coffs',
       cape: 'cape',
       smoko: 'smoko',
-      kimberley: 'kimberley',
       moab: 'moab',
       flinders: 'flinders',
     }[id] ?? null,
@@ -80,18 +78,7 @@ try {
     [568, 320],
   ]) {
     await p.setViewportSize({ width, height });
-    for (const id of [
-      'tas',
-      'glass',
-      'fraser',
-      'coffs',
-      'cape',
-      'moab',
-      'flinders',
-      'smoko',
-      'kimberley',
-      'wire',
-    ]) {
+    for (const id of ['tas', 'glass', 'fraser', 'coffs', 'cape', 'moab', 'flinders', 'smoko', 'wire']) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
       await p.touchscreen.tap(pin.x + pin.width / 2, pin.y + pin.height / 2);
       await expectCard(p, id);
@@ -151,7 +138,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 60 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 54 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
@@ -192,7 +179,7 @@ try {
   await press(14);
   await expectCard(keys, 'moab');
   await press(14);
-  await expectCard(keys, 'kimberley');
+  await expectCard(keys, 'smoko');
   await press(15);
   await expectCard(keys, 'moab');
   await press(15);
@@ -201,6 +188,19 @@ try {
   await expectSetup(keys, 'wire');
   assert.equal(args(keys).get('room'), 'map-check');
   assert.match(await keys.innerText('#vehicle'), /Perentie/i);
+  // A link to a track that is off the menu still opens it. Looking at the other tracks changes nothing.
+  await keys.goto(base + '?track=kimberley&room=map-check&rig=perentie', { waitUntil: 'domcontentloaded' });
+  await keys.locator('#track strong').filter({ hasText: 'The Kimberley' }).waitFor();
+  await keys.click('#track');
+  await expectCard(keys, 'wire');
+  assert.equal(await keys.locator('.postcard-row button').count(), ids.length);
+  await keys.keyboard.press('Escape');
+  await keys.locator('#track strong').filter({ hasText: 'The Kimberley' }).waitFor();
+  assert.equal(args(keys).get('track'), 'kimberley');
+  await keys.click('#track');
+  await keys.keyboard.press('Enter');
+  await expectSetup(keys, 'wire');
+  assert.equal(args(keys).get('room'), 'map-check');
   assert.deepEqual(errors, []);
   console.log('Keyboard, simulated controller, room and Perentie passed');
 } finally {
