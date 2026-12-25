@@ -301,7 +301,7 @@ Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modul
 
 ## Lake Reckoning · Salt and floodwater
 
-[Start at River Camp](https://reidstephen11.github.io/far-beyond/?track=salt). A river in flood, in two arms, lies between you and a salt lake. Far Camp is on an island at the other end. There is no route. The current turns the truck and carries it downstream, so point upstream and keep correcting. The salt is a crust over mud. Stop, crawl or spin the wheels and you go through it, and there is nothing out there to winch from. Pale salt is firmest and dark salt drags. Recovery boards, or a friend with a rope, are the only ways out. Being bogged never ends the drive. Seven other places are left for you to find:
+[Start at River Camp](https://reidstephen11.github.io/far-beyond/?track=salt). A river in flood, in two arms, lies between you and a salt lake. Far Camp is on an island at the other end. There is no route. The current turns the truck and carries it downstream, so point upstream and keep correcting. The salt is a crust over mud. Stop, crawl or spin the wheels and you go through it, and there is nothing out there to winch from. Pale salt is firmest and dark salt drags. Tyres let down to 18 psi (T) stay on top of dark salt at lower speeds than hard tyres. Recovery boards, or a friend with a rope, are the only ways out. Being bogged never ends the drive. Seven other places are left for you to find:
 
 | Place                                                                                         | Hint                                                                       |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -315,7 +315,7 @@ Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modul
 
 **Pause → Map** fills in as you explore and keeps what you have seen on this device. The timed Salt run asks for any three places and then Far Camp.
 
-The lake and everything on it are invented. The landscape follows the country around Kati Thanda (Lake Eyre) in South Australia, and the smooth white salt follows Lake Gairdner. The layout is in `salt/plan.js`: change a bar's `deep` for a crossing's depth, or `fast` for the speed of the river. How the salt gives way is `saltTuning` in `src/data/surfaces.ts`.
+The lake and everything on it are invented. The landscape follows the country around Kati Thanda (Lake Eyre) in South Australia, and the grainy white salt follows photos of Lake Gairdner, Lake Hart and Lake Eyre. The layout is in `salt/plan.js`: change a bar's `deep` for a crossing's depth, or `fast` for the speed of the river. How the salt gives way is `saltTuning` in `src/data/surfaces.ts`.
 
 Check the ground, crossings, starting places, scores, and how the salt and the current act on a truck with `node_modules/.bin/vite-node checks/salt.mjs`. Steve tests the driving.
 
