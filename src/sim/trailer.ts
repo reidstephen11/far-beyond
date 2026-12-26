@@ -1,5 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { softGround } from '../data/soil';
+import { softened, softGround } from '../data/soil';
 import { SurfaceId, surfaceGrip, surfaces } from '../data/surfaces';
 import { DRUM, drumLoad, drumSpots, hitchPoint, trailerTuning, type TrailerTuning } from '../data/trailers';
 import { waterForce } from './trailerWater';
@@ -339,7 +339,7 @@ export class Trailer {
     if (!soil) return 0;
     const g = w.contact ? softGround[w.surface] : undefined;
     const p = w.contactPoint;
-    const wet = g ? g.dry + (1 - g.dry) * Math.min(1, Math.max(0, this.env.wetness)) : 0;
+    const wet = g ? softened(g, this.env.wetness) : 0;
     const to = g ? Math.min(0.6 * r, Math.max(g.press * wet * 0.8, soil.depthAt(p.x, p.z))) : 0;
     const dug = (this.dug[i] = old + (to - old) * Math.min(1, dt / 0.15));
     if (g) {
