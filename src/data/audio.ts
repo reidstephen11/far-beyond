@@ -161,7 +161,9 @@ export const audioTuning = {
       minInterval: 9,
       maxInterval: 32,
       kookaburraChance: 0.3,
-      gain: 0.2,
+      /** Level of each bird's calls. */
+      kookaburra: 0.4,
+      magpie: 0.65,
     },
     /** At night the birds are quiet and crickets chirp: short trills of a few pulses. */
     crickets: {

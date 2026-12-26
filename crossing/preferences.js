@@ -115,6 +115,9 @@ panel.innerHTML = `
     <p>Adapted from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Global elevation data from NASA, NGA and USGS.</p>
     <h3>Gear change sound</h3>
     <p>Made from public domain recordings by BigSoundBank and Joseph Sardin, by way of <a href="https://github.com/Leonxlnx/earshot" target="_blank" rel="noopener">earshot</a> by Leon Lin (MIT Licence).</p>
+    <h3>Rock, rain and birds</h3>
+    <p>Rock scraping and rain are made from public domain recordings, also from earshot. The kookaburras are a public domain <a href="https://freesound.org/people/Sassaby/sounds/427327/" target="_blank" rel="noopener">recording</a> by Sassaby.</p>
+    <p>The magpie is cut and cleaned up from <a href="https://freesound.org/people/digifishmusic/sounds/42189/" target="_blank" rel="noopener">Australian Magpie - Gymnorhina Tibicen - Carroling</a> by digifishmusic, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
     <h3>Software and type</h3>
     <p>Three.js draws the world. Rapier simulates the trucks and terrain. The Barlow Project supplied Barlow, Barlow Condensed and Barlow Semi Condensed. The Oswald Project supplied Oswald.</p>
   </section>`;

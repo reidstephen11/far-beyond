@@ -3,7 +3,7 @@
 These files are cut, slowed down, filtered and layered from the sounds below by `build.py`, kept with the
 project's files in `new-sounds/`. Loops carry 0.1 s of themselves again at each end (`LAP` in `recorded.ts`).
 
-The sounds come from the npm package `@storytype/sounds-earshot` 1.6.1 (MIT): takes rendered by Leon Lin in
+Apart from the birds, the sounds come from the npm package `@storytype/sounds-earshot` 1.6.1 (MIT): takes rendered by Leon Lin in
 [earshot](https://github.com/Leonxlnx/earshot) (MIT) from recordings that are all CC0 1.0.
 
 | Files                  | Made from                                          |
@@ -33,3 +33,10 @@ The recordings behind them, where earshot names them:
 - `rain-street`: "Summer Rain on Terrace" by Joseph Sardin (BigSoundBank.com), <https://bigsoundbank.com/summer-rain-on-terrace-s1019.html>
 - `rain-roof`: not listed separately
 - `hail-car`: "hail on car windshield windows recorded from inside.flac" by kyles, <https://freesound.org/people/kyles/sounds/635571/>
+
+## Birds
+
+Cut from the high quality preview files on freesound, with the rumble and background hiss reduced.
+
+- `kookaburra1` to `kookaburra3`: "Kookaburras in the Victorian Bush" by Sassaby, <https://freesound.org/people/Sassaby/sounds/427327/>, CC0 1.0
+- `magpie1` to `magpie8`: "Australian Magpie - Gymnorhina Tibicen - Carroling.mp3" by digifishmusic, <https://freesound.org/people/digifishmusic/sounds/42189/>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The credit is required, and is also in the game under About & credits.

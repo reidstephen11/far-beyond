@@ -1,8 +1,9 @@
 import { audioTuning } from '../data/audio';
 import { loop, type NoiseBank } from './buffers';
-import { kookaburraPhrase, magpiePhrase, playPhrase } from './birds';
 import { proximityLevel, windLevel } from './mix';
 import type { Recorded } from './recorded';
+
+type Bird = 'kookaburra' | 'magpie';
 
 export interface AmbienceFrame {
   dt: number;
@@ -48,7 +49,7 @@ export class Ambience {
     private readonly ctx: AudioContext,
     private readonly bus: AudioNode,
     noise: NoiseBank,
-    recorded: Recorded,
+    private readonly recorded: Recorded,
   ) {
     // Two wind beds, panned apart for width.
     for (const pan of [-0.6, 0.6]) {
@@ -221,26 +222,33 @@ export class Ambience {
     if (rain > 0.5 || f.night) this.nextBird = Math.max(this.nextBird, t + 5);
     if (t >= this.nextBird) {
       const B = A.birds;
-      const kooka = Math.random() < B.kookaburraChance;
-      const phrase = kooka ? kookaburraPhrase(Math.random) : magpiePhrase(Math.random);
+      const kind = Math.random() < B.kookaburraChance ? 'kookaburra' : 'magpie';
       const near = 0.5 + Math.random() * 0.5;
-      playPhrase(
-        this.ctx,
-        this.bus,
-        phrase,
-        B.gain * near * (1 - 0.5 * alt),
+      const seconds = this.call(
+        kind,
+        near * (1 - 0.5 * alt) * (f.interior ? 0.5 : 1),
         Math.random() * 1.6 - 0.8,
-        2500 + near * 5000,
+        (2500 + near * 5000) * (f.interior ? 0.4 : 1),
       );
-      this.lastBird = phrase.kind;
-      this.nextBird = t + phrase.duration + B.minInterval + Math.random() * (B.maxInterval - B.minInterval);
+      this.nextBird = t + seconds + B.minInterval + Math.random() * (B.maxInterval - B.minInterval);
     }
   }
 
   /** Play a bird call now (debug and tests). */
-  bird(kind: 'kookaburra' | 'magpie'): void {
-    const phrase = kind === 'kookaburra' ? kookaburraPhrase(Math.random) : magpiePhrase(Math.random);
-    playPhrase(this.ctx, this.bus, phrase, audioTuning.ambience.birds.gain, 0, 8000);
+  bird(kind: Bird): void {
+    this.call(kind, 1, 0, 8000);
+  }
+
+  /** One recorded call, panned and slightly muffled by distance. Returns its length (s). */
+  private call(kind: Bird, level: number, pan: number, muffleHz: number): number {
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = muffleHz;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.value = pan;
+    lp.connect(panner).connect(this.bus);
     this.lastBird = kind;
+    const rate = 0.96 + Math.random() * 0.08;
+    return this.recorded.play(kind, lp, audioTuning.ambience.birds[kind] * level, rate);
   }
 }
