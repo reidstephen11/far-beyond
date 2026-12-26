@@ -64,6 +64,35 @@ for (const id of Object.keys(vehicles)) {
   }
 }
 
+// Packed dirt is firm while dry. Wet, a spinning wheel digs in, and leaves a trench as it creeps forward.
+for (const id of ['f150', 'shortie', 'prado']) {
+  for (const [wetness, least, most] of [
+    [0.05, 0, 0.001],
+    [0.25, 0, 0.001],
+    [0.34, 0.03, 0.12],
+    [0.68, 0.08, 0.2],
+    [0.96, 0.12, 0.26],
+  ])
+    for (const creep of [0, 0.7]) {
+      const { v, soil, go } = bench(id, S.Dirt, wetness);
+      go(2, { handbrake: true });
+      v.toggleRange();
+      v.differentials.front = v.differentials.rear = true;
+      for (let i = 0; i < 300; i++) {
+        v.body.setLinvel({ x: 0, y: v.body.linvel().y, z: -creep }, true);
+        go(1 / 60, { throttle: 1 });
+      }
+      const share = creep ? 0.45 : 1;
+      for (const w of v.wheels) {
+        const deep = soil.depthAt(w.contactPoint.x, w.contactPoint.z);
+        assert.ok(
+          deep >= least * share && deep <= most,
+          `${id} is ${deep.toFixed(3)} down in dirt ${wetness} wet at ${creep} m/s`,
+        );
+      }
+    }
+}
+
 // Tracks stay behind a truck that drives off, and come back the same from a save.
 const { v, soil, go } = bench('prado', S.Sand, 0.1);
 go(2, { handbrake: true });

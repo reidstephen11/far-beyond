@@ -47,7 +47,7 @@ import { type Quat, type Vec3, dot, headingToYaw, rotate, v3, yawQuat } from './
 import { WALL_SPEED, WallSide, WheelContacts } from './wheelContacts';
 import { axleDriveCapacity } from './differential';
 import { rutFeel } from '../../data/rutFeel';
-import { softGround, soilTuning } from '../../data/soil';
+import { softened, softGround, soilTuning } from '../../data/soil';
 import type { RutField as SoilField } from '../world/ruts';
 import {
   createTransferState,
@@ -1486,14 +1486,19 @@ export class Vehicle {
     }
     const p = w.contactPoint;
     const deepest = soilTuning.deepest * r;
-    const wet = g.dry + (1 - g.dry) * Math.min(1, Math.max(0, this.env.wetness));
+    const wet = softened(g, this.env.wetness);
     const give =
       wet * loadSink * (isSand(w.surface) ? sandPressure(this.condition).sink : 1) * (1 - 0.65 * relief);
     const press = (this.pressed[i] = Math.min(deepest, g.press * give));
     const floor = Math.max(press, Math.min(deepest, soil.depthAt(p.x, p.z)));
     if (floor > w.dug) w.dug += (floor - w.dug) * Math.min(1, dt / soilTuning.settle);
-    else w.dug = Math.max(floor, w.dug - soilTuning.climb * travel * dt);
     const dig = Math.min(deepest, g.dig * Math.min(1.15, give));
+    if (floor <= w.dug) {
+      // Rolling lifts a wheel out of its hole, but one that spins as it goes keeps a trench cut.
+      const cut =
+        dig * (g.trench ?? 0) * w.spin ** 1.4 * (1 - smoothstep(0.5, soilTuning.churnSpeed, travel));
+      w.dug = Math.max(floor, Math.min(w.dug, cut), w.dug - soilTuning.climb * travel * dt);
+    }
     if (w.spin > 0.05 && w.dug < dig) w.dug = Math.min(dig, w.dug + g.rate * give * w.spin ** 1.4 * dt);
     const depth = Math.max(w.dug, w.surface === SurfaceId.Salt ? saltTuning.depth * w.bog * r : 0);
     // Press the ground each time the wheel has moved, or gone down, far enough to see.

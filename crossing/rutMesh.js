@@ -103,9 +103,10 @@ function finder(position, index) {
 
 /**
  * Hollows are shaded, and turned soil is darker than the dry surface. Call once the ground's own look is
- * settled and before anything is drawn, so its shader is only built once.
+ * settled and before anything is drawn, so its shader is only built once. `damp` (0..1) is how wet the soil
+ * is below the surface: a tyre that cuts into damp ground turns up dark mud.
  */
-export function shadeTracks(scene) {
+export function shadeTracks(scene, damp = 0) {
   const material = scene.getObjectByName('ford terrain')?.material;
   if (!material) return;
   const compile = material.onBeforeCompile,
@@ -113,14 +114,25 @@ export function shadeTracks(scene) {
   material.customProgramCacheKey = () => key + '-tracks';
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
+    shader.uniforms.damp = { value: damp };
     shader.vertexShader =
-      'attribute float rut; varying float sunk;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n sunk=rut;');
+      'attribute float rut; varying float sunk; varying vec2 clod;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n sunk=rut; clod=position.xz;',
+      );
     shader.fragmentShader =
-      'varying float sunk;\n' +
+      'varying float sunk; varying vec2 clod; uniform float damp;\n' +
       shader.fragmentShader.replace(
         /#include <lights_(lambert|physical)_fragment>/,
         `diffuseColor.rgb*=1.-.4*smoothstep(.0,.1,sunk)-.18*smoothstep(.1,.24,sunk)-.12*smoothstep(0.,.03,-sunk);
+        if(damp>0.&&abs(sunk)>.004) {
+          // Fresh mud, torn into clods. Some of it lies on the ridge beside the track.
+          vec2 q=clod*17.+1.3*sin(clod.yx*23.);
+          float torn=.5+.25*sin(q.x)*sin(q.y)+.25*sin(q.x*2.7+q.y*1.9)*sin(q.y*3.1-q.x);
+          float fresh=damp*max(smoothstep(.01,.034,sunk+(torn-.5)*.012),.55*smoothstep(.004,.02,-sunk-(torn-.5)*.012));
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.40,.37)*(.78+.44*torn),fresh);
+        }
         $&`,
       );
   };

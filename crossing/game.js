@@ -3,7 +3,7 @@ import { guide as stationGuide, campView } from '../flinders/guide.js';
 import { guide as riverGuide, rangeView } from '../kimberley/guide.js';
 import { guide as saltGuide, islandView } from '../salt/guide.js';
 import { willysFor } from '../src/data/willys.ts';
-import { forecast } from './weather.js';
+import { forecast, wetness } from './weather.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
 import { guide as expeditionGuide } from '../expeditions/guide.js';
@@ -298,7 +298,9 @@ async function play() {
   const { water, obstacles, shadeRock, ready, quality } = world(scene);
   if (ready) await ready;
   const sky = weatherView(scene);
-  shadeTracks(scene);
+  // How wet each track's soil is just below the surface, before any rain.
+  const damp = expedition || fraser ? 0.1 : tas ? 0.7 : glass ? 0.85 : coffs || training ? 0.2 : 0.3;
+  shadeTracks(scene, expedition?.crust ? 0 : wetness(damp, weather?.rain ?? 0));
   function surroundings(t, c) {
     sky?.(t, c);
     water(t, c);
