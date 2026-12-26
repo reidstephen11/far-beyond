@@ -2,6 +2,7 @@ import { audioTuning } from '../data/audio';
 import { loop, type NoiseBank } from './buffers';
 import { kookaburraPhrase, magpiePhrase, playPhrase } from './birds';
 import { proximityLevel, windLevel } from './mix';
+import type { Recorded } from './recorded';
 
 export interface AmbienceFrame {
   dt: number;
@@ -28,13 +29,11 @@ export class Ambience {
   private readonly babble: GainNode;
   private readonly babbleBand: BiquadFilterNode;
   private readonly falls: GainNode;
-  private readonly rainHiss: GainNode;
-  private readonly rainPatter: GainNode;
-  private readonly rainRoof: GainNode;
-  private readonly roofBand: BiquadFilterNode;
+  /** Light rain and a downpour, outside and on the roof. */
+  private readonly rain: Record<'light' | 'heavy' | 'roof' | 'roofHeavy', GainNode>;
+  private readonly rainMuffle: BiquadFilterNode;
   private readonly cricket: GainNode;
   private readonly cricketTone: OscillatorNode;
-  private nextDrum = 0;
   private nextTrill = 0;
   private gust = 0.5;
   private gustTarget = 0.5;
@@ -49,6 +48,7 @@ export class Ambience {
     private readonly ctx: AudioContext,
     private readonly bus: AudioNode,
     noise: NoiseBank,
+    recorded: Recorded,
   ) {
     // Two wind beds, panned apart for width.
     for (const pan of [-0.6, 0.6]) {
@@ -101,33 +101,36 @@ export class Ambience {
     this.falls.gain.value = 0;
     fs.connect(flp).connect(this.falls).connect(bus);
 
-    // Rain: a broad hiss of drops on the bush, a lower patter close by, and drumming on
-    // the roof heard from inside.
-    const band = (type: BiquadFilterType, hz: number, q: number) => {
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = hz;
-      f.Q.value = q;
-      return f;
-    };
+    // Rain. Outside, each recording plays twice, to the left and the right and out of step, so it
+    // surrounds the truck and never seems to repeat. The body muffles that from inside, where the
+    // drops are heard hitting the roof.
     const quiet = () => {
       const g = ctx.createGain();
       g.gain.value = 0;
       return g;
     };
-    this.rainHiss = quiet();
-    loop(ctx, noise.white)
-      .connect(band('bandpass', 3800, 0.35))
-      .connect(this.rainHiss)
-      .connect(bus);
-    this.rainPatter = quiet();
-    loop(ctx, noise.white)
-      .connect(band('bandpass', 1100, 0.9))
-      .connect(this.rainPatter)
-      .connect(bus);
-    this.rainRoof = quiet();
-    this.roofBand = band('bandpass', 700, 1.4);
-    loop(ctx, noise.brown).connect(this.roofBand).connect(this.rainRoof).connect(bus);
+    this.rainMuffle = ctx.createBiquadFilter();
+    this.rainMuffle.type = 'lowpass';
+    this.rainMuffle.frequency.value = 20000;
+    this.rainMuffle.connect(bus);
+    const rainfall = (name: string, out: AudioNode, width: number) => {
+      const g = quiet();
+      for (const side of [-1, 1]) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = side * width;
+        const src = recorded.loop(name, p, side < 0 ? 0 : 0.5);
+        src.playbackRate.value = side < 0 ? 1 : 0.94;
+        p.connect(g);
+      }
+      g.connect(out);
+      return g;
+    };
+    this.rain = {
+      light: rainfall('rainLight', this.rainMuffle, 0.8),
+      heavy: rainfall('rainHeavy', this.rainMuffle, 0.8),
+      roof: rainfall('rainRoof', bus, 0.5),
+      roofHeavy: rainfall('rainCab', bus, 0.5),
+    };
 
     // Crickets: one high tone, pulsed in short trills.
     this.cricketTone = ctx.createOscillator();
@@ -178,20 +181,18 @@ export class Ambience {
       }
     }
 
-    // Rain: outside it hisses and patters; inside the roof drums and muffles the hiss.
+    // Rain: the downpour comes in over the light rain as it gets heavier.
     const R = A.rain;
     const rain = Math.min(1, Math.max(0, f.rain));
-    this.rainHiss.gain.setTargetAtTime(rain * R.hiss * (f.interior ? 0.35 : 1), t, 0.3);
-    this.rainPatter.gain.setTargetAtTime(rain * R.patter * (f.interior ? 0.5 : 1), t, 0.3);
-    if (rain > 0 && f.interior) {
-      // Drops land in uneven bursts: jitter the drum's level and pitch a little ahead.
-      if (this.nextDrum < t) this.nextDrum = t;
-      while (this.nextDrum < t + 0.25) {
-        this.rainRoof.gain.setTargetAtTime(rain * R.roof * (0.6 + 0.8 * Math.random()), this.nextDrum, 0.015);
-        this.roofBand.frequency.setTargetAtTime(500 + Math.random() * 700, this.nextDrum, 0.02);
-        this.nextDrum += 0.03 + Math.random() * 0.05;
-      }
-    } else this.rainRoof.gain.setTargetAtTime(0, t, 0.2);
+    const pour = Math.max(0, (rain - 0.4) / 0.6);
+    const outside = f.interior ? 0.3 : 1;
+    const inside = f.interior ? 1 : 0;
+    const wet = Math.min(1, rain / 0.4);
+    this.rain.light.gain.setTargetAtTime(wet * R.light * (1 - 0.4 * pour) * outside, t, 0.3);
+    this.rain.heavy.gain.setTargetAtTime(pour * R.heavy * outside, t, 0.3);
+    this.rain.roof.gain.setTargetAtTime(wet * R.roof * (1 - 0.3 * pour) * inside, t, 0.2);
+    this.rain.roofHeavy.gain.setTargetAtTime(pour * R.roofHeavy * inside, t, 0.2);
+    this.rainMuffle.frequency.setTargetAtTime(f.interior ? 1400 : 20000, t, 0.12);
 
     // Crickets at night, scheduled a little ahead; not in the rain, and muffled in the cab.
     if (f.night && rain < 0.5) {

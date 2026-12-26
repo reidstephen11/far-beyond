@@ -1,5 +1,5 @@
 /**
- * Sound tuning (SPEC §13). All sounds are synthesised with the Web Audio API; these
+ * Sound tuning (SPEC §13). Sounds are synthesised with the Web Audio API or cut from recordings; these
  * numbers set levels, pitches and ranges. Gains are linear (0..1 before the mix).
  */
 export const audioTuning = {
@@ -73,10 +73,13 @@ export const audioTuning = {
     splashGain: 0.5,
   },
 
-  /** Chassis scraping over rock: force as a share of vehicle weight and sliding speed (m/s) for full level. */
-  scrape: { fullForce: 0.35, fullSlide: 0.6, gain: 0.5 },
+  /**
+   * Chassis scraping over rock: force as a share of vehicle weight and sliding speed (m/s) for full
+   * level, then the levels of the grinding, the groaning frame and the chipping stone.
+   */
+  scrape: { fullForce: 0.35, fullSlide: 0.6, gain: 1.7, groan: 0.42, chip: 0.4 },
   /** Chassis knocking a rock: impulse (N·s) from faint to full. */
-  knock: { from: 120, full: 1600, gain: 0.55 },
+  knock: { from: 120, full: 1600, gain: 0.55, strike: 0.7 },
   /** Leaf springs and body squeak as the axles articulate at low speed. */
   squeak: {
     /** Summed suspension movement (m/s) for the most squeaks. */
@@ -85,6 +88,7 @@ export const audioTuning = {
     rate: 3.5,
     maxSpeed: 4,
     gain: 0.12,
+    spring: 0.16,
   },
   /** Levers and driveline: transfer case, air lockers, handbrake, light switch and gear changes. */
   clunk: {
@@ -148,8 +152,8 @@ export const audioTuning = {
     },
     /** Creek water is heard within this distance (m) of the water's edge. */
     creek: { range: 45, gain: 0.32 },
-    /** Rain levels: the far hiss, the near patter, and the roof drumming heard inside. */
-    rain: { hiss: 0.16, patter: 0.1, roof: 0.22 },
+    /** Rain levels: light rain, a downpour, and the same two drumming on the roof heard inside. */
+    rain: { light: 0.5, heavy: 0.8, roof: 0.5, roofHeavy: 0.7 },
     /** The falls POI roars within this range. */
     falls: { poi: 'falls', range: 140, gain: 0.5 },
     birds: {
@@ -280,6 +284,29 @@ export interface EngineSynthTuning {
     block: number;
     overrunPop: number;
     dump: number;
+  };
+  /**
+   * A common-rail diesel's injection clatter and turbo air, in place of `knock` and the turbo's tone.
+   * `rings` are the resonances of the block, sump and covers: Hz, Q and level.
+   */
+  commonRail?: {
+    rings: readonly (readonly [number, number, number])[];
+    /** Overall clatter, then its size at idle, revving with no load, and working hard. */
+    clatter: number;
+    idle: number;
+    light: number;
+    load: number;
+    burstSeconds: number;
+    /** The pilot injection: its size next to the main one, and how far ahead of it (crank degrees). */
+    pilot: number;
+    pilotDeg: number;
+    injector: number;
+    /** Gas rushing through the exhaust under load. */
+    rush: number;
+    rushHz: number;
+    spoolHz: Pair;
+    spool: number;
+    whoosh: number;
   };
   outputGain: number;
 }
@@ -1017,6 +1044,67 @@ export const efiFourSynthTuning: EngineSynthTuning = {
   catch: { seconds: 1.1, flareRpm: 1350, flareSeconds: 0.24, settleSeconds: 0.4 },
 };
 
+const commonRail: NonNullable<EngineSynthTuning['commonRail']> = {
+  rings: [
+    [420, 1.6, 0.8],
+    [820, 2.2, 0.9],
+    [1330, 2.8, 1],
+    [1980, 3, 0.85],
+    [2900, 3, 0.55],
+    [4300, 2.5, 0.3],
+  ],
+  clatter: 2.4,
+  idle: 0.55,
+  light: 0.5,
+  load: 0.8,
+  burstSeconds: 0.0016,
+  pilot: 0.5,
+  pilotDeg: 14,
+  injector: 0.12,
+  rush: 0.7,
+  rushHz: 750,
+  spoolHz: [2200, 6200],
+  spool: 0.16,
+  whoosh: 0.26,
+};
+
+/**
+ * The modern utes and wagons: a turbocharged common-rail diesel. The older diesels' tuning gave
+ * them a hollow, organ-like note with a lone knock on top. These breathe through a turbo and a
+ * bigger silencer, so the exhaust is softer and broader and the engine itself is heard clattering.
+ * The levels are estimates, not matched to a recording of each engine.
+ */
+const modernDieselSynthTuning: EngineSynthTuning = {
+  ...dieselSynthTuning,
+  knock: undefined,
+  idleRpm: 720,
+  runners: { delayMs: [0.35, 0.12, 0.2, 0.5], strength: [0.93, 1.05, 1.0, 0.98] },
+  pulse: { riseMs: [0.7, 0.35], decayMs: [2.3, 1.3], minRiseDeg: 3, minDecayDeg: 7, maxDecayDeg: 32 },
+  turbulence: { idle: 0.4, load: 0.75 },
+  jitter: { idle: 0.09, load: 0.07, timingDeg: 2.2, lopeRpm: 6 },
+  exhaust: {
+    ...dieselSynthTuning.exhaust,
+    headPipe: { length: 1.2, reflection: -0.2, dampingHz: 1500 },
+    muffler: { cutoffHz: 620, q: 0.6, boomHz: 82, boomQ: 0.9, boomDb: 3, leak: 0.2 },
+    tailPipe: { length: 2.4, reflection: -0.18, dampingHz: 2200 },
+    gain: 0.72,
+  },
+  valves: { hz: [2100, 3300], q: 3, gain: 0.35 },
+  // Lifting off cuts every injection, so it runs down evenly instead of burning now and then.
+  overrun: { ...dieselSynthTuning.overrun, misfire: 1 },
+  intake: { ...dieselSynthTuning.intake, noiseHz: 700, noiseGain: 1.1, honkGain: 0.1 },
+  turbo: {
+    fromRpm: 1000,
+    spoolSeconds: 0.6,
+    hz: [2200, 6200],
+    gain: 0.006,
+    hiss: 0,
+    flutterHz: 0,
+    flutterGain: 0.1,
+  },
+  commonRail,
+};
+
 /** Engine sound for each vehicle. */
 export const engineSynthTunings = {
   shortie: engineSynthTuning,
@@ -1025,9 +1113,29 @@ export const engineSynthTunings = {
   // The Ninety has the Perentie's engine sound but revs to 4600 rpm.
   camel: { ...dieselSynthTuning, ...howl(4600, 'diesel') },
   perentie: dieselSynthTuning,
-  ranger: { ...dieselSixSynthTuning, ...howl(4300, 'diesel') },
-  rodeo: dieselSynthTuning,
-  triton: dieselSynthTuning,
+  // The Wildtrak's 3.0 L turbo-diesel V6: evenly spaced firings, the quietest and smoothest of these.
+  ranger: {
+    ...modernDieselSynthTuning,
+    ...howl(4300, 'diesel', true),
+    idleRpm: 700,
+    firingOrder: [1, 4, 2, 5, 3, 6],
+    runners: { delayMs: [0.15, 0.3, 0.2, 0.55, 0.65, 0.6], strength: [1.02, 1.0, 1.05, 0.95, 0.97, 0.94] },
+    exhaust: {
+      ...modernDieselSynthTuning.exhaust,
+      muffler: { cutoffHz: 560, q: 0.6, boomHz: 72, boomQ: 0.9, boomDb: 3.5, leak: 0.18 },
+      tailPipe: { length: 2.9, reflection: -0.18, dampingHz: 2100 },
+    },
+    starter: { ...dieselSynthTuning.starter, seconds: 0.83, rpm: 210 },
+    catch: { seconds: 1.2, flareRpm: 1050, flareSeconds: 0.26, settleSeconds: 0.4 },
+    commonRail: { ...commonRail, clatter: 1.8 },
+  },
+  // The Rodeo's older 3.0 L turbo four has no pilot injection to soften it, so it knocks the hardest.
+  rodeo: {
+    ...modernDieselSynthTuning,
+    ...howl(4200, 'diesel', true),
+    commonRail: { ...commonRail, clatter: 3, pilot: 0.12, burstSeconds: 0.0013, idle: 0.65 },
+  },
+  triton: { ...modernDieselSynthTuning, ...howl(4200, 'diesel', true) },
   hilux: petrolFourSynthTuning,
   // Go Devil, 1-3-4-2. Estimated starter, exhaust and idle variation.
   willys: {
@@ -1150,38 +1258,25 @@ export const engineSynthTunings = {
   // Toyota's 3.0 L common-rail four with its variable turbo, through one silencer to the right rear.
   // Pilot injection softens the knock. Estimated starter, exhaust and idle variation.
   prado: {
-    ...dieselSynthTuning,
+    ...modernDieselSynthTuning,
     ...howl(4300, 'diesel', true),
-    idleRpm: 720,
-    turbo: v8DieselSynthTuning.turbo,
-    jitter: { idle: 0.07, load: 0.03, timingDeg: 1.8, lopeRpm: 6 },
-    exhaust: {
-      ...dieselSynthTuning.exhaust,
-      tailPipe: { ...dieselSynthTuning.exhaust.tailPipe, length: 2.3 },
-      muffler: { ...dieselSynthTuning.exhaust.muffler, cutoffHz: 640, leak: 0.16 },
-    },
     starter: { ...dieselSynthTuning.starter, seconds: 0.9, rpm: 190 },
     catch: { seconds: 1.35, flareRpm: 1080, flareSeconds: 0.28, settleSeconds: 0.45 },
-    knock: { ...dieselSynthTuning.knock!, idle: 0.5, load: 0.2 },
   },
   // Ford's 3.2 L common-rail five: between a four's beat and a six's hum. The firing order is the
   // usual one for a five; the rest is estimated from the 3.0 L diesel four.
   xlt: {
-    ...dieselSynthTuning,
+    ...modernDieselSynthTuning,
     ...howl(4400, 'diesel', true),
     idleRpm: 740,
     firingOrder: [1, 2, 4, 5, 3],
-    runners: { delayMs: [0.45, 0.2, 0.05, 0.15, 0.4], strength: [0.96, 1.03, 1.04, 1.01, 0.95] },
-    turbo: v8DieselSynthTuning.turbo,
-    jitter: { idle: 0.07, load: 0.03, timingDeg: 1.8, lopeRpm: 6 },
+    runners: { delayMs: [0.45, 0.2, 0.05, 0.15, 0.4], strength: [0.93, 1.05, 1.06, 1.0, 0.94] },
     exhaust: {
-      ...dieselSynthTuning.exhaust,
-      tailPipe: { ...dieselSynthTuning.exhaust.tailPipe, length: 2.6 },
-      muffler: { ...dieselSynthTuning.exhaust.muffler, cutoffHz: 620, leak: 0.17 },
+      ...modernDieselSynthTuning.exhaust,
+      tailPipe: { length: 2.6, reflection: -0.18, dampingHz: 2200 },
     },
     starter: { ...dieselSynthTuning.starter, seconds: 0.85, rpm: 200 },
     catch: { seconds: 1.3, flareRpm: 1080, flareSeconds: 0.28, settleSeconds: 0.45 },
-    knock: { ...dieselSynthTuning.knock!, idle: 0.52, load: 0.22 },
   },
   xtracab: efiFourSynthTuning,
 } as const;
