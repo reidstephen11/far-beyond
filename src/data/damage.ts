@@ -52,17 +52,17 @@ export const damageTuning = {
     /** Let down, a tyre wraps round a sharp rock instead of being pierced: chance times this. */
     sharpRockLowPressure: 0.35,
     /**
-     * Let down, a tyre can roll off its rim in a hard corner. Past this sideways
-     * acceleration (m/s², about 0.45 g; the tyres let go near 4.7 on flat dirt, and a
-     * moderate corner stays under 4) the heavier-loaded tyre of each axle (the outside
-     * one) may come off...
+     * Let down, a tyre can roll off its rim when the truck slides sideways into something: a rut, a
+     * bank or a rock. Cornering alone never does it. On the grippiest ground, salt at 12 psi, a truck
+     * turning as hard as it can pulls about 7 m/s², and bumps take it to 8 or so. Past this sideways acceleration (m/s²) the
+     * heavier-loaded tyre of each axle (the outside one) may come off...
      */
-    rimRollAccel: 4.4,
+    rimRollAccel: 11,
     /** ...with this chance per second for each m/s² over it. */
     rimRollPerSecond: 0.3,
-    /** At 12 psi the tyre comes off in a gentler corner than that, and more readily. */
-    slackRollAccel: 3.7,
-    slackRollPerSecond: 0.7,
+    /** At 12 psi it takes a softer blow than that, and happens more readily. */
+    slackRollAccel: 9,
+    slackRollPerSecond: 0.6,
     /**
      * The tightest circle a truck drives (m). Speed on it sets the most a corner can load a tyre,
      * so a knock from a rock at a crawl doesn't count as a hard corner.
