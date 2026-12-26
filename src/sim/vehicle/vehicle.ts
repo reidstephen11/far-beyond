@@ -1306,6 +1306,8 @@ export class Vehicle {
 
     // Rolling resistance, aero drag and water drag.
     let rr = 0;
+    // The wall of salt ahead of each wheel that has gone through (N).
+    let wall = 0;
     const sv = Math.max(-1, Math.min(1, this.speed / 0.6));
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
@@ -1331,7 +1333,7 @@ export class Vehicle {
         rr += saltTuning.cling * (1 + saltTuning.hardCling * hard) * wet * wet * w.load * (1 - 0.65 * relief);
       }
       if (w.bog > 0)
-        rr += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
+        wall += (saltTuning.drag + saltTuning.dragDeep * w.bog) * w.bog * w.load * (1 - 0.65 * relief);
       // Soil piled against the front of a tyre that is down its own hole.
       if (w.dug > this.pressed[i] && w.surface !== SurfaceId.Salt)
         rr += ((soilTuning.drag * (w.dug - this.pressed[i])) / t.wheelRadius) * w.load * (1 - 0.65 * relief);
@@ -1392,6 +1394,14 @@ export class Vehicle {
       fz -= k * (rz + across * right.z);
     }
     this.body.applyImpulse({ x: fx * dt, y: fy * dt, z: fz * dt }, true);
+    // Rolling drag fades out as the truck stops, but a hole has a wall. Tyres that can't push harder than
+    // it holds get nowhere, instead of creeping along for ever.
+    if (wall > 0) {
+      const now = this.body.linvel();
+      const ahead = now.x * fwd.x + now.y * fwd.y + now.z * fwd.z;
+      const j = -Math.sign(ahead) * Math.min(wall * dt, this.mass * Math.abs(ahead));
+      this.body.applyImpulse({ x: fwd.x * j, y: fwd.y * j, z: fwd.z * j }, true);
+    }
     this.afloat = depth > 0 ? this.applyLift(q, fwd, right, dt) / (this.mass * 9.81) : 0;
     // Lifted off its tyres and drifting downstream: the current has the vehicle.
     const flowSpeed = Math.hypot(flow.x, flow.z);

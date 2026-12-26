@@ -59,6 +59,11 @@ export function recovery(c, key) {
       kit.recall(physics);
       return 'Boards recovered';
     }
+    // Bogged again in the salt just past the boards, the driver walks back for them.
+    if (kit.placed.length && v.env.crust && v.wheels.some((w) => w.bog > 0.5)) {
+      kit.recall(physics);
+      return 'Walked back for the boards';
+    }
     return kit.placed.length ? 'Drive within 4 m to collect' : 'All boards on board';
   }
   if (!kit.carried) return 'Collect the boards first';

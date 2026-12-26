@@ -214,8 +214,8 @@ for (const def of Object.values(challenges))
 // What the salt and the river do to a truck. No lines are driven.
 const R3 = await sim.init();
 const obstacles = [{ terrain: true, points: g.position, indices: g.index }];
-function truckAt(x, s, heading, speed) {
-  const c = sim.create(R3, obstacles, 'shortie', 10, 0),
+function truckAt(x, s, heading, speed, id = 'shortie') {
+  const c = sim.create(R3, obstacles, id, 10, 0),
     a = (heading * Math.PI) / 180;
   c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: heading });
   c.vehicle.startEngine();
@@ -247,6 +247,24 @@ assert.ok(!parked.reason, parked.reason);
 sim.operate(parked, 'boards');
 drive(parked, 8, () => ({ drive: 1 }));
 assert.ok(parked.vehicle.speed > 4 && !parked.reason, 'The boards do not get a bogged truck out');
+// Going slowly over weak salt bogs every size of truck, and full throttle does not creep out of the hole.
+// The boards do, even when it bogs again a few metres past them.
+for (const id of ['shortie', 'f150', 'willys']) {
+  const c = truckAt(...spot, 0, 2, id);
+  c.vehicle.env = { ...c.vehicle.env, crust: { ...c.vehicle.env.crust, weakAt: () => 0.8 } };
+  drive(c, 15, () => ({ drive: c.vehicle.speed < 2 ? 0.7 : 0 }));
+  const from = c.s;
+  assert.ok(drive(c, 10, () => ({ drive: 1 })) > 0.95, id + ' crawls over weak salt');
+  assert.ok(Math.abs(c.s - from) < 0.2, id + ' creeps along on its axles: ' + (c.s - from));
+  for (let i = 0; i < 2; i++) {
+    const at = c.s;
+    if (!c.tools.planks.carried) assert.match(sim.operate(c, 'collect'), /board/);
+    sim.operate(c, 'boards');
+    drive(c, 9, () => ({ drive: 1 }));
+    assert.ok(c.s - at > 4 && !c.reason, id + ' stays bogged on its boards: ' + (c.s - at));
+    drive(c, 25, () => ({ drive: 0, hold: true }));
+  }
+}
 // On the weakest salt, tyres at 36 psi go through at a speed that carries tyres let down to 18.
 const { setPressure } = await import('../src/sim/vehicle/tyrePressure.ts');
 const [at36, at18] = [36, 18].map((psi) => {
