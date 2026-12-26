@@ -16,6 +16,7 @@ for (const id of [
   'bigbronco',
   'f150',
   'prado',
+  'xlt',
 ]) {
   const t = vehicles[id].tuning;
   for (const range of ['low', 'high']) {

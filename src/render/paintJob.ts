@@ -14,6 +14,7 @@ import { rodeoPaint } from './rodeoBody';
 import { sooty80Paint } from './sooty80Body';
 import { drab, lip, shade } from './willysPaint';
 import { willysRim } from './willysWheel';
+import { xltColors } from './xltPaint';
 
 /** The colours each body is drawn in that belong to its paint: the main colour, then its shades. */
 const coats: Partial<Record<VehicleId, readonly THREE.Color[]>> = {
@@ -30,6 +31,7 @@ const coats: Partial<Record<VehicleId, readonly THREE.Color[]>> = {
   bigbronco: [bigBroncoColors.paint],
   f150: [f150Colors.paint, f150Colors.dark],
   prado: [pradoColors.paint],
+  xlt: [xltColors.paint],
 };
 
 const light = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

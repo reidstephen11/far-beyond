@@ -84,6 +84,7 @@ for (const id of [
   'bigbronco',
   'f150',
   'prado',
+  'xlt',
 ]) {
   const dirt = run(S.Dirt, { id });
   const mud = run(S.Mud, { id });

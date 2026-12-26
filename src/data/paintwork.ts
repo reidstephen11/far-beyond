@@ -41,6 +41,7 @@ export const stockPaint: Partial<Record<VehicleId, string>> = {
   bigbronco: 'Burnt orange',
   f150: 'Two-tone blue',
   prado: 'White',
+  xlt: 'Metallic grey',
 };
 
 /** The chosen colour, or null for the vehicle's own (also for unknown ids and unpaintable vehicles). */

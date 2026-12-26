@@ -64,6 +64,7 @@ for (const id of [
   'bigbronco',
   'f150',
   'prado',
+  'xlt',
 ]) {
   const left = crash(id, -1, true),
     right = crash(id, 1, false);

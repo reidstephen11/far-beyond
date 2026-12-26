@@ -69,6 +69,10 @@ import { f150Finish } from './f150Paint';
 import { PRADO_HEADLAMPS, buildPradoBody } from './pradoBody';
 import { PRADO_DRIVING_LAMPS, buildPradoBoards, buildPradoWheel } from './pradoGear';
 import { pradoFinish } from './pradoPaint';
+import { buildXltBody } from './xltBody';
+import { buildXltBoards, buildXltWheel } from './xltGear';
+import { XLT_HEADLAMPS } from './xltNose';
+import { xltFinish } from './xltPaint';
 import { buildXtracabBody, buildXtracabPlank, buildXtracabWheel } from './xtracabBody';
 import { F as XTRACAB_NOSE, XTRACAB_DRIVING_LAMPS } from './xtracabLayout';
 import { DEFAULT_LAYOUT, type Springs, type SuspensionLayout } from './vehicleSuspension';
@@ -249,6 +253,24 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
       independentFront: true,
     },
     lamps: { head: PRADO_HEADLAMPS, roof: PRADO_DRIVING_LAMPS },
+  },
+  xlt: {
+    name: 'ford-ranger-xlt',
+    body: buildXltBody,
+    wheel: buildXltWheel,
+    finish: xltFinish,
+    plank: buildXltBoards,
+    paint: { roughness: 0.32, metalness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.14 },
+    springs: 'coilLeaf',
+    suspension: {
+      coilInboard: 0.33,
+      radiusArmAxleX: 0.42,
+      radiusArmChassisX: 0.4,
+      rearDamperOffset: 0,
+      independentFront: true,
+      leafShockTop: { front: 0.36, rear: 0.3, axleX: 0.52 },
+    },
+    lamps: { head: XLT_HEADLAMPS },
   },
   ranger: {
     name: 'ford-ranger-wildtrak',

@@ -14,6 +14,7 @@ const roster = [
   'bigbronco',
   'f150',
   'prado',
+  'xlt',
   'gq',
   'jeep',
 ];

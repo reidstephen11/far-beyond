@@ -1164,5 +1164,24 @@ export const engineSynthTunings = {
     catch: { seconds: 1.35, flareRpm: 1080, flareSeconds: 0.28, settleSeconds: 0.45 },
     knock: { ...dieselSynthTuning.knock!, idle: 0.5, load: 0.2 },
   },
+  // Ford's 3.2 L common-rail five: between a four's beat and a six's hum. The firing order is the
+  // usual one for a five; the rest is estimated from the 3.0 L diesel four.
+  xlt: {
+    ...dieselSynthTuning,
+    ...howl(4400, 'diesel', true),
+    idleRpm: 740,
+    firingOrder: [1, 2, 4, 5, 3],
+    runners: { delayMs: [0.45, 0.2, 0.05, 0.15, 0.4], strength: [0.96, 1.03, 1.04, 1.01, 0.95] },
+    turbo: v8DieselSynthTuning.turbo,
+    jitter: { idle: 0.07, load: 0.03, timingDeg: 1.8, lopeRpm: 6 },
+    exhaust: {
+      ...dieselSynthTuning.exhaust,
+      tailPipe: { ...dieselSynthTuning.exhaust.tailPipe, length: 2.6 },
+      muffler: { ...dieselSynthTuning.exhaust.muffler, cutoffHz: 620, leak: 0.17 },
+    },
+    starter: { ...dieselSynthTuning.starter, seconds: 0.85, rpm: 200 },
+    catch: { seconds: 1.3, flareRpm: 1080, flareSeconds: 0.28, settleSeconds: 0.45 },
+    knock: { ...dieselSynthTuning.knock!, idle: 0.52, load: 0.22 },
+  },
   xtracab: efiFourSynthTuning,
 } as const;
