@@ -14,8 +14,8 @@ const { SurfaceId } = await import('../src/data/surfaces.ts');
 const g = mesh(),
   R = await sim.init(),
   obstacles = [{ terrain: true, points: g.position, indices: g.index }];
-function truckAt(x, s, speed, psi) {
-  const c = sim.create(R, obstacles, 'shortie', 10, 0);
+function truckAt(x, s, speed, psi, id = 'shortie') {
+  const c = sim.create(R, obstacles, id, 10, 0);
   c.vehicle.teleport({ x, y: ground(x, s) + 0.74, z: -s, headingDeg: 0 });
   c.vehicle.startEngine();
   for (let i = 0; i < 40; i++) {
@@ -98,7 +98,7 @@ assert.deepEqual(
 );
 const corner = (v) => {
   v.speed = 9;
-  v.cornering = 4.3;
+  v.cornering = 10.5;
   v.wheels[0].load = 9000;
   v.wheels[0].contact = true;
 };
@@ -115,6 +115,22 @@ assert.equal(
   }),
   'none',
 );
+// Turning as hard as it will go on grippy salt, the F-150 keeps its tyres on at every pressure.
+for (const psi of [24, 18, 12])
+  for (const axis of [() => 1, (t) => Math.sin(t * 1.1)]) {
+    const c = truckAt(60, 60, 0, psi, 'f150');
+    let peak = 0;
+    for (let i = 0; i < 60 * 25; i++) {
+      sim.step(c, { drive: 1, axis: axis(i / 60) });
+      peak = Math.max(peak, c.vehicle.cornering);
+    }
+    assert.ok(peak > 5, 'a hard turn: ' + peak);
+    assert.ok(
+      c.vehicle.condition.tyreFault.every((f) => f === 'none'),
+      psi + ' psi: a tyre came off in a turn',
+    );
+    c.physics.free();
+  }
 console.log(
   'Tyre pressures passed: seconds on dark salt',
   hard.toFixed(1),

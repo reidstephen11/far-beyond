@@ -122,8 +122,8 @@ On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. 
 Stop and press **T**, or use **Tools → Tyres**, to step through 36, 24, 18 and 12 psi.
 
 - **36 psi** suits hard ground. It sinks and drags most in sand and salt.
-- **24 and 18 psi** grip better and float better. At 18, sharp stones pierce fewer tyres, but a hard corner can roll one off its rim.
-- **12 psi** is the last resort for the softest sand and salt. It rolls heavily on hard ground, comes off the rim in gentler corners and is cut by smaller drops and holes than any other setting.
+- **24 and 18 psi** grip better and float better. At 18, sharp stones pierce fewer tyres, but sliding sideways into a bank or a rut at speed can knock one off its rim.
+- **12 psi** is the last resort for the softest sand and salt. It rolls heavily on hard ground, is easier to knock off its rim and is cut by smaller drops and holes than any other setting.
 
 Check it with `node_modules/.bin/vite-node checks/tyrePressure.mjs`.
 
