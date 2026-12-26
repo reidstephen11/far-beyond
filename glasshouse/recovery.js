@@ -53,18 +53,11 @@ export function recovery(c, key) {
   } = c;
   if (Math.abs(v.speed) > 0.45) return 'Stop before handling boards';
   if (key === 'collect') {
-    const n = kit.pickUp(v, physics);
-    if (n) return n + ' picked up · ' + kit.carried + ' on board';
-    if (kit.canRecall(v)) {
-      kit.recall(physics);
-      return 'Boards recovered';
-    }
-    // Bogged again in the salt just past the boards, the driver walks back for them.
-    if (kit.placed.length && v.env.crust && v.wheels.some((w) => w.bog > 0.5)) {
-      kit.recall(physics);
-      return 'Walked back for the boards';
-    }
-    return kit.placed.length ? 'Drive within 4 m to collect' : 'All boards on board';
+    // The driver walks back for them, however far the truck has gone. Left behind while driving, they
+    // come back by themselves (simulation.js).
+    if (!kit.placed.length) return 'All boards on board';
+    kit.recall(physics);
+    return 'Boards picked up';
   }
   if (!kit.carried) return 'Collect the boards first';
   kit.setBehind(key === 'behind');
