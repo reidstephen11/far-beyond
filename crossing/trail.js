@@ -11,6 +11,7 @@ import * as T from 'three';
 import { ground, clamp, recoveryTools, softness } from './drive.js';
 import { roost } from './roost.js';
 import { rutMesh } from './rutMesh.js';
+import { tyreMarks } from './tyreMarks.js';
 import { SurfaceId } from '../src/data/surfaces.ts';
 
 // Colours of the dirt each track's tyres throw up, a little darker than its dry surface.
@@ -24,8 +25,18 @@ const tints = fraser
         ? { mud: 0x4a2a1a, earth: 0x7a4326, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50 }
         : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };
 
-/** Tyres press the crust grey. Where they go through it they turn up the mud. */
-const printOnSalt = (bog) => (bog > 0.3 ? 0x2e211a : bog > 0.06 ? 0x5a463a : 0x9d8c80);
+/** The share of the ground's red, green and blue left under a tyre mark. */
+const printed = {
+  // Tyres press the crust grey. Where they go through it they turn up the mud.
+  crust: [0.86, 0.84, 0.82],
+  broken: [0.76, 0.72, 0.69],
+  mud: [0.68, 0.64, 0.61],
+  sand: [0.84, 0.81, 0.78],
+  peat: [0.77, 0.74, 0.72],
+  soft: [0.75, 0.73, 0.71],
+  earth: [0.82, 0.76, 0.72],
+};
+const printOnSalt = (bog) => (bog > 0.3 ? printed.mud : bog > 0.06 ? printed.broken : printed.crust);
 
 // The newest tracks replace the oldest. Creek drops have a small fixed pool.
 export function trail(scene) {
@@ -34,18 +45,7 @@ export function trail(scene) {
   const sunken = rutMesh(scene);
   // A line across the salt stays to be read, and followed.
   const max = expedition?.crust ? 5200 : 1300,
-    marks = new T.InstancedMesh(
-      new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new T.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0.36,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -1,
-      }),
-      max,
-    );
+    marks = tyreMarks(scene, max);
   // Keep the trailer marks independent of the four tyres used by the driving controls.
   const patches = [{}, {}];
   const splash =
@@ -62,17 +62,14 @@ export function trail(scene) {
   );
   const matrix = new T.Object3D(),
     colour = new T.Color();
-  for (const m of [marks, clouds]) {
-    m.frustumCulled = false;
-    m.count = 0;
-    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    // Give it colours from the start, so its shader is ready before the first mark or cloud.
-    m.setColorAt(0, colour);
-    scene.add(m);
-  }
+  clouds.frustumCulled = false;
+  clouds.count = 0;
+  clouds.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // Give it colours from the start, so its shader is ready before the first cloud.
+  clouds.setColorAt(0, colour);
+  scene.add(clouds);
   clouds.renderOrder = 3;
-  let index = 0,
-    last = [],
+  let last = [],
     player;
   const emit = new Float64Array(6);
   return (c, dt) => {
@@ -80,7 +77,7 @@ export function trail(scene) {
       // Keep the old tyre marks at a checkpoint. Never draw a line from
       // the last contact patch to the newly spawned truck.
       const churn = c.vehicle.env?.churn;
-      if (!churn || churn !== player?.vehicle.env?.churn) marks.count = index = 0;
+      if (!churn || churn !== player?.vehicle.env?.churn) marks.clear();
       player = c;
       particles.length = 0;
       last = [];
@@ -125,55 +122,45 @@ export function trail(scene) {
           s = w.s;
         if (!w.contact) {
           last[i] = null;
+          marks.lift(i);
           continue;
         }
         const prev = last[i];
         if (prev && Math.hypot(x - prev.x, s - prev.s) < 0.175) continue;
         last[i] = { x, s };
-        if (!prev || w.depth > 0.05 || (!recoveryTools && s > 51 && s < 61) || w.h - ground(x, s) > 0.09)
+        if (!prev || w.depth > 0.05 || (!recoveryTools && s > 51 && s < 61) || w.h - ground(x, s) > 0.09) {
+          marks.lift(i);
           continue;
-        const u = (x + prev.x) / 2,
-          v = (s + prev.s) / 2;
-        // A sunken track is part of the ground itself.
-        if (soil?.depthAt(u, -v) > 0.012) continue;
-        matrix.position.set(u, ground(u, v) + 0.027, -v);
-        matrix.rotation.set(
-          Math.atan((ground(u, v + 0.13) - ground(u, v - 0.13)) / 0.26),
-          0,
-          Math.atan((ground(u + 0.13, v) - ground(u - 0.13, v)) / 0.26),
-        );
+        }
         // Follow the path of the contact patch. A sliding tyre sweeps a wider
         // strip across the ground than one rolling in the direction it points.
         const path = Math.atan2(x - prev.x, s - prev.s);
         const wheel = c.vehicle.wheels[i];
         const scrub = wheel ? Math.abs(Math.sin(path - c.yaw - wheel.steer)) : 0;
-        matrix.rotateY(-path);
         // A bare rim leaves a narrower line.
         const bare = i < 4 && c.vehicle.condition.tyreFault[i] === 'gone';
-        matrix.scale.set((bare ? 0.13 : 0.22) + 0.2 * scrub, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
-        matrix.updateMatrix();
-        marks.setMatrixAt(index, matrix.matrix);
-        marks.setColorAt(
-          index,
-          colour
-            .set(
-              wheel?.surface === SurfaceId.Salt
-                ? printOnSalt(wheel?.bog ?? 0)
-                : fraser
-                  ? 0x79583a
-                  : tas
-                    ? 0x281b12
-                    : w.soft > 0.3
-                      ? 0x382b20
-                      : 0x744427,
-            )
-            .multiplyScalar(1 - 0.35 * (wheel?.spin ?? 0)),
+        const shade =
+          wheel?.surface === SurfaceId.Salt
+            ? printOnSalt(wheel.bog ?? 0)
+            : fraser
+              ? printed.sand
+              : tas
+                ? printed.peat
+                : w.soft > 0.3
+                  ? printed.soft
+                  : printed.earth;
+        const spun = 1 - 0.14 * (wheel?.spin ?? 0);
+        marks.roll(
+          i,
+          prev,
+          last[i],
+          (bare ? 0.13 : 0.24) + 0.2 * scrub,
+          shade.map((share) => share * spun),
+          soil,
         );
-        marks.count = Math.min(marks.count + 1, max);
-        index = (index + 1) % max;
-        marks.instanceMatrix.needsUpdate = true;
-        marks.instanceColor.needsUpdate = true;
       }
+    // Where a wheel digs in later, the hollow takes the place of the flat mark.
+    marks.sink(soil, c.trailer ? [...c.tyres, ...patches] : c.tyres);
     splash?.(c, dt, speed, sn, cs);
     dirt(
       c,
