@@ -258,7 +258,7 @@ for (const id of ['shortie', 'f150', 'willys']) {
   assert.ok(Math.abs(c.s - from) < 0.2, id + ' creeps along on its axles: ' + (c.s - from));
   for (let i = 0; i < 2; i++) {
     const at = c.s;
-    if (!c.tools.planks.carried) assert.match(sim.operate(c, 'collect'), /board/);
+    if (!c.tools.planks.carried) assert.match(sim.operate(c, 'collect'), /Boards picked up/);
     sim.operate(c, 'boards');
     drive(c, 9, () => ({ drive: 1 }));
     assert.ok(c.s - at > 4 && !c.reason, id + ' stays bogged on its boards: ' + (c.s - at));

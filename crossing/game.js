@@ -688,9 +688,14 @@ async function play() {
       state.prompts.push({ keys: padMode ? 'LB' : 'Q', text: 'Tools' });
     if (c.phase === 'ready' && device !== 'touch' && v.manualGearbox)
       state.prompts.push({ keys: padMode ? 'D-pad ← →' : ', .', text: 'Change gear' });
-    if (recoveryTools)
-      for (const p of state.prompts)
-        if (p.text === 'Pick up boards') p.keys = device === 'touch' ? 'Tools' : 'G';
+    if (recoveryTools) {
+      // Offered beside the boards, and from anywhere once the truck has stopped.
+      const left = c.tools.planks.placed.length && Math.abs(v.speed) < 0.45;
+      const offer = state.prompts.find((p) => p.text === 'Pick up boards');
+      const keys = device === 'touch' ? 'Tools' : 'G';
+      if (offer) offer.keys = keys;
+      else if (left) state.prompts.push({ keys, text: 'Pick up boards' });
+    }
     hud.update(state);
   }
   const direction = new T.Vector3();
@@ -953,8 +958,7 @@ async function play() {
           ? 'D-pad to choose · Cross / A to use · Circle / B to close. Hold ↑ to winch in or ↓ to pay out.'
           : 'R pulls in, F pays out. Hold J to right a rolled truck.';
       if (recoveryTools)
-        $('kit').querySelector('p').textContent +=
-          ' Stop to lay boards. Collect within 4 m or drive 18 m clear.';
+        $('kit').querySelector('p').textContent += ' Stop to lay boards or pick them up from any distance.';
       drawTools();
       mix(c, false, 0, false);
     }
