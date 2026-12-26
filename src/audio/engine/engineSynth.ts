@@ -55,7 +55,7 @@ function softClip(x: number): number {
 /**
  * Engine synthesiser (SPEC §13): by default the 4.2 L petrol six of a 1970s 40 Series,
  * or any other engine its tuning describes (the Perentie's four-cylinder diesel adds a
- * combustion knock). Each cylinder sends an exhaust pressure pulse down its manifold runner
+ * combustion knock, and the modern utes a common-rail clatter). Each cylinder sends an exhaust pressure pulse down its manifold runner
  * once per two crank turns; the pulses run through a head pipe, muffler and tailpipe
  * whose resonances stay fixed in frequency while the firing rate sweeps through them.
  * Intake roar, valve-train tick, fan noise, the starter motor and transfer-case gear
@@ -133,6 +133,22 @@ export class EngineSynth {
   private readonly dump: OnePole;
   private readonly turboHiss: Biquad;
   private readonly dumpBand: Biquad;
+  /** Common-rail diesel: the injection bursts, the parts of the engine they ring, and its echo off the ground. */
+  private pilot = 0;
+  private main = 0;
+  /** Crank degrees until the main injection (0: none waiting) and how hard it will burn. */
+  private mainIn = 0;
+  private mainSize = 0;
+  private readonly rings: { filter: Biquad; gain: number }[] = [];
+  private readonly bonnet: Biquad;
+  private readonly injector: Biquad;
+  private readonly rush: Biquad;
+  private readonly spool: Biquad;
+  private readonly whoosh: Biquad;
+  private spoolAge = 0;
+  private readonly echo: Float32Array;
+  private echoAt = 0;
+  private readonly echoDamp: OnePole;
   /** Firing count while bouncing, so the limiter pattern is a rhythm not random skips. */
   private fires = 0;
   /** Remaining crackle pops after a lift-off at the limiter. */
@@ -204,6 +220,16 @@ export class EngineSynth {
     const K = T.knock ?? { hz: [1500, 2900], q: 5 };
     this.knockA = new Biquad(sr).bandpass(K.hz[0], K.q);
     this.knockB = new Biquad(sr).bandpass(K.hz[1], K.q);
+    const C = T.commonRail;
+    if (C)
+      for (const [hz, q, gain] of C.rings) this.rings.push({ filter: new Biquad(sr).bandpass(hz, q), gain });
+    this.bonnet = new Biquad(sr).lowpass(3400, 0.6);
+    this.injector = new Biquad(sr).bandpass(5200, 2.5);
+    this.rush = new Biquad(sr).bandpass(C?.rushHz ?? 900, 0.5);
+    this.spool = new Biquad(sr).bandpass(3000, 9);
+    this.whoosh = new Biquad(sr).bandpass(1500, 0.6);
+    this.echo = new Float32Array(C ? Math.ceil(sr * 0.01) : 1);
+    this.echoDamp = new OnePole(sr, 3200);
   }
 
   /** Engine speed the synthesiser is producing right now (follows the starter sequence). */
@@ -318,6 +344,7 @@ export class EngineSynth {
         (T.turbulence.load - T.turbulence.idle) * manifold +
         (T.limiter?.grit ?? 0) * proximity;
       const flow = 1 + rough * n.next();
+      const flowing = pulses + pulsesB;
       pulses *= flow;
       pulsesB *= flow;
       // Exhaust system: head pipe (one per bank on a V), muffler (with its low boom),
@@ -419,8 +446,11 @@ export class EngineSynth {
             (1 + (T.limiter?.dump ?? 0) * proximity);
       }
 
+      const rail = T.commonRail ? this.commonRail(dt, dTheta, flowing, manifold, revs) : 0;
+
       const mix =
         exhaust * T.exhaust.gain +
+        rail +
         turbo +
         knock +
         body * T.block.gain * (1 + (T.limiter?.block ?? 0) * proximity) +
@@ -433,8 +463,56 @@ export class EngineSynth {
         whine;
       // Silent while the engine is switched off (from the first sample) or has run down.
       const alive = this.alive.process(this.mode !== 'run' || inp.running || inp.rpm > 30 ? 1 : 0);
-      out[i] = softClip(mix * T.outputGain * alive);
+      out[i] = softClip((T.commonRail ? this.reflect(mix) : mix) * T.outputGain * alive);
     }
+  }
+
+  /**
+   * A common-rail diesel's own noises. Each firing is a small pilot injection and then the main one,
+   * and each is a short burst of noise that rings the block, sump and covers together: a clatter with
+   * no single note. With load comes gas rushing down the exhaust and air drawn through the turbo.
+   */
+  private commonRail(dt: number, dTheta: number, flowing: number, manifold: number, revs: number): number {
+    const C = this.T.commonRail!;
+    const n = this.noise;
+    let tick = 0;
+    if (this.mainIn > 0) {
+      this.mainIn -= dTheta;
+      if (this.mainIn <= 0) {
+        this.main = this.mainSize;
+        tick = 1;
+      }
+    }
+    const burst = (this.pilot * C.pilot + this.main) * n.next();
+    this.pilot *= Math.exp(-dt / 0.0004);
+    this.main *= Math.exp(-dt / C.burstSeconds);
+    let clatter = 0;
+    for (const r of this.rings) clatter += r.filter.process(burst) * r.gain;
+    const injector = this.injector.process(burst + tick * 0.4) * C.injector;
+    const rush = this.rush.process(n.next()) * flowing * manifold * C.rush;
+
+    // The turbo is mostly moving air, with a faint, unsteady whistle inside it.
+    const spin = clamp01(0.75 * this.boost + 0.25 * revs);
+    if (--this.spoolAge <= 0) {
+      this.spoolAge = 64;
+      this.spool.bandpass(C.spoolHz[0] + (C.spoolHz[1] - C.spoolHz[0]) * spin, 9);
+    }
+    const air = n.next();
+    const turbo =
+      this.spool.process(air) * spin * spin * C.spool +
+      this.whoosh.process(air) * this.boost * revs * C.whoosh;
+    return this.bonnet.process(clatter * C.clatter + rush) + injector + turbo;
+  }
+
+  /** The engine bay and the ground send a little of the sound back a few milliseconds later. */
+  private reflect(x: number): number {
+    const E = this.echo;
+    const size = E.length;
+    const back = (seconds: number) => E[(this.echoAt - Math.floor(seconds * this.sr) + size) % size];
+    const y = x + 0.3 * back(0.0031) + 0.22 * back(0.0083);
+    E[this.echoAt] = this.echoDamp.process(x);
+    this.echoAt = (this.echoAt + 1) % size;
+    return y;
   }
 
   /** A cylinder's exhaust valve opens: set its pulse for this cycle. */
@@ -495,6 +573,14 @@ export class EngineSynth {
         this.knock =
           (K.idle * idleness + K.load * clamp01(pressure) * (1 - idleness)) * (0.75 + 0.5 * n.unit());
       }
+    }
+    // The clatter: sharp at idle and light load, a duller growl when it is working.
+    if (T.commonRail && combustion && a > T.pressure.compression) {
+      const C = T.commonRail;
+      const size = C.idle * idleness + (1 - idleness) * (C.light + (C.load - C.light) * clamp01(pressure));
+      this.pilot = size * (0.5 + n.unit());
+      this.mainIn = C.pilotDeg;
+      this.mainSize = size * R.strength[cyl] * (0.65 + 0.7 * n.unit());
     }
     // A big cam's overlap leaves some charges diluted: a weak, part burn at idle.
     if (T.cam && combustion) {
