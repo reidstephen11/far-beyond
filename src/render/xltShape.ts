@@ -5,9 +5,9 @@ import { curve, through, type Line, type Surface } from './measuredPanels';
  * The shape of the PX MkII Ranger XLT, measured from two photographs of the real car. The cameras were worked
  * out from the size of its number plates, Ford's published lengths and points that appear on both sides.
  * Lengths are in metres: x across, y up, z backwards, with the wheels at z ±1.61.
- * The photographs show little of the sides, so the doors and side windows are drawn from general
- * knowledge of the model. The wheel openings are a little higher than the car's, because the game's
- * springs travel further.
+ * They show little of the sides, so the doors, windows, tray and pillars are measured from a photograph of
+ * the same model taken side on (Wikimedia Commons, "Ford Ranger Limited Seitenansicht"). The front wheel
+ * openings are a little higher than the car's, because the game's springs travel further.
  */
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const mix = T.MathUtils.lerp,
@@ -15,15 +15,13 @@ const mix = T.MathUtils.lerp,
 
 export const AXLE = 1.61;
 /** Shut lines: front of the front door, between the doors, behind the back door, and the end of the cab. */
-export const DOOR = -0.955;
-export const PILLAR = 0.13;
-export const BACK = 1.035;
-export const CAB = 1.09;
+export const DOOR = -0.985;
+export const PILLAR = 0.075;
+export const BACK = 0.949;
+export const CAB = 1.06;
 export const SILL = -0.035;
 /** The back corner of the bonnet, on the shoulder. */
-export const COWL = -0.99;
-/** The fold pressed along the doors, below the handles. */
-export const FOLD = 0.575;
+export const COWL = -1.235;
 /** The front of the bonnet's side edge, over the tip of the lamp. */
 export const TIP = -2.12;
 
@@ -66,19 +64,18 @@ const slope = (z: number) => 0.13 * (1 - ease(z, -2.15, -1.7));
 const section = through([
   [-0.1, -0.05],
   [-0.035, -0.03],
-  [0.05, -0.012],
-  [0.16, -0.004],
-  [0.3, -0.004],
-  [0.42, -0.006],
-  [0.52, -0.002],
-  [FOLD - 0.006, 0],
-  [FOLD + 0.012, -0.008],
-  [0.66, -0.014],
-  [0.74, -0.027],
-  [0.79, -0.043],
-  [0.83, -0.062],
-  [0.9, -0.092],
-  [1.0, -0.127],
+  [0.05, -0.014],
+  [0.13, -0.008],
+  [0.2, -0.013],
+  [0.3, -0.005],
+  [0.42, -0.001],
+  [0.52, -0.001],
+  [0.6, -0.009],
+  [0.69, -0.027],
+  [0.74, -0.045],
+  [0.78, -0.063],
+  [0.87, -0.098],
+  [0.985, -0.127],
   [1.1, -0.164],
   [1.2, -0.207],
   [1.26, -0.24],
@@ -129,16 +126,16 @@ export const skin =
 
 /** Height of the tray's rail. */
 export const rail = through([
-  [1.1, 0.885],
-  [1.8, 0.893],
-  [2.66, 0.908],
+  [1.06, 0.817],
+  [1.8, 0.824],
+  [2.66, 0.832],
 ]);
 /** The tray's side: like the doors up to the rail, where it rolls over under the cover. */
 export function trayAt(y: number, z: number): number {
   const top = rail(z),
     roll = 0.075,
     t = Math.min(1, Math.max(0, (y - top + roll) / roll));
-  const straight = y < 0.72 ? y : 0.72 + 0.04 * (1 - Math.exp((0.72 - y) / 0.04));
+  const straight = y < 0.65 ? y : 0.65 + 0.04 * (1 - Math.exp((0.65 - y) / 0.04));
   return plan(z) + section(straight) - 0.05 * (1 - Math.sqrt(1 - t * t));
 }
 export const tray =
@@ -174,7 +171,7 @@ export function bonnet(x: number, z: number): number {
   );
 }
 /** Back edge of the bonnet, curved like the foot of the windscreen. */
-export const bonnetBack = (x: number) => -1.155 + (COWL + 1.155) * (x / 0.85) ** 2;
+export const bonnetBack = (x: number) => -1.335 + (COWL + 1.335) * (x / 0.85) ** 2;
 /** Height of the bonnet's front lip: over the grille, then along the top of the lamps. */
 export const brow = through([
   [0, 0.541],
@@ -262,35 +259,41 @@ export const OPENING: Corner[] = [
 
 // --- Windscreen, windows and roof -----------------------------------------------------------------
 
-export const SCREEN = { low: 0.802, top: 1.21, foot: 0.74, head: 0.616 };
+export const SCREEN = { low: 0.802, top: 1.216, foot: 0.74, head: 0.616 };
 /** The windscreen, as x and y: curved across and raked back. */
 export const screen =
   (out = 0): Surface =>
   (x, y) => {
-    const low = -1.105 + 0.085 * (x / 0.74) ** 2,
-      top = -0.405 + 0.07 * (x / 0.616) ** 2;
+    const low = -1.27 + 0.15 * (x / 0.74) ** 2,
+      top = -0.49 + 0.13 * (x / 0.616) ** 2;
     return v(x, y + out * 0.86, mix(low, top, (y - SCREEN.low) / (SCREEN.top - SCREEN.low)) - out * 0.5);
   };
 /** Where the pillar beside the screen turns the corner into the side of the car. */
-export const post = (y: number) => mix(-0.915, -0.265, (y - SCREEN.low) / (SCREEN.top - SCREEN.low));
+export const post = through([
+  [0.8, -1.0],
+  [0.9, -0.85],
+  [1.0, -0.69],
+  [1.1, -0.505],
+  [1.216, -0.255],
+]);
 
 /** The roof's edge, where it meets the sides, and its height down the middle. */
 export const roofEdge = through([
-  [-0.33, 1.203],
-  [-0.2, 1.228],
-  [0, 1.247],
-  [0.35, 1.257],
-  [0.7, 1.25],
-  [0.94, 1.232],
+  [-0.36, 1.2],
+  [-0.2, 1.22],
+  [0, 1.234],
+  [0.35, 1.242],
+  [0.7, 1.238],
+  [1.0, 1.218],
 ]);
 const top = through([
-  [-0.42, 1.222],
-  [-0.32, 1.254],
-  [-0.1, 1.287],
-  [0.2, 1.304],
-  [0.5, 1.306],
-  [0.8, 1.292],
-  [0.96, 1.268],
+  [-0.5, 1.228],
+  [-0.38, 1.262],
+  [-0.15, 1.29],
+  [0.2, 1.306],
+  [0.5, 1.307],
+  [0.8, 1.294],
+  [1.03, 1.264],
 ]);
 export function roofAt(share: number, z: number): number {
   const e = roofEdge(z),
@@ -304,14 +307,15 @@ export function roofAt(share: number, z: number): number {
 export const cabBack =
   (out = 0): Surface =>
   (x, y) =>
-    v(-x, y, 1.06 - 0.24 * (y - 0.86) - 0.05 * (Math.abs(x) / 0.72) ** 4 + out);
+    v(-x, y, 1.095 - 0.12 * (y - 0.86) - 0.045 * (Math.abs(x) / 0.72) ** 4 + out);
 /** The back edge of the cab's side, as z and y: upright, then forward beside the window. */
 export const REAR_POST: Line = [
-  [CAB, 0.86],
-  [1.0, 0.9],
-  [0.98, 1.0],
-  [0.945, 1.12],
-  [0.91, roofEdge(0.91)],
+  [CAB, 0.8],
+  [1.054, 0.9],
+  [1.044, 1.0],
+  [1.025, 1.1],
+  [1.002, 1.17],
+  [0.975, roofEdge(0.975)],
 ];
 /** Where that edge is at a height. */
 export function postBack(y: number): number {
@@ -326,38 +330,39 @@ export const turn = (y: number) => sideAt(y, 0.9) - 0.055;
 
 /** The dark band of both side windows, as z and y. */
 export const GLASSHOUSE: [number, number, number?][] = [
-  [-0.77, 0.792, 0.015],
-  [-0.7, 0.892, 0.03],
-  [-0.45, 1.062, 0.1],
-  [-0.2, 1.17, 0.1],
-  [0.02, 1.211, 0.1],
-  [0.3, 1.224, 0.1],
-  [0.72, 1.215, 0.06],
-  [0.845, 1.17, 0.05],
-  [0.93, 0.98, 0.05],
-  [0.9, 0.862, 0.05],
-  [0.5, 0.832],
-  [0.13, 0.818],
+  [-0.87, 0.773, 0.015],
+  [-0.733, 0.925, 0.03],
+  [-0.513, 1.051, 0.1],
+  [-0.277, 1.156, 0.1],
+  [-0.094, 1.195, 0.1],
+  [0.2, 1.206, 0.1],
+  [0.72, 1.2, 0.06],
+  [0.85, 1.169, 0.05],
+  [0.888, 1.02, 0.05],
+  [0.87, 0.9, 0.06],
+  [0.79, 0.84, 0.08],
+  [0.607, 0.803, 0.1],
+  [0.19, 0.778],
+  [0.07, 0.773],
+  [-0.64, 0.755],
 ];
 /** Glass in the front door, and in the back one. */
 export const PANES: [number, number, number?][][] = [
   [
-    [-0.735, 0.81, 0.015],
-    [-0.68, 0.887, 0.03],
-    [-0.44, 1.049, 0.1],
-    [-0.195, 1.154, 0.1],
-    [0.02, 1.193, 0.05],
-    [0.07, 1.199, 0.015],
-    [0.082, 0.833, 0.02],
+    [-0.82, 0.785, 0.015],
+    [-0.71, 0.905, 0.03],
+    [-0.5, 1.026, 0.1],
+    [-0.27, 1.13, 0.1],
+    [-0.1, 1.162, 0.05],
+    [0.013, 1.168, 0.015],
+    [-0.015, 0.785, 0.02],
   ],
   [
-    [0.182, 0.837, 0.02],
-    [0.196, 1.206, 0.025],
-    [0.71, 1.198, 0.05],
-    [0.826, 1.157, 0.04],
-    [0.91, 0.98, 0.05],
-    [0.884, 0.879, 0.04],
-    [0.5, 0.85],
+    [0.177, 0.795, 0.02],
+    [0.18, 1.176, 0.025],
+    [0.8, 1.168, 0.04],
+    [0.8, 0.866, 0.05],
+    [0.607, 0.82, 0.1],
   ],
 ];
 
@@ -365,17 +370,17 @@ export const PANES: [number, number, number?][][] = [
 
 /** The tailgate from the side: upright to a fold, then leaning forward to its lip. */
 export const tailAt = through([
-  [0.2, 2.716],
-  [0.33, 2.716],
-  [0.45, 2.71],
-  [0.545, 2.703],
-  [0.565, 2.696],
-  [0.68, 2.676],
-  [0.8, 2.658],
-  [0.88, 2.646],
-  [0.92, 2.632],
+  [0.12, 2.716],
+  [0.25, 2.716],
+  [0.37, 2.71],
+  [0.465, 2.703],
+  [0.485, 2.696],
+  [0.6, 2.676],
+  [0.72, 2.658],
+  [0.8, 2.646],
+  [0.84, 2.632],
 ]);
-export const GATE = { half: 0.722, low: 0.335, top: 0.912, fold: 0.555 };
+export const GATE = { half: 0.722, low: 0.255, top: 0.832, fold: 0.475 };
 export const tail =
   (out = 0): Surface =>
   (x, y) =>
@@ -425,21 +430,60 @@ export const FRONT_ARCH: Line = curve([
 ]);
 export const FRONT_FLARE: Line = curve([
   [-2.115, 0.03],
-  [-2.1, 0.15],
-  [-2.052, 0.275],
-  [-1.955, 0.39],
-  [-1.81, 0.468],
-  [-1.64, 0.492],
-  [-1.46, 0.481],
-  [-1.3, 0.424],
-  [-1.185, 0.318],
-  [-1.115, 0.185],
-  [-1.08, 0.065],
-  [-1.068, SILL],
+  [-2.105, 0.15],
+  [-2.075, 0.29],
+  [-1.99, 0.42],
+  [-1.83, 0.512],
+  [-1.64, 0.54],
+  [-1.45, 0.527],
+  [-1.27, 0.465],
+  [-1.145, 0.345],
+  [-1.08, 0.2],
+  [-1.05, 0.07],
+  [-1.04, SILL],
 ]);
 /** The back wheel's opening is the front one's, turned round. */
 const mirrored = (line: Line): Line => line.map(([z, y]): [number, number] => [-z, y]).reverse();
 export const REAR_ARCH = mirrored(FRONT_ARCH);
-export const REAR_FLARE = mirrored(FRONT_FLARE);
+export const REAR_FLARE: Line = curve([
+  [1.074, SILL],
+  [1.08, 0.065],
+  [1.115, 0.185],
+  [1.185, 0.318],
+  [1.3, 0.424],
+  [1.46, 0.495],
+  [1.64, 0.53],
+  [1.83, 0.51],
+  [1.99, 0.42],
+  [2.075, 0.29],
+  [2.115, 0.15],
+  [2.125, 0.03],
+]);
 /** How far the arches stand out from the middle of the car: Ford's 1,860 mm. */
 export const FLARE = 0.93;
+
+/** The front door's shut line, from under the door up the front and over the window; the back door's; as z and y. */
+export const SHUT: Line = curve([
+  [-0.76, 0.0],
+  [-0.86, 0.004],
+  [-0.925, 0.04],
+  [-0.965, 0.13],
+  [-0.985, 0.32],
+  [-0.985, 0.6],
+  [-0.948, 0.8],
+  [-0.885, 0.875],
+  [-0.77, 0.945],
+  [-0.55, 1.08],
+  [-0.3, 1.185],
+  [-0.1, 1.218],
+  [0.3, 1.23],
+  [0.76, 1.222],
+  [0.89, 1.19],
+  [0.93, 1.05],
+  [BACK, 0.72],
+  [0.94, 0.4],
+  [0.92, 0.2],
+  [0.895, 0.06],
+  [0.84, 0.01],
+  [0.76, 0.0],
+]);

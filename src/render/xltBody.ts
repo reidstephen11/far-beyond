@@ -7,7 +7,6 @@ import { along } from './dentsideCab';
 import {
   behind,
   closed,
-  curve,
   dense,
   even,
   lay,
@@ -109,22 +108,25 @@ function bonnet(b: VehicleBuilder): void {
       const p = S.screen()(x, S.SCREEN.low + 0.004);
       return v(s * p.x, p.y, p.z);
     });
-    press(
-      b,
-      [
-        front,
-        front.map((p, i) =>
-          p
-            .clone()
-            .lerp(back[i], 0.55)
-            .add(v(0, -0.01, 0)),
-        ),
-        back,
-      ],
-      v(0, 1, 0),
-      C.black,
-      M.Rubber,
+    const cowl = [
+      front,
+      front.map((p, i) =>
+        p
+          .clone()
+          .lerp(back[i], 0.55)
+          .add(v(0, -0.01, 0)),
+      ),
+      back,
+    ];
+    press(b, cowl, v(0, 1, 0), C.black, M.Rubber);
+    // Its underside, seen over the dash.
+    const under = cowl.map((row) => row.map((p) => v(p.x, p.y - 0.003, p.z)));
+    press(b, under, v(0, -1, 0), C.black, M.Rubber);
+    // And a wall below its front edge, so the engine bay doesn't show from the seats.
+    const wall = [front, front.map((p) => v(p.x, p.y - 0.2, p.z))].map((row) =>
+      row.map((p) => v(p.x, p.y, p.z + 0.002)),
     );
+    press(b, wall, v(0, 0, 1), C.black, M.Rubber);
     // The painted corner: from the back edge of the bonnet to the foot of the pillar and the top of the guard.
     const from = [...steps(20).map((f) => f * 0.95), 0.965, 0.98, 0.99, 0.997, 1].map((f) =>
       hood(mix(S.SCREEN.foot / S.edge(S.COWL), 1, f), 1).add(v(0, -0.004, 0)),
@@ -143,19 +145,34 @@ function bonnet(b: VehicleBuilder): void {
     ];
     const near = spaced(from, 36),
       far = spaced(to, 36);
+    const corner = steps(5).map((t) => {
+      const row = near.map((p, i) =>
+        p
+          .clone()
+          .lerp(far[i], t)
+          .multiply(v(s, 1, 1)),
+      );
+      // Its lower edge tucks in behind the top of the guard.
+      const { x, y, z } = row[row.length - 1];
+      return [
+        ...row,
+        v(x - s * 0.003, y - 0.03, t === 0 ? z - 0.02 : z),
+        v(x - s * 0.003, y - 0.09, t === 0 ? z - 0.03 : z),
+      ];
+    });
+    quilt(b, corner, -s, C.paint);
+    // A strip behind the point where the bonnet, the guard and this corner meet.
     quilt(
       b,
-      steps(5).map((t) =>
-        near.map((p, i) =>
-          p
-            .clone()
-            .lerp(far[i], t)
-            .multiply(v(s, 1, 1)),
-        ),
+      [-1.29, -1.25, -1.21, -1.17].map((z) =>
+        [0.012, 0, -0.03].map((dy) => S.skin(s, -0.0015)(z, S.foot(z) + dy)),
       ),
       -s,
       C.paint,
     );
+    // Its inside, seen past the end of the dash.
+    const inner = corner.map((row) => row.map((p) => v(p.x - s * 0.004, p.y - 0.006, p.z)));
+    quilt(b, inner, s, C.black, M.Rubber);
   }
 }
 
@@ -172,7 +189,7 @@ function arch(b: VehicleBuilder, s: number, line: Line, cut: Line, zone: number,
       root = on(from[i][1], from[i][0]);
     // It stands out furthest over the wheel, and runs flush into the bumper at its front foot.
     const proud = Math.max(0, S.FLARE - root) * ease(y, -0.02, 0.2);
-    return v(s * (root + proud * ease(k, 0, 0.75)), y, z);
+    return v(s * (root + proud * ease(k, 0, 1)), y, z);
   };
   const columns = steps(n).map((_, i) => i);
   b.tag = zone;
@@ -222,8 +239,7 @@ function handle(b: VehicleBuilder, s: number, at: (u: number, dy: number, out: n
   );
 }
 
-const FOLD = [S.FOLD - 0.007, S.FOLD - 0.002, S.FOLD + 0.004, S.FOLD + 0.013];
-const LEVELS = ruled(-0.05, 1.27, 0.07, [...FOLD, 0.7, 0.72, 0.74, 0.76, 0.78, 0.79, 0.83]);
+const LEVELS = ruled(-0.05, 1.27, 0.07, [0.69, 0.71, 0.74, 0.76, 0.78, 0.81]);
 
 /** The seam between the guard and the bumper, back from the lamp. */
 const SEAM: Line = [
@@ -257,7 +273,7 @@ function side(b: VehicleBuilder, s: number): void {
     S.skin(s),
     C.paint,
     ruled(-2.25, S.DOOR, 0.03),
-    [...ruled(-0.04, 0.55, 0.025), ...ruled(0.56, 0.82, 0.012, FOLD)],
+    [...ruled(-0.04, 0.55, 0.025), ...ruled(0.56, 0.82, 0.012)],
   );
   // Both doors and the pillars in one, with the windows cut out.
   const glasshouse = rounded(S.GLASSHOUSE);
@@ -291,23 +307,23 @@ function side(b: VehicleBuilder, s: number): void {
   const flank: Line = [
     [S.CAB + 0.012, S.SILL],
     ...under(S.REAR_FLARE, S.REAR_ARCH).slice(1),
-    [2.13, -0.05],
-    [2.44, -0.03],
-    ...[0.05, 0.2, 0.33, 0.45, 0.6, 0.75, 0.85].map((y): [number, number] => [last(y), y]),
-    ...along(last(0.905), S.CAB + 0.012, S.rail, 0.08),
+    [2.13, -0.02],
+    [2.44, 0],
+    ...[0.05, 0.15, 0.25, 0.37, 0.52, 0.67, 0.77].map((y): [number, number] => [last(y), y]),
+    ...along(last(0.825), S.CAB + 0.012, S.rail, 0.08),
   ];
   b.tag = Z.Rear;
   tiled(b, s, flank, S.tray(s), C.paint, ruled(1.1, 2.5, 0.08), [
-    ...LEVELS.filter((y) => y < 0.8),
-    0.8,
-    0.815,
-    0.83,
-    0.845,
-    0.857,
-    0.868,
-    0.878,
-    0.888,
-    0.897,
+    ...LEVELS.filter((y) => y < 0.72),
+    0.725,
+    0.74,
+    0.755,
+    0.77,
+    0.782,
+    0.793,
+    0.803,
+    0.813,
+    0.822,
   ]);
   arch(b, s, S.FRONT_FLARE, S.FRONT_ARCH, Z.Front, S.sideAt);
   arch(b, s, S.REAR_FLARE, S.REAR_ARCH, Z.Rear, S.trayAt);
@@ -343,33 +359,16 @@ function side(b: VehicleBuilder, s: number): void {
   // Shut lines.
   const shut = (points: Line, zone: number = Z.Sides, at = S.skin(s, 0.0012)) =>
     gap(b, lay(dense(points, 0.025), at), zone);
+  shut(closed(S.SHUT));
   shut([
-    [S.DOOR, S.SILL],
-    [S.DOOR, 0.74],
-    ...curve([
-      [S.DOOR, 0.74],
-      [-0.93, 0.79],
-      [-0.8, 0.885],
-      [-0.55, 1.052],
-      [-0.3, 1.176],
-      [-0.05, 1.23],
-      [0.3, 1.243],
-      [0.72, 1.235],
-      [0.875, 1.19],
-      [0.955, 0.985],
-      [S.BACK, 0.7],
-      [S.BACK, 0.4],
-    ]).slice(1),
-  ]);
-  shut([
-    [S.PILLAR, S.SILL],
-    [S.PILLAR + 0.002, 0.5],
-    [S.PILLAR + 0.004, 0.818],
+    [S.PILLAR + 0.01, 0],
+    [S.PILLAR, 0.4],
+    [S.PILLAR, 0.774],
   ]);
   shut(
     [
       [S.CAB + 0.012, S.SILL],
-      [S.CAB + 0.012, 0.86],
+      [S.CAB + 0.012, 0.79],
     ],
     Z.Rear,
     S.tray(s, -0.001),
@@ -388,10 +387,10 @@ function side(b: VehicleBuilder, s: number): void {
         closed(
           dense(
             rounded([
-              [1.17, 0.6, 0.03],
-              [1.33, 0.6, 0.03],
-              [1.33, 0.76, 0.03],
-              [1.17, 0.76, 0.03],
+              [1.22, 0.475, 0.035],
+              [1.42, 0.475, 0.035],
+              [1.42, 0.625, 0.035],
+              [1.22, 0.625, 0.035],
             ]),
             0.04,
           ),
@@ -400,8 +399,65 @@ function side(b: VehicleBuilder, s: number): void {
       ),
       Z.Rear,
     );
-  for (const z of [-0.005, 0.885]) handle(b, s, (u, dy, out) => S.skin(s, out)(z + u, 0.69 + dy));
+  for (const [z, y] of [
+    [-0.13, 0.624],
+    [0.745, 0.666],
+  ])
+    handle(b, s, (u, dy, out) => S.skin(s, out)(z + u, y + dy));
+  vent(b, s);
+  // The sticker on the side of the tray reads the right way round on both sides.
+  printOn(
+    b,
+    'fourByFour',
+    Z.Rear,
+    (u, t) => S.tray(s, 0.001)(2.245 + s * (0.5 - u) * 0.31, 0.64 + t * 0.085),
+    6,
+  );
   windows(b, s, glasshouse);
+}
+
+/** The chrome-framed vent on the guard, with the engine's size on the bar across its middle. */
+function vent(b: VehicleBuilder, s: number): void {
+  const outline = rounded([
+    [-1.218, 0.575, 0.012],
+    [-1.166, 0.63, 0.015],
+    [-0.998, 0.636, 0.008],
+    [-1.008, 0.481, 0.008],
+    [-1.137, 0.481, 0.02],
+  ]);
+  const slots = [
+    rounded([
+      [-1.182, 0.592, 0.008],
+      [-1.157, 0.617, 0.008],
+      [-1.012, 0.622, 0.006],
+      [-1.015, 0.592, 0.006],
+    ]),
+    rounded([
+      [-1.166, 0.541, 0.008],
+      [-1.129, 0.496, 0.008],
+      [-1.02, 0.496, 0.006],
+      [-1.017, 0.541, 0.006],
+    ]),
+  ];
+  b.tag = Z.Front;
+  const [face, root] = [S.skin(s, 0.009), S.skin(s, 0)];
+  sheet(b, s, dense(outline, 0.03), face, C.chrome, M.Metal, slots, 0.04);
+  const edge = closed(dense(outline, 0.03));
+  quilt(b, [lay(edge, root), lay(edge, face)], s, C.chrome, M.Metal, true);
+  for (const slot of slots) {
+    b.tag = Z.Front;
+    const ring = closed(dense(slot, 0.03));
+    well(b, lay(ring, face), lay(ring, root), C.rubber, M.Rubber);
+    sheet(b, s, dense(slot, 0.03), S.skin(s, 0.002), C.rubber, M.Rubber, [], 0.05);
+  }
+  // Reads forwards on both sides.
+  printOn(
+    b,
+    'litres',
+    Z.Front,
+    (u, t) => S.skin(s, 0.0105)(-1.075 + s * (0.5 - u) * 0.1, 0.553 + t * 0.027),
+    2,
+  );
 }
 
 /** The dark band: door frames, rubber and glass. */
@@ -420,7 +476,7 @@ function windows(b: VehicleBuilder, s: number, band: Line): void {
     b.tag = Z.Glass;
     sheet(b, s, dense(pane, 0.1), S.skin(s, -0.013), C.glass, M.Glass, [], 0.22);
   }
-  gap(b, [S.skin(s, -0.001)(S.PILLAR + 0.004, 0.818), S.skin(s, -0.001)(0.137, 1.224)]);
+  gap(b, [S.skin(s, -0.001)(S.PILLAR, 0.774), S.skin(s, -0.001)(S.PILLAR + 0.016, 1.206)]);
 }
 
 // --- Windscreen, roof and the back of the cab -------------------------------------------------------
@@ -525,13 +581,13 @@ function windscreen(b: VehicleBuilder): void {
   }
 }
 
-const ROOF_END = 0.965;
+const ROOF_END = 1.03;
 /** The roof runs from the top of the glass to the back of the cab. */
 function roofPoint(f: number, t: number): V {
   let x = 0,
     z = 0;
   for (let i = 0; i < 10; i++) {
-    const front = -0.405 + 0.07 * (x / 0.616) ** 2 + 0.004,
+    const front = S.screen()(x, S.SCREEN.top).z + 0.004,
       back = ROOF_END - 0.045 * (x / 0.67) ** 6;
     z = mix(front, back, t);
     x = f * S.sideAt(S.roofEdge(z), z);
@@ -590,17 +646,17 @@ function roof(b: VehicleBuilder): void {
 /** The back of the cab: its window in a painted panel, turned round the corners to the doors. */
 function cab(b: VehicleBuilder): void {
   const LOW = 0.35,
-    TOP = 1.232;
-  const levels = [LOW, 0.6, 0.8, 0.86, 0.88, 0.9, 0.95, 1.0, 1.06, 1.12, 1.16, 1.2, TOP];
+    TOP = 1.216;
+  const levels = [LOW, 0.6, 0.8, 0.86, 0.88, 0.9, 0.95, 1.0, 1.06, 1.12, 1.16, 1.19, TOP];
   const border = (by: number): Line => [
     ...levels.map((y): [number, number] => [-S.turn(y) + by, y]),
     ...[...levels].reverse().map((y): [number, number] => [S.turn(y) - by, y]),
   ];
   const pane = rounded([
-    [-0.69, 0.872, 0.05],
-    [0.69, 0.872, 0.05],
-    [0.588, 1.2, 0.07],
-    [-0.588, 1.2, 0.07],
+    [-0.69, 0.815, 0.05],
+    [0.69, 0.815, 0.05],
+    [0.588, 1.19, 0.07],
+    [-0.588, 1.19, 0.07],
   ]);
   const hole = dense(pane, 0.1);
   b.tag = Z.Rear;
@@ -616,9 +672,9 @@ function cab(b: VehicleBuilder): void {
     (x: number, y: number, w: number, h: number, out: number): Surface =>
     (u, t) =>
       S.cabBack(out)(-(x + (u - 0.5) * w), y + (t - 0.5) * h);
-  printOn(b, 'probation', Z.Rear, on(-0.56, 0.972, 0.17, 0.135, -0.005), 2);
-  printOn(b, 'dealer', Z.Rear, on(0.545, 0.923, 0.095, 0.036, -0.0055), 1);
-  const back = on(-0.56, 0.972, 0.17, 0.135, -0.011);
+  printOn(b, 'probation', Z.Rear, on(-0.56, 0.925, 0.17, 0.135, -0.005), 2);
+  printOn(b, 'dealer', Z.Rear, on(0.545, 0.87, 0.095, 0.036, -0.0055), 1);
+  const back = on(-0.56, 0.925, 0.17, 0.135, -0.011);
   press(
     b,
     [0, 1].map((t) => [0, 1].map((u) => back(u, t))),
@@ -667,15 +723,15 @@ function tail(b: VehicleBuilder): void {
   );
   b.tag = Z.Rear;
   tiled(b, 1, outline, S.tail(), C.paint, ruled(-0.72, 0.72, 0.12), [
-    ...ruled(low, 0.54, 0.05),
+    ...ruled(low, 0.46, 0.05),
     fold - 0.008,
     fold - 0.003,
     fold + 0.003,
     fold + 0.008,
-    ...ruled(0.58, 0.87, 0.05),
-    0.885,
-    0.895,
-    0.905,
+    ...ruled(0.5, 0.79, 0.05),
+    0.805,
+    0.815,
+    0.825,
   ]);
   gap(
     b,
@@ -698,13 +754,13 @@ function tail(b: VehicleBuilder): void {
   const foot = steps(8).map((t) => S.tail()(mix(-half, half, t), low));
   press(b, [foot, foot.map((p) => v(p.x, p.y, p.z - 0.05))], v(0, -1, 0), C.paint);
   // Handle in its dish, badges and lettering.
-  const h = S.tail()(-0.012, 0.774);
+  const h = S.tail()(-0.012, 0.694);
   b.tag = Z.Rear;
   const dish = rounded([
-    [-0.142, 0.732, 0.04],
-    [0.118, 0.732, 0.04],
-    [0.124, 0.8, 0.015],
-    [-0.148, 0.8, 0.015],
+    [-0.142, 0.652, 0.04],
+    [0.118, 0.652, 0.04],
+    [0.124, 0.72, 0.015],
+    [-0.148, 0.72, 0.015],
   ]);
   sheet(b, 1, dense(dish, 0.05), S.tail(0.0015), C.frame, M.Paint, [], 0.08);
   b.push()
@@ -715,7 +771,7 @@ function tail(b: VehicleBuilder): void {
   b.rod(v(0.1, 0, 0.012), v(0.1, 0, 0.0165), 0.012, C.steel, M.Metal, Z.Rear);
   b.rod(v(0.1, 0, 0.0165), v(0.1, 0, 0.0172), 0.006, C.rubber, M.Rubber, Z.Rear);
   b.pop();
-  const badge = S.tail()(0, 0.603);
+  const badge = S.tail()(0, 0.523);
   b.push()
     .translate(0.01, badge.y, badge.z + 0.008)
     .rotate(-0.17, 0, 0);
@@ -725,17 +781,17 @@ function tail(b: VehicleBuilder): void {
     (x: number, y: number, w: number, high: number, out: number): Surface =>
     (u, t) =>
       S.tail(out)(-(x + (u - 0.5) * w), y + (t - 0.5) * high);
-  printOn(b, 'tail', Z.Rear, on(0.004, 0.443, 1.4, 0.0625, 0.0022), 8);
-  printOn(b, 'xlt', Z.Rear, on(0.596, 0.783, 0.2, 0.042, 0.005), 2);
+  printOn(b, 'tail', Z.Rear, on(0.004, 0.363, 1.4, 0.0625, 0.0022), 8);
+  printOn(b, 'xlt', Z.Rear, on(0.596, 0.703, 0.2, 0.042, 0.005), 2);
 
   const rows = [
-    0.17, 0.25, 0.34, 0.45, 0.545, 0.565, 0.65, 0.75, 0.81, 0.84, 0.857, 0.872, 0.885, 0.895, 0.903,
+    0, 0.05, 0.09, 0.17, 0.26, 0.37, 0.465, 0.485, 0.57, 0.67, 0.73, 0.76, 0.777, 0.792, 0.805, 0.815, 0.823,
   ];
   for (const s of sides) {
     b.tag = Z.Rear;
     // The corner beside the gate rolls over at the top, like the rail.
     const roll = (y: number) =>
-      0.045 * (1 - Math.sqrt(1 - Math.min(1, Math.max(0, (y - 0.845) / 0.06)) ** 2));
+      0.045 * (1 - Math.sqrt(1 - Math.min(1, Math.max(0, (y - 0.765) / 0.06)) ** 2));
     quilt(
       b,
       rows.map((y) => steps(16).map((t) => S.corner(s, -roll(y))(t, y))),
@@ -748,7 +804,7 @@ function tail(b: VehicleBuilder): void {
     lamps(b, s);
   }
   // Behind the gate, above the bumper.
-  b.block(0, 0.25, 2.665, 1.5, 0.17, 0.02, C.black, M.Rubber, Z.Rear);
+  b.block(0, 0.17, 2.665, 1.5, 0.17, 0.02, C.black, M.Rubber, Z.Rear);
 }
 
 function lamps(b: VehicleBuilder, s: number): void {
@@ -756,16 +812,16 @@ function lamps(b: VehicleBuilder, s: number): void {
   const on = (out: number) => S.corner(s, out);
   const shape = (corners: [number, number, number?][]) => dense(rounded(corners), 0.05);
   const outer = shape([
-    [0.02, 0.364, 0.01],
-    [0.44, 0.372, 0.04],
-    [0.66, 0.46, 0.08],
-    [0.8, 0.66, 0.1],
-    [0.84, 0.838, 0.03],
-    [0.5, 0.832, 0.05],
-    [0.02, 0.817, 0.01],
+    [0.02, 0.284, 0.01],
+    [0.44, 0.292, 0.04],
+    [0.66, 0.38, 0.08],
+    [0.8, 0.58, 0.1],
+    [0.84, 0.758, 0.03],
+    [0.5, 0.752, 0.05],
+    [0.02, 0.737, 0.01],
   ]);
   // Every layer is cut along the same lines, so they never cross on the curve.
-  const [across, up] = [ruled(0, 1, 1 / 24), ruled(0.36, 0.85, 0.03, [0.545, 0.555, 0.565])];
+  const [across, up] = [ruled(0, 1, 1 / 24), ruled(0.28, 0.77, 0.03, [0.465, 0.475, 0.485])];
   const layer = (edge: Line, out: number, color: THREE.Color, slot: typeof b.slot, holes: Line[] = []) =>
     tiled(b, -s, edge, on(out), color, across, up, holes, slot);
   b.tag = Z.Rear;
@@ -779,28 +835,28 @@ function lamps(b: VehicleBuilder, s: number): void {
       [t1, y1 + 0.004, r],
       [t0, y1, r],
     ]);
-  const clear = [box(0.07, 0.548, 0.6, 0.654, 0.02), box(0.07, 0.408, 0.52, 0.52, 0.02)];
+  const clear = [box(0.07, 0.468, 0.6, 0.574, 0.02), box(0.07, 0.328, 0.52, 0.44, 0.02)];
   layer(
     shape([
-      [0.035, 0.37, 0.01],
-      [0.43, 0.379, 0.04],
-      [0.64, 0.465, 0.08],
-      [0.78, 0.662, 0.1],
-      [0.815, 0.83, 0.03],
-      [0.5, 0.825, 0.05],
-      [0.035, 0.81, 0.01],
+      [0.035, 0.29, 0.01],
+      [0.43, 0.299, 0.04],
+      [0.64, 0.385, 0.08],
+      [0.78, 0.582, 0.1],
+      [0.815, 0.75, 0.03],
+      [0.5, 0.745, 0.05],
+      [0.035, 0.73, 0.01],
     ]),
     0.0105,
     C.red,
     M.Red,
     clear,
   );
-  layer(box(0.1, 0.692, 0.55, 0.79, 0.02), 0.0118, C.darkRed, M.Red);
+  layer(box(0.1, 0.612, 0.55, 0.71, 0.02), 0.0118, C.darkRed, M.Red);
   clear.forEach((lens, i) => {
     // The upper lens is the indicator, the lower one the reversing lamp.
     layer(lens, 0.0092, C.lens, i ? M.Lamp : M.Amber);
     b.chain(lay(closed(lens), on(0.0105)), 0.0035, C.lampBody, M.Metal, Z.Rear);
-    const y0 = i ? 0.408 : 0.548,
+    const y0 = i ? 0.328 : 0.468,
       wide = i ? 0.4 : 0.48;
     for (let k = 1; k < 7; k++)
       b.chain(

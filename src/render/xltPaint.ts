@@ -49,6 +49,9 @@ const prints = {
   rpm: [344, 408, 320, 320],
   oil: [676, 408, 220, 220],
   screen: [676, 640, 300, 180],
+  fourByFour: [676, 836, 320, 88],
+  litres: [676, 940, 200, 54],
+  climate: [344, 740, 180, 32],
 } as const;
 type Print = keyof typeof prints;
 
@@ -206,6 +209,34 @@ export function xltFinish(mat: THREE.MeshPhysicalMaterial): void {
     c.strokeText('XLT', 0, 0);
     c.fillText('XLT', 0, 0);
   });
+  // The sticker on the tray's sides: silver figures outlined in dark grey, with a red cross.
+  label('fourByFour', null, (w, h) => {
+    c.font = 'italic 900 84px Arial, sans-serif';
+    c.lineJoin = 'round';
+    c.translate(w / 2, h / 2 + 5);
+    for (const [text, x, color] of [
+      ['4', -92, '#6d7276'],
+      ['4', 88, '#6d7276'],
+      ['X', 0, '#c0281f'],
+    ] as const) {
+      c.save();
+      c.translate(x, 0);
+      c.scale(text === 'X' ? 1.15 : 2.1, 0.94);
+      c.lineWidth = 9;
+      c.strokeStyle = '#d5d8da';
+      c.strokeText(text, 0, 0);
+      c.fillStyle = color;
+      c.fillText(text, 0, 0);
+      c.restore();
+    }
+  });
+  label('litres', null, (w, h) => {
+    c.font = '900 50px Arial, sans-serif';
+    c.fillStyle = '#4b5054';
+    c.fillText('3.2', w * 0.36, h / 2 + 3);
+    c.font = '900 30px Arial, sans-serif';
+    c.fillText('TDCi', w * 0.78, h / 2 + 10);
+  });
   // Wide-spaced letters: pressed into the chrome in front, stuck on the tailgate behind.
   const spread = (w: number, h: number, draw: (letter: string) => void) => {
     c.font = '900 62px Arial, sans-serif';
@@ -324,6 +355,11 @@ export function xltFinish(mat: THREE.MeshPhysicalMaterial): void {
     c.fillText('26°C', w - 48, h - 20);
     c.font = 'bold 44px Arial, sans-serif';
     c.fillText('FM 91.9', w / 2, h / 2 + 4);
+  });
+  label('climate', '#0f1214', (w, h) => {
+    c.fillStyle = '#7fc4dc';
+    c.font = 'bold 24px Arial, sans-serif';
+    c.fillText('22°   A/C   22°', w / 2, h / 2 + 1);
   });
   const map = new THREE.CanvasTexture(sheet);
   map.colorSpace = THREE.SRGBColorSpace;

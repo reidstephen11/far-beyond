@@ -62,7 +62,14 @@ export interface CabinLayout {
    * `base` (x axis) through `travel` radians, or a T-handle under the dash that pulls
    * out `travel` metres towards the driver. `tip` is the grip with the brake on.
    */
-  handbrake: { kind: 'lever' | 'pull'; base: Point; tip: Point; travel: number };
+  handbrake: {
+    kind: 'lever' | 'pull';
+    base: Point;
+    tip: Point;
+    travel: number;
+    /** Covered in black plastic, so no bare steel shows. */
+    sleeved?: boolean;
+  };
   steeringWheel: {
     centre: Point;
     columnBase: Point;
