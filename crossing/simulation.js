@@ -38,6 +38,7 @@ import { RopeRoute } from '../src/sim/tools/ropeRoute.ts';
 import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi, nextPressure } from '../src/sim/vehicle/tyrePressure.ts';
 import { stock, mend, work, reportCut } from './tyreWork.js';
+import { shedTyre, stepLostTyres } from './lostTyres.js';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
@@ -333,6 +334,8 @@ export function create(
     steering: new SteeringSmoother(rates.keyboardRiseRate, rates.keyboardReturnRate),
     pad: 0,
     tyres: [{}, {}, {}, {}],
+    // Tyres that have come right off, lying where they rolled to.
+    lostTyres: [],
     cabinWater: cabinSpaces[id] ? new CabinWater(cabinSpaces[id]) : null,
   };
   stock(c);
@@ -566,6 +569,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.trailer?.step(dt);
   physics.step();
   v.postStep(dt);
+  stepLostTyres(c, dt);
   if (c.trailer) {
     for (const event of c.trailer.postStep(dt)) {
       if (event.type === 'jackknifed' || event.type === 'tipped') sound?.trailerEvent(event.type, 0);
@@ -596,7 +600,9 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.hits = updateDamage(v, dt);
   work(c, dt, sound);
   for (const event of c.hits) {
-    sound?.damage(event.part, event.health <= 0);
+    if (event.fault === 'gone') shedTyre(c, event.wheel);
+    if (event.cause === 'drivenOn') sound?.tyreLoose(event.fault === 'gone');
+    else sound?.damage(event.part, event.health <= 0);
     // The game shows what hurt the engine or cut a tyre (crossing/game.js).
     if (event.part === 'engine') c.engineNews = event;
     if (event.part === 'tyre') reportCut(c, event);

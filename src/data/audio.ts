@@ -103,6 +103,8 @@ export const audioTuning = {
   dent: { gain: 0.6 },
   /** A tyre cut on a rock: a sharp crack, then air hissing out over a few seconds. */
   puncture: { crack: 0.5, hiss: 0.12, hissSeconds: 3 },
+  /** A flat tyre slapping round, one off its bead, a bare rim on rock, and a tyre letting go. */
+  flat: { flat: 0.16, loose: 0.4, grind: 0.3, letGo: 0.7 },
   /** Surprises up ahead: a dead tree cracking and crashing down, rocks coming off a bank. */
   surprise: { treeGain: 0.8, rockGain: 0.6 },
 

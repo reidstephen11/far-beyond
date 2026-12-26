@@ -23,6 +23,7 @@ import {
   treeFall,
 } from './oneShots';
 import { TrailerSound } from './trailerSound';
+import { FlatSound } from './flatSound';
 import { TyreSound } from './tyreSound';
 import { UiSounds } from './uiSounds';
 import { WinchSound } from './winchSound';
@@ -48,6 +49,7 @@ interface Graph {
   engine: EngineSound;
   horn: HornSound;
   tyres: TyreSound;
+  flats: FlatSound;
   crawl: CrawlSounds;
   winch: WinchSound;
   trailer: TrailerSound;
@@ -228,6 +230,7 @@ export class AudioSystem {
       engine: new EngineSound(ctx, engineBus, noise),
       horn: new HornSound(ctx, fxBus),
       tyres: new TyreSound(ctx, fxBus, noise),
+      flats: new FlatSound(ctx, fxBus, noise),
       crawl: new CrawlSounds(ctx, fxBus, noise),
       winch: new WinchSound(ctx, fxBus, noise),
       trailer: new TrailerSound(ctx, fxBus, noise),
@@ -285,6 +288,7 @@ export class AudioSystem {
     g.engine.update(f.engine);
     g.horn.set(f.horn && !f.paused);
     g.tyres.update(f.wheels, f.speed);
+    g.flats.update(f.flats);
     g.crawl.update(f.crawl);
     this.mass = f.mass;
     const change = gearChange(this.lastGear, f, f.shiftTimer > 0);
@@ -401,6 +405,11 @@ export class AudioSystem {
     else if (part === 'suspension') dentCrunch(g.ctx, g.fxBus, g.noise, 0.9);
     else if (wrecked) stallClunk(g.ctx, g.fxBus, g.noise);
     else knock(g.ctx, g.fxBus, g.noise, 0.8);
+  }
+
+  /** A flat tyre comes off its bead, or off the wheel altogether (`gone`). */
+  tyreLoose(gone: boolean): void {
+    this.live()?.flats.letGo(gone);
   }
 
   /** The body was dented (impact speed, m/s). */

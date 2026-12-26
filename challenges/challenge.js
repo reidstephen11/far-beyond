@@ -444,6 +444,8 @@ export function tracker(def, vehicle, store, weather, style) {
   function count(a, c) {
     for (const e of c.hits ?? []) {
       if (e.cause === 'overheat' && e.health >= a.engine) continue;
+      // The hit that let the tyre down has been counted. Driving on it is no new hit.
+      if (e.cause === 'drivenOn') continue;
       const part = e.part + e.wheel;
       if (c.time - (a.struck.get(part) ?? -Infinity) >= sameHit) a.hits++;
       a.struck.set(part, c.time);

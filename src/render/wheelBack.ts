@@ -32,13 +32,15 @@ const radius = (p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: 
 /**
  * The bead: the smallest radius at which rubber goes all the way round. Black parts that are not
  * tyre (a steel wheel's painted vent plugs, say) sit at a few points round, not all the way.
+ * Rubber closer to the axle than `from` is left out, for a wheel with a black ring round its hub.
  */
-function measureBead(g: THREE.BufferGeometry): number {
+export function measureBead(g: THREE.BufferGeometry, from = 0): number {
   const p = g.getAttribute('position');
   const slot = g.getAttribute('materialSlot');
   const rubber: { r: number; a: number }[] = [];
   for (let i = 0; i < p.count; i++)
-    if (slot.getX(i) === M.Rubber) rubber.push({ r: radius(p, i), a: Math.atan2(p.getZ(i), p.getY(i)) });
+    if (slot.getX(i) === M.Rubber && radius(p, i) >= from)
+      rubber.push({ r: radius(p, i), a: Math.atan2(p.getZ(i), p.getY(i)) });
   rubber.sort((u, v) => u.r - v.r);
   // All the way round: no gap between neighbouring angles wider than 0.25 rad (a tyre's lathe
   // has 48 or so steps round, 0.13 rad; a ring of ten plugs leaves gaps of 0.37 rad).

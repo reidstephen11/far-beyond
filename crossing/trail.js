@@ -148,7 +148,9 @@ export function trail(scene) {
         const wheel = c.vehicle.wheels[i];
         const scrub = wheel ? Math.abs(Math.sin(path - c.yaw - wheel.steer)) : 0;
         matrix.rotateY(-path);
-        matrix.scale.set(0.22 + 0.2 * scrub, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
+        // A bare rim leaves a narrower line.
+        const bare = i < 4 && c.vehicle.condition.tyreFault[i] === 'gone';
+        matrix.scale.set((bare ? 0.13 : 0.22) + 0.2 * scrub, 1, Math.hypot(x - prev.x, s - prev.s) + 0.035);
         matrix.updateMatrix();
         marks.setMatrixAt(index, matrix.matrix);
         marks.setColorAt(

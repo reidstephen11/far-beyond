@@ -2,7 +2,7 @@ import { damageTuning } from '../src/data/damage.ts';
 import { mendTyre } from '../src/sim/vehicle/damage.ts';
 
 // Fixing a tyre beside the track. A plug seals a puncture. A torn sidewall, or a tyre off its rim,
-// takes the spare wheel. The truck stays parked while the clock runs.
+// takes the spare wheel, and so does a wheel that has lost its tyre. The truck stays parked while the clock runs.
 /** What every truck carries. A retry brings a sound truck with a full kit. */
 const kit = { spares: 1, plugs: 3 };
 const corners = ['front left', 'front right', 'rear left', 'rear right'];
@@ -117,7 +117,9 @@ export function work(c, dt, sound) {
 /** Tell the driver about a tyre cut this step, and what will fix it. */
 export function reportCut(c, event) {
   const k = c.vehicle.condition;
-  const what = { puncture: 'punctured', sidewall: 'torn', rim: 'off its rim' }[event.fault];
+  const what = { puncture: 'punctured', sidewall: 'torn', rim: 'off its rim', gone: 'has come off' }[
+    event.fault
+  ];
   if (!what) return;
   const fix = event.fault === 'puncture' && k.plugs > 0 ? 'plug it' : k.spares > 0 ? 'fit the spare' : '';
   const where = corners[event.wheel];

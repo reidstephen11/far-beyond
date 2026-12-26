@@ -8,6 +8,7 @@ import { floodTuning } from '../data/tools';
 import type { AmbienceFrame } from './ambience';
 import type { CrawlFrame } from './crawlSounds';
 import type { EngineFrame } from './engineSound';
+import type { FlatWheel } from './flatSound';
 import type { WheelSound } from './mix';
 import type { TrailerFrame } from './trailerSound';
 import type { WinchFrame } from './winchSound';
@@ -23,6 +24,7 @@ export interface AudioFrame {
   /** Speed along the heading (m/s). */
   speed: number;
   wheels: readonly WheelSound[];
+  flats: readonly FlatWheel[];
   /** Selected gear (-1 = reverse), and neutral in the manual gearbox settings. */
   gear: number;
   neutral: boolean;
@@ -84,6 +86,17 @@ export function buildAudioFrame(
     },
     speed: v.speed,
     wheels: v.wheels,
+    flats: v.wheels.map((w, i) => {
+      const fault = v.condition.tyreFault[i];
+      return {
+        state:
+          fault === 'gone' ? 'gone' : v.condition.tyres[i] > 0.2 ? 'ok' : fault === 'rim' ? 'loose' : 'flat',
+        rotation: w.rotation,
+        pace: paused ? 0 : Math.abs(w.turnRate) * tune.wheelRadius,
+        contact: w.contact,
+        surface: w.surface,
+      };
+    }),
     gear: d.gear,
     neutral: d.neutral,
     shiftTimer: d.shiftTimer,

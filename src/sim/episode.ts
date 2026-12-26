@@ -229,6 +229,7 @@ export function applyCheckpoint(v: Vehicle, c: Checkpoint): void {
     k.tyreFault[i] = fault;
     k.tyreTarget[i] = fault === 'none' ? 1 : health;
     k.abrasion[i] = 0;
+    k.loose[i] = 0;
   }
   k.engine = 1;
   k.suspension.fill(1);

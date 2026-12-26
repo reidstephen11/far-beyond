@@ -39,7 +39,12 @@ c.vehicle.speed = 5;
 assert.match(sim.operate(c, 'tyres'), /Stop/);
 
 // Each step down floats better and grips better.
-const at = (psi) => ({ tyrePressurePsi: psi, lowPressure: psi < 36, tyres: [1, 1, 1, 1] });
+const at = (psi) => ({
+  tyrePressurePsi: psi,
+  lowPressure: psi < 36,
+  tyres: [1, 1, 1, 1],
+  tyreFault: Array(4).fill('none'),
+});
 for (const [high, low] of [
   [36, 24],
   [24, 18],
@@ -82,23 +87,33 @@ const landing = (speed) => (v) => {
   v.wheelLandings[0] = speed;
 };
 assert.deepEqual(
-  [36, 18, 12].map((psi) => cuts(psi, landing(4.5))),
+  [36, 18, 12].map((psi) => cuts(psi, landing(5.8))),
   ['none', 'none', 'puncture'],
 );
 // Crawling over the tracks' rocks lands at up to 3.6 m/s and must stay safe.
 assert.equal(cuts(12, landing(3.6)), 'none');
 assert.deepEqual(
-  [36, 18, 12].map((psi) => cuts(psi, (v) => (v.wheelStrikes[0] = 3.6))),
+  [36, 18, 12].map((psi) => cuts(psi, (v) => (v.wheelStrikes[0] = 5))),
   ['none', 'none', 'puncture'],
 );
 const corner = (v) => {
-  v.cornering = 3.8;
+  v.speed = 9;
+  v.cornering = 4.3;
   v.wheels[0].load = 9000;
   v.wheels[0].contact = true;
 };
 assert.deepEqual(
   [36, 18, 12].map((psi) => cuts(psi, corner)),
   ['none', 'none', 'rim'],
+);
+// A rock knocking the truck sideways at a crawl is not a hard corner.
+assert.equal(
+  cuts(12, (v) => {
+    corner(v);
+    v.speed = 2;
+    v.cornering = 20;
+  }),
+  'none',
 );
 console.log(
   'Tyre pressures passed: seconds on dark salt',

@@ -15,6 +15,7 @@ import { ground, recoveryTools } from './drive.js';
 
 import { reflections } from './reflections.js';
 import { ropeView } from './ropeView.js';
+import { lostTyreView } from './lostTyres.js';
 import { winchCue } from './winchCue.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { boatView } from '../src/render/boatTrailer.ts';
@@ -74,7 +75,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   // Send just the dirt levels instead of recolouring the entire truck each time.
   if (globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
   const coat = tas || rain ? panels(model, rain, tas) : null;
-  const cast = vehicleLight(renderer, scene, model);
+  const cast = vehicleLight(renderer, scene, model, tuning);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
   model.root.traverse((m) => {
     if (m.isMesh) {
@@ -126,6 +127,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     q = new T.Quaternion();
   const rope = ropeView(scene);
   const cue = winchCue(scene, cam);
+  const lostTyres = lostTyreView(scene, model);
   const fairlead = new T.Vector3();
   function head(c, dt) {
     const v = c.vehicle,
@@ -188,7 +190,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     rope.show(line);
     const behind = chase.preset === 'follow' || chase.preset === 'rear';
     cue.show(behind && (c.phase === 'ready' || c.phase === 'driving') && line);
-    cast(tow?.root);
+    cast(tow?.root, lostTyres(c, alpha));
     shadeRock(c);
   }
   // The chooser draws its own preview cable. pose() restores the driving view.
