@@ -14,6 +14,7 @@ import { broncoCabin, broncoTuning } from './bronco';
 import { bigBroncoCabin, bigBroncoTuning } from './bigBronco';
 import { f150Cabin, f150Tuning } from './f150';
 import { pradoCabin, pradoTuning } from './prado';
+import { xltCabin, xltTuning } from './xlt';
 import { rangieCabin, rangieTuning } from './rangie';
 import { sooty80Cabin, sooty80Tuning } from './sooty80';
 import { perentieTuning } from './perentie';
@@ -412,6 +413,13 @@ export const vehicles: Record<VehicleId, VehicleDef> = {
     cameraScale: 1.15,
     cabin: pradoCabin,
   },
+  xlt: {
+    tuning: xltTuning,
+    blurb:
+      '2016 Ford Ranger XLT dual cab, 3.2 five-cylinder turbo-diesel automatic, part-time four-wheel drive, sports bar, soft tray cover and roof bars.',
+    cameraScale: 1.15,
+    cabin: xltCabin,
+  },
   perentie: {
     tuning: perentieTuning,
     blurb: 'Army Land Rover 110 soft top, 3.9 L Isuzu diesel, four-speed.',
@@ -618,6 +626,7 @@ export const vehicleOrder: readonly VehicleId[] = [
   'bronco',
   'f150',
   'prado',
+  'xlt',
   'perentie',
   'ranger',
   'rodeo',

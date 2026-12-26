@@ -45,6 +45,7 @@ export const cabinSpaces: Partial<Record<VehicleId, CabinSpace>> = {
   bigbronco: { halfWidth: 0.92, floor: 0.2, top: 1.7, front: -0.69, rear: 2.24 },
   f150: { halfWidth: 0.92, floor: 0.13, top: 1.45, front: -0.85, rear: 0.45 },
   prado: { halfWidth: 0.86, floor: 0.14, top: 1.4, front: -0.8, rear: 2.24 },
+  xlt: { halfWidth: 0.86, floor: 0.1, top: 1.24, front: -0.9, rear: 1.0 },
   gq: { halfWidth: 0.86, floor: 0.16, top: 1.5, front: -0.78, rear: 2.4 },
   jeep: { halfWidth: 0.74, floor: 0.12, top: 1.45, front: -0.5, rear: 1.7 },
 };

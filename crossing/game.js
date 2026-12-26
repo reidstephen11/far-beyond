@@ -230,6 +230,7 @@ async function play() {
     bigbronco: 'Bronco ’79',
     f150: 'Ford F-150',
     prado: 'Prado 120',
+    xlt: 'Ranger XLT',
   }[id];
   applyHudStyle('dash');
   applyUiSize(defaultUiSize);

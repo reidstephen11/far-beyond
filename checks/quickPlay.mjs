@@ -71,7 +71,9 @@ try {
           !!lookout !== (track === 'glasshouse' && direction === 'reverse') ||
           (direction && direction !== 'reverse') ||
           (!track &&
-            ['perentie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado'].includes(vehicle) &&
+            ['perentie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado', 'xlt'].includes(
+              vehicle,
+            ) &&
             ['opendiffs', 'highrange'].includes(run))
         )
           throw Error(params.toString());
@@ -79,8 +81,8 @@ try {
       }
       return [...seen.map((set) => set.size), pairs.size];
     });
-    // The open Flinders Ranges track has no direction. Wire Ridge and forward are represented by omitted parameters.
-    assert.deepEqual(counts, [8, 14, 11, 5, 1, 2, 3, (8 * 14 * 11 - 14) * 2 + 14 * 11]);
+    // Flinders Ranges and Lake Reckoning are open and have no direction. Wire Ridge and forward are represented by omitted parameters.
+    assert.deepEqual(counts, [9, 15, 11, 5, 1, 2, 3, (8 * 15 * 11 - 16) * 2 + 2 * 15 * 11]);
     console.log('All eligible truck, track, challenge and direction combinations drawn.');
   }
 

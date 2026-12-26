@@ -29,5 +29,6 @@ export const rimRadius: Record<VehicleId, number> = {
   bigbronco: 0.238,
   f150: 0.197,
   prado: 0.238,
+  xlt: 0.229,
   xtracab: 0.213,
 };

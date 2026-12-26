@@ -15,7 +15,8 @@ export function reflections(model, id, reflection) {
     id === 'bronco' ||
     id === 'bigbronco' ||
     id === 'f150' ||
-    id === 'prado';
+    id === 'prado' ||
+    id === 'xlt';
   if (canopyUte || wagon || id === 'jeep' || id === 'willys') {
     Object.assign(model.bodyMaterial, { envMap: reflection, envMapIntensity: 0.32 });
     Object.assign(model.body.material[M.Metal], { envMap: reflection, envMapIntensity: 0.7 });
@@ -35,7 +36,8 @@ export function reflections(model, id, reflection) {
     id === 'bronco' ||
     id === 'bigbronco' ||
     id === 'f150' ||
-    id === 'prado'
+    id === 'prado' ||
+    id === 'xlt'
   ) {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.52 });
     Object.assign(model.body.material[M.Glass], { opacity: 0.79, envMapIntensity: 1.1, metalness: 0.28 });
@@ -44,6 +46,9 @@ export function reflections(model, id, reflection) {
     Object.assign(model.bodyMaterial, { envMapIntensity: 0.76 });
     Object.assign(model.body.material[M.Glass], { opacity: 0.8, envMapIntensity: 1.45, metalness: 0.38 });
   }
+  // Real chrome on the grille, mirrors, sports bar and bumper.
+  if (id === 'xlt')
+    Object.assign(model.body.material[M.Metal], { envMapIntensity: 1.25, roughness: 0.13, metalness: 0.96 });
   // Dark privacy glass all round.
   if (id === 'prado') model.body.material[M.Glass].opacity = 0.9;
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
