@@ -179,7 +179,8 @@ function rear(b: VehicleBuilder, tuning: VehicleTuning): void {
 
 // --- Tray -----------------------------------------------------------------------------------------
 
-const FLOOR = 0.33;
+// Ford's figures for the tray: 1,549 mm long at the floor, 1,560 wide, 511 deep, 1,139 between the wheel boxes.
+const FLOOR = 0.386;
 /** The lined tray under its cover, and the soft cover itself. */
 function tray(b: VehicleBuilder): void {
   const [z0, z1] = [S.CAB + 0.02, 2.66],
@@ -187,18 +188,22 @@ function tray(b: VehicleBuilder): void {
     long = z1 - z0;
   // The floor narrows between the back wheels, which come up beside it.
   for (const [from, to, wide] of [
-    [z0, 1.12, 1.5],
-    [1.12, 2.1, 0.86],
-    [2.1, z1, 1.5],
+    [z0, 1.12, 1.56],
+    [1.12, 2.1, 1.139],
+    [2.1, z1, 1.56],
   ])
     b.block(0, FLOOR - 0.02, (from + to) / 2, wide, 0.03, to - from, C.black, M.Rubber, Z.Trim);
-  b.block(0, 0.6, z0 + 0.01, 1.6, 0.54, 0.03, C.paint, M.Paint, Z.Rear, 0.006);
+  b.block(0, 0.625, z0 - 0.005, 1.6, 0.49, 0.02, C.paint, M.Paint, Z.Rear, 0.006);
   for (const s of sides) {
-    b.block(s * 0.75, 0.68, middle - 0.06, 0.02, 0.4, long - 0.12, C.black, M.Rubber, Z.Trim);
+    b.block(s * 0.784, 0.634, middle - 0.03, 0.008, 0.466, long - 0.06, C.black, M.Rubber, Z.Trim);
     // The boxes over the wheels.
-    b.block(s * 0.61, 0.49, S.AXLE, 0.32, 0.13, 1.02, C.black, M.Rubber, Z.Trim, 0.03);
+    b.block(s * 0.6747, 0.49, S.AXLE, 0.21, 0.13, 1.02, C.black, M.Rubber, Z.Trim, 0.02);
+    b.block(s * 0.574, 0.44, S.AXLE, 0.008, 0.15, 1.02, C.black, M.Rubber, Z.Trim);
   }
-  b.block(0, 0.61, 2.6, 1.42, 0.54, 0.02, C.black, M.Rubber, Z.Trim);
+  // The inside of the gate, which leans forward like the outside.
+  b.push().translate(0, 0.62, 2.649).rotate(-0.1, 0, 0);
+  b.block(0, 0, 0, 1.43, 0.48, 0.016, C.black, M.Rubber, Z.Trim);
+  b.pop();
   // The cover: taut in the middle, turned down over its frame along each side, and over the gate.
   const xs = [0, 0.2, 0.4, 0.6, 0.7, 0.76, 0.78, 0.789, 0.789];
   const zs = [1.125, 1.14, 1.3, 1.5, 1.7, 1.9, 2.1, 2.3, 2.5, 2.6, 2.638, 2.652, 2.657, 2.657];
@@ -518,9 +523,9 @@ function underside(b: VehicleBuilder, tuning: VehicleTuning, wheel: THREE.Buffer
     b.block(s * 0.6, 0.2, -2.1, 0.46, 0.42, 0.012, C.well, M.Rubber, Z.Trim);
     b.block(s * 0.62, 0.24, -1.09, 0.46, 0.5, 0.012, C.well, M.Rubber, Z.Trim);
     b.block(s * 0.375, 0.33, -1.6, 0.012, 0.42, 1.0, C.well, M.Rubber, Z.Trim);
-    b.block(s * 0.68, 0.22, 1.105, 0.4, 0.5, 0.012, C.well, M.Rubber, Z.Trim);
-    b.block(s * 0.68, 0.2, 2.12, 0.4, 0.46, 0.012, C.well, M.Rubber, Z.Trim);
-    b.block(s * 0.44, 0.33, S.AXLE, 0.012, 0.36, 1.0, C.well, M.Rubber, Z.Trim);
+    b.block(s * 0.68, 0.17, 1.105, 0.4, 0.4, 0.012, C.well, M.Rubber, Z.Trim);
+    b.block(s * 0.68, 0.17, 2.12, 0.4, 0.4, 0.012, C.well, M.Rubber, Z.Trim);
+    b.block(s * 0.44, 0.255, S.AXLE, 0.012, 0.21, 1.0, C.well, M.Rubber, Z.Trim);
     // The inside of the panel behind the back wheel.
     b.block(s * 0.862, 0.12, 2.3, 0.01, 0.34, 0.3, C.well, M.Rubber, Z.Trim);
   }
