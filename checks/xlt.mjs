@@ -55,10 +55,10 @@ const ahead = (x, y) => first(new Vector3(x, y, -3), new Vector3(0, 0, 1));
 const { head } = vehicleLooks.xlt.lamps;
 for (const { x, y } of head) assert.equal(ahead(x + 0.01, y + 0.012).face.materialIndex, M.Headlamp);
 for (const side of [-1, 1]) {
-  const lamp = first(new Vector3(side * 0.77, 0.74, 3), new Vector3(0, 0, -1));
+  const lamp = first(new Vector3(side * 0.77, 0.66, 3), new Vector3(0, 0, -1));
   assert.equal(lamp.face.materialIndex, M.Red);
   // The fuel door is on the left only: look for its shut line.
-  const door = first(new Vector3(side * 2, 0.6, 1.25), new Vector3(-side, 0, 0));
+  const door = first(new Vector3(side * 2, 0.55, 1.22), new Vector3(-side, 0, 0));
   assert.equal(door.face.materialIndex, side < 0 ? M.Rubber : M.Paint);
 }
 const winch = t.winchMount;
@@ -68,8 +68,8 @@ assert.equal(eyelet.face.materialIndex, M.Metal);
 // Its number plate and P plates, front and back. White print sits on the paint.
 for (const [x, y, z, way] of [
   [0, 0.12, -4, 1],
-  [0.012, 0.22, 4, -1],
-  [-0.62, 0.95, 4, -1],
+  [0.012, 0.12, 4, -1],
+  [-0.62, 0.93, 4, -1],
 ])
   assert.ok(first(new Vector3(x, y, z), new Vector3(0, 0, way)), 'a plate is there');
 // The trailer socket must coincide with the centre of the 50 mm ball.

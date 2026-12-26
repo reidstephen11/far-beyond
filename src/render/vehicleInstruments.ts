@@ -5,6 +5,7 @@ import type { VehicleTuning } from '../data/vehicle';
 import type { CabinLayout, DialLayout } from '../data/vehicles';
 import type { Vehicle } from '../sim/vehicle/vehicle';
 import { BodyZone, groupVehicleMaterials, VehicleBuilder, VehicleMaterial as M } from './vehicleGeometry';
+import { xltSteeringWheel } from './xltSteering';
 
 /** Needles sweep 270° clockwise (as the driver sees it) from lower left; 0 = straight up. */
 export const DIAL_SWEEP = Math.PI * 1.5;
@@ -123,10 +124,7 @@ export class VehicleInstruments {
       new THREE.Vector3(c.x - base.x, c.y - base.y, c.z - base.z).normalize(),
     );
     const detailed = ['shortie', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado', 'xlt'].includes(tuning.id);
-    const wheelMesh = new THREE.Mesh(
-      buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id === 'willys'),
-      materials,
-    );
+    const wheelMesh = new THREE.Mesh(buildSteeringWheel(cabin.steeringWheel, detailed, tuning.id), materials);
     wheelMesh.castShadow = true;
     this.wheel.add(wheelMesh);
     mount.add(this.wheel);
@@ -243,7 +241,8 @@ function buildHandbrake(hb: CabinLayout['handbrake']): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const tip = { x: hb.tip.x - hb.base.x, y: hb.tip.y - hb.base.y, z: hb.tip.z - hb.base.z };
   if (hb.kind === 'lever') {
-    b.rod({ x: 0, y: 0, z: 0 }, tip, 0.012, metal, M.Metal);
+    if (hb.sleeved) b.rod({ x: 0, y: 0, z: 0 }, tip, 0.015, dark, M.Rubber);
+    else b.rod({ x: 0, y: 0, z: 0 }, tip, 0.012, metal, M.Metal);
     b.block(tip.x, tip.y, tip.z, 0.03, 0.03, 0.08, dark, M.Rubber, BodyZone.Trim, 0.01);
     b.block(tip.x, tip.y + 0.005, tip.z - 0.045, 0.014, 0.014, 0.012, metal, M.Metal, BodyZone.Trim, 0.004);
   } else {
@@ -263,11 +262,17 @@ function buildHandbrake(hb: CabinLayout['handbrake']): THREE.BufferGeometry {
 function buildSteeringWheel(
   wheel: CabinLayout['steeringWheel'],
   detailed: boolean,
-  mb: boolean,
+  id: string,
 ): THREE.BufferGeometry {
   const b = new VehicleBuilder();
   const r = wheel.radius;
-  if (mb) {
+  if (id === 'xlt') {
+    xltSteeringWheel(b, r);
+    const geometry = b.build();
+    groupVehicleMaterials(geometry);
+    return geometry;
+  }
+  if (id === 'willys') {
     const olive = new THREE.Color('#5d6046');
     b.slot = M.Paint;
     b.tag = BodyZone.Trim;

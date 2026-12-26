@@ -47,14 +47,14 @@ export const xltTuning: VehicleTuning = {
     { cx: 0, cy: 0.6, cz: -1.5, hx: 0.86, hy: 0.14, hz: 0.6 },
     // Doors, the tray's sides over the back wheels, and the tray's ends.
     { cx: 0, cy: 0.41, cz: 0.08, hx: 0.89, hy: 0.4, hz: 1.0 },
-    { cx: 0, cy: 0.67, cz: 1.86, hx: 0.89, hy: 0.21, hz: 0.78 },
-    { cx: 0, cy: 0.4, cz: 2.42, hx: 0.87, hy: 0.2, hz: 0.24 },
+    { cx: 0, cy: 0.635, cz: 1.86, hx: 0.89, hy: 0.185, hz: 0.78 },
+    { cx: 0, cy: 0.36, cz: 2.42, hx: 0.87, hy: 0.24, hz: 0.24 },
     // The cabin above the belt, and the bars over it.
     { cx: 0, cy: 1.04, cz: 0.32, hx: 0.72, hy: 0.24, hz: 0.66 },
     { cx: 0, cy: 1.36, cz: 0.36, hx: 0.69, hy: 0.03, hz: 0.4 },
     // Bumpers.
     { cx: 0, cy: 0.15, cz: -2.36, hx: 0.76, hy: 0.2, hz: 0.1 },
-    { cx: 0, cy: 0.21, cz: 2.75, hx: 0.85, hy: 0.11, hz: 0.07 },
+    { cx: 0, cy: 0.13, cz: 2.75, hx: 0.85, hy: 0.11, hz: 0.07 },
   ],
   bumpRadius: 0.22,
   bodyFriction: 0.44,
@@ -144,8 +144,8 @@ export const xltTuning: VehicleTuning = {
   intake: { x: 0.62, y: 0.6, z: -2.02 },
   // The factory recovery eye under the front bumper. The game's winch pulls from it.
   winchMount: { x: 0, y: -0.075, z: -2.44 },
-  towPoint: { x: 0, y: -0.01, z: 2.95 },
-  hitch: { x: 0, y: 0.08, z: 2.95 },
+  towPoint: { x: 0, y: -0.05, z: 2.95 },
+  hitch: { x: 0, y: 0.04, z: 2.95 },
 };
 
 /** Right-hand drive, with two round dials either side of a small screen. */
@@ -162,9 +162,10 @@ export const xltCabin: CabinLayout = {
   lamps: { xs: [0.29, 0.32, 0.35, 0.38, 0.41, 0.44, 0.47], y: 0.679, z: -0.623 },
   handbrake: {
     kind: 'lever',
-    base: { x: 0.11, y: 0.34, z: 0.12 },
-    tip: { x: 0.11, y: 0.4, z: -0.09 },
+    base: { x: 0.075, y: 0.415, z: 0.09 },
+    tip: { x: 0.075, y: 0.54, z: -0.1 },
     travel: 0.5,
+    sleeved: true,
   },
   steeringWheel: {
     centre: { x: 0.38, y: 0.745, z: -0.38 },
