@@ -843,7 +843,13 @@ export function lampsFor(s: HudState, touch = false): Lamp[] {
       const c = corner(t.front, t.left);
       const where = `${t.front ? 'Front' : 'Rear'} ${t.left ? 'left' : 'right'} tyre`;
       if (t.inflation <= 0.05) {
-        out.push({ id: `tyre-${c}`, text: `FLAT ${c}`, tone: 'red', title: `${where} flat` });
+        const gone = t.fault === 'gone';
+        out.push({
+          id: `tyre-${c}`,
+          text: `${gone ? 'RIM' : 'FLAT'} ${c}`,
+          tone: 'red',
+          title: gone ? `${where} gone` : t.fault === 'rim' ? `${where} flat, off the rim` : `${where} flat`,
+        });
         tyreLamp.add(c);
       } else if (t.fault !== 'none' || t.inflation < 0.97) {
         const pct = Math.round(Math.max(0, Math.min(1, t.inflation)) * 100);

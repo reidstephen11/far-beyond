@@ -8,6 +8,7 @@ import { run } from '../playground/sections.js';
 import { elevation, line } from '../playground/course.js';
 import * as T from 'three';
 import { BodyZone, VehicleMaterial as M } from '../src/render/vehicleGeometry.ts';
+import { rimRadius } from '../src/data/rims.ts';
 import { shareVertices } from '../src/render/shareVertices.ts';
 
 // Capture the creek once before the car is added. Three filters this map for
@@ -68,7 +69,7 @@ export function cabinLight(model) {
 
 // Separate close-up sun depth for the FJ40. Only two draws (opaque body and
 // four instanced tyres). The landscape keeps its existing cached shadow.
-export function vehicleLight(renderer, scene, model) {
+export function vehicleLight(renderer, scene, model, tuning) {
   const n = globalThis.matchMedia?.('(pointer: coarse)').matches ? 384 : 768,
     // When the sun is low the shadow can run well past the truck on a downhill slope.
     light = new T.OrthographicCamera(
@@ -99,6 +100,12 @@ export function vehicleLight(renderer, scene, model) {
   const body = new T.Mesh(g, depth);
   body.matrixAutoUpdate = false;
   const wheels = new T.InstancedMesh(model.wheels[0].mesh.geometry, depth, 4);
+  // A wheel without its tyre casts the same shape, shrunk to the rim.
+  const bareWheel = new T.Matrix4(),
+    shrink = rimRadius[tuning.id] / tuning.wheelRadius;
+  bareWheel.makeScale(0.6, shrink, shrink);
+  const wheelAt = new T.Matrix4();
+  const lostShadows = new Map();
   wheels.frustumCulled = false;
   casters.add(body, wheels);
   const transform = new T.Matrix4(),
@@ -162,7 +169,25 @@ export function vehicleLight(renderer, scene, model) {
   // Include the moving trailer in the truck shadow pass. The landscape keeps
   // its baked shadows. Share geometry and update only the transforms after a retry.
   const trailerParts = [];
-  return (trailer) => {
+  return (trailer, lost = []) => {
+    // Tyres left behind cast a shadow while the truck is near them.
+    for (const [mesh, shadow] of lostShadows)
+      if (!lost.includes(mesh)) {
+        casters.remove(shadow);
+        lostShadows.delete(mesh);
+      }
+    for (const mesh of lost) {
+      if (!lostShadows.has(mesh)) {
+        const shadow = new T.Mesh(mesh.geometry, depth);
+        shadow.matrixAutoUpdate = false;
+        casters.add(shadow);
+        lostShadows.set(mesh, shadow);
+      }
+      const shadow = lostShadows.get(mesh);
+      mesh.updateMatrixWorld();
+      shadow.matrix.copy(mesh.matrixWorld);
+      shadow.matrixWorldNeedsUpdate = true;
+    }
     if (trailer) {
       if (!trailerParts.length) {
         trailer.traverse((part) => {
@@ -190,7 +215,11 @@ export function vehicleLight(renderer, scene, model) {
     model.root.updateMatrixWorld(true);
     body.matrix.copy(model.body.matrixWorld);
     body.matrixWorldNeedsUpdate = true;
-    for (let i = 0; i < 4; i++) wheels.setMatrixAt(i, model.wheels[i].mesh.matrixWorld);
+    for (let i = 0; i < 4; i++) {
+      wheelAt.copy(model.wheels[i].mesh.matrixWorld);
+      if (model.isBare(i)) wheelAt.multiply(bareWheel);
+      wheels.setMatrixAt(i, wheelAt);
+    }
     wheels.instanceMatrix.needsUpdate = true;
     centre.copy(model.root.position);
     if (trailer) centre.lerp(trailer.position, 0.52);

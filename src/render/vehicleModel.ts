@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import type { VehicleTuning } from '../data/vehicle';
 import type { Vehicle } from '../sim/vehicle/vehicle';
 import { followBody } from './followBody';
-import { tyreDrop, type VehicleCondition } from '../sim/vehicle/condition';
+import type { TyreFault, VehicleCondition } from '../sim/vehicle/condition';
+import { rimRadius } from '../data/rims';
+import { flapTyre, splitWheel, type WheelParts } from './looseTyre';
 import { hash2 } from '../sim/world/rng';
 import { pal } from './colors';
 import { patchFog } from './fog';
@@ -25,6 +27,17 @@ export { BodyZone } from './vehicleGeometry';
 
 /** Wheel points closer to the axle than this (m) are the rim and hub, which a flat tyre doesn't change. */
 const RIM_RADIUS = 0.235;
+
+/** How one tyre stands, for drawing it. */
+export interface TyrePose {
+  fault: TyreFault;
+  /** Air left (0..1), and how far its corner is down (m). */
+  air: number;
+  drop: number;
+  /** How close a loose one is to coming off (0..1), and the wheel's speed (rad/s). */
+  loose: number;
+  turnRate: number;
+}
 
 /** A detailed vehicle (its look picked by the tuning's id), driven by the simulation. */
 export class VehicleModel {
@@ -76,6 +89,14 @@ export class VehicleModel {
   private readonly paintJob: PaintJob | null;
   /** Each wheel's own copy of the wheel, squashed at the bottom while its tyre is down (made when first needed). */
   private readonly flatWheels: (THREE.BufferGeometry | null)[] = [null, null, null, null];
+  /** The wheel in pieces, and each loose tyre and bare rim (made when first needed). */
+  private wheelParts: WheelParts | null = null;
+  private readonly looseTyres: ({
+    tyre: THREE.Mesh;
+    liner: THREE.Mesh;
+    barrel: THREE.Mesh;
+    phase: number;
+  } | null)[] = [null, null, null, null];
 
   /**
    * `beams`: it's dark enough for the headlights to light the ground (dusk and night).
@@ -419,11 +440,96 @@ export class VehicleModel {
     return geo;
   }
 
+  private parts(): WheelParts {
+    return (this.wheelParts ??= splitWheel(
+      this.wheelGeo,
+      this.tuning.wheelRadius,
+      rimRadius[this.tuning.id],
+    ));
+  }
+
+  /** Whether wheel `i` has lost its tyre. */
+  isBare(i: number): boolean {
+    const loose = this.looseTyres[i];
+    return !!loose && loose.barrel.visible && !loose.tyre.visible;
+  }
+
+  /** The tyre that has come off wheel `i`, to lie on the ground, in the wheel's own frame. */
+  lostTyre(i: number): THREE.Mesh {
+    const own = this.wheels[i].mesh.material as THREE.Material[];
+    const materials = own.map((from) => {
+      const m = from.clone();
+      // A copy leaves out the shader changes. With the same ones it needs no compiling.
+      m.onBeforeCompile = from.onBeforeCompile;
+      m.customProgramCacheKey = from.customProgramCacheKey;
+      // Off the truck, so plants in front of it stay as they are.
+      m.stencilWrite = false;
+      return m;
+    });
+    const mesh = new THREE.Mesh(this.parts().tyre, materials);
+    mesh.name = 'lost tyre';
+    mesh.add(new THREE.Mesh(this.parts().liner, materials[M.Fabric]));
+    return mesh;
+  }
+
+  /** Draw wheel `i` with its tyre sound, squashed, flapping loose or gone. */
+  poseTyre(i: number, p: TyrePose, dt: number): void {
+    const wheel = this.wheels[i];
+    // A turned wheel's own z points the other way, so its axle angle is the other sign.
+    const angle = wheel.turned ? -wheel.spin.rotation.x : wheel.spin.rotation.x;
+    const off = p.fault === 'gone' || (p.fault === 'rim' && p.air < 0.5);
+    let loose = this.looseTyres[i];
+    if (loose) loose.tyre.visible = loose.barrel.visible = off;
+    if (!off) {
+      // A tyre going down squashes flat where it meets the ground and bulges out at the sides.
+      wheel.mesh.geometry = p.drop > 0.004 ? this.squashWheel(i, angle, p.drop, 1 - p.air) : this.wheelGeo;
+      return;
+    }
+    const parts = this.parts();
+    if (!loose) {
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(parts.tyre.attributes))
+        geometry.setAttribute(name, name === 'position' ? attribute.clone() : attribute);
+      geometry.setIndex(parts.tyre.index);
+      for (const g of parts.tyre.groups) geometry.addGroup(g.start, g.count, g.materialIndex);
+      geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), this.tuning.wheelRadius * 1.5);
+      const materials = wheel.mesh.material as THREE.Material[];
+      loose = this.looseTyres[i] = {
+        tyre: new THREE.Mesh(geometry, materials),
+        liner: new THREE.Mesh(parts.liner.clone(), materials[M.Fabric]),
+        barrel: new THREE.Mesh(parts.barrel, materials[M.Fabric]),
+        phase: i * 1.7,
+      };
+      loose.liner.geometry.boundingSphere = geometry.boundingSphere;
+      loose.tyre.add(loose.liner);
+      wheel.mesh.add(loose.tyre, loose.barrel);
+      for (const part of [loose.tyre, loose.liner, loose.barrel]) part.renderOrder = wheel.mesh.renderOrder;
+    }
+    wheel.mesh.geometry = parts.rim;
+    loose.tyre.visible = p.fault === 'rim';
+    if (!loose.tyre.visible) return;
+    loose.phase += p.turnRate * dt * 0.37;
+    const pace = Math.abs(p.turnRate) * this.tuning.wheelRadius;
+    const flap = { angle, drop: p.drop, swing: Math.min(1, pace / 8), loose: p.loose, phase: loose.phase };
+    for (const [mesh, points, base] of [
+      [loose.tyre, parts, this.wheelGeo],
+      [loose.liner, parts.lining, parts.liner],
+    ] as const) {
+      const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const from = base.getAttribute('position').array as Float32Array;
+      flapTyre(points, parts.bead, from, position.array as Float32Array, this.tuning.wheelRadius, flap);
+      position.needsUpdate = true;
+    }
+  }
+
   /** Free the GPU buffers and materials (when swapping to another vehicle). */
   dispose(): void {
     this.finish?.dispose();
     this.damage.dispose();
     for (const geo of this.flatWheels) geo?.dispose();
+    this.wheelParts?.tyre.dispose();
+    this.wheelParts?.rim.dispose();
+    this.wheelParts?.liner.dispose();
     const materials = new Set<THREE.Material>();
     this.root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -502,19 +608,19 @@ export class VehicleModel {
     );
     for (let i = 0; i < 4; i++) {
       const w = v.wheels[i];
-      const ww = this.wheels[i];
+      const c = v.condition;
       this.turnWheel(i, w.rotation, dt > 0 ? w.turnRate : 0);
-      // A tyre going down squashes flat where it meets the ground and bulges out at the sides.
-      const drop = tyreDrop(v.condition, i, w.rotation);
-      if (drop > 0.004)
-        // A turned wheel's own z points the other way, so its axle angle is the other sign.
-        ww.mesh.geometry = this.squashWheel(
-          i,
-          ww.turned ? -ww.spin.rotation.x : ww.spin.rotation.x,
-          drop,
-          1 - v.condition.tyres[i],
-        );
-      else ww.mesh.geometry = this.wheelGeo;
+      this.poseTyre(
+        i,
+        {
+          fault: c.tyreFault[i],
+          air: c.tyres[i],
+          drop: v.tyreDown[i],
+          loose: c.loose[i],
+          turnRate: w.turnRate,
+        },
+        dt,
+      );
     }
     this.instruments.update(v, dt);
     // Torque reaction: the body rocks on its springs with a lumpy idle.

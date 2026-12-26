@@ -16,7 +16,8 @@ export interface DamageEvent {
   /**
    * What did it: a rock cut, a sharp rock picked up by chance, wheelspin wearing through on
    * rock, a pothole or washout hit at speed, a soft tyre rolled off its rim cornering, a
-   * hard landing, a chassis knock, a crash, upside down, water.
+   * hard landing, a chassis knock, a crash, upside down, water, or a flat tyre driven on until
+   * it came off its bead and then off the wheel.
    */
   cause:
     | 'rock'
@@ -24,13 +25,14 @@ export interface DamageEvent {
     | 'spin'
     | 'hole'
     | 'corner'
+    | 'drivenOn'
     | 'landing'
     | 'knock'
     | 'crash'
     | 'inverted'
     | 'water'
     | 'overheat';
-  /** Tyres: a slow puncture, a torn sidewall or off the rim. */
+  /** Tyres: a slow puncture, a torn sidewall, off the rim or gone altogether. */
   fault?: TyreFault;
 }
 
@@ -48,6 +50,7 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
   const cut = (i: number, fault: TyreFault, cause: DamageEvent['cause']) => {
     c.tyreTarget[i] = D.tyre.floor;
     c.tyreFault[i] = fault;
+    c.loose[i] = 0;
     events.push({ part: 'tyre', wheel: i, health: c.tyres[i], cause, fault });
   };
   const T = D.tyre;
@@ -58,7 +61,8 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
   const sharp = ground * dt * (0.3 + (0.7 * ground) / (20 / 3.6)) * (1 + (T.sharpRockLowPressure - 1) * soft);
   // Sideways acceleration in a corner (m/s²): how hard the path bends, not how fast the body
   // yaws. A slide or a spin on sand swings the body round without loading the sidewalls.
-  const lateral = v.cornering;
+  // A rock knocking the truck aside at a crawl doesn't either: no real corner is that tight.
+  const lateral = Math.min(v.cornering, (ground * ground) / T.tightestTurn);
   const rolls = T.rimRollAccel + (T.slackRollAccel - T.rimRollAccel) * slack;
   const perSecond = T.rimRollPerSecond + (T.slackRollPerSecond - T.rimRollPerSecond) * slack;
   const rimRoll = lateral > rolls ? soft * (lateral - rolls) * perSecond * dt : 0;
@@ -103,6 +107,15 @@ export function updateDamage(v: Vehicle, dt: number): DamageEvent[] {
     const fault = c.tyreFault[i];
     const seconds = D.tyre.deflateSeconds[fault === 'sidewall' || fault === 'rim' ? fault : 'puncture'];
     if (c.tyres[i] > c.tyreTarget[i]) c.tyres[i] = Math.max(c.tyreTarget[i], c.tyres[i] - dt / seconds);
+    // Driven on, a flat tyre works its way off the bead, flaps about and then comes right off.
+    if (fault !== 'none' && fault !== 'gone' && c.tyres[i] <= 0.05) {
+      // Spinning on the spot wears at it too, up to a point.
+      const pace = Math.min(ground + 5, Math.abs(w.turnRate) * (v.tuning.wheelRadius - v.tyreDown[i]));
+      const strain = 0.5 + Math.min(pace, 20) / 6 + (w.contact ? lateral / 4 : 0);
+      const metres = fault === 'rim' ? T.shedMetres : T.unseatMetres;
+      c.loose[i] += (pace * dt * strain) / metres;
+      if (c.loose[i] >= 1) cut(i, fault === 'rim' ? 'gone' : 'rim', 'drivenOn');
+    }
     // A heavy landing bends that corner, and so does a hole hit hard enough.
     const bend = (loss: number, cause: DamageEvent['cause']) => {
       const before = c.suspension[i];
@@ -220,6 +233,7 @@ export function mendTyre(c: VehicleCondition, i: number): void {
   c.tyreTarget[i] = 1;
   c.tyreFault[i] = 'none';
   c.abrasion[i] = 0;
+  c.loose[i] = 0;
 }
 
 /** The worst tyre, if any is cut or down (-1 if none). */

@@ -129,7 +129,8 @@ Check it with `node_modules/.bin/vite-node checks/tyrePressure.mjs`.
 Every truck carries one spare wheel and three tyre plugs. When a tyre is hurt, the game says which one and what will fix it. Stop, open **Tools** and choose the repair, or press **K**. On a controller the repair is already selected, so press **Cross/A**.
 
 - A puncture leaks slowly and takes a plug. Plugging takes 10 seconds.
-- A torn sidewall or a tyre off its rim takes the spare. Fitting it takes 15 seconds. The spare also fixes a puncture once the plugs run out.
+- Driven on, a flat tyre works off its rim and flaps about. Keep going and it comes off altogether, rolls away and leaves you on the bare rim, with little grip and a lot of drag. Speed, wheelspin and hard corners bring that on sooner.
+- A torn sidewall, a tyre off its rim or a missing tyre takes the spare. Fitting it takes 15 seconds. The spare also fixes a puncture once the plugs run out.
 - A plug fixes a flat trailer tyre. The truck’s spare doesn’t fit the trailer.
 
 The truck stays parked and the clock keeps running while you work. Choose **Stop tyre work** to drive off early. You can’t work on a steep slope or in deep water. Retry brings back a sound truck with a full kit. Repairs are off in **Slow leak**.
@@ -175,6 +176,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in every truck, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from every cabin, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on every vehicle, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/looseTyre.mjs` drives on a flat tyre until it comes off its rim and then off the wheel, drives on the bare rim, fits the spare and checks that every vehicle’s tyre comes apart from its wheel.
 - `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.

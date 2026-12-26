@@ -203,7 +203,7 @@ v.drivetrain.rpm = v.tuning.engine.redlineRpm;
 for (let i = 0; i < 450; i++) updateDamage(v, dt);
 assert.equal(v.condition.abrasion[0], 0);
 tyre.load = (v.mass * 9.81) / 4;
-for (let i = 0; i < 3000; i++) updateDamage(v, dt);
+for (let i = 0; i < 4500; i++) updateDamage(v, dt);
 assert.equal(v.condition.tyres[0], 0);
 v.lastImpact = 18;
 v.lastImpactDir.z = 1;

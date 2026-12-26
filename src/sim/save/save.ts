@@ -195,7 +195,7 @@ function readProgress(raw: unknown): EpisodeProgress {
   };
 }
 
-const faults: readonly TyreFault[] = ['none', 'puncture', 'sidewall', 'rim'];
+const faults: readonly TyreFault[] = ['none', 'puncture', 'sidewall', 'rim', 'gone'];
 
 function readCheckpoint(raw: unknown): Checkpoint | null {
   const c = raw as Partial<Checkpoint> | null | undefined;

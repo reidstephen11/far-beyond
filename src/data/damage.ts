@@ -3,10 +3,10 @@ export const damageTuning = {
   tyre: {
     /**
      * A tyre landing on rock with its corner of the body falling faster than this (m/s)
-     * is cut and starts to go down: a drop of about 1.3 m. Crawling up, over and down
+     * is cut and starts to go down: a drop of about 2.2 m. Crawling up, over and down
      * the trails' rocks stays well below it (at most 3.6 m/s, measured with both vehicles).
      */
-    punctureSpeed: 5,
+    punctureSpeed: 6.5,
     /**
      * Tyres let down: grip times this, and a soft tyre gives over a rock or a hole edge
      * instead of being cut, so landings and hole strikes need this much more to cut it.
@@ -21,15 +21,16 @@ export const damageTuning = {
     slackGrip: 0.04,
     slackCut: 0.8,
     slackDrag: 1.8,
-    /** Landing harder than this (m/s), about a 1.9 m drop, tears the sidewall instead. */
-    sidewallSpeed: 6,
+    /** Landing harder than this (m/s), about a 3.3 m drop, tears the sidewall instead. */
+    sidewallSpeed: 8,
     /** Seconds until flat for each type of tyre failure. */
     deflateSeconds: { puncture: 40, sidewall: 5, rim: 1 },
     /**
      * Spinning a wheel hard on rock wears through the tread: this many seconds of full
-     * spin (less spin counts for less) punctures the tyre. Crawling in low range barely spins.
+     * spin (less spin counts for less) punctures the tyre. It adds up over a drive, so it has to
+     * allow for a few hard climbs. Crawling in low range barely spins.
      */
-    abrasionSeconds: 6,
+    abrasionSeconds: 30,
     /** Tread slipping over the rock at this speed (m/s) under full load wears at the full rate. */
     abrasionSpeed: 10,
     /** Spin (0..1) below this on rock does no harm. */
@@ -37,32 +38,36 @@ export const damageTuning = {
     /**
      * A wheel dropping into a pothole or washout pinches the tyre (a puncture) when the
      * strike (the vehicle's speed in m/s times the hole's depth in m, give or take a
-     * quarter) is over this. Hit squarely, a 25 cm pothole pinches from 46 km/h and a 30 cm
-     * washout from 38; glancing, from 77 and 64.
+     * quarter) is over this. Hit squarely, a 25 cm pothole pinches from 63 km/h and a 30 cm
+     * washout from 53; glancing, from 106 and 88.
      */
-    strike: 4,
+    strike: 5.5,
     /**
      * A sharp stone can puncture a tyre at any pace, by chance: about this many punctures
      * per kilometre one tyre rolls at 20 km/h on each surface (none on soft ground or the
      * concrete strips). Slower is a little safer (half the chance at a walk), faster a lot
-     * worse (twice at 45 km/h). With four tyres, a run up the CREB at normal pressure
-     * picks one up about one time in three.
+     * worse (twice at 45 km/h).
      */
-    sharpRockPerKm: { rock: 0.25, gravel: 0.05, firm: 0.015 },
+    sharpRockPerKm: { rock: 0.06, gravel: 0.012, firm: 0.004 },
     /** Let down, a tyre wraps round a sharp rock instead of being pierced: chance times this. */
     sharpRockLowPressure: 0.35,
     /**
      * Let down, a tyre can roll off its rim in a hard corner. Past this sideways
-     * acceleration (m/s², about 0.43 g; the tyres let go near 4.7 on flat dirt, and a
+     * acceleration (m/s², about 0.45 g; the tyres let go near 4.7 on flat dirt, and a
      * moderate corner stays under 4) the heavier-loaded tyre of each axle (the outside
      * one) may come off...
      */
-    rimRollAccel: 4.2,
+    rimRollAccel: 4.4,
     /** ...with this chance per second for each m/s² over it. */
-    rimRollPerSecond: 0.5,
+    rimRollPerSecond: 0.3,
     /** At 12 psi the tyre comes off in a gentler corner than that, and more readily. */
-    slackRollAccel: 3.2,
-    slackRollPerSecond: 1.5,
+    slackRollAccel: 3.7,
+    slackRollPerSecond: 0.7,
+    /**
+     * The tightest circle a truck drives (m). Speed on it sets the most a corner can load a tyre,
+     * so a knock from a rock at a crawl doesn't count as a hard corner.
+     */
+    tightestTurn: 5.5,
     /** How far down a cut tyre goes. */
     floor: 0,
     /** A flat tyre (health 0): its rolling radius drops this much (m), leaving the rim a few centimetres off the ground. */
@@ -75,6 +80,26 @@ export const damageTuning = {
     flatSideLoss: 0.6,
     /** ...and a flat front tyre drags the steering towards its side (degrees). */
     flatToeDeg: 1.5,
+    /**
+     * Driven on, a flat tyre works off its bead after rolling about this far (m) at 11 km/h: half
+     * as far again at a crawl, half as far at 36 km/h, and sooner in hard corners.
+     */
+    unseatMetres: 600,
+    /** Once off the bead it flaps about, and comes off the wheel altogether after this far (m). */
+    shedMetres: 450,
+    /** Off the bead: it thumps this much (m) once a turn, drags this much and grips this share. */
+    looseThump: 0.045,
+    looseDrag: 0.34,
+    looseGrip: 0.85,
+    /** The bare rim: its grip, forwards and sideways, against a sound tyre, and its drag. */
+    rimGrip: 0.42,
+    rimSideGrip: 0.6,
+    rimDrag: 0.38,
+    /** A narrow steel rim goes this much deeper into soft ground than a tyre. */
+    rimSink: 1.35,
+    /** A corner drops onto a flat tyre or a rim, and rises on a new tyre, this fast (m/s). */
+    dropSpeed: 1.6,
+    riseSpeed: 0.3,
   },
   suspension: {
     /** Landing with a corner falling faster than this (m/s), about a 1.6 m drop, bends it. */

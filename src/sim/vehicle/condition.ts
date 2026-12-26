@@ -32,9 +32,10 @@ export interface FloodState {
 
 /**
  * How a cut tyre is hurt: a puncture leaks slowly and takes a plug; a torn sidewall, or a
- * soft tyre rolled off its rim in a corner, needs a spare.
+ * tyre off its rim (rolled off in a corner, or driven on flat), needs a spare. Driven on still, a
+ * tyre off its rim comes away altogether (`gone`) and leaves the bare wheel.
  */
-export type TyreFault = 'none' | 'puncture' | 'sidewall' | 'rim';
+export type TyreFault = 'none' | 'puncture' | 'sidewall' | 'rim' | 'gone';
 
 export interface VehicleCondition {
   engine: number;
@@ -46,6 +47,8 @@ export interface VehicleCondition {
   heatGain?: number;
   /** Seconds of hard wheelspin on rock each tyre has taken since it was last fixed. */
   abrasion: [number, number, number, number];
+  /** How far each flat tyre is towards its next stage, off the bead and then off the wheel (0..1). */
+  loose: [number, number, number, number];
   /** Spare wheels on board, ready to fit. */
   spares: number;
   /** Tyre plugs left in the repair kit. */
@@ -78,6 +81,7 @@ export function createCondition(fuel = 70): VehicleCondition {
     tyreTarget: [1, 1, 1, 1],
     tyreFault: ['none', 'none', 'none', 'none'],
     abrasion: [0, 0, 0, 0],
+    loose: [0, 0, 0, 0],
     spares: 2,
     plugs: 0,
     fuel,
@@ -102,25 +106,43 @@ export function enginePowerMultiplier(c: VehicleCondition): number {
 }
 
 export function tyreGripMultiplier(c: VehicleCondition, wheel: number): number {
+  if (c.tyreFault[wheel] === 'gone') return D.tyre.rimGrip;
   const soft = (D.tyre.lowPressureGrip - 1) * pressureSoftness(c) + D.tyre.slackGrip * pressureSlack(c);
-  return (0.6 + 0.4 * c.tyres[wheel]) * (1 + soft);
+  const held = c.tyreFault[wheel] === 'rim' ? D.tyre.looseGrip : 1;
+  return (0.6 + 0.4 * c.tyres[wheel]) * (1 + soft) * held;
 }
 
 /** Cornering grip a soft or flat tyre keeps as its sidewall folds (1 when inflated). */
 export function tyreSideGripMultiplier(c: VehicleCondition, wheel: number): number {
+  if (c.tyreFault[wheel] === 'gone') return D.tyre.rimSideGrip;
   return 1 - D.tyre.flatSideLoss * (1 - c.tyres[wheel]);
+}
+
+/** Rolling resistance added at a soft or flat tyre, or a bare rim, per newton of load. */
+export function tyreDragShare(c: VehicleCondition, wheel: number): number {
+  const fault = c.tyreFault[wheel];
+  if (fault === 'gone') return D.tyre.rimDrag;
+  return (fault === 'rim' ? D.tyre.looseDrag : D.tyre.flatDrag) * (1 - c.tyres[wheel]);
 }
 
 /**
  * How far a soft or flat tyre lowers its corner (m): the wheel rolls on its radius less
- * this. A flat one rises a little once a turn as its folded tread comes round (`rotation`,
- * the wheel's angle in radians), which shakes the car at speed.
+ * this. Without a tyre it is all the way down on the rim, `sidewall` metres.
  */
-export function tyreDrop(c: VehicleCondition, wheel: number, rotation: number): number {
+export function tyreDrop(c: VehicleCondition, wheel: number, sidewall: number): number {
+  if (c.tyreFault[wheel] === 'gone') return sidewall;
+  return D.tyre.flatDrop * (1 - c.tyres[wheel]);
+}
+
+/**
+ * A flat tyre rises a little (m) once a turn as its folded tread comes round (`rotation`, the wheel's
+ * angle in radians), which shakes the car at speed. One off its bead shakes it harder.
+ */
+export function tyreThump(c: VehicleCondition, wheel: number, rotation: number): number {
   const flat = 1 - c.tyres[wheel];
-  if (flat <= 0) return 0;
+  if (flat <= 0 || c.tyreFault[wheel] === 'gone') return 0;
   const pulse = Math.max(0, Math.cos(rotation)) ** 4;
-  return D.tyre.flatDrop * flat - D.tyre.flatThump * flat * flat * pulse;
+  return (c.tyreFault[wheel] === 'rim' ? D.tyre.looseThump : D.tyre.flatThump) * flat * flat * pulse;
 }
 
 export function suspensionStiffnessMultiplier(c: VehicleCondition, wheel: number): number {

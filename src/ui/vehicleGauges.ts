@@ -30,6 +30,7 @@ export function temperatureLabel(heat: number): string {
 }
 
 export function tyreLabel(tyre: TyreGaugeState): string {
+  if (tyre.fault === 'gone') return 'GONE';
   if (tyre.psi !== undefined) return `${Math.round(tyre.psi)} psi`;
   if (tyre.inflation <= 0.05) return 'FLAT';
   if (tyre.fault !== 'none') return 'LEAK';
@@ -184,7 +185,13 @@ export class VehicleGauges {
       if (!tyre) continue;
       const percent = Math.round(clamp(tyre.inflation) * 100);
       const fault =
-        tyre.fault === 'sidewall' ? 'torn sidewall' : tyre.fault === 'rim' ? 'off the rim' : 'puncture';
+        tyre.fault === 'gone'
+          ? 'tyre gone'
+          : tyre.fault === 'sidewall'
+            ? 'torn sidewall'
+            : tyre.fault === 'rim'
+              ? 'off the rim'
+              : 'puncture';
       const label = `${front ? 'Front' : 'Rear'} ${left ? 'left' : 'right'} tyre`;
       const text = `${tyre.psi === undefined ? `${percent}% air remaining` : `${tyre.psi.toFixed(1)} psi`}${tyre.fault !== 'none' ? `, ${fault}` : ''}`;
       el.setAttribute('aria-label', label);

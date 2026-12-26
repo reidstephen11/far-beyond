@@ -496,7 +496,7 @@ export class Trailer {
         if (
           this.tyres[i] > 0 &&
           w.contact &&
-          w.compression > 4.5 &&
+          w.compression > 6 &&
           (w.surface === SurfaceId.Rock || hole > 0.12)
         ) {
           this.tyres[i] = 0;

@@ -13,6 +13,7 @@ import {
 import { crashTuning, type VehicleTuning } from '../../data/vehicle';
 import { nextHeadlightMode, type HeadlightMode } from '../../data/headlights';
 import { damageTuning } from '../../data/damage';
+import { rimRadius } from '../../data/rims';
 import { floodTuning } from '../../data/tools';
 import { carriedKg, type PackWeights } from '../../data/packing';
 import type { ChurnMap } from '../world/churn';
@@ -23,9 +24,11 @@ import {
   createCondition,
   enginePowerMultiplier,
   suspensionStiffnessMultiplier,
+  tyreDragShare,
   tyreDrop,
   tyreGripMultiplier,
   tyreSideGripMultiplier,
+  tyreThump,
 } from './condition';
 import {
   coupledRpm,
@@ -334,6 +337,8 @@ export class Vehicle {
    * per hole; 0 otherwise.
    */
   readonly wheelStrikes = [0, 0, 0, 0];
+  /** How far each corner is down on a soft or flat tyre, or on its bare rim (m). */
+  readonly tyreDown = [0, 0, 0, 0];
   private readonly inHole = [false, false, false, false];
   /** Each corner's downward speed after the last step. */
   private readonly cornerFall = [0, 0, 0, 0];
@@ -1239,8 +1244,10 @@ export class Vehicle {
           Math.min(1, 0.4 + w.spin + (Math.abs(this.speed) < 2 ? 0.4 : 0))
         : 0;
       w.sink += (sinkTarget - w.sink) * Math.min(1, dt * (sinkTarget > w.sink ? 0.8 : 2.5));
-      this.wetSalt[i] = this.env.crust ? this.breakCrust(this.env.crust, w, travel, loadSink, relief, dt) : 0;
-      if (this.env.soil) this.standInSoil(this.env.soil, i, travel, loadSink, relief, dt);
+      // A bare rim cuts in where a tyre would press.
+      const weight = loadSink * (this.condition.tyreFault[i] === 'gone' ? damageTuning.tyre.rimSink : 1);
+      this.wetSalt[i] = this.env.crust ? this.breakCrust(this.env.crust, w, travel, weight, relief, dt) : 0;
+      if (this.env.soil) this.standInSoil(this.env.soil, i, travel, weight, relief, dt);
       this.lift[i] = this.env.soil
         ? this.lift[i] + ((softGround[w.surface] ? 0 : w.sink) - this.lift[i]) * Math.min(1, dt * 3)
         : w.sink;
@@ -1270,11 +1277,13 @@ export class Vehicle {
       c.setWheelSuspensionStiffness(i, stiffness * suspensionStiffnessMultiplier(this.condition, i));
       // A tyre going down rolls on a smaller radius, dropping that corner.
       // One that has gone into soft ground stands in its hole, with the ground part way up the tyre.
+      this.lowerCorner(i, dt);
       c.setWheelRadius(
         i,
-        t.wheelRadius -
-          Math.max(saltTuning.depth * w.bog * t.wheelRadius, w.dug) -
-          tyreDrop(this.condition, i, w.rotation),
+        Math.max(
+          t.wheelRadius * 0.2,
+          t.wheelRadius - Math.max(saltTuning.depth * w.bog * t.wheelRadius, w.dug) - this.tyreDown[i],
+        ),
       );
     }
 
@@ -1343,7 +1352,7 @@ export class Vehicle {
         if (j !== 0) this.body.applyImpulseAtPoint({ x: right.x * j, y: 0, z: right.z * j }, cp, true);
       }
       // A soft or flat tyre drags at its own corner, which also pulls the car that way.
-      const drag = damageTuning.tyre.flatDrag * (1 - this.condition.tyres[i]) * w.load * sv * dt;
+      const drag = tyreDragShare(this.condition, i) * w.load * sv * dt;
       if (drag !== 0)
         this.body.applyImpulseAtPoint(
           { x: -fwd.x * drag, y: -fwd.y * drag, z: -fwd.z * drag },
@@ -1390,6 +1399,16 @@ export class Vehicle {
     if (this.afloat >= sweptTuning.lift && downstream > sweptTuning.speed) this.swept += dt;
     else this.swept = Math.max(0, this.swept - 2 * dt);
   }
+
+  /** Let a corner down onto a flat tyre or a bare rim, or up again on a sound tyre, without a jolt. */
+  private lowerCorner(i: number, dt: number): void {
+    const T = damageTuning.tyre;
+    const target = tyreDrop(this.condition, i, this.tuning.wheelRadius - rimRadius[this.tuning.id]);
+    const gap = target - this.tyreSag[i];
+    this.tyreSag[i] += Math.max(-T.riseSpeed * dt, Math.min(T.dropSpeed * dt, gap));
+    this.tyreDown[i] = this.tyreSag[i] - tyreThump(this.condition, i, this.wheels[i].rotation);
+  }
+  private readonly tyreSag = [0, 0, 0, 0];
 
   /**
    * One wheel on a salt lake. On the crust it goes down while it stands, crawls or spins, and rides
@@ -1474,7 +1493,8 @@ export class Vehicle {
     last.z = p.z;
     last.depth = depth;
     const f = this.forward(this.soilForward);
-    soil.press(p.x, p.z, Math.atan2(f.x, f.z) - w.steer, this.tuning.wheelWidth / 2, r, depth);
+    const width = this.tuning.wheelWidth * (this.condition.tyreFault[i] === 'gone' ? 0.75 : 1);
+    soil.press(p.x, p.z, Math.atan2(f.x, f.z) - w.steer, width / 2, r, depth);
   }
   private readonly soilForward = v3();
 
@@ -1557,7 +1577,8 @@ export class Vehicle {
       const a = r - h;
       const under =
         (r * r * Math.acos(a / r) - a * Math.sqrt(Math.max(0, 2 * r * h - h * h))) / (Math.PI * r * r);
-      const force = Math.PI * r * r * this.tuning.wheelWidth * under * waterLift.weight;
+      const sealed = this.condition.tyreFault[i] === 'gone' ? 0.1 : 1;
+      const force = Math.PI * r * r * this.tuning.wheelWidth * under * waterLift.weight * sealed;
       this.body.applyImpulseAtPoint({ x: 0, y: force * dt, z: 0 }, p, true);
       lift += force;
     }

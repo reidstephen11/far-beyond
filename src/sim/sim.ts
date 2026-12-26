@@ -1391,6 +1391,7 @@ export class Simulation {
     for (let i = 0; i < 4; i++)
       if (
         c.tyreFault[i] !== 'sidewall' &&
+        c.tyreFault[i] !== 'gone' &&
         (c.tyres[i] < 1 || c.tyreTarget[i] < 1 || c.tyreFault[i] !== 'none')
       ) {
         mendTyre(c, i);

@@ -21,6 +21,7 @@ import { vehicles } from '../src/data/vehicles.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { DentedCorners } from '../src/sim/vehicle/dentShape.ts';
 import { wearTuning } from '../src/data/tools.ts';
+import { damageTuning } from '../src/data/damage.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
 import { road, ground, recoveryTools } from './drive.js';
@@ -304,6 +305,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
+    p.flats = typeof m.f === 'string' ? m.f : '';
     if (Array.isArray(m.dents)) {
       p.dents = m.dents
         .slice(0, wearTuning.maxDents)
@@ -456,6 +458,12 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
       st: v.wheels.map((x) => r3(x.steer)),
       r: v.wheels.map((x) => r3(x.rotation)),
     };
+    // Flat tyres, loose ones and bare rims: a letter for each wheel.
+    const { tyreFault, tyres } = v.condition;
+    if (tyres.some((air) => air < 0.5))
+      m.f = tyres
+        .map((air, i) => (air >= 0.5 ? '-' : ({ rim: 'r', gone: 'g' }[tyreFault[i]] ?? 'f')))
+        .join('');
     if (paint) m.c = paint;
     if (v.tuning.willysStyle) m.top = v.tuning.willysStyle;
     const dents = v.condition.dents;
@@ -599,7 +607,15 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         const elapsed = (now - (p.lastWheelFrame ?? now)) / 1000;
         s.r.forEach((r, i) => {
           const change = r + p.model.wheels[i].spin.rotation.x;
-          p.model.turnWheel(i, r, elapsed > 0 && elapsed < 0.2 ? change / elapsed : 0);
+          const turnRate = elapsed > 0 && elapsed < 0.2 ? change / elapsed : 0;
+          p.model.turnWheel(i, r, turnRate);
+          const fault = { f: 'puncture', r: 'rim', g: 'gone' }[p.flats?.[i]] ?? 'none';
+          const flat = fault !== 'none';
+          p.model.poseTyre(
+            i,
+            { fault, air: flat ? 0 : 1, drop: flat ? damageTuning.tyre.flatDrop : 0, loose: 0.5, turnRate },
+            Math.min(elapsed, 0.1),
+          );
         });
         p.lastWheelFrame = now;
         if (recoveryTools) p.model.setPlanksOnRack(4 - (p.gear?.length || 0));
