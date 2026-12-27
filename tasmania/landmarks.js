@@ -50,16 +50,21 @@ export function landmarks(scene, obstacles) {
     sections.push({ from, to, mesh });
   }
   // The recovery point is on the visible painted band, not in the middle
-  // of the post. The two trunk segments are solid to the truck as well.
+  // of the post. A truck can push it over (crossing/markerPosts.js), so it is drawn on its own.
   function bollard(m, side, reach = 1.72, dist = bank(at(m), side) + 0.46) {
     const s = at(m),
       x = line(s) + side * dist,
       y = height(x, s);
     const point = (h) => new T.Vector3(x, y + h, -s);
+    const others = parts.splice(0);
     cylinder(x, y + reach / 2 - 0.2, s, 0.137, 0.186, reach + 0.4, wood, 9);
     for (const h of [0.76, 0.99]) cylinder(x, y + h, s, 0.169, 0.17, 0.086, h < 0.9 ? cream : 0xff860f);
     cylinder(x, y + reach - 0.06, s, 0.151, 0.151, 0.13, iron);
+    pack(m - 5, m + 5);
+    const { mesh } = sections.at(-1);
+    parts.push(...others);
     obstacles.push({
+      marker: { y, high: reach, parts: [mesh] },
       x,
       s,
       tree: true,

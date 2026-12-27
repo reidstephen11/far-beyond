@@ -120,6 +120,27 @@ export function carpentry(scene, obstacles, land) {
       tie: at(min(0.8, h * 0.6)),
     });
   };
+  /** A post on its own that a truck can push over (crossing/markerPosts.js), and what is fixed to it. */
+  const marker = (x, s, h, r, y, fixed = []) => {
+    const pole = new T.Mesh(new T.CylinderGeometry(r, r, h + 0.4, 7), timber);
+    pole.position.set(x, y + h / 2 - 0.2, -s);
+    pole.castShadow = pole.receiveShadow = true;
+    scene.add(pole);
+    const at = (t) => V(x, y + t, -s);
+    obstacles.push({
+      tree: true,
+      post: true,
+      marker: { y, high: h, parts: [pole, ...fixed] },
+      x,
+      s,
+      r,
+      foot: at(-0.3),
+      knee: at(h * 0.6),
+      fork: at(h),
+      tie: at(min(0.8, h * 0.6)),
+    });
+    return pole;
+  };
   /** Trucks hit a sign's board instead of passing through it. */
   const stop = (b, w, h) => {
     const { x, y, z, w: turn } = b.quaternion;
@@ -162,5 +183,5 @@ export function carpentry(scene, obstacles, land) {
       scene.add(mesh);
     }
   }
-  return { timber, iron, rust, piece, bar, post, stop, sign, finish };
+  return { timber, iron, rust, piece, bar, post, marker, stop, sign, finish };
 }

@@ -100,11 +100,15 @@ export function markers(scene, obstacles) {
   const timber = new T.MeshLambertMaterial({ color: 0x634130 });
   const white = new T.MeshLambertMaterial({ color: 0xffe8bd });
   const orange = new T.MeshLambertMaterial({ color: 0xe87922 });
-  function beam(x, y, s, w, h, d, material) {
+  function paint(x, y, s, w, h, d, material) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(x, y, -s);
     scene.add(mesh);
+    return mesh;
+  }
+  function beam(x, y, s, w, h, d, material) {
+    paint(x, y, s, w, h, d, material);
     obstacles.push({ wood: true, x, y, s, w, h, d });
   }
   function post(x, s) {
@@ -141,8 +145,13 @@ export function markers(scene, obstacles) {
   }
   for (const side of [-1, 1]) {
     const x = line(end) + side * 3.6;
-    const y = post(x, end);
-    beam(x, y + 1.05, end, 0.18, 0.26, 0.18, white);
-    beam(x, y + 1.27, end, 0.18, 0.24, 0.18, orange);
+    const y = height(x, end);
+    // These can be pushed over (crossing/markerPosts.js).
+    const parts = [
+      paint(x, y + 0.56, end, 0.165, 1.64, 0.165, timber),
+      paint(x, y + 1.05, end, 0.18, 0.26, 0.18, white),
+      paint(x, y + 1.27, end, 0.18, 0.24, 0.18, orange),
+    ];
+    obstacles.push({ x, s: end, r: 0.09, marker: { y, high: 1.39, parts } });
   }
 }

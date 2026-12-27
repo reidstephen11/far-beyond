@@ -261,6 +261,8 @@ function waymarks(scene, obstacles, height) {
     obstacles.push({
       tree: true,
       post: true,
+      // A sign's legs stay put. The rest can be pushed over.
+      ...(tip ? { marker: { y, high: tall, parts: [g] } } : {}),
       x: px,
       s: -pz,
       r: 0.084,
