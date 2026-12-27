@@ -40,6 +40,15 @@
 #garage.postcards:has(#glass[aria-pressed='true']) #preview {
   object-position: 32% 63%;
 }
+/* Telecom Hill needs its whole height, with the truck clear of the name below. */
+#garage.postcards:has(#cruiser[aria-pressed='true']) .photo {
+  inset: 0 0 35% 35%;
+  mask-image: linear-gradient(90deg, transparent, black 32%), linear-gradient(black 80%, transparent);
+  mask-composite: intersect;
+}
+#garage.postcards:has(#cruiser[aria-pressed='true']) #preview {
+  object-position: 100% 100%;
+}
 #garage.postcards .print::after {
   background:
     linear-gradient(0deg, #151210 2%, #1c1612 27%, #14100e70 40%, transparent 57%),
@@ -304,6 +313,13 @@
     inset: 0 0 47%;
     mask-image: linear-gradient(black 76%, transparent);
   }
+  #garage.postcards:has(#cruiser[aria-pressed='true']) .photo {
+    inset: 0 0 60%;
+    mask-image: linear-gradient(black 76%, transparent);
+  }
+  #garage.postcards:has(#cruiser[aria-pressed='true']) #preview {
+    object-position: 66% 50%;
+  }
   #garage.postcards:has(#glass[aria-pressed='true']) #preview {
     object-position: 50% 50%;
   }
@@ -405,6 +421,24 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(5, minmax(0, 1fr));
     gap: min(0.8vh, 5px) 2vw;
+  }
+}
+/* An eleventh card: one more in the row, or four short rows of three on a tall screen. */
+.postcard-row:has(button:nth-child(11)) {
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 0.7vw;
+}
+#garage.postcards .postcard-row:has(button:nth-child(11)) button b {
+  font-size: min(1.45vw, 3.85vh);
+}
+@media (max-aspect-ratio: 9/8) {
+  .postcard-row:has(button:nth-child(11)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: min(0.8vh, 5px) 2vw;
+  }
+  #garage.postcards .postcard-row:has(button:nth-child(11)) button b {
+    font-size: min(4vw, 2.6vh);
   }
 }
 /* Utah has its own inset in the space above the Kimberley. */

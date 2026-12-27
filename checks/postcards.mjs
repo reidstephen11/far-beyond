@@ -166,7 +166,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 60 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 66 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
