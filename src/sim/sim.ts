@@ -900,6 +900,7 @@ export class Simulation {
     for (const id of this.pendingBoards) if (this.vehicles.has(id)) this.layBoards(id);
     this.pendingBoards.clear();
     for (const t of this.trailers.values()) {
+      t.absorb();
       for (const event of t.postStep(dt)) {
         if (event.type === 'drumLoose') this.spillDrum(t);
         this.events.emit('trailer', { id: t.id, vehicle: t.hitchedTo?.id ?? null, event });

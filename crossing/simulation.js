@@ -597,6 +597,7 @@ export function step(c, i, dt = 1 / 60, sound) {
   pressTyres(c, trucks, dt);
   pushPosts(c, trucks, dt, sound);
   physics.step();
+  c.trailer?.absorb();
   v.postStep(dt);
   stepLostTyres(c, dt);
   followTyres(c, sound);
