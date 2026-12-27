@@ -25,7 +25,7 @@ export function tvScenery(scene, landscape = [...scene.children]) {
         ? distantWood
         : mesh.material.name === 'canopy'
           ? distantLeaves
-          : null;
+          : (mesh.geometry.userData.simple ?? null);
     const size = forest ? 40 : 24;
     const cells = new Map();
     const m = new T.Matrix4(),
@@ -53,6 +53,8 @@ export function tvScenery(scene, landscape = [...scene.children]) {
         tile,
         detail: mesh.geometry,
         distant,
+        // Blades of grass are too thin to tell apart well before the trees are.
+        limit: mesh.geometry.userData.simple ? 16 : Infinity,
         range: tile.boundingSphere.radius + (forest ? 190 : 72),
       });
     }
@@ -63,10 +65,10 @@ export function tvScenery(scene, landscape = [...scene.children]) {
   // `reduced` hides what is far away. `near` is how far full detail reaches, in metres.
   return (camera, reduced = true, near = reduced ? 44 : Infinity) => {
     updateRoad(camera.position.z, reduced, near + 2);
-    for (const { tile, detail, distant, range, sphere } of patches) {
+    for (const { tile, detail, distant, limit, range, sphere } of patches) {
       const bounds = sphere ?? tile.boundingSphere;
       const distance = bounds.center.distanceTo(camera.position);
-      if (distant) tile.geometry = distance > bounds.radius + near ? distant : detail;
+      if (distant) tile.geometry = distance > bounds.radius + Math.min(near, limit) ? distant : detail;
       tile.visible = !reduced || distance < range;
     }
   };

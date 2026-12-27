@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { stream } from './fracture.js';
 
 // The base is buried in the ground or the previous limb. Close the tip
 // with the existing rim so we can spend the saved detail on the leaves.
@@ -42,4 +43,64 @@ export function leafSpray() {
   shape.setIndex([0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 1, 6]);
   shape.computeVertexNormals();
   return shape;
+}
+
+/** A clump of fine grass. Each blade rises, then bends over. Phones and the TV get fewer, straighter blades. */
+export function grassTuft(
+  light = globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches,
+) {
+  const rand = stream(2291),
+    position = [],
+    normal = [],
+    colour = [],
+    index = [];
+  const point = (x, y, z, out, tone) => {
+    position.push(x, y, z);
+    // Lit from above like the ground it grows from, so a clump doesn't flicker between light and dark blades.
+    const n = new T.Vector3(out[0] * 0.45, 1, out[1] * 0.45).normalize();
+    normal.push(n.x, n.y, n.z);
+    colour.push(...tone);
+  };
+  const FOOT = [0.3, 0.29, 0.17],
+    MIDDLE = [0.72, 0.74, 0.55],
+    TIP = [1.12, 1.06, 0.84];
+  for (let i = 0; i < (light ? 15 : 22); i++) {
+    const a = rand() * 2 * Math.PI,
+      r = 0.2 * Math.sqrt(rand()),
+      out = [Math.cos(a), Math.sin(a)],
+      high = 0.3 + 0.48 * rand(),
+      lean = 0.1 + 0.3 * rand(),
+      w = (light ? 0.015 : 0.009) + 0.007 * rand();
+    const turn = a + 1.5 * (rand() - 0.5),
+      wide = [-Math.sin(turn) * w, Math.cos(turn) * w];
+    const at = (t) => [
+      out[0] * (r + lean * t * t),
+      high * (t - 0.22 * t * t * t),
+      out[1] * (r + lean * t * t),
+    ];
+    const foot = at(0),
+      bend = at(0.55),
+      tip = at(1);
+    const edge = (p, k, y = 0) => [p[0] + wide[0] * k, p[1] + y, p[2] + wide[1] * k];
+    const first = position.length / 3;
+    point(...edge(foot, -1), out, FOOT);
+    point(...edge(foot, 1), out, FOOT);
+    if (light) {
+      point(...tip, out, TIP);
+      index.push(first, first + 1, first + 2);
+    } else {
+      point(...edge(bend, 0.8), out, MIDDLE);
+      point(...edge(bend, -0.8), out, MIDDLE);
+      point(...tip, out, TIP);
+      for (const k of [0, 1, 2, 0, 2, 3, 3, 2, 4]) index.push(first + k);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3));
+  g.setIndex(index);
+  // Single-triangle blades stand in for the curved ones further off (tvScenery.js).
+  if (!light) g.userData.simple = grassTuft(true);
+  g.setAttribute('color', new T.Float32BufferAttribute(colour, 3));
+  return g;
 }
