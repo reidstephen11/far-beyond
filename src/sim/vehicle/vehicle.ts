@@ -108,6 +108,12 @@ const PARKED_CATCH = 0.1;
 const STEER_SIGN = -1;
 /** Allowed on top of the speed two things met at, for gravity, the engine and the winch in that step (m/s). */
 const SQUEEZE = 0.25;
+/** How much harder (m/s) two trucks still in contact must meet to count as another crash. */
+const PEER_HARDER = 1;
+/** Until then they only rub: the most this can mark a panel, as a speed (m/s). */
+const PEER_RUB = 0.5;
+/** How fast the last crash is forgotten (m/s each second). */
+const PEER_FADE = 10;
 /**
  * How a wheel is drawn, and knocks (`WheelState.shown`). A tyre against a rock face can flick
  * between two footholds every step or few (the footprint's samples crossing from one facet to
@@ -1779,6 +1785,9 @@ export class Vehicle {
     return max;
   }
 
+  /** The speed (m/s) of the last meeting with another driver's truck, fading so that a later one counts. */
+  private peerMet = 0;
+
   /** Sum the chassis boxes' contacts with the world (skid plates and rails on rock). */
   private senseBodyContact(dt: number, vel: Vec3, ang: Vec3, com: Vec3): void {
     const world = this.physics.world;
@@ -1789,7 +1798,9 @@ export class Vehicle {
     bc.impulse = 0;
     bc.peer = false;
     bc.peerClosing = 0;
+    let met = 0;
     let panelObstacle: RAPIER.Collider | undefined;
+    let panelCap = Infinity;
     let slideSum = 0;
     let surface: SurfaceId = bc.surface;
     let biggest = 0;
@@ -1812,22 +1823,10 @@ export class Vehicle {
           // The most of this contact's impulse that can be a blow (another truck's shove is capped below).
           let jCap = this.mostBlow(m.normal(), p, com, other);
           if (peer) {
-            bc.peer = true;
-            // How fast the two trucks met, from this truck's speed before the step and the
-            // other's speed along its path. A crash is judged on this, not on the shove.
-            const n = m.normal();
-            const pv = other.parent()!.linvel();
-            const closing =
-              (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
+            const closing = this.meetPeer(m.normal(), other.parent()!);
+            met = Math.max(met, closing);
             // A truck that follows the network shoves like a wall: dent by the speed they met at.
-            jCap = Math.abs(closing) * this.mass;
-            if (Math.abs(closing) > bc.peerClosing) {
-              bc.peerClosing = Math.abs(closing);
-              const k = closing > 0 ? -1 : 1;
-              bc.peerPush.x = n.x * k;
-              bc.peerPush.y = n.y * k;
-              bc.peerPush.z = n.z * k;
-            }
+            jCap = Math.min(closing, this.freshCrash(closing) ? Infinity : PEER_RUB) * this.mass;
           }
           const normal = m.normal();
           // Chassis velocity at the contact, minus its component along the normal.
@@ -1876,6 +1875,7 @@ export class Vehicle {
               bc.impulse = jPanel;
               bc.rub = slide;
               panelObstacle = other;
+              panelCap = peer ? jCap : Infinity;
             }
           }
           if (j > biggest) {
@@ -1898,10 +1898,12 @@ export class Vehicle {
           const out = flipped ? m.localNormal2() : m.localNormal1();
           const lateral = Math.hypot(out.x, out.z);
           if (out.y < 0 || lateral < 0.6) return;
-          const push =
+          const push = Math.min(
+            panelCap,
             m.contactImpulse(0) *
-            lateral *
-            this.panelLever(w.x, bc.point.y, w.z, out.x / lateral, 0, out.z / lateral);
+              lateral *
+              this.panelLever(w.x, bc.point.y, w.z, out.x / lateral, 0, out.z / lateral),
+          );
           if (push <= bc.impulse) return;
           bc.impulse = push;
           bc.point.x = w.x;
@@ -1911,11 +1913,50 @@ export class Vehicle {
         });
       });
     }
+    // The other truck can meet a tyre first.
+    if (this.softBodies.size)
+      for (let k = this.tuning.bodyBoxes.length; k < own.length; k++)
+        world.contactPairsWith(own[k], (other) => {
+          const body = other.parent();
+          if (!body || !this.softBodies.has(body.handle)) return;
+          world.contactPair(own[k], other, (m) => {
+            if (m.numSolverContacts() > 0) met = Math.max(met, this.meetPeer(m.normal(), body));
+          });
+        });
+    this.peerMet = Math.max(met, this.peerMet - PEER_FADE * dt);
     bc.force = impulse / dt;
     bc.slide = impulse > 0 ? slideSum / impulse : 0;
     bc.surface = surface;
     // Another driver's truck pressing on this one is not a knock on the sump.
     bc.knock = !wasTouching && blow > this.tuning.bodyKnockImpulse ? blow : 0;
+  }
+
+  /**
+   * Note a contact with another driver's truck, and give how fast (m/s) the two met: this truck's
+   * speed before the step against the other's along its path. A crash is judged on this, not on the shove.
+   */
+  private meetPeer(n: Vec3, other: RAPIER.RigidBody): number {
+    const bc = this.bodyContact;
+    const pv = other.linvel();
+    const closing = (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
+    const speed = Math.abs(closing);
+    bc.peer = true;
+    if (this.freshCrash(speed) && speed > bc.peerClosing) {
+      bc.peerClosing = speed;
+      const k = closing > 0 ? -1 : 1;
+      bc.peerPush.x = n.x * k;
+      bc.peerPush.y = n.y * k;
+      bc.peerPush.z = n.z * k;
+    }
+    return speed;
+  }
+
+  /**
+   * The shove from another truck is spread over many steps, but it is one crash: it counts when they
+   * meet, and again only if they meet harder.
+   */
+  private freshCrash(speed: number): boolean {
+    return speed > this.peerMet + PEER_HARDER;
   }
 
   /**
