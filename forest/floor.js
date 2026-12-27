@@ -1,0 +1,141 @@
+// Clay, stones, fallen leaves and grass on the forest tracks, close enough to pick a line by.
+import { grain } from '../tasmania/grain.js';
+import { pictureSize, stack } from '../flinders/pictures.js';
+
+const ground = { value: null },
+  relief = { value: null };
+let loading;
+
+const functions = `
+  precision highp sampler2DArray;
+  uniform sampler2DArray floorMap, floorRelief;
+  uniform sampler2D floorGrit;
+  varying vec3 floorAt, floorFacing;
+  // The directions a picture lies along.
+  vec3 floorU=vec3(1.,0.,0.), floorV=vec3(0.,0.,1.);
+  vec3 floorTilt=vec3(0.), floorSlope=vec3(0.);
+  // One picture from the stack. Fades to a second, larger copy with distance to hide the repeat.
+  vec4 floorSheet(float layer, vec2 uv, vec2 dx, vec2 dy, float far) {
+    vec3 a=textureGrad(floorMap,vec3(uv,layer),dx,dy).rgb;
+    #ifdef FLOOR_LITE
+      // Phones and the TV leave out the bumps. The lighter parts of each picture stand highest.
+      return vec4(a,clamp(1.8*sqrt(dot(a,vec3(.4,.5,.1)))-.2,0.,1.));
+    #else
+      // The bumps are too fine to see beyond the first stretch of track.
+      vec3 n=far<.35 ? textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb : vec3(.5);
+      if(far>.3) {
+        mat2 turn=mat2(.23,.13,-.13,.23);
+        a=mix(a,textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,(far-.3)*.8);
+      }
+      floorSlope=(floorU*(n.x*2.-1.)+floorV*(n.y*2.-1.))*(1.-smoothstep(.05,.35,far));
+      return vec4(a,n.z);
+    #endif
+  }
+  // Keep the shade the track was painted with. Take part of the colour from the picture.
+  vec3 floorTint(vec3 base, vec3 picture, vec3 average, float own) {
+    float light=dot(base,vec3(.3,.6,.1))/dot(average,vec3(.3,.6,.1));
+    return mix(base*picture/average,picture*light,own);
+  }`;
+
+const paint = (keep) => `
+  {
+    vec3 base=vColor.rgb;
+    float away=distance(cameraPosition,floorAt), far=smoothstep(9.,48.,away);
+    vec3 dX=dFdx(floorAt), dY=dFdy(floorAt);
+    vec2 uv=floorAt.xz, dx=dX.xz, dy=dY.xz;
+    vec3 wide=texture2D(floorGrit,uv*.013).rgb;
+    vec3 mid=texture2D(floorGrit,uv*.071+wide.rg*.1).rgb;
+    vec3 near=texture2D(floorGrit,uv*.37).rgb;
+    float ragged=(mid.g-.5)*.9+(near.g-.5)*.7;
+    // Seen from above, the pictures would stretch down a steep bank. Lay them against its face instead.
+    vec3 face=abs(normalize(floorFacing));
+    if(max(face.x,face.z)+ragged*.12>.66) {
+      floorV=vec3(0.,1.,0.);
+      if(face.x>face.z) { uv=floorAt.zy; dx=dX.zy; dy=dY.zy; floorU=vec3(0.,0.,1.); }
+      else { uv=floorAt.xy; dx=dX.xy; dy=dY.xy; }
+    }
+    // The painted colour says where the clay stops and the bank starts.
+    float bank=smoothstep(-.14,.16,(base.g-.72*base.r)/(base.g+base.r+.002)*2.4+ragged*.42);
+    vec4 c=vec4(base*mix(.8,1.2,near.r),.5);
+    // Far off, each picture is down to one colour.
+    #ifdef FLOOR_LITE
+      bool plain=away>26.;
+    #else
+      bool plain=away>48.;
+    #endif
+    if(bank<.99&&!plain) {
+      c=floorSheet(0.,uv*.47,dx*.47,dy*.47,far);
+      c.rgb=floorTint(base,c.rgb,vec3(.288,.146,.079),.3);
+      floorTilt=floorSlope*.8;
+      // Broken stone gathers in patches on the clay.
+      float stones=smoothstep(.55,.74,mid.b*.5+wide.r*.55+ragged*.3);
+      if(stones>.01) {
+        vec4 g=floorSheet(3.,uv*.62,dx*.62,dy*.62,far);
+        float k=smoothstep(.35,.75,stones+(g.a-.5)*.8)*.85;
+        c=mix(c,vec4(floorTint(base,g.rgb,vec3(.224,.145,.104),.45)*.94,g.a),k);
+        floorTilt=mix(floorTilt,floorSlope,k);
+      }
+    }
+    if(bank>.01&&!plain) {
+      // Leaves drift along the edge of the track and lie in patches on the bank.
+      float drift=smoothstep(.40,.62,wide.g*.6+mid.r*.45+ragged*.22);
+      drift=max(drift,.85*(1.-smoothstep(.45,.95,bank)));
+      vec4 g=vec4(0.); vec3 tilt=vec3(0.);
+      if(drift<.99) {
+        g=floorSheet(2.,uv*.53,dx*.53,dy*.53,far);
+        g.rgb=floorTint(base,g.rgb,vec3(.090,.083,.020),.5)*vec3(1.08,1.,.9);
+        tilt=floorSlope;
+      }
+      if(drift>.01) {
+        vec4 l=floorSheet(1.,uv*.58,dx*.58,dy*.58,far);
+        l.rgb=floorTint(base,l.rgb,vec3(.139,.066,.028),.8);
+        float k=smoothstep(.2,.8,drift+(l.a-.45)*.6);
+        g=mix(g,l,k); tilt=mix(tilt,floorSlope,k);
+      }
+      // Tall things win where the two meet, so leaves lie on the clay instead of fading into it.
+      float k=smoothstep(.3,.7,bank+(g.a-c.a)*.55);
+      c=mix(c,g,k); floorTilt=mix(floorTilt,tilt,k);
+    }
+    c.rgb*=mix(.86,1.14,wide.r)*mix(.74,1.1,smoothstep(0.,.5,c.a+.35*far));
+    diffuseColor.rgb=mix(diffuse*c.rgb,diffuseColor.rgb*vColor.rgb,${keep});
+    floorTilt*=1.-${keep};
+  }`;
+
+/** Paint a track's ground with the forest pictures. Call after anything else has changed its shader.
+ * `keep` is where (0..1, in the shader) the material's own picture stays. */
+export function forestFloor(material, keep = '0.') {
+  const previous = material.onBeforeCompile,
+    key = material.customProgramCacheKey();
+  const light = globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
+  material.customProgramCacheKey = () => key + '-forest-floor';
+  material.onBeforeCompile = function (shader, renderer) {
+    previous.call(this, shader, renderer);
+    Object.assign(shader.uniforms, { floorMap: ground, floorRelief: relief, floorGrit: { value: grain() } });
+    shader.vertexShader =
+      'varying vec3 floorAt, floorFacing;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nfloorAt=position; floorFacing=normal;',
+      );
+    shader.fragmentShader =
+      (light ? '#define FLOOR_LITE\n' : '') +
+      functions +
+      shader.fragmentShader
+        .replace('#include <map_fragment>', '')
+        .replace('#include <color_fragment>', paint(keep))
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          normal=normalize(normal-(viewMatrix*vec4(floorTilt,0.)).xyz);`,
+        );
+  };
+  // The checks build the tracks without a browser.
+  if (!globalThis.Image) return;
+  const size = pictureSize();
+  return (loading ??= Promise.all([
+    stack('forest/ground', 4, size, true, light ? 2 : 4),
+    light ? null : stack('forest/relief', 4, size, false, 2),
+  ]).then((maps) => {
+    [ground.value, relief.value] = maps;
+  }));
+}
