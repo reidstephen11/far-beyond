@@ -558,6 +558,8 @@ export function step(c, i, dt = 1 / 60, sound) {
   c.tools.updateFreeRoll(v, input);
   // Online: another driver's winch on this truck lets it roll too (crossing/online.js).
   if (c.towed) v.freeRoll = true;
+  // Winching with a mate, a truck with its handbrake on is the anchor for the other one.
+  if (c.together && (input.handbrake || v.parkBrake)) v.freeRoll = false;
   if (expedition)
     v.env.wetness =
       expedition.id === 'moab'
@@ -667,6 +669,14 @@ export function step(c, i, dt = 1 / 60, sound) {
   else if (!ridge && !training && (Math.abs(c.x) > 23 || c.s < -11 || c.s > 99))
     c.reason = 'Outside the test track';
   if (c.reason) c.phase = 'stuck';
-  else if (!c.trip && !recoveryTools && c.s >= finish && Math.abs(c.x - road(finish)) < 3.6 && v.up().y > 0.5)
+  else if (
+    !c.trip &&
+    !recoveryTools &&
+    c.s >= finish &&
+    Math.abs(c.x - road(finish)) < 3.6 &&
+    v.up().y > 0.5 &&
+    // Driving with a mate, both trucks have to make it (crossing/mate.js).
+    (!c.together || c.together())
+  )
     c.phase = 'finished';
 }

@@ -25,6 +25,8 @@ export interface TouchControlsState {
   lightsOn: boolean;
   winchAttached: boolean;
   jackAvailable: boolean;
+  /** Driving with a computer mate: show the button that asks them for help or offers it. */
+  mate?: boolean;
   /** The manual gearbox is selected: show the ▲ ▼ shifter beside the pedals. */
   manual?: boolean;
   /** The gear the shifter shows: N, R or the number. */
@@ -72,6 +74,7 @@ export class TouchControls {
           <button type="button" class="touch-btn touch-hand" data-hold="handbrake" data-state="parkBrake" title="Tap for handbrake on or off, or hold it on">HAND</button>
           <button type="button" class="touch-btn" data-hold="winchIn" data-show="winchAttached">IN</button>
           <button type="button" class="touch-btn" data-hold="winchOut" data-show="winchAttached">OUT</button>
+          <button type="button" class="touch-btn" data-tap="mate" data-show="mate" title="Ask your mate for help, or let them hook on" hidden>MATE</button>
           <button type="button" class="touch-btn touch-wide" data-hold="jack" data-show="jackAvailable">UPRIGHT</button>
         </div>
         <div class="touch-pedals touch-drive">
