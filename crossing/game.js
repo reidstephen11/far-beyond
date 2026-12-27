@@ -335,8 +335,8 @@ async function play() {
   ]);
   if (window.tvConvoy) quality?.set(true);
   const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
-  // Only the default morning has the light through the mist that makes the leaves slow to draw.
-  if (!phone && fraser && !weather) depthFirst(scene, ['canopy', 'fern']);
+  // Tasmania's leaves lie many deep, and Fraser's default morning lights the mist in front of each one.
+  if (!phone && (tas || (fraser && !weather))) depthFirst(scene, ['canopy', 'fern']);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
