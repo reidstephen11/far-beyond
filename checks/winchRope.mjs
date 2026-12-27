@@ -27,6 +27,8 @@ globalThis.Image = function () {
 };
 const pixels = {
   createImageData: () => ({ data: { set() {} } }),
+  createLinearGradient: () => ({ addColorStop() {} }),
+  createRadialGradient: () => ({ addColorStop() {} }),
   getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
 };
 const context = new Proxy(pixels, { get: (t, k) => t[k] || (() => {}) });

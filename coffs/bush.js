@@ -1,3 +1,4 @@
+import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { frond, sedge } from '../tasmania/forest.js';
@@ -97,8 +98,8 @@ export function undergrowth(scene) {
 }
 
 export function markers(scene, obstacles) {
-  const timber = new T.MeshLambertMaterial({ color: 0x634130 });
-  const white = new T.MeshLambertMaterial({ color: 0xffe8bd });
+  const timber = weathered(new T.MeshLambertMaterial({ color: 0x75523f }));
+  const white = weathered(new T.MeshLambertMaterial({ color: 0xffe8bd }), 0.45);
   const orange = new T.MeshLambertMaterial({ color: 0xe87922 });
   function paint(x, y, s, w, h, d, material) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
