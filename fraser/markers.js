@@ -1,10 +1,11 @@
+import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { at, end, height, line, span } from './route.js';
 
 export function markers(scene, obstacles) {
   const groups = [];
-  const timber = new T.MeshLambertMaterial({ color: 0x6c4b32 });
-  const white = new T.MeshLambertMaterial({ color: 0xffefcf });
+  const timber = weathered(new T.MeshLambertMaterial({ color: 0x7d5d44 }));
+  const white = weathered(new T.MeshLambertMaterial({ color: 0xffefcf }), 0.45);
   const red = new T.MeshLambertMaterial({ color: 0xe85319, emissive: 0x5b1700 });
   const flag = new T.MeshLambertMaterial({ color: 0xff6d0b, emissive: 0x842000, side: T.DoubleSide });
   function post(s, d, kind) {

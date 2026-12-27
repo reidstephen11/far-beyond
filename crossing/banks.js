@@ -25,7 +25,7 @@ export function banks(scene, trees, bark) {
     half = new T.Vector3();
   const point = (x, s, lift = 0) => new T.Vector3(x, ground(x, s) + lift, -s);
   const colour = (n) => new T.Color(n);
-  const green = [0x607c36, 0x708922, 0xa4af37, 0x457039, 0x557429, 0x839938];
+  const green = [0x5a7038, 0x68793a, 0x8a9444, 0x476540, 0x556d36, 0x758445];
   // Each strap leaf bends down from the crown, with a folded centre vein.
   function crown(x, s, h, size, count) {
     const base = point(x, s, h);
@@ -33,7 +33,7 @@ export function banks(scene, trees, bark) {
     const twist = rand() * 6;
     for (let i = 0; i < count; i++) {
       const angle = twist + 2.39996 * i + 0.41 * rand();
-      const c = colour(i < 3 ? 0xa7bc44 : i > count * 0.8 && rand() < 0.42 ? 0x995f21 : hue);
+      const c = colour(i < 3 ? 0x8c9c4b : i > count * 0.8 && rand() < 0.42 ? 0x995f21 : hue);
       const length = size * (0.64 + 0.56 * rand()),
         age = i / count;
       const reach = length * (0.24 + age * 0.88);
@@ -50,9 +50,9 @@ export function banks(scene, trees, bark) {
         const mid = base
           .clone()
           .add(new T.Vector3(r * cos(angle), t * (arc * 1.42 - t * (0.5 * arc + drop)), r * sin(angle)));
-        const w = 0.003 + width * Math.pow(Math.max(0, sin(PI * t)), 0.68);
+        const w = 0.003 + width * Math.pow(Math.max(0, sin(PI * t ** 1.15)), 0.95);
         const edge = new T.Vector3(-sin(angle) * w, w * 0.31, cos(angle) * w);
-        const strength = light * (0.26 + 0.93 * Math.sqrt(t));
+        const strength = light * (0.2 + 0.9 * t ** 0.7);
         const a = v(mid.clone().add(edge), c, strength * 0.7);
         v(mid, c, strength * 1.25);
         edge.y *= -1;

@@ -1,3 +1,4 @@
+import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { expedition as route } from './route.js';
 import { stream } from '../crossing/fracture.js';
@@ -7,9 +8,9 @@ export function waymarks(scene, obstacles, height) {
   const cape = route.id === 'cape',
     groups = [],
     reverse = new URLSearchParams(location.search).get('direction') === 'reverse';
-  const timber = new T.MeshLambertMaterial({ color: cape ? 0x69452f : 0x60392b });
-  const white = new T.MeshLambertMaterial({ color: 0xfff0cf });
-  const paint = new T.MeshLambertMaterial({ color: cape ? 0xf15d18 : 0xffc832 });
+  const timber = weathered(new T.MeshLambertMaterial({ color: cape ? 0x7d5a40 : 0x70493a }));
+  const white = weathered(new T.MeshLambertMaterial({ color: 0xfff0cf }), 0.45);
+  const paint = weathered(new T.MeshLambertMaterial({ color: cape ? 0xf15d18 : 0xffc832 }), 0.4);
   function groupAt(s, a) {
     const x = route.line(s) + a,
       g = new T.Group();

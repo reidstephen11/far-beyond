@@ -1,10 +1,11 @@
+import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { line, height } from './route.js';
 import { stream } from '../crossing/fracture.js';
 
 // A pair of old painted hardwood fingerboards on the island at each decision.
 export function junctions(scene, obstacles) {
-  const wood = new T.MeshLambertMaterial({ color: 0x624737 });
+  const wood = weathered(new T.MeshLambertMaterial({ color: 0x745747 }));
   const rng = stream(662);
   function timber(x, y, s, w, h, d, material = wood.clone()) {
     const beam = new T.Mesh(new T.BoxGeometry(w, h, d), material);

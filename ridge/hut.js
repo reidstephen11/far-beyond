@@ -1,3 +1,4 @@
+import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { road, ground } from '../crossing/drive.js';
@@ -8,23 +9,38 @@ export function hut(scene, obstacles) {
     parts = [],
     u = new T.Vector3(0, 1, 0),
     v = (...a) => new T.Vector3(...a);
-  function add(g, c) {
+  // `shape` is the piece before it is turned and moved into place.
+  function add(g, c, shape) {
+    const boards = [],
+      size = new T.Box3().setFromBufferAttribute(shape).getSize(new T.Vector3()),
+      corners = Array.from({ length: shape.count }, (_, i) => new T.Vector3().fromBufferAttribute(shape, i));
     const col = new T.Color(c).multiplyScalar(0.77 + 0.4 * rnd()),
       a = [];
     for (let i = 0; i < g.attributes.position.count; i++) a.push(col.r, col.g, col.b);
     g.setAttribute('color', new T.Float32BufferAttribute(a, 3));
     g.deleteAttribute('uv');
+    // The grain runs along the longest side.
+    const { x: w, y: h, z: d } = size,
+      along = h >= w && h >= d ? 'y' : w > d ? 'x' : 'z',
+      other = along === 'y' ? 'x' : 'y',
+      third = along === 'z' ? 'x' : 'z',
+      start = parts.length * 0.61;
+    for (const corner of corners) boards.push(corner[other] + start, corner[along] + start, corner[third]);
+    g.setAttribute('board', new T.Float32BufferAttribute(boards, 3));
     parts.push(g);
   }
   function beam(x, y, z, w, h, d, c, roll = 0) {
-    add(new T.BoxGeometry(w, h, d).rotateZ(roll).translate(x, y, z), c);
+    const g = new T.BoxGeometry(w, h, d),
+      shape = g.attributes.position.clone();
+    add(g.rotateZ(roll).translate(x, y, z), c, shape);
   }
   function rod(a, b, r, c) {
     const g = new T.CylinderGeometry(r * 0.95, r, a.distanceTo(b), 12);
+    const shape = g.attributes.position.clone();
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(u, b.clone().sub(a).normalize()));
-    add(g.translate(...a.clone().lerp(b, 0.5).toArray()), c);
+    add(g.translate(...a.clone().lerp(b, 0.5).toArray()), c, shape);
   }
-  const timber = 0x805031,
+  const timber = 0x8a6248,
     iron = 0x99472c;
   for (const [s, off, h] of [
     [19, -3.18, 5.3],
@@ -108,7 +124,7 @@ export function hut(scene, obstacles) {
   beam(x, y + 0.2, z, 3.67, 0.14, 4.79, 0x69432a);
   const hut = new T.Mesh(
     mergeGeometries(parts),
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
+    weathered(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }), 0.9, true),
   );
   hut.name = 'Wire Ridge hut';
   hut.castShadow = hut.receiveShadow = true;
