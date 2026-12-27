@@ -336,7 +336,8 @@ async function play() {
   if (window.tvConvoy) quality?.set(true);
   const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
   // Tasmania's leaves lie many deep, and Fraser's default morning lights the mist in front of each one.
-  if (!phone && (tas || (fraser && !weather))) depthFirst(scene, ['canopy', 'fern']);
+  if (!phone && (tas || (window.tvConvoy && (glass || expedition?.id === 'cape')) || (fraser && !weather)))
+    depthFirst(scene, ['canopy', 'fern']);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].
