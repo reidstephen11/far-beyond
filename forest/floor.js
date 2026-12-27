@@ -26,6 +26,14 @@ const functions = `
   vec3 floorTilt=vec3(0.), floorSlope=vec3(0.);
   // One picture from the stack. Fades to a second, larger copy with distance to hide the repeat.
   vec4 floorSheet(float layer, vec2 uv, vec2 dx, vec2 dy, float far) {
+    #ifndef FLOOR_LITE
+      // Only the larger copy shows from here on.
+      if(far>.62) {
+        mat2 turn=mat2(.23,.13,-.13,.23);
+        floorSlope=vec3(0.);
+        return vec4(textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,.5);
+      }
+    #endif
     vec3 a=textureGrad(floorMap,vec3(uv,layer),dx,dy).rgb;
     #ifdef FLOOR_LITE
       // Phones and the TV leave out the bumps. The lighter parts of each picture stand highest.
@@ -35,7 +43,7 @@ const functions = `
       vec3 n=far<.35&&floorReach>30. ? textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb : vec3(.5);
       if(far>.3) {
         mat2 turn=mat2(.23,.13,-.13,.23);
-        a=mix(a,textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,(far-.3)*.8);
+        a=mix(a,textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,(far-.3)*3.125);
       }
       floorSlope=(floorU*(n.x*2.-1.)+floorV*(n.y*2.-1.))*(1.-smoothstep(.05,.35,far));
       return vec4(a,n.z);

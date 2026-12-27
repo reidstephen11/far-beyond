@@ -7,7 +7,8 @@ import { height, line, station, at, level, rocks, band } from './route.js';
 import { stream } from '../crossing/fracture.js';
 
 // Render the nearest water level with a single reflected view. The water is
-// opaque. Only standing ripples give away the rocks below the creek.
+// opaque except for a thin film at its edges. Only standing ripples give away the rocks
+// below the creek.
 export function pools(scene) {
   const ranges = [];
   let first = 0,
@@ -130,11 +131,11 @@ export function pools(scene) {
         float distanceToEye=length(cameraPosition-world);
         float shallow=1.-smoothstep(.025,.46,bed);
         float fresnel=pow(1.-abs(normalize(cameraPosition-world).y),3.);
-        vec3 mud=mix(vec3(.076,.031,.014),vec3(.245,.125,.053),shallow);
+        vec3 mud=mix(vec3(.068,.036,.019),vec3(.185,.112,.062),shallow);
         float stain=noise(p*2.+.2*w)*.38+noise(p*21.)*.19;
         mud*=.7+stain+.09*chop;
         mud=mix(mud,vec3(.124,.067,.034)*(.65+chop),current*.86);
-        vec3 color=mix(mud,reflected*vec3(1.,.95,.84),.115+.44*fresnel);
+        vec3 color=mix(mud,reflected*vec3(1.,.95,.84),.2+.5*fresnel);
         float foam=(.31+.59*chop)*wash+smoothstep(.7,1.,stain+.21*shallow)*.3;
         color=mix(color,vec3(.59,.38,.21),min(.76,foam));
         if(current>.5){
@@ -153,7 +154,9 @@ export function pools(scene) {
         #ifndef MIST
         color=mix(color,vec3(.39,.455,.465),1.-exp(-.00058*distanceToEye*distanceToEye));
         #endif
-        gl_FragColor=vec4(max(vec3(.001),color),1.);
+        // Thin water at the edge lets the wet bank show through.
+        float film=smoothstep(-.005,.085,bed+.03*(stain-.28)+.02*(chop-.75));
+        gl_FragColor=vec4(max(vec3(.001),color),max(film,min(1.,wash*2.+ridge)));
         #include <colorspace_fragment>
       }`,
   };
@@ -166,6 +169,7 @@ export function pools(scene) {
   if (mobile) lake.getRenderTarget().texture.type = T.UnsignedByteType;
   lake.rotation.x = -Math.PI / 2;
   lake.name = 'Blackwater';
+  lake.material.transparent = true;
   // Check the live camera before throttling reflections, including after a look back.
   const reflect = lake.onBeforeRender;
   let last = 0;
