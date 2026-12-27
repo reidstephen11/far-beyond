@@ -1,8 +1,11 @@
 // The garage's view of a repainted vehicle. The menu photos only show each vehicle's own colour,
-// so this draws the real model over the chosen track's photo, blurred. It draws one still picture
-// for each choice and nothing in between, and frees the graphics card before the drive loads.
+// so this draws the real model standing in a picture of the chosen track (menuPlaces.js). It draws one
+// still picture for each choice and nothing in between, and frees the graphics card before the drive loads.
 import * as T from 'three';
 import { reflections } from './reflections.js';
+import { filmLook } from './film.js';
+import { places, view } from './menuPlaces.js';
+import { clearSpace } from './photoFrame.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
@@ -53,7 +56,19 @@ function contactShadow() {
   return mesh;
 }
 
-export function paintPreview(frame) {
+export function paintPreview(frame, track) {
+  const place = places[track];
+  // The track with no vehicle in it, behind the one drawn here. Fetched the first time it is needed.
+  const scenery = document.createElement('img');
+  scenery.id = 'paint-place';
+  scenery.alt = '';
+  let arrived = null;
+  const fetched = () =>
+    (arrived ??= new Promise((done) => {
+      scenery.onload = scenery.onerror = done;
+      scenery.src = `./garage/places/${place.picture}.webp`;
+      frame.append(scenery);
+    }));
   let studio = null,
     failed = false,
     model = null,
@@ -67,16 +82,18 @@ export function paintPreview(frame) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     const scene = new T.Scene();
-    scene.add(new T.HemisphereLight(0xdbeeff, 0xffbc8f, 1.48));
-    const sun = new T.DirectionalLight(0xffe5af, 3.05);
-    sun.position.set(6, 8, -5);
+    filmLook(renderer);
+    scene.add(new T.HemisphereLight(...place.sky));
+    const [colour, strength] = place.light;
+    const sun = new T.DirectionalLight(colour, strength * (place.shade ?? 1));
+    sun.position.fromArray(place.sun).multiplyScalar(11);
     sun.castShadow = true;
     Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 22 });
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.normalBias = 0.03;
     const ground = new T.Mesh(
       new T.PlaneGeometry(14, 14).rotateX(-Math.PI / 2),
-      new T.ShadowMaterial({ opacity: 0.42 }),
+      new T.ShadowMaterial({ opacity: 0.5 * (place.shade ?? 1) }),
     );
     ground.receiveShadow = true;
     const contact = contactShadow();
@@ -89,7 +106,7 @@ export function paintPreview(frame) {
       ground,
       contact,
       cube: surroundings(renderer),
-      camera: new T.PerspectiveCamera(27, 1, 0.5, 40),
+      camera: view(new T.PerspectiveCamera()),
     };
   }
 
@@ -106,63 +123,93 @@ export function paintPreview(frame) {
     model.root.traverse((m) => {
       if (m.isMesh) for (const mat of [m.material].flat()) mat.fog = false;
     });
-    const floor = heights[0] - tuning.wheelRadius;
-    studio.ground.position.y = floor;
-    studio.contact.position.y = floor + 0.004;
+    // Its tyres rest on the ground in the picture.
+    model.root.position.y = tuning.wheelRadius - heights[0];
+    studio.contact.position.y = 0.004;
     studio.scene.add(model.root);
+    model.root.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(model.body);
     studio.contact.scale.set((box.max.x - box.min.x) * 1.5, 1, (box.max.z - box.min.z) * 1.25);
     studio.contact.position.z = (box.max.z + box.min.z) / 2;
-    model.box = box.expandByPoint(new T.Vector3(0, floor, 0));
+    model.box = box.expandByPoint(new T.Vector3());
   }
 
   /** Fit the whole vehicle in the part of the screen the menu leaves clear. */
   function aim() {
     const { clientWidth: w, clientHeight: h } = frame;
     const { camera, renderer } = studio;
+    view(camera);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2600000 / (w * h))));
     renderer.setSize(w, h, false);
-    const upright = innerWidth / innerHeight <= 9 / 8;
-    // Left, right, bottom and top edges of the clear space, from -1 to 1.
-    const clear = upright ? [-0.94, 0.94, -0.62, 0.52] : [-0.16, 0.94, -0.72, 0.66];
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    const middle = model.box.getCenter(new T.Vector3());
-    const from = new T.Vector3(1, 0.3, -1.22).normalize();
+    // Left, right, top and bottom edges of the clear space, as shares of the frame.
+    const clear = clearSpace(frame);
+    // Where the vehicle is in the whole picture, also as shares.
+    const car = [1, 0, 1, 0];
     const corner = new T.Vector3();
-    const extent = () => {
-      const e = [Infinity, -Infinity, Infinity, -Infinity];
-      for (let i = 0; i < 8; i++) {
-        corner
-          .set(
-            i & 1 ? model.box.min.x : model.box.max.x,
-            i & 2 ? model.box.min.y : model.box.max.y,
-            i & 4 ? model.box.min.z : model.box.max.z,
-          )
-          .project(camera);
-        e[0] = Math.min(e[0], corner.x);
-        e[1] = Math.max(e[1], corner.x);
-        e[2] = Math.min(e[2], corner.y);
-        e[3] = Math.max(e[3], corner.y);
-      }
-      return e;
-    };
-    let distance = 9,
-      e;
-    for (let i = 0; i < 6; i++) {
-      camera.position.copy(middle).addScaledVector(from, distance);
-      camera.lookAt(middle);
-      camera.updateMatrixWorld();
-      e = extent();
-      distance *= Math.max((e[1] - e[0]) / (clear[1] - clear[0]), (e[3] - e[2]) / (clear[3] - clear[2]));
+    for (let i = 0; i < 8; i++) {
+      corner
+        .set(
+          i & 1 ? model.box.min.x : model.box.max.x,
+          i & 2 ? model.box.min.y : model.box.max.y,
+          i & 4 ? model.box.min.z : model.box.max.z,
+        )
+        .project(camera);
+      const [x, y] = [(1 + corner.x) / 2, (1 - corner.y) / 2];
+      car[0] = Math.min(car[0], x);
+      car[1] = Math.max(car[1], x);
+      car[2] = Math.min(car[2], y);
+      car[3] = Math.max(car[3], y);
     }
-    // Slide the picture sideways, which keeps the perspective of a centred view.
-    camera.projectionMatrix.elements[8] += (e[0] + e[1] - clear[0] - clear[1]) / 2;
-    camera.projectionMatrix.elements[9] += (e[2] + e[3] - clear[2] - clear[3]) / 2;
+    // Size the picture to fit the vehicle in the clear space, but never too small to fill the frame.
+    const { shape } = camera.userData;
+    const height = Math.max(
+      h,
+      w / shape,
+      Math.min(
+        ((clear[1] - clear[0]) * w) / (car[1] - car[0]) / shape,
+        ((clear[3] - clear[2]) * h) / (car[3] - car[2]),
+      ),
+    );
+    const width = height * shape;
+    const centred = (size, room, [a, b], [c, d]) =>
+      Math.min(0, Math.max(room - size, ((a + b) / 2) * room - ((c + d) / 2) * size));
+    const x = centred(width, w, clear.slice(0, 2), car.slice(0, 2));
+    const y = centred(height, h, clear.slice(2), car.slice(2));
+    Object.assign(scenery.style, {
+      width: width + 'px',
+      height: height + 'px',
+      left: x + 'px',
+      top: y + 'px',
+    });
+    // Draw the same part of the view that the frame shows of the picture.
+    camera.projectionMatrix.premultiply(
+      new T.Matrix4().set(
+        width / w,
+        0,
+        0,
+        (2 * x + width) / w - 1,
+        0,
+        height / h,
+        0,
+        1 - (2 * y + height) / h,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+      ),
+    );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
-  function draw({ id, style, hex }) {
+  async function draw(choice) {
+    await fetched();
+    // Another choice, or leaving the menu, came first.
+    if (choice !== wanted || failed) return;
+    const { id, style, hex } = choice;
     try {
       studio ??= open();
       const car = id + ':' + style;
@@ -190,9 +237,11 @@ export function paintPreview(frame) {
     frame.classList.remove('painted');
     delete frame.dataset.shown;
   }
-  const resized = () => {
-    if (wanted && frame.classList.contains('painted')) draw(wanted);
-  };
+  // The menu fits itself to the new size first.
+  const resized = () =>
+    requestAnimationFrame(() => {
+      if (wanted && frame.classList.contains('painted')) draw(wanted);
+    });
   window.addEventListener('resize', resized);
 
   return {
@@ -217,6 +266,7 @@ export function paintPreview(frame) {
       studio.renderer.dispose();
       studio.renderer.forceContextLoss();
       studio.canvas.remove();
+      scenery.remove();
       studio = null;
       failed = true;
     },
