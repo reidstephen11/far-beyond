@@ -201,6 +201,8 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 
 Pushing to main publishes the game through GitHub Pages. Use a separate branch for work in progress.
 
+The menu shows the version, such as v0.185.1. A new feature (a track, a vehicle, a new way to play) raises the middle number: change `version` in `package.json` and `package-lock.json` to the next middle number with a zero after it, such as 0.186.0, in the same pull request. Leave it alone for fixes and adjustments. The last number goes up by itself with each change merged to main. Steve decides when the first number changes. Local builds show **Local**.
+
 ## Glasshouse playtest
 
 Select **Track → Glasshouse** or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. Each track has separate rooms. Use the same track and room name to drive together.

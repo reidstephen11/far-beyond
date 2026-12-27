@@ -28,6 +28,22 @@ function buildLabel(): string {
   return `${commit} · ${time} UTC`;
 }
 
+/**
+ * The published version, such as v0.185.1. The last number goes up with each change that goes live.
+ * A new feature raises "version" in package.json (to 0.186.0), and the count carries on from there.
+ */
+function gameVersion(): string {
+  // Local builds have no number of their own.
+  if (!process.env.GITHUB_RUN_NUMBER) return 'Local';
+  const git = (args: string) => execSync(`git ${args}`, { encoding: 'utf8' }).trim();
+  if (git('rev-parse --is-shallow-repository') === 'true')
+    throw new Error('The version number counts commits: check out the full history (fetch-depth: 0)');
+  const [major, minor, patch] = JSON.parse(readFileSync(resolve('package.json'), 'utf8')).version.split('.');
+  const raised = git(`log -1 --first-parent --format=%H -G'^  "version":' -- package.json`);
+  const changes = Number(git(`rev-list --count --first-parent ${raised}..HEAD`));
+  return `v${major}.${minor}.${Number(patch) + changes}`;
+}
+
 /** The plugin appends the manifest after Workbox transforms, so it misses the Pages prefix. */
 function dropUnprefixedManifestEntry(): Plugin {
   return {
@@ -77,12 +93,7 @@ export default defineConfig({
   base: PAGES_BASE,
   define: {
     __BUILD_LABEL__: JSON.stringify(buildLabel()),
-    // Every Pages run gets a new version, including a retry of the same commit.
-    __GAME_VERSION__: JSON.stringify(
-      process.env.GITHUB_RUN_NUMBER
-        ? `v${process.env.GITHUB_RUN_NUMBER}.${process.env.GITHUB_RUN_ATTEMPT || '1'}`
-        : 'Local',
-    ),
+    __GAME_VERSION__: JSON.stringify(gameVersion()),
   },
   plugins: [
     rapierWasmAsFile(),

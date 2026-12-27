@@ -1,6 +1,6 @@
 {
   "name": "far-beyond",
-  "version": "0.1.0",
+  "version": "0.185.1",
   "private": true,
   "description": "A single-player Cape York 4WD adventure for the browser, told in episodes.",
   "type": "module",
