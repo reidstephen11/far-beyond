@@ -30,6 +30,8 @@ import './phone.css';
 import './drive.css';
 import { ridge, at as ridgeStop } from '../ridge/route.js';
 import { returnTrip } from './return.js';
+import { arrival } from './arrival.js';
+import { introsOn } from './opening.js';
 import { returnGuide } from './returnGuide.js';
 import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
@@ -47,6 +49,7 @@ import { world } from './world.js';
 import { truck } from './truck.js';
 import { clamp, start, ground, road, staged, recoveryTools } from './drive.js';
 import { online } from './online.js';
+import { mate, mateFor } from './mate.js';
 import { courses } from './postcards.js';
 import { takeUpdates, holdUpdatesWhile, newerGame } from './update.js';
 import { init, create, operate, step, engineHurt, shift } from './simulation.js';
@@ -120,7 +123,7 @@ async function play() {
   }
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const { id, options, willysStyle, paint } = await chooseVehicle();
+  const { id, options, willysStyle, paint, chosen } = await chooseVehicle();
   const weather = forecast(options);
   const trip = returnTrip(options);
   const pastStart = (c) =>
@@ -330,7 +333,13 @@ async function play() {
   floorDetail(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
-  const net = room
+  // A computer mate drives the forward run on Wire Ridge (crossing/mate.js).
+  const mateId =
+    !room && ridge && !recoveryTools && !training && !run && !trip && !requested(options)
+      ? mateFor(options)
+      : null;
+  let buddy = null;
+  let net = room
     ? online({ room, trip, vehicle: id, paint: paint?.id, scene, server: options.get('server') })
     : null;
   const tuning = id === 'willys' ? willysFor(willysStyle) : undefined;
@@ -339,6 +348,20 @@ async function play() {
     truck(scene, cam, shadeRock, draw, id, tuning, paint?.hex),
     net?.ready,
   ]);
+  if (mateId) {
+    buddy = mate({
+      R,
+      obstacles,
+      scene,
+      vehicle: id,
+      paint: paint?.id,
+      id: mateId,
+      weather,
+      difficulty: () => preferences.difficulty,
+      say: mateSays,
+    });
+    net = buddy.net;
+  }
   if (window.tvConvoy) quality?.set(true);
   const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
   // Tasmania's leaves lie many deep, and Fraser's default morning lights the mist in front of each one.
@@ -478,13 +501,21 @@ async function play() {
     else forgetStop(trackId, id);
   }
   window.addEventListener('pagehide', () => keepProgress(true));
-  net?.attach(c, resume);
+  attachOthers(true, resume);
   // For checks/online.mjs: the run and the other drivers, as this game sees them.
-  if (net) window.farBeyondOnline = { net, run: () => c, retry: () => reset() };
+  if (net) window.farBeyondOnline = { net, buddy, run: () => c, retry: () => reset() };
   // Development checks for challenges and trees obscuring the driving camera.
   if (import.meta.env.DEV) {
     window.farBeyondRun = () => c;
     window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase, updateScenery, surroundings });
+  }
+  /** Put the other trucks in a new run: a start, a restart (`whole`) or a retry. */
+  function attachOthers(whole, spot) {
+    if (buddy) buddy.attach(c, whole);
+    else net?.attach(c, spot);
+  }
+  function mateSays(text) {
+    hud.toast('Mate · ' + text, 4200, true);
   }
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
@@ -590,6 +621,7 @@ async function play() {
       lightsOn: v.lights !== 'off',
       winchAttached: c.winch.attached,
       jackAvailable: c.jack.state === 'available',
+      mate: !!buddy,
       manual: v.manualGearbox,
       gear: gearLabel(v.drivetrain),
       banned: Object.keys(c.banned ?? {}).map((k) => touchName[k] ?? k),
@@ -664,20 +696,25 @@ async function play() {
                   : ridge
                     ? 'Wire Ridge'
                     : (run?.name ?? 'River crossing'),
-        mission: guide
-          ? guide.mission(c, net)
-          : run
-            ? run.label + ' · ' + run.name
-            : c.s < 59
-              ? 'Climb the far bank'
-              : 'Pass between the flags',
+        mission: buddy?.mission()
+          ? buddy.mission()
+          : guide
+            ? guide.mission(c, net)
+            : run
+              ? run.label + ' · ' + run.name
+              : c.s < 59
+                ? 'Climb the far bank'
+                : 'Pass between the flags',
         clock: '',
         deadline: '',
-        urgent: !!guide?.approachTip?.(c),
+        urgent: !!guide?.approachTip?.(c) || !!buddy?.mission(),
       },
     });
     if (staged && c.phase === 'ready' && device === 'keyboard')
       state.prompts.push({ keys: 'WASD', text: 'Drive' });
+    const ask = c.phase === 'driving' && buddy?.prompt();
+    if (ask)
+      state.prompts.push({ keys: { gamepad: 'A / ✕', touch: 'MATE', keyboard: 'U' }[device], text: ask });
     if (challenge) {
       state.run = challenge.hud(c, device === 'touch');
       // On fumes starts full. Warn at 15% of the ration, not 15% of a road tank.
@@ -833,7 +870,10 @@ async function play() {
       if (old.race && c.retryAt >= country.circuit?.stop)
         c.race = { ...old.race, base: old.race.base + old.time };
     }
-    net?.attach(c, retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null);
+    attachOthers(
+      !(retry && pastStart(old)),
+      retry && pastStart(old) && (later || glass) ? { s: c.s, side: c.x - road(c.s) } : null,
+    );
     if (retry) {
       if (tas && old.shortcut && (trip ? tasStop(old.retryAt).m <= 704 : tasStop(old.retryAt).m >= 830))
         c.shortcut = old.shortcut;
@@ -889,6 +929,7 @@ async function play() {
   const actions = ['range', 'crawl', 'front', 'rear', 'park', 'tyres', 'winch', 'lights', 'view'];
   if (recoveryTools) actions.push('boards', 'behind', 'collect');
   actions.push('target', 'mend');
+  if (mateId) actions.push('mate', 'swap', 'bring');
   let choosing = null;
   let showShortcuts = false;
   function drawTools() {
@@ -914,6 +955,12 @@ async function play() {
     }
     labels.push(c.winch.attached ? 'Y · Change anchor' : 'Y · Choose anchor');
     labels.push('K · ' + workLabel(c));
+    if (buddy)
+      labels.push(
+        'U · ' + (buddy.prompt() ?? 'Mate: give me a hand'),
+        'O · ' + (buddy.driver.order === 'lead' ? 'Mate: follow me' : 'Mate: go ahead'),
+        ' · Mate: back to last stop',
+      );
     // Keep the same controls under the pointer and preserve tab focus between changes.
     $('close').classList.toggle('selected', selection === actions.length);
     actions.forEach((k, i) => {
@@ -925,7 +972,7 @@ async function play() {
       b.textContent = off ? label.split('  ')[0] + ' · off' : label;
       b.setAttribute('aria-disabled', String(!!off));
       b.title = off || '';
-      if (showShortcuts) {
+      if (showShortcuts && shortcut.trim()) {
         const key = document.createElement('kbd');
         key.textContent = shortcut;
         b.append(key);
@@ -1039,6 +1086,20 @@ async function play() {
       if (!choosing) done('Face a tree, rock or truck within 30 m');
       return;
     }
+    if (['mate', 'swap', 'bring'].includes(key)) {
+      if (!buddy) return;
+      if (c.phase === 'ready' && key !== 'swap') {
+        const wait = 'Set off first. Your mate is right behind you.';
+        if (menu) $('kit-status').textContent = wait;
+        else tell(wait);
+        return;
+      }
+      const reply = { mate: buddy.help, swap: buddy.swap, bring: buddy.bringBack }[key]();
+      // They answer on the track, so go back to it.
+      if (menu) tools();
+      if (reply) mateSays(reply);
+      return;
+    }
     const v = c.vehicle;
     let result;
     if (key === 'view') {
@@ -1129,6 +1190,8 @@ async function play() {
     KeyK: 'mend',
     KeyC: 'view',
     KeyN: 'lights',
+    KeyU: 'mate',
+    KeyO: 'swap',
     Space: 'park',
   };
   function move(n) {
@@ -1205,7 +1268,7 @@ async function play() {
     focused = false;
     releaseInputs();
     // Online, clicking into a second window must not stop this truck for everyone else.
-    if (!menu && !paused && c.phase === 'driving' && !net) pause();
+    if (!menu && !paused && c.phase === 'driving' && (!net || buddy)) pause();
     mix(c, false, 0, false);
   });
   const canvas = draw.domElement;
@@ -1314,6 +1377,7 @@ async function play() {
             if (edge(k)) move(inc);
       } else if (!paused) {
         if (edge(4)) tools();
+        if (edge(0)) act('mate');
         if (edge(3)) act('range');
         if (edge(2)) handbrake();
         if (edge(5)) act('winch');
@@ -1394,8 +1458,10 @@ async function play() {
       bucket += delta;
       clock += delta;
       while (bucket >= dt) {
+        buddy?.tick(dt);
         net?.beforeStep(c, dt);
         step(c, input, dt, sound);
+        buddy?.step(dt);
         const split = challenge?.update(c);
         if (split?.kind === 'split') hud.runResult(...challenge.card(split), 3000);
         head(c, dt);
@@ -1407,6 +1473,7 @@ async function play() {
       }
       if (!trip && ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
+      buddy?.draw(now, clamp(bucket / dt), dt);
       clearTyres(cam, c, chase.preset);
       surroundings(clock, c, clamp(bucket / dt));
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
@@ -1447,6 +1514,32 @@ async function play() {
   // Dust, flung dirt and the like stay hidden until they are needed. Prepare their shaders now, as
   // building one during the drive holds the picture for up to a second on slower machines.
   await draw.compileAsync(scene, cam);
+  // Not before a retry, a reload or a link straight to the drive, and not while friends wait in a room.
+  if (chosen && (!net || buddy) && !offline && introsOn()) {
+    const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
+    await arrival({
+      cam,
+      c,
+      trip,
+      weather,
+      show(delta, time, at, aim, near) {
+        pose(c, delta, 1);
+        buddy?.draw(performance.now(), 1, dt);
+        aim();
+        // Leaves thin out in front of the truck, but not in the views of the track.
+        clearTyres(cam, c, near ? chase.preset : 'cockpit');
+        // The sky, water, shadows and nearby plants are drawn round the truck, so stand it in the picture.
+        surroundings(time, Object.create(c, Object.getOwnPropertyDescriptors(at)));
+        if (shadow.needsUpdate) draw.shadowMap.needsUpdate = true;
+        updateScenery?.(cam);
+        draw.render(scene, cam);
+        $('load').hidden = true;
+      },
+      listen: (delta) => mix(c, focused && !document.hidden, delta, false, true),
+    });
+    draw.shadowMap.needsUpdate = true;
+    previous = performance.now();
+  }
   requestAnimationFrame(frame);
 }
 play().catch((error) => {

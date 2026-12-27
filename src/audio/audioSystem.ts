@@ -46,6 +46,7 @@ interface Graph {
   /** Levers and switches in the driver's hand: heard clearly, not through the floor. */
   handBus: GainNode;
   uiBus: GainNode;
+  recorded: Recorded;
   gearClick: GearClick;
   engine: EngineSound;
   horn: HornSound;
@@ -222,6 +223,7 @@ export class AudioSystem {
       analyser,
       vehicleDuck,
       cabin,
+      recorded,
       ambienceDuck,
       engineBus,
       ambienceBus,
@@ -302,6 +304,16 @@ export class AudioSystem {
   }
 
   // --- One-off events ---------------------------------------------------------
+
+  /** Music for an intro (recorded/cue.mp3). Returns a function that fades it out early. */
+  cue(name: string): () => void {
+    const g = this.live();
+    if (!g) return () => undefined;
+    const out = g.ctx.createGain();
+    out.connect(g.uiBus);
+    g.recorded.play(name, out, audioTuning.cueGain);
+    return () => out.gain.setTargetAtTime(0, g.ctx.currentTime, 0.12);
+  }
 
   /** A stall clunks; starting up or restarting plays the starter and the engine catching. */
   engineEvent(e: 'stalled' | 'restarted' | 'starting'): void {

@@ -66,6 +66,16 @@ Sooty is based on Shaun Whale’s rebuilt 80 Series wagon. The [4WD 24/7 reveal]
 
 The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all seven tracks. Read the [track references and driving tests](ridge/references.md).
 
+## Intros
+
+A short film of the FJ40 plays when the game opens, and the camera looks over each track before it swings in behind your own truck. Press any key, tap or press any controller button to skip either one. Turn both off in **Settings → Intros**.
+
+Browsers can keep a page silent until you touch it. The film then starts without sound and offers **Turn on sound**.
+
+Links straight to a drive, Quick Play, retries, reloads and multiplayer rooms have no intro. A challenge link leaves out the film.
+
+The film is `public/intro/opening.mp4`, with a smaller copy for phones. The camera positions for each track are in `crossing/arrivalShots.js`; a track without any goes straight to the truck. Automated browsers skip the intros. Add `?intro` to the address to see them there.
+
 ## Challenges
 
 For a solo run on any track, select **Drive mode → Challenges**, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
@@ -163,6 +173,19 @@ On the home network, `npm run dev -- --host` serves the game with its own relay 
 
 Each game simulates only its own truck. The other trucks are drawn about a seventh of a second behind, so a winch sends how much rope is out, and the truck being pulled works out the pull for itself.
 
+## Drive with a mate
+
+Choose **Drive mode → Drive with a mate** and pick their vehicle, or [open the drive directly](https://reidstephen11.github.io/far-beyond/?mate=gq&vehicle=shortie). The computer drives a second truck up Wire Ridge with you. Both trucks have to reach the hut. It works on Wire Ridge, forwards, for now.
+
+The mate follows you and waits when you stop. It sometimes picks a poor line and gets bogged or hung up for real, then backs up for another go or asks for a hand.
+
+- **Help them:** stop ahead of them, 12 to 27 m away, put the handbrake on and press **U** (**MATE** on a phone, Cross/A on a controller). They hook their winch to the back of your truck. If they are in front, winch them back with yours.
+- **Ask for help:** press the same button. From behind, they hook on and pull you back. From in front, they back up and hold while you winch off them.
+- **Trade places:** press **O**, or use Tools. They need you to pull over to get past.
+- **Start them again:** choose **Mate: back to last stop** in Tools. After three failed pulls at one place they give up on it, and the same button sends them round to the next stop.
+
+The mate's truck has its own full simulation (`crossing/mate.js`), joined to yours by the multiplayer code with no network in between. Its driving, and the places it goes wrong, are in `crossing/mateDriver.js`.
+
 ## Local development
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
@@ -188,9 +211,11 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
+- `node checks/intros.mjs` checks when the intros play, that keys, taps and controller buttons skip them without pressing anything underneath, and the switch in Settings.
 - `node checks/directLinks.mjs` checks which links go straight to the drive and which open the menu.
 - `node_modules/.bin/vite-node checks/winchRope.mjs` hooks the winch to anchors along a track and checks that the rope never runs through the ground, rocks, trees or timber, then reels in parked trucks. Set `TRACK`, `OBSTACLE` for the Moab climbs and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/mateWinch.mjs` joins two drivers through a pretend relay and winches one truck with the other, and checks that it moves no faster than the winch, waits while the other driver is paused, and is let go when they leave. It also checks that a driver’s retry doesn’t hit the trucks it jumps past.
+- `node_modules/.bin/vite-node checks/mate.mjs` drives Wire Ridge with a computer mate: it takes each poor line and gets past with help, helps the player from behind and in front, and trades places. `ONLY=traps`, `help` or `order` runs one part, `TRAP=1` one place, and `ONLY=whole SEED=4` a complete drive. `LOG=1` prints what the mate says.
 - `node_modules/.bin/vite-node checks/parked.mjs` parks a truck up and down a track, with the handbrake and without, and checks that it doesn’t creep down the slope. Set `TRACK`, `VEHICLE` and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/jammedWheel.mjs` checks that a wheel jammed between two rocks is held by them, not thrown back and forth, for every truck.
 - `node_modules/.bin/vite-node checks/peerCrash.mjs` checks that running into another player’s truck counts as one crash, and that a truck hit on a tyre isn’t thrown.

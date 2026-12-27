@@ -21,6 +21,7 @@ import { returnTrip, lookouts, returnDescription } from './return.js';
 import { route, track } from '../challenges/track.js';
 import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
+import { introsOn, openingFilm } from './opening.js';
 import { paintPreview } from './paintPreview.js';
 import { paintColours, paintFor, stockPaint } from '../src/data/paintwork.ts';
 
@@ -156,6 +157,17 @@ export async function chooseVehicle() {
   // Trailer free play, challenges and rooms are mutually exclusive, even in a shared link.
   if (params.get('trailer') !== 'boat' || params.get('room') || requested(params)) params.delete('trailer');
   const trip = returnTrip(params);
+  // A mate drives the forward run on Wire Ridge only, and never in a room, a challenge or with the boat.
+  if (
+    offline ||
+    route !== 'wire' ||
+    trip ||
+    params.get('room') ||
+    requested(params) ||
+    params.has('trailer') ||
+    !fleet.some(([id]) => id === params.get('mate'))
+  )
+    params.delete('mate');
   if (trip) params.delete('start');
   else params.delete('direction');
   if (glass && trip) params.set('lookout', lookouts[trip.branch].id);
@@ -181,6 +193,9 @@ export async function chooseVehicle() {
     history.replaceState(null, '', url);
   }
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
+  // Coming back from a drive, changing track or reloading the menu doesn't play the opening again. Someone
+  // following an invite or a challenge has a drive in mind already.
+  const opened = !['rig', 'room', 'challenge'].some((k) => params.has(k)) && !history.state?.menu && !offline;
   let willysStyle = chosenTop(params);
   // As with the roof, a link's colour is for this drive and doesn't change the saved one.
   const paints = savedPaint();
@@ -208,6 +223,7 @@ export async function chooseVehicle() {
   const titles = {
     modes: 'Drive mode',
     fleet: 'Vehicle',
+    mates: 'Your mate’s vehicle',
     custom: 'Customise',
     tops: 'Roof & windscreen',
     tracks: offline ? 'Track' : 'Choose a track',
@@ -222,6 +238,7 @@ export async function chooseVehicle() {
     modes: get('modes'),
     tracks,
     fleet: get('fleet'),
+    mates: get('mates'),
     custom: get('custom'),
     tops: get('willys-tops'),
     rooms: get('rooms'),
@@ -324,8 +341,10 @@ export async function chooseVehicle() {
   function selectDirection(reverse, lookout) {
     if (lookout) params.set('lookout', lookout);
     else params.delete('lookout');
-    if (reverse) params.set('direction', 'reverse');
-    else params.delete('direction');
+    if (reverse) {
+      params.set('direction', 'reverse');
+      params.delete('mate');
+    } else params.delete('direction');
     params.delete('start');
     refresh();
     panel('setup', drive);
@@ -352,6 +371,8 @@ export async function chooseVehicle() {
     'Drive with friends in the same room',
   );
   multiplayer.hidden = offline;
+  const withMate = row('modes', 'with-mate', 'truck', '', 'Drive with a mate', '');
+  withMate.hidden = offline;
   const direction = row('modes', 'direction', 'direction', '', '', '');
   direction.onclick = () => panel('directions');
   direction.hidden = !!country;
@@ -372,6 +393,7 @@ export async function chooseVehicle() {
   tow.onclick = () => setMode(null, null, true);
   challenge.onclick = picker.open;
   multiplayer.onclick = () => panel('rooms');
+  withMate.onclick = () => panel('mates');
   back.onclick = goBack;
 
   const buttons = fleet.map(([id, label, name], i) => {
@@ -386,6 +408,28 @@ export async function chooseVehicle() {
     };
     get('fleet').append(b);
     return b;
+  });
+  // The mate's truck. Choosing one from another track goes to Wire Ridge, the only one they know so far.
+  const mateButtons = fleet.map(([id, , name]) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', name);
+    b.innerHTML = profile(id) + '<span></span>';
+    b.querySelector('span').textContent = name;
+    b.onclick = () => {
+      if (switching) return;
+      if (route === 'wire' && !params.has('direction')) return setMode(null, null, false, id);
+      saveTruck();
+      const target = new URL(url);
+      for (const k of ['start', 'direction', 'obstacle', 'lookout', 'challenge', 'room', 'trailer'])
+        target.searchParams.delete(k);
+      if (courses.wire.slug) target.searchParams.set('track', courses.wire.slug);
+      else target.searchParams.delete('track');
+      target.searchParams.set('mate', id);
+      target.searchParams.set('rig', fleet[index][0]);
+      location.assign(target.href);
+    };
+    get('mates').append(b);
+    return { id, b };
   });
   function imageSource(course, i = index, style = willysStyle) {
     const [vehicleId] = fleet[i];
@@ -507,8 +551,24 @@ export async function chooseVehicle() {
     const room = params.get('room');
     const def = requested(params);
     const conflict = unavailable({ def, vehicle: fleet[index][0] });
-    const active = room ? multiplayer : def ? challenge : params.has('trailer') ? tow : free;
-    for (const b of [free, tow, challenge, multiplayer]) b.setAttribute('aria-pressed', String(b === active));
+    const mateTruck = fleet.find(([id]) => id === params.get('mate'));
+    describe(
+      withMate,
+      'Drive with a mate',
+      mateTruck ? 'They’re in the ' + mateTruck[1] : 'Help each other up Wire Ridge',
+    );
+    for (const { id, b } of mateButtons) b.setAttribute('aria-pressed', String(id === mateTruck?.[0]));
+    const active = room
+      ? multiplayer
+      : def
+        ? challenge
+        : params.has('trailer')
+          ? tow
+          : mateTruck
+            ? withMate
+            : free;
+    for (const b of [free, tow, challenge, multiplayer, withMate])
+      b.setAttribute('aria-pressed', String(b === active));
     drive.querySelector('svg').toggleAttribute('hidden', !!conflict);
     drive.querySelector('span').textContent = conflict ? 'Change challenge' : 'Drive';
     const [title, detail] = def
@@ -552,7 +612,7 @@ export async function chooseVehicle() {
     history.replaceState({ menu: true }, '', url);
   }
 
-  async function setMode(id, room, trailer = false) {
+  async function setMode(id, room, trailer = false, mate = null) {
     if (switching) return;
     switching = true;
     info.textContent = '';
@@ -571,6 +631,8 @@ export async function chooseVehicle() {
     else params.delete('room');
     if (trailer) params.set('trailer', 'boat');
     else params.delete('trailer');
+    if (mate) params.set('mate', mate);
+    else params.delete('mate');
     if (id) params.set('challenge', id);
     else params.delete('challenge');
     if (id || room) params.delete('start');
@@ -605,7 +667,7 @@ export async function chooseVehicle() {
     copy.onclick = async () => {
       if (!input.reportValidity()) return;
       const link = new URL(url);
-      for (const k of ['start', 'vehicle', 'challenge', 'trailer', 'top', 'screen', 'paint'])
+      for (const k of ['start', 'vehicle', 'challenge', 'trailer', 'mate', 'top', 'screen', 'paint'])
         link.searchParams.delete(k);
       link.searchParams.set('room', input.value);
       try {
@@ -670,6 +732,7 @@ export async function chooseVehicle() {
     else if (page === 'lookouts') panel('directions', reverse);
     else if (page === 'directions') panel('modes', direction);
     else if (page === 'rooms') panel('modes', multiplayer);
+    else if (page === 'mates') panel('modes', withMate);
     else if (page !== 'setup')
       panel(
         'setup',
@@ -707,6 +770,8 @@ export async function chooseVehicle() {
   get('load').hidden = true;
   garage.hidden = false;
   drive.focus({ preventScroll: true });
+  if (opened && introsOn() && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    openingFilm(garage, () => drive.focus({ preventScroll: true }));
   function fit() {
     if (garage.classList.contains('postcards')) return;
     garage.style.setProperty(
@@ -833,7 +898,8 @@ export async function chooseVehicle() {
       else if (pressed(0) || pressed(9)) key = 'drive';
       else if (pressed(14) || pad.axes[0] < -0.6) key = 'ArrowLeft';
       else if (pressed(15) || pad.axes[0] > 0.6) key = 'ArrowRight';
-      if (last === 0 && key) {
+      // Asleep under the opening film.
+      if (last === 0 && key && !garage.inert) {
         garage.classList.add('pad');
         action(key, true);
       }
@@ -848,5 +914,5 @@ export async function chooseVehicle() {
     params.set('vehicle', id);
     history.replaceState(null, '', url);
   }
-  return { id, options: params, willysStyle, paint: paintOf() };
+  return { id, options: params, willysStyle, paint: paintOf(), chosen: true };
 }
