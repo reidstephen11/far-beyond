@@ -343,7 +343,7 @@ export function station(scene, obstacles, land, trees) {
   }
   sign(camp.x + 7.4, camp.s + 9.5, 0.3, 'Quandong Station', 'Ten areas  ·  any order');
   sign(-1, -120, 3.3, 'Claypan Circuit', 'Give way to racing trucks');
-  const updates = raceway({
+  const { updates, show } = raceway({
     plate,
     scene,
     obstacles,
@@ -361,7 +361,8 @@ export function station(scene, obstacles, land, trees) {
 
   finish();
   let shown = -1;
-  const settle = (time, c) => {
+  const settle = (time, c, alpha) => {
+    show(c, alpha);
     fan.rotation.z = -time * 0.9;
     head.rotation.y = 0.75 + 0.12 * sin(time * 0.21);
     flags.forEach((f, i) => (f.rotation.y = 0.5 + 0.16 * sin(time * 1.9 + i)));

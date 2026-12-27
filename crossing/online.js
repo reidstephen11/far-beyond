@@ -423,6 +423,8 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     c.anchors.push(...anchors);
     // Its contacts are bumps, not crashes (src/sim/vehicle/vehicle.ts softenPeerPush).
     c.vehicle.softBodies.add(body.handle);
+    // It folds the tyres beside a race circuit too (crossing/trackTyres.js).
+    (c.otherTrucks ??= new Map()).set(body.handle, { body, tuning: t });
     p.proxy = { world, body, anchors, corners };
   }
 
@@ -432,6 +434,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
       if (p.proxy.anchors.includes(c.winch.anchor)) c.winch.detach();
       c.anchors = c.anchors.filter((a) => !p.proxy.anchors.includes(a));
       c.vehicle.softBodies.delete(p.proxy.body.handle);
+      c.otherTrucks.delete(p.proxy.body.handle);
       c.physics.world.removeRigidBody(p.proxy.body);
     }
     p.proxy = null;

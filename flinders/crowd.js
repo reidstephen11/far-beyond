@@ -39,8 +39,9 @@ export function crowd(mesh, shapes) {
     batch.matrixAutoUpdate = false;
     return { batch, limit, last: [], next: [] };
   });
+  let changed = false;
   /** `scale` shortens the distances on slower devices. */
-  return (camera, scale = 1) => {
+  const update = (camera, scale = 1) => {
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
       clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -59,7 +60,7 @@ export function crowd(mesh, shapes) {
     for (const b of batches) {
       const { batch, last, next } = b;
       batch.visible = next.length > 0;
-      if (next.length === last.length && next.every((i, j) => i === last[j])) continue;
+      if (!changed && next.length === last.length && next.every((i, j) => i === last[j])) continue;
       const to = batch.instanceMatrix,
         paint = batch.instanceColor;
       next.forEach((i, j) => {
@@ -79,5 +80,15 @@ export function crowd(mesh, shapes) {
       b.last = next;
       b.next = last;
     }
+    changed = false;
   };
+  /** Put copy `i` somewhere else. Shown from the next call on. */
+  update.move = (i, matrix) => {
+    matrix.toArray(matrices, 16 * i);
+    sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(matrix);
+    sphere.center.toArray(middles, 4 * i);
+    middles[4 * i + 3] = sphere.radius;
+    changed = true;
+  };
+  return update;
 }

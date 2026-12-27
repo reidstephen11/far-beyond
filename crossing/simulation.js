@@ -39,6 +39,7 @@ import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi, nextPressure } from '../src/sim/vehicle/tyrePressure.ts';
 import { stock, mend, work, reportCut } from './tyreWork.js';
 import { shedTyre, stepLostTyres } from './lostTyres.js';
+import { trackTyres, pressTyres, followTyres } from './trackTyres.js';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
@@ -142,6 +143,7 @@ export function create(
   for (const obstacle of obstacles) {
     const {
       terrain,
+      rubber,
       wood,
       part,
       turn,
@@ -166,7 +168,7 @@ export function create(
       anchor,
       topY,
     } = obstacle;
-    if (terrain) continue;
+    if (terrain || rubber) continue;
     if (eye) {
       anchors.push({
         id: 'eye-' + anchors.length,
@@ -339,6 +341,11 @@ export function create(
     tyres: [{}, {}, {}, {}],
     // Tyres that have come right off, lying where they rolled to.
     lostTyres: [],
+    // Marker tyres and tyre walls beside a race circuit.
+    trackTyres: trackTyres(
+      physics,
+      obstacles.filter((o) => o.rubber),
+    ),
     cabinWater: cabinSpaces[id] ? new CabinWater(cabinSpaces[id]) : null,
   };
   stock(c);
@@ -570,9 +577,11 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (jack.state === 'righting') winch.detach();
   if (c.tools.planks.placed.length) c.tools.planks.pressBoards(v, dt);
   c.trailer?.step(dt);
+  pressTyres(c, dt);
   physics.step();
   v.postStep(dt);
   stepLostTyres(c, dt);
+  followTyres(c, sound);
   if (c.trailer) {
     for (const event of c.trailer.postStep(dt)) {
       if (event.type === 'jackknifed' || event.type === 'tipped') sound?.trailerEvent(event.type, 0);
