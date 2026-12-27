@@ -259,7 +259,7 @@ export function drawBoulders(
   scene,
   obstacles,
   material,
-  { list = tors(), middle = line, wetTo = 130, tones = palest } = {},
+  { list = tors(), middle = line, wetTo = 130, tones = palest, stain = 0.35 } = {},
 ) {
   const c = new T.Color(),
     parts = [];
@@ -285,7 +285,7 @@ export function drawBoulders(
           dark,
           0.42 * max(0, 0.25 - up) + 0.16 * max(0, sin(7 * atan2(z + b.s, x - b.x) + 3 * spot) - 0.6),
         );
-      if (wetRock) c.lerp(river, 0.35).multiplyScalar(y < 0.16 ? 0.5 : 0.92);
+      if (wetRock) c.lerp(river, stain).multiplyScalar(y < 0.16 ? 0.5 : 0.92);
       c.multiplyScalar(0.98 - 0.2 * min(1, low / (2.4 * b.ry)));
       rgb.push(c.r, c.g, c.b);
     }

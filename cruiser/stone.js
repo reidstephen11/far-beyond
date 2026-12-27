@@ -39,7 +39,8 @@ export function slabs() {
       block(rest[0], skew, high > 0 ? a : -b, high > 0 ? b : -a, ...rest.slice(1));
     part(0.15 + 0.2 * rnd(), 1.45, s + 0.5, 1.35, 0.1 + 0.08 * rnd(), 0.05 * high);
     part(1.35, 2.7, s + 0.62, 1.7, 0.24 + 0.16 * rnd(), 0.14 * high);
-    part(-1.35, -0.05, s + 0.62, 1.2, 0.03, 0.04 * high);
+    // This one lies further back, so the ground still ramps up at the low corner.
+    part(-1.35, -0.05, s + 1.4, 1.2, 0.03, 0.04 * high);
     part(-2.7, -1.45, s + 0.7, 1.6, 0.13 + 0.1 * rnd(), -0.1 * high);
     if (h > 0.45) part(-0.75, 0.55, s + len * 0.62, 1.1, 0.06, 0);
     part(2.5, 4, s + 0.3 + rnd(), 2, 0.55 + 0.4 * rnd(), 0.25 * high, true);
@@ -135,6 +136,8 @@ export function tors() {
     }
     list.push({ ...b, anchor });
   };
+  // A big rounded boulder marks the mouth of the canyon.
+  add(4.1, 139, 2.1, 1.6, 2.4, 0.42);
   // The way in drops between two big ones, then the track twists through the rest.
   add(-3.9, 31, 1.7, 1.7, 1.9, 0.24, true, 1.75);
   add(3.8, 33.4, 1.5, 1.4, 1.6, 0.24, false, 1.85);

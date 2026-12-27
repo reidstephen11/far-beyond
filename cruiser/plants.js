@@ -412,7 +412,8 @@ export function bush(scene, obstacles, canopy, height, smooth) {
   }
   for (let i = 0; i < 15000; i++) {
     const s = -26 + (end + 60) * rnd(),
-      dry = ramp(290, 400, s);
+      // The creek banks and the tops of the Camp Road cutting stay green.
+      dry = ramp(290, 400, s) * (1 - 0.8 * ramp(300, 318, s) * (1 - ramp(384, 402, s)));
     const u = (rnd() < 0.5 ? -1 : 1) * (width(s) + 0.15 + (9 + 6 * dry) * rnd() ** 1.9);
     const { edge, wet, bed } = section(s)(u);
     if (wet || bed < 6.4 || edge < 0.12 + 0.3 * rnd() || rnd() < 0.75 * jungle(s)) continue;

@@ -23,20 +23,20 @@ const tones = Object.fromEntries(
   Object.entries({
     humus: 0x57422f,
     litter: 0x96704b,
-    moss: 0x66793a,
+    moss: 0x6d8840,
     straw: 0xd2b777,
-    herb: 0xa09a55,
-    earth: 0xa8775a,
-    path: 0xc79c74,
-    clay: 0xb5673f,
-    redClay: 0x96502f,
-    ochre: 0xdc9f62,
-    shale: 0xb3957c,
-    slate: 0x837a78,
-    rust: 0xb57450,
-    rock: 0x8f8a80,
+    herb: 0x93a052,
+    earth: 0xb3936e,
+    path: 0xd0b48c,
+    clay: 0xc39d70,
+    redClay: 0x9c7a58,
+    ochre: 0xd6a263,
+    shale: 0xbcad97,
+    slate: 0x958f86,
+    rust: 0xbd8f62,
+    rock: 0xbab3a6,
     pale: 0xddd0b2,
-    cobble: 0xa9a48f,
+    cobble: 0xb5ada0,
     pool: 0x4f5c40,
   }).map(([k, n]) => [k, new T.Color(n)]),
 );
@@ -72,13 +72,18 @@ export function terrain() {
         0.25 * sin(3.1 * s + 4.3 * x) +
         0.12 * wav;
       const road = 1 - ramp(-0.3, 0.55, edge + 0.3 * mottled);
-      const damp = max(jungle, 0.6 * zone.gorge);
+      const damp = max(jungle, 0.25 * zone.gorge);
+      const green = max(zone.gorge, camp);
       // Off the track: leaf litter and moss in the scrub, straw-coloured grass everywhere else.
       c.copy(t.litter)
         .lerp(t.humus, damp * 0.75)
         .lerp(t.moss, (0.2 + 0.45 * damp) * ramp(-0.3, 0.7, mottled) * ramp(0.3, 2, edge));
       c.lerp(t.herb, 0.55 * (1 - damp) * ramp(-0.6, 0.6, mottled));
-      c.lerp(t.straw, (0.2 + 0.55 * dry) * (1 - damp) * ramp(-0.7, 0.5, mottled + 0.3 * wav));
+      c.lerp(t.herb, 0.5 * green * ramp(0.4, 2, edge));
+      c.lerp(
+        t.straw,
+        (0.2 + 0.55 * dry) * (1 - damp) * (1 - 0.7 * green) * ramp(-0.7, 0.5, mottled + 0.3 * wav),
+      );
       // The slopes further out are greener, under the trees.
       c.lerp(t.moss, 0.38 * dry * ramp(7, 24, edge));
       // Bare faces cut into the hill beside the track.
@@ -131,15 +136,15 @@ export function terrain() {
   return g;
 }
 
-// Grey in the canyon, warmer where the shale has weathered on the tops.
+// Pale granite in the canyon, warmer where the shale has weathered on the tops.
 function tintStone(mesh) {
-  const { position: p, color } = mesh.geometry.attributes,
-    c = new T.Color(),
-    grey = new T.Color(0.98, 1.06, 1.22),
-    warm = new T.Color(1.24, 1.12, 1.08);
+  const { position: p, color } = mesh.geometry.attributes;
   for (let i = 0; i < p.count; i++) {
-    c.fromBufferAttribute(color, i).multiply(-p.getZ(i) > 300 ? warm : grey);
-    color.setXYZ(i, c.r, c.g, c.b);
+    const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)],
+      light = 0.3 * r + 0.59 * g + 0.11 * b,
+      tones = -p.getZ(i) > 300 ? [2.35, 2.1, 1.75] : [3.4, 3.4, 3.3];
+    // Keep a little of the iron staining.
+    color.setXYZ(i, ...[r, g, b].map((n, k) => 0.2 * n + 0.8 * light * tones[k]));
   }
 }
 // Tea-coloured over the stones and olive in the pools.
@@ -148,7 +153,8 @@ const creekWater = [
   [0.16, 0.18, 0.085],
   [0.05, 0.07, 0.036],
 ];
-const boulderTones = [0xa9a498, 0x989287, 0xb7ab97, 0x8b8880].map((n) => new T.Color(n));
+const paleStone = new T.Color(1.4, 1.37, 1.32);
+const boulderTones = [0xcfc4b4, 0xc2b2a6, 0xd8ccb8, 0xada69c].map((n) => new T.Color(n));
 
 export function landscape(scene, sun, canopy, stoneMap) {
   scene.fog = new T.FogExp2(0xc4d2da, 0.0036);
@@ -166,12 +172,18 @@ export function landscape(scene, sun, canopy, stoneMap) {
   const obstacles = [{ terrain: true, points: g.attributes.position.array, indices: g.index.array }];
   const shadeRock = addSandstone(scene, obstacles, g, slabs(), chips(), true);
   tintStone(scene.children.at(-1));
-  drawBoulders(scene, obstacles, new T.MeshLambertMaterial({ vertexColors: true, map: stoneMap() }), {
-    list: tors(),
-    middle: line,
-    wetTo: 135,
-    tones: boulderTones,
-  });
+  drawBoulders(
+    scene,
+    obstacles,
+    new T.MeshLambertMaterial({ vertexColors: true, map: stoneMap(), color: paleStone }),
+    {
+      list: tors(),
+      stain: 0.1,
+      middle: line,
+      wetTo: 135,
+      tones: boulderTones,
+    },
+  );
   const plants = bush(scene, obstacles, canopy, height, gumBark());
   const marks = landmarks(scene, obstacles, height);
   const river = mountainRiver(scene, height, route, {
