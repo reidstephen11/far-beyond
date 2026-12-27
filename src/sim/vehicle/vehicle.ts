@@ -94,7 +94,10 @@ const HANDBRAKE_REGRIP = 0.35;
  */
 const SIDE_DAMPING = 0.72;
 
-/** Rolling back against the selected gear slower than this (m/s), the pedal for that gear is throttle. */
+/**
+ * Rolling against the selected gear faster than this (m/s), pressing the brake/reverse pedal brakes.
+ * Held down since before then, it stays the throttle it was.
+ */
 const SLIP_BACK = 1.5;
 
 /** Rapier's positive steering turns left; our input is + = right. */
@@ -394,6 +397,16 @@ export class Vehicle {
   private readonly wheelContacts: WheelContacts;
   private readonly rawWheelRotation = [0, 0, 0, 0];
   private readonly wheelRotationDelta = [0, 0, 0, 0];
+  /** Wheels held still by the brakes, at any speed. `skid` counts only faster slides. */
+  private readonly brakeLocked = [false, false, false, false];
+  /** The brake/reverse pedal is driving the truck backwards. */
+  private reversing = false;
+  /** The brake/reverse pedal is braking a slip back in a forward gear. */
+  private slipBraking = false;
+  /** Speed crawl control is asking for (m/s), in the selected direction. */
+  private crawlTarget = 0;
+  /** 0..1, how close the drive is to the most the driven tyres can grip. */
+  private driveUse = 0;
   private articulationBlend = 0;
   /** Ground cleared with the shovel: local, temporary, and lost to wheelspin. */
   dugGround: { x: number; z: number; relief: number } | null = null;
@@ -791,7 +804,8 @@ export class Vehicle {
 
     // Throttle / brake / reverse, automatic-style. Accelerating against the way the
     // car is rolling brakes it, unless it is rolling back against the selected gear
-    // (slipping back down a rock): then the throttle fights the roll, as in a real car.
+    // (slipping back down a rock): then the throttle fights the roll, as in a real car, and
+    // wheels without drive roll back freely. The other pedal brakes a fast slip.
     let throttle = 0;
     let brake = 0;
     const inReverse = this.drivetrain.gear < 0;
@@ -804,18 +818,22 @@ export class Vehicle {
       if (b > 0.02) brake = b;
     } else if (f > 0.02 && b > 0.02) brake = Math.max(f, b);
     else if (f > 0.02) {
-      if (this.speed < -0.5 && (inReverse || this.speed < -SLIP_BACK)) brake = f;
+      if (this.speed < -0.5 && inReverse) brake = f;
       else {
         throttle = f;
         reverse = false;
       }
     } else if (b > 0.02) {
-      if (this.speed > 0.5 && (!inReverse || this.speed > SLIP_BACK)) brake = b;
+      const slipped = !inReverse && this.speed < (this.slipBraking ? -0.5 : -SLIP_BACK);
+      if (this.speed > 0.5 && (!inReverse || (this.speed > SLIP_BACK && !this.reversing))) brake = b;
+      else if (slipped) brake = b;
       else {
         throttle = b;
         reverse = true;
       }
     }
+    this.reversing = throttle > 0 && reverse;
+    this.slipBraking = brake > 0 && !inReverse && this.speed < 0;
     // Pressing the pedal (either way) with the engine switched off turns it over first.
     // In the 'clutch' mode it only starts in neutral or with the clutch pressed; Manual has
     // no clutch button, so it starts in any gear (the clutch is worked for the player).
@@ -828,6 +846,7 @@ export class Vehicle {
     if (this.precisionCrawl && throttle > 0) {
       const crawl = t.crawling;
       const target = (throttle * (reverse ? crawl.reverseKmh : crawl.forwardKmh)) / 3.6;
+      this.crawlTarget = target;
       const error = target - this.speed * (reverse ? -1 : 1);
       throttle = Math.max(0, Math.min(1, error * crawl.speedGain));
       // Regulate descents as well as level ground. Driver braking above still has full authority.
@@ -1061,6 +1080,13 @@ export class Vehicle {
         this.wheels[i].spin = this.wheels[j].spin = spin;
       }
     }
+    let used = 0,
+      available = 0;
+    for (let k = four ? 0 : 2; k < 4; k++) {
+      used += Math.abs(this.requests[k]);
+      available += driveCap(k);
+    }
+    this.driveUse = available > 0 ? used / available : 0;
 
     // Brakes.
     const stopped = Math.abs(this.speed) < 0.5;
@@ -1114,6 +1140,7 @@ export class Vehicle {
       // A tyre brakes only as hard as it grips (less on wet ground). Asked for more it
       // locks and skids, gripping less and no longer steering.
       const cap = this.caps[i] * tyreLock.peak;
+      this.brakeLocked[i] = grounded && brake > 0 && bf > cap;
       const lockedUp = grounded && moving && bf > cap;
       w.skid = lockedUp ? Math.abs(this.speed) : 0;
       if (lockedUp) {
@@ -1913,9 +1940,20 @@ export class Vehicle {
                   this.transfer.mode === '2H' ? Math.hypot(vel.x, vel.z) : Math.abs(this.speed),
                 ),
             );
-      const extra = powered ? rate * dt * (this.drivetrain.gear < 0 ? -1 : 1) : 0;
+      const gearSign = this.drivetrain.gear < 0 ? -1 : 1;
+      let extra = powered ? rate * dt * gearSign : 0;
+      // Slipping back in crawl control, driven tyres keep turning at the crawl speed.
+      if (
+        powered &&
+        this.precisionCrawl &&
+        this.speed * gearSign < 0 &&
+        (!hp.front || frontDriven(this.tuning, this.transfer))
+      )
+        extra =
+          smoothstep(0.8, 0.95, this.driveUse) *
+          ((this.crawlTarget * dt * gearSign) / this.tuning.wheelRadius - rolling);
       // The handbrake holds a rear wheel still even while it is off the ground.
-      const held = w.skid > 0 || (this.handSlide === 1 && !hp.front);
+      const held = w.skid > 0 || this.brakeLocked[i] || (this.handbrake && !hp.front);
       this.wheelRotationDelta[i] = held ? 0 : rolling + extra;
       w.turnRate = dt > 0 ? this.wheelRotationDelta[i] / dt : 0;
       w.treadSlip = dt > 0 && !held ? (extra * this.tuning.wheelRadius) / dt : 0;

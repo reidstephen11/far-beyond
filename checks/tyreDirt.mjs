@@ -53,7 +53,12 @@ function thrown(peat, slip, contact = true, soft = 1, surface, depth = 0) {
     phase: 'driving',
     tyres: Array.from({ length: 4 }, (_, i) => ({ x: i * 10, h: 0, s: 0, soft, contact, depth })),
     vehicle: {
-      wheels: Array.from({ length: 4 }, (_, i) => ({ surface, steer: 0, treadSlip: i === 2 ? slip : 0 })),
+      wheels: Array.from({ length: 4 }, (_, i) => ({
+        surface,
+        steer: 0,
+        spin: i === 2 ? 1 : 0,
+        treadSlip: i === 2 ? slip : 0,
+      })),
     },
   };
   for (let i = 0; i < 12; i++) effects(c, dt, 0, 0, 1);
@@ -84,6 +89,8 @@ for (const [peat, soft] of [
   else assert.ok(Math.abs(count(-8) - fast) < 0.2 * fast);
   console.log(peat ? 'peat' : soft ? 'mud' : 'dust', slow, fast);
 }
+// In water too, only the spinning tyre throws any.
+assert.ok(thrown(true, 8, true, 1, S.Mud, 0.2) > 0);
 // Nothing flies through the bodywork. Pieces that would are aimed again, or stop where they hit.
 for (const id of ['bigbronco', 'willys', 'shortie']) {
   const { tuning } = vehicles[id];
