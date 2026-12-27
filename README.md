@@ -162,6 +162,19 @@ On the home network, `npm run dev -- --host` serves the game with its own relay 
 
 Each game simulates only its own truck. The other trucks are drawn about a seventh of a second behind, so a winch sends how much rope is out, and the truck being pulled works out the pull for itself.
 
+## Drive with a mate
+
+Choose **Drive mode → Drive with a mate** and pick their vehicle, or [open the drive directly](https://reidstephen11.github.io/far-beyond/?mate=gq&vehicle=shortie). The computer drives a second truck up Wire Ridge with you. Both trucks have to reach the hut. It works on Wire Ridge, forwards, for now.
+
+The mate follows you and waits when you stop. It sometimes picks a poor line and gets bogged or hung up for real, then backs up for another go or asks for a hand.
+
+- **Help them:** stop ahead of them, 12 to 27 m away, put the handbrake on and press **U** (**MATE** on a phone, Cross/A on a controller). They hook their winch to the back of your truck. If they are in front, winch them back with yours.
+- **Ask for help:** press the same button. From behind, they hook on and pull you back. From in front, they back up and hold while you winch off them.
+- **Trade places:** press **O**, or use Tools. They need you to pull over to get past.
+- **Start them again:** choose **Mate: back to last stop** in Tools. After three failed pulls at one place they give up on it, and the same button sends them round to the next stop.
+
+The mate's truck has its own full simulation (`crossing/mate.js`), joined to yours by the multiplayer code with no network in between. Its driving, and the places it goes wrong, are in `crossing/mateDriver.js`.
+
 ## Local development
 
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
@@ -190,6 +203,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node checks/directLinks.mjs` checks which links go straight to the drive and which open the menu.
 - `node_modules/.bin/vite-node checks/winchRope.mjs` hooks the winch to anchors along a track and checks that the rope never runs through the ground, rocks, trees or timber, then reels in parked trucks. Set `TRACK`, `OBSTACLE` for the Moab climbs and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/mateWinch.mjs` joins two drivers through a pretend relay and winches one truck with the other, and checks that it moves no faster than the winch, waits while the other driver is paused, and is let go when they leave. It also checks that a driver’s retry doesn’t hit the trucks it jumps past.
+- `node_modules/.bin/vite-node checks/mate.mjs` drives Wire Ridge with a computer mate: it takes each poor line and gets past with help, helps the player from behind and in front, and trades places. `ONLY=traps`, `help` or `order` runs one part, `TRAP=1` one place, and `ONLY=whole SEED=4` a complete drive. `LOG=1` prints what the mate says.
 - `node_modules/.bin/vite-node checks/parked.mjs` parks a truck up and down a track, with the handbrake and without, and checks that it doesn’t creep down the slope. Set `TRACK`, `VEHICLE` and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/jammedWheel.mjs` checks that a wheel jammed between two rocks is held by them, not thrown back and forth, for every truck.
 - `node_modules/.bin/vite-node checks/peerCrash.mjs` checks that running into another player’s truck counts as one crash, and that a truck hit on a tyre isn’t thrown.

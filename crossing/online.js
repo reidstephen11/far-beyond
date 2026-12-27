@@ -60,7 +60,13 @@ const FASTEST = 70;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
-export function online({ room, vehicle, paint, scene, server, trip }) {
+/**
+ * `local`: the other driver is the computer, in this same game (crossing/mate.js). Messages then go
+ * straight across after every physics step, timed by the drive itself, with no relay and no delay.
+ * With `local.unseen` nothing is drawn: that end is the computer's own view of the player.
+ */
+export function online({ room, vehicle, paint, scene, server, trip, local }) {
+  const time = local ? local.time : () => performance.now();
   // The published game uses the Cloudflare relay (cloud/relay.js); a local server has its own.
   const origin = server
     ? server.replace(/\/$/, '')
@@ -105,13 +111,14 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
   const KEY = 'far-beyond-online:' + channel;
   let saved = {};
   try {
-    saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+    if (!local) saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
   } catch {}
   const key =
     typeof saved.key === 'string' && /^[a-z0-9]{6,24}$/.test(saved.key)
       ? saved.key
       : Math.random().toString(36).slice(2, 12);
   function remember(more) {
+    if (local) return;
     saved = { ...saved, ...more, key };
     try {
       sessionStorage.setItem(KEY, JSON.stringify(saved));
@@ -128,13 +135,15 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
           found: Number.isInteger(saved.found) ? saved.found : 0,
         }
       : null;
-  const url = `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
+  const url = local
+    ? ''
+    : `${origin}${import.meta.env.BASE_URL}net?room=${encodeURIComponent(channel)}&me=${key}`;
   const peers = new Map();
   // Each change replaces a mark in the list. Send a full, small snapshot on
   // changes and joins, including an empty list on a retry.
   let sentDents = null;
-  let me = null,
-    seat = Number.isInteger(saved.seat) ? saved.seat : 0,
+  let me = local?.me ?? null,
+    seat = local?.seat ?? (Number.isInteger(saved.seat) ? saved.seat : 0),
     c = null,
     status = 'Connecting…',
     full = false,
@@ -142,7 +151,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     lastSend = 0,
     lastSaved = 0,
     safeAt = null,
-    clock = performance.now() - DELAY;
+    clock = time() - (local ? 0 : DELAY);
 
   const chip = document.createElement('div');
   chip.id = 'online';
@@ -151,7 +160,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
   roomLabel.textContent = room;
   const count = document.createElement('span');
   chip.append(roomLabel, count);
-  document.body.append(chip);
+  if (!local) document.body.append(chip);
   const show = () => {
     const all = [...peers.values()].filter((p) => p.vehicle);
     const away = all.filter((p) => p.away).length;
@@ -229,19 +238,26 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     else if (m.k === 's') receive(m);
     show();
   }
-  setInterval(() => {
-    if (ws?.readyState === WebSocket.OPEN) {
-      if (performance.now() - heard > 12000) reconnect();
-      else ws.send('ping');
-    }
-  }, 4000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    // Back on screen: a phone has usually dropped the line while it was in the background.
-    if (!ws || performance.now() - heard > 5000) reconnect();
-  });
-  addEventListener('online', reconnect);
-  connect();
+  if (!local)
+    setInterval(() => {
+      if (ws?.readyState === WebSocket.OPEN) {
+        if (performance.now() - heard > 12000) reconnect();
+        else ws.send('ping');
+      }
+    }, 4000);
+  if (!local)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      // Back on screen: a phone has usually dropped the line while it was in the background.
+      if (!ws || performance.now() - heard > 5000) reconnect();
+    });
+  if (local) {
+    local.hear = handle;
+    resolveReady(true);
+  } else {
+    addEventListener('online', reconnect);
+    connect();
+  }
 
   function retag(p) {
     show();
@@ -289,7 +305,8 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     if (seat !== undefined) p.seat = seat;
     return p;
   }
-  const label = (p) => `Driver ${p.seat + 1}’s ${NAMES[p.vehicle] ?? 'truck'}`;
+  const label = (p) =>
+    local ? `Mate’s ${NAMES[p.vehicle] ?? 'truck'}` : `Driver ${p.seat + 1}’s ${NAMES[p.vehicle] ?? 'truck'}`;
 
   function receive(m) {
     if (!Object.hasOwn(vehicles, m.v)) return;
@@ -310,11 +327,11 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
       p.offset = Infinity;
     }
     // Keep the fastest delivery seen as the gap between their clock and ours.
-    p.offset = Math.min(p.offset, performance.now() - m.t);
+    p.offset = Math.min(p.offset, time() - m.t);
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
-    p.heard = performance.now();
+    p.heard = time();
     p.flats = typeof m.f === 'string' ? m.f : '';
     if (Array.isArray(m.dents)) {
       p.dents = m.dents
@@ -343,6 +360,10 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
 
   function build(p, id) {
     p.vehicle = id;
+    if (local?.unseen) {
+      if (c) addProxy(p);
+      return;
+    }
     const model = new VehicleModel(p.tuning, false, p.colour);
     model.root.traverse((m) => {
       if (m.isMesh) m.castShadow = false;
@@ -549,7 +570,8 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     /** Before each physics step: move the other trucks along their path; feel their winch lines. */
     beforeStep(next, dt) {
       c = next;
-      clock += dt * 1000;
+      // The other truck here has only driven as far as the last step.
+      clock = local ? time() - dt * 1000 : clock + dt * 1000;
       c.towed = false;
       for (const p of peers.values()) {
         if (!p.proxy) continue;
@@ -585,7 +607,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
             dy = from.y - h.y,
             dz = from.z - h.z;
           const d = Math.hypot(dx, dy, dz);
-          if (performance.now() - p.heard > ROPE_FOR) {
+          if (time() - p.heard > ROPE_FOR) {
             // They have left the game or lost the line for good.
             p.winch = p.rope = null;
             p.pull = 0;
@@ -623,6 +645,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     /** Every frame, paused or not: send this truck, draw the others. */
     frame(next, now) {
       c = next;
+      if (local) return;
       const target = now - DELAY;
       clock = Math.abs(target - clock) > 400 ? target : clock + (target - clock) * 0.05;
       if (me && ws.readyState === WebSocket.OPEN && now - lastSend >= SEND_EVERY) {
@@ -651,6 +674,15 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
           found: c.found ?? 0,
         });
       }
+      this.draw(now, clock);
+    },
+    /** After each physics step with a computer mate: tell the other end where this truck is. */
+    tell(next) {
+      c = next;
+      local.send({ ...state(time()), from: me });
+    },
+    /** Draw the others as they were at `at`, on the same clock as their messages. */
+    draw(now, at) {
       for (const p of peers.values()) {
         // Away this long: they are not coming back.
         if (p.away && now - p.away > AWAY_FOR) {
@@ -658,7 +690,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
           continue;
         }
         if (!p.model) continue;
-        const s = sample(p, clock);
+        const s = sample(p, at);
         const root = p.model.root;
         root.visible = p.tag.visible = !!s;
         if (!s) continue;
