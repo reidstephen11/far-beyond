@@ -43,6 +43,8 @@ const FOOT = 0.276;
 /** Where the bonnet's side gap meets the lamps, between the headlamp and the indicator. */
 const CORNER = 0.735;
 const GRILLE = { half: 0.428, top: 0.503, depth: 0.188 };
+/** Height of the bar across the grille, and of the name on it. */
+const BAR = 0.414;
 
 interface Paints {
   white: T.Color;
@@ -337,7 +339,7 @@ function lamps(b: Builder, s: number, surface: Surface, corner: number, { rubber
   b.chain(cut, 0.0022, slate, M.Rubber, Z.Front);
 }
 
-/** Black grille in a painted U, with a small lion badge in the middle. */
+/** Black grille in a painted U, with a painted bar and the maker's name across the middle. */
 function grille(b: Builder, { white, rubber, bright }: Paints) {
   const steps = 32;
   /** The U at a given size: 0 is the opening, and `grow` moves it outwards. */
@@ -402,10 +404,10 @@ function grille(b: Builder, { white, rubber, bright }: Paints) {
     const deep = T.MathUtils.clamp((GRILLE.top - y) / GRILLE.depth, 0, 1);
     return GRILLE.half * Math.sqrt(1 - Math.min(1, deep ** 1.25) ** 2) ** 0.8;
   };
-  // One strong bar through the badge, with finer blades set back above and below it.
+  // A dark strip behind the name, with finer blades set back above and below it.
   for (const [y, size, set] of [
     [0.462, 0.007, 0.026],
-    [0.414, 0.014, 0.014],
+    [BAR, 0.014, 0.014],
     [0.372, 0.007, 0.026],
     [0.34, 0.007, 0.026],
   ]) {
@@ -432,28 +434,147 @@ function grille(b: Builder, { white, rubber, bright }: Paints) {
       to.z += 0.024;
       b.rod(from, to, 0.0052, blade, M.Rubber, Z.Front);
     }
-  const { z } = onNose(0, 0.414);
-  b.block(0, 0.414, z + 0.012, 0.186, 0.052, 0.02, rubber, M.Rubber, Z.Front, 0.006);
-  b.rod(v(0, 0.414, z + 0.02), v(0, 0.414, z - 0.01), 0.067, rubber, M.Rubber, Z.Front);
-  // The badge's face is round, so cut the picture to a circle.
-  const start = b.uvs.length,
-    { l, r, t, d } = artwork('lion'),
-    uv: number[] = [];
+  // The painted bar stops either side of the name, which stands on a thinner dark strip.
+  const gap = 0.176,
+    end = reach(BAR) + 0.004;
+  for (const s of sides) {
+    const row = (dy: number, out: number) =>
+      Array.from({ length: 7 }, (_, i) => {
+        const p = onNose(s * lerp(gap, end, i / 6), BAR + dy);
+        p.z -= out;
+        return p;
+      });
+    const rows = [
+      row(0.015, -0.03),
+      row(0.015, 0.001),
+      row(0.011, 0.005),
+      row(-0.011, 0.005),
+      row(-0.015, 0.001),
+      row(-0.015, -0.03),
+    ];
+    press(b, rows.slice(0, 3), v(0, 1, -1), white);
+    press(b, rows.slice(2, 4), ahead, white);
+    press(b, rows.slice(3), v(0, -1, -1), white);
+    face(
+      b,
+      rows.map((r) => r[0]),
+      v(-s, 0, 0),
+      white,
+    );
+  }
+  holdenName(b, bright);
+}
+
+/** HOLDEN across the middle of the grille, in separate raised letters. */
+function holdenName(b: Builder, colour: T.Color) {
+  const h = 0.048,
+    stroke = 0.0125,
+    space = 0.0095;
+  type Point = [number, number];
+  const outline = (points: Point[]) => new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
+  const oval = (path: T.Path, w: number, inset: number) =>
+    path.absellipse(w / 2, h / 2, w / 2 - inset, h / 2 - inset, 0, Math.PI * 2, inset > 0, 0);
+  /** The D's outline, or the hole in it when `inset` is the width of a stroke. */
+  const bowl = (path: T.Path, w: number, inset: number) => {
+    const r = h / 2 - inset;
+    path.moveTo(inset, inset).lineTo(w - h / 2, inset);
+    path.absarc(w - h / 2, h / 2, r, -Math.PI / 2, Math.PI / 2, false);
+    path.lineTo(inset, h - inset).closePath();
+  };
+  const holed = (draw: (path: T.Path, w: number, inset: number) => void, w: number) => {
+    const shape = new T.Shape(),
+      hole = new T.Path();
+    draw(shape, w, 0);
+    draw(hole, w, stroke);
+    shape.holes.push(hole);
+    return shape;
+  };
+  const t = stroke,
+    low = (h - t) / 2,
+    high = (h + t) / 2;
+  const letters: Record<string, [width: number, make: (w: number) => T.Shape]> = {
+    H: [
+      0.047,
+      (w) =>
+        outline([
+          [0, 0],
+          [t, 0],
+          [t, low],
+          [w - t, low],
+          [w - t, 0],
+          [w, 0],
+          [w, h],
+          [w - t, h],
+          [w - t, high],
+          [t, high],
+          [t, h],
+          [0, h],
+        ]),
+    ],
+    O: [0.053, (w) => holed(oval, w)],
+    L: [
+      0.037,
+      (w) =>
+        outline([
+          [0, 0],
+          [w, 0],
+          [w, t],
+          [t, t],
+          [t, h],
+          [0, h],
+        ]),
+    ],
+    D: [0.048, (w) => holed(bowl, w)],
+    E: [
+      0.039,
+      (w) =>
+        outline([
+          [0, 0],
+          [w, 0],
+          [w, t * 0.85],
+          [t, t * 0.85],
+          [t, low],
+          [w * 0.92, low],
+          [w * 0.92, high],
+          [t, high],
+          [t, h - t * 0.85],
+          [w, h - t * 0.85],
+          [w, h],
+          [0, h],
+        ]),
+    ],
+    N: [
+      0.049,
+      (w) =>
+        outline([
+          [0, 0],
+          [t, 0],
+          [t, h * 0.62],
+          [w - t, 0],
+          [w, 0],
+          [w, h],
+          [w - t, h],
+          [w - t, h * 0.38],
+          [t, h],
+          [0, h],
+        ]),
+    ],
+  };
+  const name = [...'HOLDEN'].map((letter) => letters[letter]);
+  // The truck faces away from +z, so the word starts on its +x side.
+  let x = (name.reduce((sum, [w]) => sum + w, 0) + space * (name.length - 1)) / 2;
   b.slot = M.Paint;
   b.tag = Z.Front;
-  const edge = (i: number) => {
-    const a = (Math.PI * i) / 16;
-    return { x: Math.cos(a), y: Math.sin(a) };
-  };
-  const point = (p: { x: number; y: number }) => v(-p.x * 0.063, 0.414 + p.y * 0.063, z - 0.0115);
-  for (let i = 0; i < 32; i++) {
-    const corners = [{ x: 0, y: 0 }, edge(i), edge(i + 1)];
-    b.tri(point(corners[0]), point(corners[1]), point(corners[2]), new T.Color('white'));
-    for (const p of corners) uv.push(lerp(l, r, (p.x + 1) / 2), lerp(d, t, (p.y + 1) / 2));
+  for (const [w, make] of name) {
+    const { z } = onNose(x - w / 2, BAR);
+    b.push()
+      .translate(x, BAR - h / 2, z + 0.008)
+      .rotate(0, Math.PI, 0);
+    b.geometry(
+      new T.ExtrudeGeometry(make(w), { depth: 0.015, bevelEnabled: false, curveSegments: 8 }),
+      colour,
+    );
+    b.pop();
+    x -= w + space;
   }
-  b.uvs.splice(start, uv.length, ...uv);
-  b.slot = M.Metal;
-  b.push().translate(0, 0.414, z - 0.01);
-  b.geometry(new T.TorusGeometry(0.0655, 0.0042, 6, 28), bright);
-  b.pop();
 }
