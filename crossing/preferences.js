@@ -17,6 +17,7 @@ const defaults = {
   picture: 'medium',
   difficulty: 'assisted',
   gearbox: 'automatic',
+  intros: true,
 };
 const difficulties = {
   assisted: { name: 'Assisted', detail: 'Low range softens the suspension and adds wheel travel.' },
@@ -55,6 +56,7 @@ try {
     options.difficulty = saved.difficulty;
   if (typeof saved.gearbox === 'string' && Object.hasOwn(gearboxes, saved.gearbox))
     options.gearbox = saved.gearbox;
+  if (typeof saved.intros === 'boolean') options.intros = saved.intros;
 } catch {}
 
 // Auto keeps each track's original pixel budget. Only the 3D scene changes resolution.
@@ -104,6 +106,10 @@ panel.innerHTML = `
       <div class="choices">${levels.map((k) => `<button type="button" data-level="${k}">${labels[k]}</button>`).join('')}</div>
       <p id="picture-caption"></p>
     </fieldset>
+    <fieldset><legend>Intros</legend>
+      <div class="choices"><button type="button" data-intros="true">On</button><button type="button" data-intros="false">Off</button></div>
+      <p>The film when the game opens, and the look around before each track.</p>
+    </fieldset>
     <footer><button type="button" id="about-game">About &amp; credits</button><button type="button" id="defaults">Restore defaults</button></footer>
     <p class="save-warning" role="status" hidden></p>
   </section>
@@ -118,6 +124,8 @@ panel.innerHTML = `
     <h3>Rock, rain, starters and birds</h3>
     <p>Rock scraping, rain and starter motors are made from public domain recordings, also from earshot. The kookaburras are a public domain <a href="https://freesound.org/people/Sassaby/sounds/427327/" target="_blank" rel="noopener">recording</a> by Sassaby.</p>
     <p>The magpie is cut and cleaned up from <a href="https://freesound.org/people/digifishmusic/sounds/42189/" target="_blank" rel="noopener">Australian Magpie - Gymnorhina Tibicen - Carroling</a> by digifishmusic, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    <h3>Intro music</h3>
+    <p>Arranged from orchestra recordings in <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 Community Edition</a> and the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, both public domain, with effects from earshot.</p>
     <h3>Software and type</h3>
     <p>Three.js draws the world. Rapier simulates the trucks and terrain. The Barlow Project supplied Barlow, Barlow Condensed and Barlow Semi Condensed. The Oswald Project supplied Oswald.</p>
   </section>`;
@@ -168,6 +176,8 @@ function render() {
   }
   for (const b of panel.querySelectorAll('[data-level]'))
     b.setAttribute('aria-pressed', String(b.dataset.level === options.picture));
+  for (const b of panel.querySelectorAll('[data-intros]'))
+    b.setAttribute('aria-pressed', String(b.dataset.intros === String(options.intros)));
   find('#picture-caption').textContent = captions[options.picture];
   setVolumes(options.masterVolume / 100, options.engineVolume / 100, options.ambienceVolume / 100);
 }
@@ -197,6 +207,8 @@ for (const b of panel.querySelectorAll('[data-difficulty]'))
   b.onclick = () => change({ difficulty: b.dataset.difficulty });
 for (const b of panel.querySelectorAll('[data-gearbox]'))
   b.onclick = () => change({ gearbox: b.dataset.gearbox });
+for (const b of panel.querySelectorAll('[data-intros]'))
+  b.onclick = () => change({ intros: b.dataset.intros === 'true' });
 find('#defaults').onclick = () => change(defaults);
 function showCredits(show) {
   main.hidden = show;
@@ -226,6 +238,13 @@ export const preferences = {
   },
   difficultyName(key) {
     return difficulties[key].name;
+  },
+  get intros() {
+    return options.intros;
+  },
+  /** Master volume, 0 to 1. */
+  get volume() {
+    return options.masterVolume / 100;
   },
   get low() {
     return options.picture === 'low';

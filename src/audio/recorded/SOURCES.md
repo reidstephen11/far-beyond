@@ -36,6 +36,13 @@ The recordings behind them, where earshot names them:
 - `hail-car`: "hail on car windshield windows recorded from inside.flac" by kyles, <https://freesound.org/people/kyles/sounds/635571/>
 - `car_engine-start`: "Big diesel engine" <https://bigsoundbank.com/big-diesel-engine-s0967.html>, "Car, Starting and Departure" <https://bigsoundbank.com/car-starting-and-departure-s0189.html> and "Small gasoline engine" <https://bigsoundbank.com/small-gasoline-engine-s0966.html>, by BigSoundBank (bigsoundbank.com)
 
+## Music
+
+`cue` plays before each track. It is arranged from single notes in the
+[VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) by Sam Gossner
+(both CC0 1.0), with drums from earshot. The script, `score2.py`, is with the project's files in `intro/tools/`. It also makes the
+music for the opening film, `public/intro/`.
+
 ## Birds
 
 Cut from the high quality preview files on freesound, with the rumble and background hiss reduced.

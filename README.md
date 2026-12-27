@@ -66,6 +66,16 @@ Sooty is based on Shaun Whale’s rebuilt 80 Series wagon. The [4WD 24/7 reveal]
 
 The Ranger uses the [Australian Wildtrak V6](https://www.ford.com.au/trucks-and-vans/ranger/wildtrak/) with a custom full-length alloy canopy, rear spare and black wheels. The previews use in-game views from all seven tracks. Read the [track references and driving tests](ridge/references.md).
 
+## Intros
+
+A short film of the FJ40 plays when the game opens, and the camera looks over each track before it swings in behind your own truck. Press any key, tap or press any controller button to skip either one. Turn both off in **Settings → Intros**.
+
+Browsers can keep a page silent until you touch it. The film then starts without sound and offers **Turn on sound**.
+
+Links straight to a drive, Quick Play, retries, reloads and multiplayer rooms have no intro. A challenge link leaves out the film.
+
+The film is `public/intro/opening.mp4`, with a smaller copy for phones. The camera positions for each track are in `crossing/arrivalShots.js`; a track without any goes straight to the truck. Automated browsers skip the intros. Add `?intro` to the address to see them there.
+
 ## Challenges
 
 For a solo run on any track, select **Drive mode → Challenges**, press **C**, or press **R1/RB** on a controller. Tap a run or move with the arrows or D-pad and choose with **Enter** or **Cross/A**. **Esc** or **Circle/B** closes the menu without changing the selection. Choose **Free play** to turn scoring off.
@@ -187,6 +197,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
+- `node checks/intros.mjs` checks when the intros play, that keys, taps and controller buttons skip them without pressing anything underneath, and the switch in Settings.
 - `node checks/directLinks.mjs` checks which links go straight to the drive and which open the menu.
 - `node_modules/.bin/vite-node checks/winchRope.mjs` hooks the winch to anchors along a track and checks that the rope never runs through the ground, rocks, trees or timber, then reels in parked trucks. Set `TRACK`, `OBSTACLE` for the Moab climbs and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/mateWinch.mjs` joins two drivers through a pretend relay and winches one truck with the other, and checks that it moves no faster than the winch, waits while the other driver is paused, and is let go when they leave. It also checks that a driver’s retry doesn’t hit the trucks it jumps past.

@@ -19,6 +19,8 @@ const types = {
   '.html': 'text/html',
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
@@ -142,7 +144,8 @@ app
     });
     const checkTrack = process.env.FBD_CHECK && process.env.FBD_CHECK_TRACK;
     await win.loadURL(
-      local + '/far-beyond/?track=' + (tracks.includes(checkTrack) ? checkTrack : 'glasshouse'),
+      local + '/far-beyond/?track=' + (tracks.includes(checkTrack) ? checkTrack : 'glasshouse') +
+        (process.env.FBD_CHECK ? '&intro=off' : ''),
     );
     if (process.env.FBD_CHECK) {
       const js = (code) => win.webContents.executeJavaScript(code);

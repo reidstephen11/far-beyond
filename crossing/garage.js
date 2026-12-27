@@ -21,6 +21,7 @@ import { returnTrip, lookouts, returnDescription } from './return.js';
 import { route, track } from '../challenges/track.js';
 import { challengeLabel, challengePicker, icon } from '../challenges/picker.js';
 import '../challenges/challenge.css';
+import { introsOn, openingFilm } from './opening.js';
 import { paintPreview } from './paintPreview.js';
 import { paintColours, paintFor, stockPaint } from '../src/data/paintwork.ts';
 
@@ -181,6 +182,9 @@ export async function chooseVehicle() {
     history.replaceState(null, '', url);
   }
   const direct = fleet.find(([id]) => id === params.get('vehicle'));
+  // Coming back from a drive, changing track or reloading the menu doesn't play the opening again. Someone
+  // following an invite or a challenge has a drive in mind already.
+  const opened = !['rig', 'room', 'challenge'].some((k) => params.has(k)) && !history.state?.menu && !offline;
   let willysStyle = chosenTop(params);
   // As with the roof, a link's colour is for this drive and doesn't change the saved one.
   const paints = savedPaint();
@@ -707,6 +711,8 @@ export async function chooseVehicle() {
   get('load').hidden = true;
   garage.hidden = false;
   drive.focus({ preventScroll: true });
+  if (opened && introsOn() && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    openingFilm(garage, () => drive.focus({ preventScroll: true }));
   function fit() {
     if (garage.classList.contains('postcards')) return;
     garage.style.setProperty(
@@ -833,7 +839,8 @@ export async function chooseVehicle() {
       else if (pressed(0) || pressed(9)) key = 'drive';
       else if (pressed(14) || pad.axes[0] < -0.6) key = 'ArrowLeft';
       else if (pressed(15) || pad.axes[0] > 0.6) key = 'ArrowRight';
-      if (last === 0 && key) {
+      // Asleep under the opening film.
+      if (last === 0 && key && !garage.inert) {
         garage.classList.add('pad');
         action(key, true);
       }
@@ -848,5 +855,5 @@ export async function chooseVehicle() {
     params.set('vehicle', id);
     history.replaceState(null, '', url);
   }
-  return { id, options: params, willysStyle, paint: paintOf() };
+  return { id, options: params, willysStyle, paint: paintOf(), chosen: true };
 }
