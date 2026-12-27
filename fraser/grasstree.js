@@ -31,11 +31,7 @@ export function crown() {
       tip = dead ? [0.62, 0.52, 0.3] : [0.38, 0.42, 0.22];
     // The side vector comes from the azimuth, never from dir: deriving it as
     // (-dir.z, 0, dir.x) collapses to zero when a leaf points straight up.
-    const dir = new T.Vector3(
-      sin(theta) * cos(a),
-      cos(theta),
-      sin(theta) * sin(a),
-    ),
+    const dir = new T.Vector3(sin(theta) * cos(a), cos(theta), sin(theta) * sin(a)),
       side = new T.Vector3(-sin(a), 0, cos(a));
     // A strap leaf is a V-groove channel: each ring carries two lifted edges
     // with the crease between them, and the width tapers to a quarter at the
@@ -64,10 +60,18 @@ export function crown() {
     for (let r = 0; r < 3; r++) {
       const [t0, e0, k0, f0] = rings[r],
         [t1, e1, k1, f1] = rings[r + 1];
-      put(e0, t0); put(e1, t1); put(k1, t1);
-      put(e0, t0); put(k1, t1); put(k0, t0);
-      put(k0, t0); put(k1, t1); put(f1, t1);
-      put(k0, t0); put(f1, t1); put(f0, t0);
+      put(e0, t0);
+      put(e1, t1);
+      put(k1, t1);
+      put(e0, t0);
+      put(k1, t1);
+      put(k0, t0);
+      put(k0, t0);
+      put(k1, t1);
+      put(f1, t1);
+      put(k0, t0);
+      put(f1, t1);
+      put(f0, t0);
     }
   }
   const geo = new T.BufferGeometry();
@@ -157,11 +161,7 @@ export function trunk() {
   for (let j = 0; j < 8; j++) {
     const a0 = (j / 8) * 2 * Math.PI,
       a1 = ((j + 1) / 8) * 2 * Math.PI;
-    p.push(
-      0, 1, 0,
-      0.46 * cos(a1), 1, 0.46 * sin(a1),
-      0.46 * cos(a0), 1, 0.46 * sin(a0),
-    );
+    p.push(0, 1, 0, 0.46 * cos(a1), 1, 0.46 * sin(a1), 0.46 * cos(a0), 1, 0.46 * sin(a0));
     for (let i = 0; i < 3; i++) {
       nrm.push(0, 1, 0);
       uv.push(0, 0);

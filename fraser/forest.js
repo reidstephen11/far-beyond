@@ -1,4 +1,5 @@
-import { branchShape, leafSpray } from '../crossing/treeShapes.js';
+import { branchShape, bushClump, leafSpray } from '../crossing/treeShapes.js';
+import { rootMesh } from '../crossing/roots.js';
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { frond, sedge } from '../tasmania/forest.js';
@@ -81,6 +82,7 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     pick = (items) => items[Math.floor(rnd() * items.length)];
   const treeGeo = branchShape(0.66);
   const bark = [treeGeo, new T.MeshLambertMaterial({ name: 'bark', map: barkMap() })];
+  const roots = new T.MeshLambertMaterial({ name: 'roots', map: bark[1].map, vertexColors: true });
   const crown = [
     leafSpray(),
     new T.MeshLambertMaterial({
@@ -90,6 +92,17 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
       side: T.DoubleSide,
     }),
   ];
+  // Low growth further off. One spray that large would have leaves as long as a person.
+  const bush = [bushClump(), crown[1].clone()];
+  bush[1].vertexColors = true;
+  // Pushing through one from the driver's seat would fill the cab with leaves.
+  bush[1].customProgramCacheKey = () => 'thicket';
+  bush[1].onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<3.6) discard;',
+    );
+  };
   // Check every leaf tip against the bend, including the foreshortening on the dunes.
   const tip = new T.Vector3();
   function clearTrack(x, s, w, rotation, side) {
@@ -128,7 +141,8 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
   ];
   // The grass-tree trunk reuses the lit bark material; crowns and scapes
   // carry their own vertex-coloured materials and need the island light too.
-  for (const pair of [bark, crown, palm, tussock, litter, gtCrownPair, gtScapePair]) light(pair[1]);
+  for (const pair of [bark, crown, palm, tussock, litter, gtCrownPair, gtScapePair, bush, [null, roots]])
+    light(pair[1]);
   const patches = [],
     grass = wheelMarks(),
     poles = globalThis.window?.tvConvoy && new T.CylinderGeometry(0.66, 1, 1, 5, 1, true);
@@ -152,9 +166,11 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
     const gtCrowns = scatter(group, gtCrownPair, 96),
       gtTrunks = scatter(group, [gtTrunkGeo, bark[1]], 96),
       gtScapes = scatter(group, gtScapePair, 24, false);
-    group.children[1].customDepthMaterial = canopyShadow;
+    const thicket = scatter(group, bush, 541);
+    group.children[1].customDepthMaterial = group.children.at(-1).customDepthMaterial = canopyShadow;
     // The crown under each spike. Both clear together in front of the truck (crossing/tyreView.js).
-    const spikeCrowns = [];
+    const spikeCrowns = [],
+      rooted = [];
     const place = () => lo + 48 * rnd();
     const branch = (a, b, r, tint) => {
       const dir = b.clone().sub(a),
@@ -183,14 +199,10 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
       branch(knee, fork, r * 0.69, tint);
       if (near) {
         anchor(x, s, r, foot, knee, fork);
-        // Flared buttress roots and thin lianas hang off the mature trees.
-        for (let j = 0; j < 6; j++) {
-          const theta = j * 1.047 + x,
-            reach = r * (1.45 + 1.4 * rnd());
-          const u = x + reach * cos(theta),
-            v = s + reach * sin(theta);
-          branch(point(u, height(u, v) - 0.35, v), point(x, y + r * (2.35 + rnd() * 3), s), r * 0.55, tint);
-        }
+        rooted.push({ x, s, foot, knee, girth: r, bark: tint });
+        // The old roots used this many random numbers. Skip as many, so nothing else moves.
+        for (let j = 0; j < 12; j++) rnd();
+        // Thin lianas hang off the mature trees.
         if (rnd() < 0.6) {
           const hook = point(x + 1.25 * cos(s), y + h * 0.47, s + 1.25 * sin(s));
           const vine = color(0x42572a);
@@ -368,7 +380,7 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         if (forest(m) < 0.28 || !dry(x, s)) continue;
         const w = 3 + 8 * cover(),
           y = height(x, s);
-        leaf(
+        thicket(
           point(x, y + w * 0.23, s),
           w,
           w * 0.84,
@@ -403,9 +415,14 @@ export function rainforest(scene, obstacles, canopy, barkMap, light) {
         const tint = color([0x374e2b, 0x536b32, 0x727e3a, 0x456234, 0x6c8441][j % 5]);
         const rotation = rot(cover() * 6.28, -0.28);
         if (lake || beach) x = clearTrack(x, s, w, rotation, lake ? 1 : -1);
-        leaf(point(x, y, s), w * 1.35, w, w, tint, rotation);
+        thicket(point(x, y, s), w * 1.35, w, w, tint, rotation);
       }
+    if (rooted.length) {
+      const clear = (x, s) => abs(offset(x, s)) > width(metres(s)) - 0.2;
+      group.add(rootMesh(rooted, roots, clear, [], 9043 + lo, height));
+    }
     for (const mesh of [...group.children]) {
+      if (!mesh.isInstancedMesh) continue;
       if (!mesh.count) group.remove(mesh);
       else if (mesh.material === tussock[1]) grass.add(mesh);
       else if (mesh.material === gtScapePair[1]) {

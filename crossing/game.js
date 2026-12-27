@@ -336,7 +336,7 @@ async function play() {
   if (window.tvConvoy) quality?.set(true);
   const updateScenery = (scenery ?? quality)?.update ?? tvScenery(scene);
   // Only the default morning has the light through the mist that makes the leaves slow to draw.
-  if (window.tvConvoy && fraser && !weather) depthFirst(scene, ['canopy', 'fern']);
+  if (!phone && fraser && !weather) depthFirst(scene, ['canopy', 'fern']);
   if (options.get('camera') === 'cockpit') chase.selectPreset('cockpit');
   const climbStart = !recoveryTools && options.get('start') === 'climb' ? 209 : undefined;
   // Where this driver starts: [distance up the track, metres right of its centre line].

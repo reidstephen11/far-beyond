@@ -24,7 +24,8 @@ export function treeRoots(trees, bark, clear, strands = [], ground = trackGround
     meshes.push(rootMesh(near, material, clear, loose, 9043 + key, ground));
   return meshes;
 }
-function rootMesh(trees, material, clear, strands, seed, ground) {
+/** The feet and roots of one group of trees. See treeRoots. */
+export function rootMesh(trees, material, clear, strands = [], seed = 1, ground = trackGround) {
   const light = globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
   const rand = stream(seed),
     sides = light ? 5 : 7;

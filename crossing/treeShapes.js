@@ -104,3 +104,63 @@ export function grassTuft(
   g.setAttribute('color', new T.Float32BufferAttribute(colour, 3));
   return g;
 }
+
+/** A rounded bush of small sprays, lit as one solid shape. About one metre across. */
+export function bushClump(
+  count = globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches ? 15 : 28,
+) {
+  const rand = stream(3307);
+  const position = [],
+    normal = [],
+    uv = [],
+    colour = [],
+    index = [];
+  for (let i = 0; i < count; i++) {
+    // Spread evenly over the top of a dome.
+    const a = i * 2.39996 + rand() * 0.4,
+      high = 0.98 - (1.15 * (i + 0.5)) / count,
+      flat = Math.sqrt(Math.max(0, 1 - high * high));
+    const out = new T.Vector3(Math.cos(a) * flat, high, Math.sin(a) * flat);
+    const middle = out.clone().multiplyScalar(0.48 - 0.8 / Math.sqrt(count) + 0.06 * rand());
+    // Each spray leans back against the dome, with its tips hanging a little.
+    const across = new T.Vector3(-Math.sin(a), 0.5 * (rand() - 0.5), Math.cos(a)).normalize();
+    const face = out
+      .clone()
+      .add(new T.Vector3(rand() - 0.5, 0.5 * rand(), rand() - 0.5))
+      .normalize();
+    const rise = face.cross(across).normalize();
+    const size = (0.8 + 0.24 * rand()) / Math.sqrt(count),
+      first = position.length / 3;
+    for (const [u, v] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      const p = middle
+        .clone()
+        .addScaledVector(across, u * size)
+        .addScaledVector(rise, v * size);
+      position.push(...p);
+      const n = p
+        .clone()
+        .multiplyScalar(1.6)
+        .add(out)
+        .add(new T.Vector3(0, 0.35, 0))
+        .normalize();
+      normal.push(...n);
+      uv.push((u + 1) / 2, (v + 1) / 2);
+      // Shade gathers low down and between the sprays.
+      const shade = 0.5 + 0.62 * Math.min(1, Math.max(0, 0.45 + p.y * 1.5)) + 0.16 * (rand() - 0.5);
+      colour.push(shade, shade, shade * 0.96);
+    }
+    index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(colour, 3));
+  g.setIndex(index);
+  return g;
+}
