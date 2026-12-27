@@ -1512,7 +1512,7 @@ async function play() {
   // building one during the drive holds the picture for up to a second on slower machines.
   await draw.compileAsync(scene, cam);
   // Not before a retry, a reload or a link straight to the drive, and not while friends wait in a room.
-  if (chosen && !net && !offline && introsOn()) {
+  if (chosen && (!net || buddy) && !offline && introsOn()) {
     const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
     await arrival({
       cam,
@@ -1521,6 +1521,7 @@ async function play() {
       weather,
       show(delta, time, at, aim, near) {
         pose(c, delta, 1);
+        buddy?.draw(performance.now(), 1, dt);
         aim();
         // Leaves thin out in front of the truck, but not in the views of the track.
         clearTyres(cam, c, near ? chase.preset : 'cockpit');
