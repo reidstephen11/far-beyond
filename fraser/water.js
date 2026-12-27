@@ -122,7 +122,9 @@ export function water(scene, sun) {
           col+=vec3(1.,.8,.5)*(.32*pow(gloss,22.)+2.1*pow(gloss,340.));
           col=mix(col,vec3(.98,.99,.91),clamp(foam,0.,1.));
           float fog=distance(cameraPosition,w)*density;
+          #ifndef MIST
           col=mix(col,viewFog,1.-exp(-fog*fog*.49));
+          #endif
           gl_FragColor=vec4(col,clamp(opacity+.55*foam,0.,1.));
           #include <colorspace_fragment>
         }`,

@@ -150,7 +150,9 @@ export function pools(scene) {
         float ridge=smoothstep(.032,.24,crest*(.66+chop));
         color=mix(color,mix(vec3(.24,.102,.042),vec3(.86,.64,.37),smoothstep(.56,1.3,chop)),ridge);
         color*=1.-.48*exp(-.76*across*across-.22*along*along)*truck.w;
+        #ifndef MIST
         color=mix(color,vec3(.39,.455,.465),1.-exp(-.00058*distanceToEye*distanceToEye));
+        #endif
         gl_FragColor=vec4(max(vec3(.001),color),1.);
         #include <colorspace_fragment>
       }`,

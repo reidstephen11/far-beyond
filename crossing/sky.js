@@ -6,6 +6,7 @@ import { country } from '../expeditions/route.js';
 import { tas } from '../tasmania/route.js';
 import { glass, line, ends } from '../glasshouse/route.js';
 import { finish, road, ground } from './drive.js';
+import { mistDrift, mistOver, mistSky } from './mist.js';
 
 // Track the ground under each mist bank, including both Glasshouse forks.
 function mistBanks(banks, random) {
@@ -85,6 +86,17 @@ export function weatherView(scene) {
   sky.intensity = diffuse;
   sun.color.setHex(clear ? 0xffefce : 0xdfe8f2);
   sun.intensity = direct;
+  // Creek water has its own shaders. Without this it stayed dark and clear while the banks faded.
+  mistOver(scene, weather);
+  if (id === 'fog') {
+    const dome = mistSky(country ? 1300 : 280);
+    scene.add(dome);
+    const drift = mistDrift(sun, ground, country ? 9 : 5);
+    return (t, c) => {
+      dome.position.set(c.x, c.y, -c.s);
+      drift(t, c);
+    };
+  }
   const air = atmosphere(scene, sun, sky, mistBanks, country ? 1300 : undefined);
   const drops = rain ? showers(scene, rain) : null;
   if (rain && !tas) {

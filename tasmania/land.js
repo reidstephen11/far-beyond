@@ -275,8 +275,8 @@ export function landscape(scene, sun, plants, stoneMap) {
       grass.press(t, c);
       skyWeather?.(t, c);
       water(t, c);
-      // Keep the chase camera, shadows and scenery beyond 99% fog cover.
-      const reach = min(91, 12 + 2.25 / scene.fog.density);
+      // Keep the chase camera, shadows and scenery beyond 99% fog cover. Drifting fog thins out more slowly.
+      const reach = scene.userData.weather?.id === 'fog' ? 91 : min(91, 12 + 2.25 / scene.fog.density);
       for (const { lo, hi, group } of sections) group.visible = c.s > lo - reach && c.s < hi + reach;
       posts(c.s);
       road(Math.round((end + 24 - c.s) * 5));

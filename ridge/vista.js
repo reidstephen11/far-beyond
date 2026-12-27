@@ -186,7 +186,11 @@ function valley(scene) {
         )
         .replace(
           '#include <fog_fragment>',
-          `gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.82,.76,.61),smoothstep(19.,183.,distance(cameraPosition,branchPoint))*.73);`,
+          `#ifdef MIST
+     #include <fog_fragment>
+     #else
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.82,.76,.61),smoothstep(19.,183.,distance(cameraPosition,branchPoint))*.73);
+     #endif`,
         );
   };
   scene.add(trees);
@@ -201,6 +205,7 @@ function valley(scene) {
     new T.Mesh(
       river,
       new T.ShaderMaterial({
+        userData: { outdoors: true },
         uniforms: { time },
         vertexShader: `varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
         fragmentShader: `uniform float time;varying vec3 p;void main(){

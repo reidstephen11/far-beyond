@@ -14,6 +14,7 @@ import { glass, offset } from '../glasshouse/route.js';
 // another truck pulls this truck here; its driver's game is told the line's tension and
 // pulls their truck back along it, so the pull reaches both trucks, one message late.
 import * as T from 'three';
+import { mistOver } from './mist.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
 import { paintFor } from '../src/data/paintwork.ts';
 import { willysFor } from '../src/data/willys.ts';
@@ -339,6 +340,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
       if (m.isMesh) m.castShadow = false;
     });
     model.root.visible = false;
+    mistOver(model.root, scene.userData.weather);
     scene.add(model.root);
     p.model = model;
     if (p.dents) model.applyBodyDamage(p.dents);

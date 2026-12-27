@@ -18,6 +18,7 @@ import { ropeView } from './ropeView.js';
 import { lostTyreView } from './lostTyres.js';
 import { winchCue } from './winchCue.js';
 import { VehicleModel } from '../src/render/vehicleModel.ts';
+import { mistOver } from './mist.js';
 import { boatView } from '../src/render/boatTrailer.ts';
 import { ChaseCamera } from '../src/render/chaseCamera.ts';
 import { vehicles } from '../src/data/vehicles.ts';
@@ -84,6 +85,8 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
       for (const mat of [m.material].flat()) mat.fog = false;
     }
   });
+  // In fog the truck stands in the same air as the ground around it.
+  mistOver(model.root, scene.userData.weather, true);
   markVehicle(model.root);
   scene.add(model.root);
   const flood = cabinSpaces[id] ? cabinView(scene, model.root, cabinSpaces[id]) : null;
@@ -145,6 +148,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
     if (c.trailer) {
       if (!tow) {
         tow = boatView(reflection);
+        mistOver(tow.root, scene.userData.weather, true);
         markVehicle(tow.root);
         scene.add(tow.root);
         chase.towing = true;

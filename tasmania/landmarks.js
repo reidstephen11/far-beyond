@@ -332,6 +332,7 @@ export function landmarks(scene, obstacles) {
   const sea = new T.Mesh(
     new T.PlaneGeometry(248, 166, 155, 125),
     new T.ShaderMaterial({
+      userData: { outdoors: true },
       uniforms: { t: { value: 0 } },
       vertexShader: `varying float h;varying float f;uniform float t;varying vec2 ocean;
     void main(){vec3 p=position;ocean=p.xy;h=sin(p.y*1.48+t*2.8+sin(p.x*.32))+.46*sin(p.y*.7+p.x*.48+t*2.25);p.z=h*.42;
@@ -340,7 +341,11 @@ export function landmarks(scene, obstacles) {
     void main(){
       vec2 a=ocean+vec2(-1.3*t,t);
       float rough=.27*sin(7.*a.y+1.5*cos(2.*a.x))+.16*sin(2.*a.x+13.*a.y)+.19*cos(21.*a.y+sin(6.*a.x));
-      vec3 sea=mix(vec3(.047,.099,.106)+.063*(h+rough),vec3(.71,.82,.85),smoothstep(.71,1.37,h+rough));gl_FragColor=vec4(mix(sea,vec3(.39,.46,.47),f),1.);
+      vec3 sea=mix(vec3(.047,.099,.106)+.063*(h+rough),vec3(.71,.82,.85),smoothstep(.71,1.37,h+rough));
+      #ifndef MIST
+      sea=mix(sea,vec3(.39,.46,.47),f);
+      #endif
+      gl_FragColor=vec4(sea,1.);
     #include <colorspace_fragment>
     }`,
     }),

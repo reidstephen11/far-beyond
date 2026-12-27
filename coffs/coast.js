@@ -13,6 +13,7 @@ export function coast(scene) {
   const ocean = new T.Mesh(
     new T.RingGeometry(19, 362, 148, 4, 0, Math.PI).rotateX(-Math.PI / 2),
     new T.ShaderMaterial({
+      userData: { outdoors: true },
       side: T.DoubleSide,
       uniforms: {
         custom: { value: !!scene.userData.weather },
@@ -39,7 +40,10 @@ export function coast(scene) {
         vec3 col=mix(vec3(.025,.23,.29),vec3(.54,.59,.64),smoothstep(34.,341.,r));
         if(custom){
           float d=length(eye)*density;
-          col=mix(col*(.86+.25*ripple),horizon,1.-exp(-d*d));
+          col*=.86+.25*ripple;
+          #ifndef MIST
+          col=mix(col,horizon,1.-exp(-d*d));
+          #endif
         }else{
           col=mix(col,vec3(.93,.55,.32),smoothstep(265.,365.,r)*.62);
           col*=.86+.25*ripple;
