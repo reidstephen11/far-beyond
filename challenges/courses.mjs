@@ -1,5 +1,5 @@
 // Fast checks for the scoreboard on each track, including all three Glasshouse finishes.
-// Run with TRACK=glasshouse (or coffs, fraser, tasmania, cape, moab, smoko or wire) node_modules/.bin/vite-node challenges/courses.mjs.
+// Run with TRACK=glasshouse (or coffs, fraser, tasmania, cape, moab, smoko, cruiser or wire) node_modules/.bin/vite-node challenges/courses.mjs.
 import assert from 'node:assert/strict';
 const params = new URLSearchParams({ track: process.env.TRACK });
 if (process.env.OBSTACLE) params.set('obstacle', process.env.OBSTACLE);
@@ -15,7 +15,8 @@ const { fraser } = await import('../fraser/route.js');
 const { coffs } = await import('../coffs/route.js');
 const cape = process.env.TRACK === 'cape',
   moab = process.env.TRACK === 'moab',
-  smoko = process.env.TRACK === 'smoko';
+  smoko = process.env.TRACK === 'smoko',
+  cruiser = process.env.TRACK === 'cruiser';
 const obstacle = process.env.OBSTACLE || 'hells-gate';
 const climb = obstacle === 'escalator' ? 'The Escalator' : 'Hell’s Gate';
 function checkClimb(run, c) {
@@ -26,7 +27,7 @@ function checkClimb(run, c) {
   }
 }
 const longTrack = tas || fraser || cape;
-const shortClimb = glass || coffs || moab || smoko;
+const shortClimb = glass || coffs || moab || smoko || cruiser;
 
 const memory = new Map();
 const store = { getItem: (k) => memory.get(k), setItem: (k, v) => memory.set(k, v) };
@@ -54,17 +55,19 @@ assert.equal(
     ? 'Bramwell Junction'
     : smoko
       ? 'The Long Ford'
-      : moab
-        ? climb
-        : coffs
-          ? 'The Dogleg'
-          : fraser
-            ? 'Lake McKenzie'
-            : tas
-              ? 'Tea Tree Dip'
-              : glass
-                ? 'The cutting'
-                : 'Paperbark Crossing',
+      : cruiser
+        ? 'Claw Gorge'
+        : moab
+          ? climb
+          : coffs
+            ? 'The Dogleg'
+            : fraser
+              ? 'Lake McKenzie'
+              : tas
+                ? 'Tea Tree Dip'
+                : glass
+                  ? 'The cutting'
+                  : 'Paperbark Crossing',
 );
 assert.equal(splits.length, points.length);
 assert.equal(Object.keys(challenges).length, 11);
@@ -74,17 +77,19 @@ assert.equal(
     ? 'Telegraph run'
     : smoko
       ? 'Tower run'
-      : moab
-        ? climb
-        : coffs
-          ? 'Spur run'
-          : fraser
-            ? 'Beach run'
-            : tas
-              ? 'Lighthouse run'
-              : glass
-                ? 'Lookout run'
-                : 'Hut run',
+      : cruiser
+        ? 'Telecom run'
+        : moab
+          ? climb
+          : coffs
+            ? 'Spur run'
+            : fraser
+              ? 'Beach run'
+              : tas
+                ? 'Lighthouse run'
+                : glass
+                  ? 'Lookout run'
+                  : 'Hut run',
 );
 // Check the actual garage selection, start, empty tank and saves without driving.
 const { lookouts } = await import('../crossing/return.js');
@@ -291,17 +296,19 @@ assert.ok(
         ? 'cape-'
         : smoko
           ? 'smoko-'
-          : moab
-            ? 'moab-' + obstacle + '-'
-            : coffs
-              ? 'coffs-'
-              : fraser
-                ? 'fraser-'
-                : tas
-                  ? 'tasmania-'
-                  : glass
-                    ? 'glasshouse-0-'
-                    : '') +
+          : cruiser
+            ? 'cruiser-'
+            : moab
+              ? 'moab-' + obstacle + '-'
+              : coffs
+                ? 'coffs-'
+                : fraser
+                  ? 'fraser-'
+                  : tas
+                    ? 'tasmania-'
+                    : glass
+                      ? 'glasshouse-0-'
+                      : '') +
       'hutrun-shortie',
   ),
 );
@@ -315,17 +322,19 @@ for (const id of ['fan', 'leak', 'alternator']) {
     ? 'cape-'
     : smoko
       ? 'smoko-'
-      : moab
-        ? 'moab-' + obstacle + '-'
-        : coffs
-          ? 'coffs-'
-          : glass
-            ? 'glasshouse-1-'
-            : tas
-              ? 'tasmania-'
-              : fraser
-                ? 'fraser-'
-                : '';
+      : cruiser
+        ? 'cruiser-'
+        : moab
+          ? 'moab-' + obstacle + '-'
+          : coffs
+            ? 'coffs-'
+            : glass
+              ? 'glasshouse-1-'
+              : tas
+                ? 'tasmania-'
+                : fraser
+                  ? 'fraser-'
+                  : '';
   const old = 'far-beyond-challenge-' + path + id + '-shortie';
   const record = JSON.stringify({ time: 123, splits: splits.map((_, i) => i) });
   const records = new Map([[old, record]]);

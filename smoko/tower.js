@@ -2,13 +2,13 @@ import { weathered } from '../crossing/weathered.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stream } from '../crossing/fracture.js';
-import { destination, end, line, name as track, rise, stages } from './route.js';
+import * as smoko from './route.js';
 
 const { sin, cos, abs, max, PI } = Math;
 const up = new T.Vector3(0, 1, 0);
 
 // Boxes, poles and roofs share one mesh, with the colour kept in the corners.
-function joinery() {
+export function joinery() {
   const parts = [];
   const paint = (g, colour, shade = 0) => {
     const c = new T.Color(colour),
@@ -47,6 +47,7 @@ function joinery() {
 
 // An old lookout on four braced legs. A lamp has been left on in the cabin.
 function fireTower(scene, obstacles, height) {
+  const { end, line } = smoko;
   const s = end + 9,
     x = line(end) - 8.5,
     y = height(x, s),
@@ -146,6 +147,7 @@ function fireTower(scene, obstacles, height) {
 
 // Someone has already lit the morning fire and put the billy on.
 function camp(scene, obstacles, height) {
+  const { end, line } = smoko;
   const s = end + 8.6,
     x = line(end) + 3.6,
     y = height(x, s),
@@ -237,8 +239,38 @@ function face(name, detail) {
   return new T.MeshLambertMaterial({ map });
 }
 
-/** Signs, start posts and finish flags, facing whichever way the track is being driven. */
-function waymarks(scene, obstacles, height) {
+// Snow poles keep a driver on the crest when the cloud comes over.
+const snowPoles = [
+  [262, 3],
+  [274, 3.1],
+  [287, 3.1],
+  [300, 3],
+  [327, 3.1],
+  [340, -2.9],
+  [353, 2.9],
+  [366, -2.9],
+  [380, 3],
+  [401, 3.2],
+  [434, -3.2],
+  [454, 3.1],
+  [515, -3.6],
+];
+
+/**
+ * Signs, start posts and finish flags, facing whichever way the track is being driven.
+ * `poles` are [station, metres right]. `arrival` is the sign at the finish.
+ */
+export function waymarks(
+  scene,
+  obstacles,
+  height,
+  { destination, end, line, name: track, rise, stages } = smoko,
+  {
+    poles = snowPoles,
+    arrival = [destination, 'Kettle’s on'],
+    side = (i, reverse) => (i === 0 ? (reverse ? -1 : 1) : i === 6 && reverse ? 1 : -1),
+  } = {},
+) {
   const reverse = new URLSearchParams(location.search).get('direction') === 'reverse',
     dir = reverse ? -1 : 1,
     groups = [];
@@ -320,12 +352,11 @@ function waymarks(scene, obstacles, height) {
   for (const [i, h] of stages.entries()) {
     const from = reverse ? (stages[i + 1]?.stop ?? end) : h.stop;
     // Signs stand on the uphill side, well past the front of the start grid.
-    const side = i === 0 ? dir : i === 6 && reverse ? 1 : -1;
-    sign(from + dir * 12, side * 5.1, h.name, track);
+    sign(from + dir * 12, side(i, reverse) * 5.1, h.name, track);
   }
   const finish = reverse ? 10 : end,
     start = reverse ? end : 10;
-  if (!reverse) sign(end + 5.5, -3.2, destination, 'Kettle’s on');
+  if (!reverse) sign(end + 5.5, -3.2, ...arrival);
   for (const d of [-1, 1]) {
     post(place(start, d * 5.4), 2.1);
     const g = place(finish, d * 4.6);
@@ -347,23 +378,7 @@ function waymarks(scene, obstacles, height) {
     panels.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     g.add(new T.Mesh(panels, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
   }
-  // Snow poles keep a driver on the crest when the cloud comes over.
-  for (const [s, a] of [
-    [262, 3],
-    [274, 3.1],
-    [287, 3.1],
-    [300, 3],
-    [327, 3.1],
-    [340, -2.9],
-    [353, 2.9],
-    [366, -2.9],
-    [380, 3],
-    [401, 3.2],
-    [434, -3.2],
-    [454, 3.1],
-    [515, -3.6],
-  ])
-    post(place(s, a), 2.3);
+  for (const [s, a] of poles) post(place(s, a), 2.3);
   return (s) => {
     for (const { s: at, g } of groups) g.visible = abs(at - s) < 110;
   };

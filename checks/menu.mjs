@@ -66,6 +66,7 @@ try {
     ['moab', 'Moab', 'The Escalator', 'escalator'],
     ['flinders', 'Flinders Ranges', 'Five flags'],
     ['smoko', 'Smoko Spur', 'Tower run'],
+    ['cruiser', 'Cruiser Park', 'Telecom run'],
     ['salt', 'Lake Reckoning', 'Salt run'],
     ['kimberley', 'The Kimberley', 'River run'],
     ['glass', 'Glasshouse', 'Lookout run'],
@@ -82,7 +83,7 @@ try {
     const goal = await a.evaluate(async (id) => {
       const { ground } = await import('./crossing/drive.js');
       const path = { tas: 'tasmania', glass: 'glasshouse', fraser: 'fraser', coffs: 'coffs' }[id];
-      const route = ['cape', 'moab', 'flinders', 'smoko', 'salt', 'kimberley'].includes(id)
+      const route = ['cape', 'moab', 'flinders', 'smoko', 'cruiser', 'salt', 'kimberley'].includes(id)
         ? (await import('./expeditions/route.js')).expedition
         : await import('./' + path + '/route.js');
       if (id === 'flinders') {
@@ -130,6 +131,7 @@ try {
         tas: /Breaker Head/,
         flinders: /Back at camp/,
         smoko: /Smoko Tower/,
+        cruiser: /Telecom Hill/,
         salt: /Far Camp/,
         kimberley: /Range Camp/,
         fraser: /Seventy Five Mile Beach/,

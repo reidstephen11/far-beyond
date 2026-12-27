@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Lake Reckoning](https://reidstephen11.github.io/far-beyond/?track=salt) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Cruiser Park](https://reidstephen11.github.io/far-beyond/?track=cruiser) · [Lake Reckoning](https://reidstephen11.github.io/far-beyond/?track=salt) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -74,6 +74,7 @@ All scored runs start at the beginning of the track. A retry from a later stop e
 
 - **Telegraph run** in Cape York ends at camp across Nolan’s Brook. Both approaches at Gunshot count.
 - **Hell’s Gate** and **The Escalator** in Moab each have their own time trial. Finish between the flags at the top of the climb.
+- **Telecom run** at Cruiser Park ends between the flags at the top of Telecom Hill. Any of its three lines counts.
 - **Spur run** at Coffs Harbour ends between the two posts at Pacific Lookout.
 - **Hut run** on Wire Ridge ends at the line hut.
 - **Lookout run** on Glasshouse ends at the first lookout you reach. West Bluff, The Saddle and Fern Hollow have separate records. For Bare hands, try the Jeep on Split Rock. For Open diffs, try the Patrol on West Spur.
@@ -209,7 +210,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 
 Pushing to main publishes the game through GitHub Pages. Use a separate branch for work in progress.
 
-The menu shows the version, such as v0.185.1. A new feature (a track, a vehicle, a new way to play) raises the middle number: change `version` in `package.json` and `package-lock.json` to the next middle number with a zero after it, such as 0.186.0, in the same pull request. Leave it alone for fixes and adjustments. The last number goes up by itself with each change merged to main. Steve decides when the first number changes. Local builds show **Local**.
+The menu shows the version, such as v0.186.1. A new feature (a track, a vehicle, a new way to play) raises the middle number: change `version` in `package.json` and `package-lock.json` to the next middle number with a zero after it, such as 0.187.0, in the same pull request. Leave it alone for fixes and adjustments. The last number goes up by itself with each change merged to main. Steve decides when the first number changes. Local builds show **Local**.
 
 ## Glasshouse playtest
 
@@ -311,6 +312,22 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 | [The Keyhole](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-keyhole) | Granite ledges lead through a narrow split between two boulders. |
 
 Check the ground, river, gaps, starting places and checkpoints with `node_modules/.bin/vite-node checks/smoko.mjs`. `TRACK=smoko` works with `checks/reverse.mjs` and `challenges/courses.mjs`. `TRACK=smoko node_modules/.bin/vite-node checks/places.mjs` parks trucks in every multiplayer restart place, on any track (`REV=1` for the drive back). Steve tests the driving.
+
+## Jimna · Cruiser Park
+
+[Start at the creek](https://reidstephen11.github.io/far-beyond/?track=cruiser&vehicle=shortie) or [come down from Telecom Hill](https://reidstephen11.github.io/far-beyond/?track=cruiser&direction=reverse). This track is inspired by LandCruiser Mountain Park at Jimna in Queensland. It strings the park’s best-known kinds of obstacle together in one drive and finishes under the radio mast, where there is one bar of reception. The layout is made up. See [what came from the real park](cruiser/references.md).
+
+| Practice start | What to look for |
+| --- | --- |
+| [Claw Gorge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=claw-gorge) | Cowah Creek twists between boulders. Feel for the rocks under the water and keep moving through the long pool. |
+| [Cruiser Canyon](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=cruiser-canyon) | Rock steps between broken walls. Each step is higher on one side, and the sides change. |
+| [The Scrub](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=the-scrub) | A rainforest climb with one deep rut wandering up the middle. Keep a wheel on each side. |
+| [Camp Road](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=camp-road) | Banks as high as the roof, ruts that take turns to be the deep one, and a dog-leg. |
+| [Grass Tree Ridge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=grass-tree-ridge) | An open ridge with one big hole on the right and a step in the bedrock. |
+| [The Shale Slide](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=the-shale-slide) | A steep, loose descent with a harder bed of rock across the middle. |
+| [Telecom Hill](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=telecom-hill) | Three lines up: rock steps on the left, deep ruts in the middle or loose shale on the right. |
+
+Check the ground, creek, gaps, starting places and checkpoints with `node_modules/.bin/vite-node checks/cruiser.mjs`. `TRACK=cruiser` works with `checks/reverse.mjs`, `checks/places.mjs` and `challenges/courses.mjs`. The river, stone and signs share code in `smoko/`, so check both tracks after a change there.
 
 ## Moab · Hell’s Revenge
 

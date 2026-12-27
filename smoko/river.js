@@ -1,15 +1,26 @@
 import * as T from 'three';
 import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import { grain } from '../tasmania/grain.js';
-import { channel, creeks, line } from './route.js';
+import * as smoko from './route.js';
+
+// The water over the shallows, in the pools and in the deepest holes.
+const snowmelt = [
+  [0.36, 0.37, 0.22],
+  [0.055, 0.25, 0.19],
+  [0.012, 0.105, 0.095],
+];
+const vec = (v) => `vec3(${v.map((n) => n.toFixed(3))})`;
 
 // A cold, clear mountain river. The pale bed shows through the shallows and the
 // holes go bottle green. White water breaks where it runs thin over the stones.
-export function mountainRiver(scene, height) {
+export function mountainRiver(
+  scene,
+  height,
+  { channel, creeks, line } = smoko,
+  { from = -52, to = 158, wide = 23, sun = [0.62, 0.42, -0.78], tones = snowmelt } = {},
+) {
   const cols = 100,
-    rows = 340,
-    from = -52,
-    to = 158;
+    rows = 340;
   const g = new T.PlaneGeometry(1, 1, cols, rows),
     p = g.attributes.position,
     depth = new Float32Array(p.count),
@@ -20,7 +31,7 @@ export function mountainRiver(scene, height) {
     const start = channel(line(s), s),
       slant = channel(line(s) + 1, s) - start;
     for (let k = 0; k <= cols; k++, i++) {
-      const across = ((k - cols / 2) / cols) * 23;
+      const across = ((k - cols / 2) / cols) * wide;
       const x = line(s) + (across - start) / slant;
       p.setXYZ(i, x, 0, -s);
       depth[i] = Math.max(0, -height(x, s));
@@ -65,11 +76,11 @@ export function mountainRiver(scene, height) {
         vec3 v=normalize(cameraPosition-pt);
         float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
         float d=deep+.16*(a.r-.5);
-        vec3 pool=mix(vec3(.36,.37,.22),vec3(.055,.25,.19),smoothstep(.2,.7,d));
-        pool=mix(pool,vec3(.012,.105,.095),smoothstep(.65,1.35,d));
+        vec3 pool=mix(${vec(tones[0])},${vec(tones[1])},smoothstep(.2,.7,d));
+        pool=mix(pool,${vec(tones[2])},smoothstep(.65,1.35,d));
         vec3 sky=mix(textureCube(reflections,reflect(-v,n)).rgb,vec3(.86,.8,.72),.24);
         vec3 col=mix(pool,sky,.08+.78*fresnel);
-        float glint=pow(max(dot(n,normalize(v+normalize(vec3(.62,.42,-.78)))),0.),240.)*.7;
+        float glint=pow(max(dot(n,normalize(v+normalize(${vec(sun)}))),0.),240.)*.7;
         col+=vec3(1.,.78,.5)*glint*glow;
         // Riffles stand still over the shallow bars while the water runs through them.
         float bar=1.-smoothstep(.16,.46,deep);

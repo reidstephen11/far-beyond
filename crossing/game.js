@@ -12,6 +12,7 @@ import { guide as expeditionGuide } from '../expeditions/guide.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
 import { towerView } from '../smoko/view.js';
+import { hilltopView } from '../cruiser/view.js';
 import * as island from '../fraser/route.js';
 const { fraser } = island;
 import { guide as islandGuide, beachView } from '../fraser/guide.js';
@@ -80,13 +81,15 @@ const finishView = country
   ? ({ kimberley: rangeView, salt: islandView }[country.id] ?? campView)
   : expedition?.id === 'smoko'
     ? towerView
-    : expedition || coffs
-      ? lookout
-      : fraser
-        ? beachView
-        : tas
-          ? headland
-          : overlook;
+    : expedition?.id === 'cruiser'
+      ? hilltopView
+      : expedition || coffs
+        ? lookout
+        : fraser
+          ? beachView
+          : tas
+            ? headland
+            : overlook;
 const knownTracks = [
   ...Object.values(courses).map((course) => course.slug),
   'wire',
@@ -481,7 +484,7 @@ async function play() {
   // Development checks for challenges and trees obscuring the driving camera.
   if (import.meta.env.DEV) {
     window.farBeyondRun = () => c;
-    window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase, updateScenery });
+    window.farBeyondView = () => ({ T, scene, cam, draw, clearTyres, chase, updateScenery, surroundings });
   }
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);

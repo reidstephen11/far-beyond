@@ -33,6 +33,7 @@ const tracks = [
   'moab',
   'flinders',
   'smoko',
+  'cruiser',
   'kimberley',
   'salt',
   'ridge',

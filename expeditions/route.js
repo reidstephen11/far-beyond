@@ -1,6 +1,7 @@
 import * as cape from './cape.js';
 import * as moab from './moab.js';
 import * as smoko from '../smoko/route.js';
+import * as cruiser from '../cruiser/route.js';
 import * as flinders from '../flinders/route.js';
 import * as kimberley from '../kimberley/route.js';
 import * as salt from '../salt/route.js';
@@ -14,13 +15,15 @@ export const expedition = ['cape', 'cape-york', 'capeyork'].includes(selected)
     ? course(moab)
     : selected === 'smoko'
       ? course(smoko)
-      : selected === 'flinders'
-        ? flinders
-        : selected === 'kimberley'
-          ? kimberley
-          : selected === 'salt'
-            ? salt
-            : null;
+      : selected === 'cruiser'
+        ? course(cruiser)
+        : selected === 'flinders'
+          ? flinders
+          : selected === 'kimberley'
+            ? kimberley
+            : selected === 'salt'
+              ? salt
+              : null;
 /** The open track chosen, or null on the ones with a line to follow. */
 export const country = expedition?.open ? expedition : null;
 

@@ -390,7 +390,7 @@ export async function chooseVehicle() {
   function imageSource(course, i = index, style = willysStyle) {
     const [vehicleId] = fleet[i];
     const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
-    if (['cape', 'moab', 'coffs', 'flinders', 'smoko', 'kimberley', 'salt'].includes(course))
+    if (['cape', 'moab', 'coffs', 'flinders', 'smoko', 'cruiser', 'kimberley', 'salt'].includes(course))
       return './garage/' + course + '/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.webp'];
     if (course === 'tas') return imageFor(id);
