@@ -35,7 +35,7 @@ function advice(s, b) {
     return 'The shelf swaps sides. Approach the high end at an angle and winch from above the gap.';
   return 'Follow the firm edge into Fern Hollow. Keep a truck on the high bank to pull the last driver out.';
 }
-export function guide(reset) {
+export function guide(reset, keepDriving) {
   const get = (id) => document.getElementById(id);
   document.title = 'Far Beyond Driven · Glasshouse';
   get('load').textContent = 'FAR BEYOND DRIVEN  /  GLASSHOUSE';
@@ -43,6 +43,10 @@ export function guide(reset) {
   back.textContent = 'Back to the start';
   back.onclick = () => reset(true);
   get('again').after(back);
+  const onward = document.createElement('button');
+  onward.textContent = 'Keep driving';
+  onward.onclick = keepDriving;
+  get('again').after(onward);
   get('retry').title = 'Retry from last stop';
   return {
     approachTip: (c) => approach(c)?.advice,
@@ -59,6 +63,8 @@ export function guide(reset) {
       const b = branch(c.x, c.s);
       const done = c.phase === 'finished';
       back.hidden = done;
+      // Turn back for another driver or the other fork. A scored run is over.
+      onward.hidden = !done || !!c.scored;
       if (done) {
         get('dialog').querySelector('small').textContent = 'Glasshouse   /   ' + names[b];
         get('title').textContent = destinations[b];

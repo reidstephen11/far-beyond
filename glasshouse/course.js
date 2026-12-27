@@ -12,6 +12,9 @@ export function progress(c) {
     c.retryBranch = b;
   }
   c.lookout = c.s >= ends[b];
-  // Free play and multiplayer can turn back. A scored run ends at the first lookout.
-  if (c.lookout && c.stopAtLookout) c.phase = 'finished';
+  // Each lookout is a finish. After Keep driving, that one doesn't end the drive again.
+  if (c.lookout && c.reached !== b) {
+    c.reached = b;
+    c.phase = 'finished';
+  }
 }

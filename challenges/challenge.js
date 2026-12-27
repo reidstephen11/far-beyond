@@ -416,7 +416,7 @@ export function tracker(def, vehicle, store, weather, style) {
     attempt = null;
   function begin(c) {
     run = c;
-    if (glass && !trip) c.stopAtLookout = true;
+    if (glass && !trip) c.scored = true;
     if (country) c.timed = true;
     compare(c);
     def.prepare?.(c, vehicle);
