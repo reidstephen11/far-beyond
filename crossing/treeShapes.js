@@ -3,7 +3,8 @@ import { stream } from './fracture.js';
 
 // The base is buried in the ground or the previous limb. Close the tip
 // with the existing rim so we can spend the saved detail on the leaves.
-export function branchShape(taper) {
+// `straight` keeps the tip centred, for trunks built from several lengths end to end.
+export function branchShape(taper, straight = false) {
   const wood = new T.CylinderGeometry(taper, 1, 1, 8, 1, true);
   const faces = [...wood.index.array];
   for (let i = 1; i < 7; i++) faces.push(0, i, i + 1);
@@ -15,9 +16,9 @@ export function branchShape(taper) {
       z = p.getZ(i);
     const r = 1 + 0.08 * Math.sin(3 * Math.atan2(x, z));
     const tip = p.getY(i) > 0;
-    if (tip) p.setY(i, 0.5 + 0.027 * z + 0.014 * Math.cos(i * Math.PI * 0.75));
-    p.setX(i, x * r + (tip ? 0.12 : 0));
-    p.setZ(i, z * r - (tip ? 0.08 : 0));
+    if (tip && !straight) p.setY(i, 0.5 + 0.027 * z + 0.014 * Math.cos(i * Math.PI * 0.75));
+    p.setX(i, x * r + (tip && !straight ? 0.12 : 0));
+    p.setZ(i, z * r - (tip && !straight ? 0.08 : 0));
   }
   return wood;
 }
