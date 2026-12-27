@@ -193,6 +193,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/parked.mjs` parks a truck up and down a track, with the handbrake and without, and checks that it doesn’t creep down the slope. Set `TRACK`, `VEHICLE` and `EVERY` for the metres between tests.
 - `node_modules/.bin/vite-node checks/jammedWheel.mjs` checks that a wheel jammed between two rocks is held by them, not thrown back and forth, for every truck.
 - `node_modules/.bin/vite-node checks/peerCrash.mjs` checks that running into another player’s truck counts as one crash, and that a truck hit on a tyre isn’t thrown.
+- `node_modules/.bin/vite-node checks/trailerCrash.mjs` checks that clipping a post with the boat trailer stops the truck instead of throwing it back.
 - With the development server running, `node checks/restarts.mjs` checks that churned ground survives a reload and a checkpoint retry, and clears on a full restart.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
 - `node_modules/.bin/vite-node checks/tyreDirt.mjs` checks dirt thrown by a spinning tyre, grip lost on churned ground and churn restored from a saved checkpoint. With the development server running, `node checks/tyreMotion.mjs` checks that the sidewalls stay unmarked and that a smooth sleeve covers the tread blocks when the wheel spins fast, so they cannot appear to crawl.

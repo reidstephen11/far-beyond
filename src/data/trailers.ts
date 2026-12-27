@@ -230,6 +230,10 @@ export const trailerTuning = {
   chockForce: 6000,
   /** A wheel's spring compressing this fast (m/s) is a hit the box bangs on. */
   bumpSpeed: 1.2,
+  /** The rig slowed this much (m/s) in one step has run the trailer into something. */
+  crashDeltaV: 1,
+  /** Share of its speed the rig may bounce back with. */
+  crashBounce: 0.1,
 };
 
 /** A 200 L steel drum: 585 mm across and 880 mm tall, 18 kg empty. */

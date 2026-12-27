@@ -72,6 +72,8 @@ export class Trailer {
   private readonly rawRotation: number[];
   private readonly tmp = v3();
   private readonly tmpB = v3();
+  /** How this body and the towing vehicle's moved before the physics step, for `absorb`. */
+  private readonly before = [0, 1].map(() => ({ lin: v3(), ang: v3() }));
   /** Yaw inertia about the coupling, load and all (kg·m²). */
   private yawInertia = 0;
 
@@ -327,6 +329,67 @@ export class Trailer {
     c.updateVehicle(dt, this.physics.R.QueryFilterFlags.EXCLUDE_SENSORS, WHEEL_FILTER);
     this.addRollTorque();
     this.water(dt);
+    this.rig().forEach((body, i) => {
+      Object.assign(this.before[i].lin, copy(body.linvel()));
+      Object.assign(this.before[i].ang, copy(body.angvel()));
+    });
+  }
+
+  /** The trailer, and the vehicle towing it. */
+  private rig(): RAPIER.RigidBody[] {
+    return this.hitchedTo ? [this.body, this.hitchedTo.body] : [this.body];
+  }
+
+  /**
+   * The trailer running into something. With two heavy bodies on one hitch the contact solver can push
+   * far too hard, and throw both back as fast as they came. Keep only as much of the step as stops them,
+   * and a little bounce. Call right after the physics world steps, before `Vehicle.postStep`.
+   */
+  absorb(): void {
+    if (!this.hitchedTo) return;
+    const rig = this.rig();
+    const was = v3(),
+      now = v3();
+    let mass = 0;
+    rig.forEach((body, i) => {
+      const m = body.mass(),
+        lin = body.linvel();
+      mass += m;
+      for (const k of ['x', 'z'] as const) {
+        was[k] += m * this.before[i].lin[k];
+        now[k] += m * lin[k];
+      }
+    });
+    const dx = (now.x - was.x) / mass,
+      dz = (now.z - was.z) / mass;
+    const size = Math.hypot(dx, dz);
+    if (size < trailerTuning.crashDeltaV || !this.hitSomething()) return;
+    // Along the push: the speed they arrived at, and what the step sent them back with.
+    const arrived = -(was.x * dx + was.z * dz) / (mass * size);
+    const most = Math.max(0, arrived) * (1 + trailerTuning.crashBounce);
+    if (arrived <= 0 || size <= most) return;
+    const share = most / size;
+    rig.forEach((body, i) => {
+      const { lin, ang } = this.before[i];
+      body.setLinvel(mix(lin, body.linvel(), share), true);
+      body.setAngvel(mix(ang, body.angvel(), share), true);
+    });
+  }
+
+  /** Is the trailer pressed against anything but the vehicle towing it? */
+  private hitSomething(): boolean {
+    const world = this.physics.world;
+    let hit = false;
+    for (let i = 0; i < this.body.numColliders() && !hit; i++) {
+      const own = this.body.collider(i);
+      world.contactPairsWith(own, (other) => {
+        if (hit || other.parent()?.handle === this.hitchedTo?.body.handle) return;
+        world.contactPair(own, other, (m) => {
+          for (let k = 0; k < m.numContacts(); k++) if (m.contactImpulse(k) > 0) hit = true;
+        });
+      });
+    }
+    return hit;
   }
 
   /** How far down each wheel stands in soft ground or in the truck's tracks (m). It leaves its own as well. */
@@ -651,6 +714,14 @@ export function clearPoseBehind(
       }
     }
   return best;
+}
+
+function copy(v: Vec3): Vec3 {
+  return { x: v.x, y: v.y, z: v.z };
+}
+
+function mix(a: Vec3, b: Vec3, t: number): Vec3 {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
 }
 
 function axis(x: number, y: number, z: number, angle: number): Quat {
