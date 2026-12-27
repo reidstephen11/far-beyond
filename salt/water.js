@@ -115,7 +115,9 @@ export function water(scene, land, sun) {
         float alpha=smoothstep(0.,.03,d)*max(cover,froth);
         float air=1.-exp(-thick*thick*eye*eye);
         air=max(air,smoothstep(700.,1230.,eye));
+        #ifndef MIST
         c=mix(c,haze,air);
+        #endif
         gl_FragColor=vec4(c,clamp(max(alpha,air*step(.01,d)),0.,1.));
         #include <colorspace_fragment>
       }`,

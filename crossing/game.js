@@ -4,6 +4,7 @@ import { guide as riverGuide, rangeView } from '../kimberley/guide.js';
 import { guide as saltGuide, islandView } from '../salt/guide.js';
 import { willysFor } from '../src/data/willys.ts';
 import { forecast, wetness } from './weather.js';
+import { mistOver } from './mist.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
 import { markerView } from './markerPosts.js';
@@ -476,6 +477,7 @@ async function play() {
   }
   holdUpdatesWhile(() => c.phase !== 'ready');
   const tracks = trail(scene);
+  mistOver(scene, weather);
   touch.el.inert = false;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

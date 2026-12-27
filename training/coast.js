@@ -40,7 +40,9 @@ uniform float clock;uniform sampler2D grain;varying float swell;varying vec3 p;v
     vec3 eye=normalize(cameraPosition-p);
     float light=pow(max(0.,dot(reflect(-eye,normalize(vec3(ripple*.48,1.,b.g*.72))),normalize(vec3(-.71,.51,-.48)))),70.);
     water=mix(water,vec3(.9,.98,.93),clamp(froth+.22*b.b+wakeFoam(swell,p.xz,d,clock,clamp(b.g*3.,-1.,1.)),0.,1.))+light*.84;
+    #ifndef MIST
     water=mix(water,vec3(.61,.78,.81),smoothstep(28.,105.,distance(cameraPosition,p)));
+    #endif
     gl_FragColor=vec4(water,.71+.27*smoothstep(.0,.29,depth));
     #include <colorspace_fragment>
    }`,

@@ -217,7 +217,8 @@ const valley = { mist: new T.Color(0xd3cbbb), density: 0.0085, sun: 3.7, sky: 2.
 const summit = { mist: new T.Color(0xeccdb4), density: 0.0032, sun: 4.9, sky: 2.05 };
 
 export function dawn(scene, sun) {
-  const custom = !!scene.userData.weather;
+  const custom = !!scene.userData.weather,
+    fog = scene.userData.weather?.id === 'fog';
   const hemi = scene.children.find((o) => o.isHemisphereLight);
   const uniforms = {
     veil: { value: 1 },
@@ -251,7 +252,8 @@ export function dawn(scene, sun) {
     uniforms.clock.value = t;
     uniforms.veil.value = 1 - up;
     hills.visible = top.visible = up > 0.002;
-    shroud.visible = up < 0.998;
+    // Chosen fog has its own sky (crossing/mist.js).
+    shroud.visible = up < 0.998 && !fog;
     shroud.material.opacity = 0.92 * (1 - up);
     shroud.position.set(c.x, height, -c.s);
     hills.position.set(c.x, 0, -c.s);
