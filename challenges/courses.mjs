@@ -235,9 +235,18 @@ for (const def of Object.values(challenges)) {
       if (glass) {
         c.s = ends[b];
         c.x = line(c.s, b);
-        const free = { ...c, stopAtLookout: false };
+        const free = { ...c, scored: false };
+        progress(free);
+        assert.equal(free.phase, 'finished');
+        // Keep driving: the same lookout doesn't end it twice, another one does.
+        free.phase = 'driving';
         progress(free);
         assert.equal(free.phase, 'driving');
+        const other = (b + 1) % ends.length;
+        free.s = ends[other];
+        free.x = line(free.s, other);
+        progress(free);
+        assert.equal(free.phase, 'finished');
         progress(c);
       } else c.phase = 'finished';
       const event = run.update(c);

@@ -213,7 +213,9 @@ async function play() {
                 : training
                   ? trainingGuide
                   : null;
-  const guide = trip ? returnGuide(trip, reset) : forwardGuide?.(reset, travel, id, weather?.id);
+  const guide = trip
+    ? returnGuide(trip, reset)
+    : forwardGuide?.(reset, glass ? keepDriving : travel, id, weather?.id);
   const sectionDialog = guide?.dialog ?? (run ? fieldControls() : null);
   sound.setVehicle(id);
   $('rig').textContent = {
@@ -848,6 +850,13 @@ async function play() {
     if (c.timed) return;
     c.retryAt = stop;
     reset();
+  }
+  /** Glasshouse only: carry on from a lookout after finishing there. */
+  function keepDriving() {
+    if (c.phase !== 'finished') return;
+    c.phase = 'driving';
+    bucket = 0;
+    dialog();
   }
   function pause() {
     if (menu) {
