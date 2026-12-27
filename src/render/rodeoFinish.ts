@@ -10,7 +10,6 @@ const sheet = {
   right: [8, 95, 1008, 77],
   lx: [8, 182, 130, 76],
   plate: [161, 183, 478, 158],
-  lion: [664, 185, 344, 344],
   flap: [8, 362, 618, 131],
   speed: [8, 511, 240, 240],
   rpm: [261, 511, 240, 240],
@@ -86,40 +85,6 @@ export function rodeoFinish(material: T.MeshPhysicalMaterial) {
     lettering('QUEENSLAND  ·  SUNSHINE STATE', 19, 147, 440, 19, '#781c28');
   });
   print('flap', () => lettering('H O L D E N', 52, 104, 514, 78, chrome, '900'), ink);
-  // Silver lion and stone in the circular grille emblem, facing the driver's side.
-  print(
-    'lion',
-    (w) => {
-      c.translate(w, 0);
-      c.scale(-1, 1);
-      c.strokeStyle = chrome;
-      c.lineWidth = 15;
-      c.beginPath();
-      c.arc(172, 172, 156, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = chrome;
-      c.fill(
-        new Path2D(
-          'M40 186 Q60 96 143 65 L134 43 175 61 201 55 218 78 269 97 256 125 201 120 222 141 248 140 240 159 195 156 161 127 Q151 159 184 184 L263 181 286 201 265 218 245 202 159 215 121 191 Q123 234 175 257 L139 261 187 299 Q87 284 57 206 L87 226 74 167 114 116 67 139Z',
-        ),
-      );
-      c.beginPath();
-      c.arc(230, 249, 42, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = ink;
-      c.fill(new Path2D('M181 80 L208 88 196 95Z'));
-      // Locks of the mane, and the folds of the shoulder and haunch.
-      c.strokeStyle = ink;
-      c.lineWidth = 5;
-      c.lineCap = 'round';
-      c.stroke(
-        new Path2D(
-          'M151 84 Q118 98 92 128 M160 104 Q122 116 99 150 M158 124 Q128 134 112 168 M150 142 Q134 152 128 180 M116 200 Q92 222 104 256 M196 170 Q222 176 246 194',
-        ),
-      );
-    },
-    ink,
-  );
   print('headlamp', headlampGlass, '#c9d0d3');
   print('indicator', indicatorGlass, '#d6dbdd');
   for (const key of ['speed', 'rpm'] as const)
