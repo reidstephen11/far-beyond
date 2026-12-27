@@ -56,6 +56,8 @@ export function depthFirst(scene, names) {
     first.renderOrder = mesh.renderOrder - 0.5;
     // Distant plants change shape. Follow the lit mesh.
     Object.defineProperty(first, 'geometry', { get: () => mesh.geometry });
+    // Sections out of reach are hidden while driving.
+    Object.defineProperty(first, 'visible', { get: () => mesh.visible, set() {} });
     mesh.parent.add(first);
   }
 }

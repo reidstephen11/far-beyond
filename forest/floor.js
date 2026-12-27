@@ -58,8 +58,17 @@ const paint = (keep, bank) => `
     vec3 dX=dFdx(floorAt), dY=dFdy(floorAt);
     vec2 uv=floorAt.xz, dx=dX.xz, dy=dY.xz;
     vec3 wide=texture2D(floorGrit,uv*.013).rgb;
+    #ifdef FLOOR_LITE
+      // These only shape the pictures, which stop at the reach.
+      vec3 mid=vec3(.5), near=vec3(.5);
+      if(away<floorReach) {
+        near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
+        mid=near.gbr*.35+wide.brg*.65;
+      }
+    #else
     vec3 mid=texture2D(floorGrit,uv*.071+wide.rg*.1).rgb;
     vec3 near=texture2D(floorGrit,uv*.37).rgb;
+    #endif
     float ragged=(mid.g-.5)*.9+(near.g-.5)*.7;
     // Seen from above, the pictures would stretch down a steep bank. Lay them against its face instead.
     vec3 face=abs(normalize(floorFacing));
