@@ -19,7 +19,7 @@ export function depthFirst(scene, names) {
       // Leave as soon as the gaps between the leaves are cut out.
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <alphatest_fragment>',
-        '#include <alphatest_fragment>\ngl_FragColor = vec4(0.0);\nreturn;',
+        '#include <alphatest_fragment>\ngl_FragColor = vec4(0.0, 0.0, 0.0, diffuseColor.a);\nreturn;',
       );
     };
     depth.colorWrite = false;
@@ -34,6 +34,8 @@ export function depthFirst(scene, names) {
         .replace('#include <alphatest_fragment>', '')
         .replace(/\bdiscard;/g, '{}');
     };
+    // Soft edges are cut into the depth too. The lit pass fills whatever is left.
+    material.alphaToCoverage = false;
     material.depthFunc = EqualDepth;
     material.depthWrite = false;
     material.needsUpdate = true;

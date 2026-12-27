@@ -322,7 +322,8 @@ function plants(scene, obstacles, populate, maps = {}) {
     knee.z += 0.2 * cos(x * 3);
     const girth = h * 0.026 * (trim?.girth ?? 1);
     branch(foot, knee, girth, bark);
-    branch(knee, fork, h * 0.014, bark);
+    // As wide as the top of the length below, so no step shows where they meet.
+    branch(knee, fork, girth * 0.65, bark);
     if (!glass && abs(x) < 14 && !trim?.removeStub)
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
     const tint = C(
