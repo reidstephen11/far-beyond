@@ -202,7 +202,7 @@ export function barkPicture() {
     };
   };
   const warp = noise(5, 9),
-    ridge = noise(15, 3),
+    ridge = noise(15, 2),
     strand = noise(56, 7),
     fibre = noise(170, 20),
     patch = noise(6, 6),
@@ -213,9 +213,9 @@ export function barkPicture() {
       const bent = x + (warp(x, y) - 0.5) * w * 0.055;
       const r = 1 - Math.abs(2 * ridge(bent, y) - 1),
         s = strand(bent, y),
-        crack = Math.min(1, Math.max(0, (r - 0.8) * 6)) * (0.4 + s);
+        crack = Math.min(1, Math.max(0, (r - 0.84) * 6)) * (0.45 + 0.35 * s);
       height[y * w + x] =
-        0.5 * s + 0.24 * fibre(bent, y) + 0.12 * fleck(x, y) + 0.2 * patch(x, y) - 0.75 * crack;
+        0.5 * s + 0.24 * fibre(bent, y) + 0.12 * fleck(x, y) + 0.2 * patch(x, y) - 0.62 * crack;
     }
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {

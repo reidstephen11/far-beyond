@@ -33,6 +33,7 @@ import { width } from '../playground/course.js';
 import { buildSoil, puddles } from '../playground/terrain.js';
 import { outcrops } from '../playground/rocks.js';
 import { banks } from './banks.js';
+import { treeRoots } from './roots.js';
 import * as T from 'three';
 import { ground, road, river, smooth, clamp, finish } from './drive.js';
 import { withinShelf } from './sandstone.js';
@@ -319,7 +320,8 @@ function plants(scene, obstacles, populate, maps = {}) {
     const knee = foot.clone().lerp(fork, 0.47);
     knee.x += 0.19 * sin(s * 6);
     knee.z += 0.2 * cos(x * 3);
-    branch(foot, knee, h * 0.026 * (trim?.girth ?? 1), bark);
+    const girth = h * 0.026 * (trim?.girth ?? 1);
+    branch(foot, knee, girth, bark);
     branch(knee, fork, h * 0.014, bark);
     if (!glass && abs(x) < 14 && !trim?.removeStub)
       branch(knee, knee.clone().add(new T.Vector3(0.7 * sin(x), 0.78, 0.75 * cos(x))), 0.068, bark);
@@ -392,7 +394,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     }
     if (populate || abs(x) < (ridge ? 36 : 22)) {
       const tie = foot.clone().lerp(knee, Math.min(1, 1.12 / (knee.y - foot.y)));
-      obstacles.push({ x, s, tree: true, r: h * 0.023, tie, foot, knee, fork });
+      obstacles.push({ x, s, tree: true, r: h * 0.023, tie, foot, knee, fork, girth, bark });
     }
   }
   // Leaves alone, close to the ground. Nothing solid, and no random numbers used.
@@ -411,7 +413,15 @@ function plants(scene, obstacles, populate, maps = {}) {
       );
     }
   };
-  if (populate) return populate(gum, rnd, shrub);
+  if (populate) {
+    const planted = populate(gum, rnd, shrub);
+    if (!tas) {
+      const beside = (x, s) => abs(glass ? offset(x, s) : x - road(s));
+      const close = obstacles.filter((tree) => tree.girth && beside(tree.x, tree.s) < 13);
+      scene.add(...treeRoots(close, maps.bark, (x, s) => beside(x, s) > 3, [], maps.height));
+    }
+    return planted;
+  }
   if (ridge) forest(gum, rnd);
   else if (training) {
     for (let i = 0; i < 980; i++) {
@@ -475,7 +485,7 @@ function plants(scene, obstacles, populate, maps = {}) {
       ])
         gum(x, s, h);
   }
-  banks(scene, obstacles, branch);
+  banks(scene, obstacles, maps.bark);
   // The old tuft used this many random numbers.
   skip(39);
   const cover = ridge ? 11000 : 0;
