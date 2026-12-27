@@ -84,10 +84,11 @@ function rockMaterial(albedo, broad, normalMap, axle) {
         '#include <begin_vertex>\n wear=patina; rock=position;',
       );
     shader.fragmentShader =
-      'uniform vec4 axle; uniform sampler2D fleck, broad; varying vec3 wear; varying vec3 rock;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
+      'vec3 sandTilt=vec3(0.); uniform vec4 axle; uniform sampler2D fleck, broad; varying vec3 wear; varying vec3 rock;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
       vec2 uvRock=vMapUv;
       vec3 stone=texture2D(map,uvRock).rgb;
       float small=dot(stone,vec3(.22,.66,.12));
@@ -118,6 +119,11 @@ function rockMaterial(albedo, broad, normalMap, axle) {
       base*=1.-.23*stain;
       float sand=smoothstep(.24,.76,wear.g+warp.g*1.22+1.3*chips.r+.55*(mineral-.62)+mass.r);
       base=mix(base,vec3(.76,.37,.143)*(.26+grain+.8*warp.r+.62*fine.b+.74*chips.r),sand);
+      // The wind leaves ripples where the sand lies deepest.
+      float waves=rock.z*31.+rock.x*9.+warp.r*16.+mass.g*9.+1.7*sin(rock.x*.8-rock.z*.5);
+      float blown=smoothstep(.55,1.,sand)*smoothstep(-.16,.12,mass.b+warp.g*.6)*(1.-smoothstep(.6,2.8,fwidth(waves)));
+      base*=1.+.07*sin(waves)*blown;
+      sandTilt=vec3(.28,0.,.96)*cos(waves)*.26*blown+vec3(chips.r,0.,chips.b)*.7*sand;
       float rubbed=wear.r*(1.+.89*chips.r+.65*fine.g+warp.g*.7+1.18*(mineral-.64));
       float rubber=smoothstep(.18,1.04,rubbed+.43*chips.b+.48*fine.b+warp.r*.23);
       vec3 charcoal=vec3(.083,.067,.058)*(.12+.92*small+.55*mineral+1.02*warp.g+.51*fine.g+.63*chips.r);
@@ -126,7 +132,12 @@ function rockMaterial(albedo, broad, normalMap, axle) {
       float gap=length(max(vec2(0.),abs(vec2(dot(delta,axle.wz*vec2(1.,-1.)),dot(delta,axle.zw)))-vec2(.54,1.1)));
       diffuseColor.rgb=base*wear.b*mix(.21,1.,smoothstep(.03,1.1,gap));
       `,
-      );
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+        normal=normalize(normal-(viewMatrix*vec4(sandTilt,0.)).xyz);`,
+        );
   };
   return mat;
 }

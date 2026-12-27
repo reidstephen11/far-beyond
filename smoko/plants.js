@@ -2,7 +2,9 @@ import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { barkByLength, softLeaves } from '../crossing/leafPicture.js';
 import { branchShape, leafSpray } from '../crossing/treeShapes.js';
+import { treeRoots } from '../crossing/roots.js';
 import { frond, sedge } from '../tasmania/forest.js';
+import { light } from '../forest/floor.js';
 import { ramp } from '../expeditions/profile.js';
 import { end, line, section, stages, width } from './route.js';
 
@@ -162,6 +164,7 @@ export function forest(scene, obstacles, canopy, height, bark) {
   function spray(at, w, colour, turn, pitch = 0) {
     leaf.add(at.x, at.y, at.z, w, w * 0.76, w, colour, rot(pitch + 0.8 * (rnd() - 0.5), turn, rnd() - 0.5));
   }
+  const rooted = [];
   // The line of sight from the driver to the winch tie follows the lower trunk.
   function anchor(x, s, r, foot, knee, fork) {
     if (abs(x - line(s)) > 26) return;
@@ -220,6 +223,7 @@ export function forest(scene, obstacles, canopy, height, bark) {
       );
     }
     anchor(x, s, r * 1.05, foot, knee, fork);
+    if (abs(x - line(s)) < 24) rooted.push({ x, s, foot, knee, girth: r * 1.12, bark: rough });
   }
 
   // Snow gums: low, many-stemmed and bent by the wind. Old fires have left
@@ -276,7 +280,10 @@ export function forest(scene, obstacles, canopy, height, bark) {
           );
       }
       if (!bare) spray(head, h * 0.36, tone.copy(green).multiplyScalar(1.05 + 0.3 * rnd()), t);
-      if (k === 0) anchor(x, s, r * 1.05, foot, knee, elbow);
+      if (k > 0) continue;
+      anchor(x, s, r * 1.05, foot, knee, elbow);
+      // The stems share one foot.
+      if (near) rooted.push({ x, s, foot, knee, girth: r * 1.35, bark: skin });
     }
   }
 
@@ -354,6 +361,7 @@ export function forest(scene, obstacles, canopy, height, bark) {
       if (s < 215) ash(line(s) + u, s, 17 + 9 * rnd());
       else snowGum(line(s) + u, s, 4.6 + 2.6 * rnd(), true);
     }
+  scene.add(...treeRoots(rooted, bark, (x, s) => clear(s, x - line(s)) > 0.3, [], height));
   // Tree ferns stand in the gullies and along the river.
   for (let i = 0; i < 330; i++) {
     const s = -24 + 250 * rnd(),
@@ -373,6 +381,23 @@ export function forest(scene, obstacles, canopy, height, bark) {
     for (let k = 0; k < 7; k++) {
       tone.setHex([0x5e8a3f, 0x79a044, 0x4b7539, 0x8fa64a][k % 4]).multiplyScalar(0.75 + 0.45 * rnd());
       fern.add(x, y, -s, size * 1.4, size, size, tone, rot(-0.45 * rnd(), spin + k * 0.9, 0));
+    }
+  }
+  // Low bracken fills the forest floor between them.
+  const extra = stream(5113);
+  for (let i = 0; i < (light() ? 0 : 1500); i++) {
+    const s = -24 + 280 * extra(),
+      u = (extra() < 0.5 ? -1 : 1) * (2.9 + 17 * extra() ** 1.3),
+      size = 0.3 + 0.35 * extra();
+    // It grows in patches.
+    if (sin(s * 0.31 + u * 0.4) + sin(u * 0.7 - s * 0.17) < extra() - 0.5) continue;
+    if (clear(s, u) < 0.6 || extra() < ramp(200, 256, s)) continue;
+    const x = line(s) + u,
+      y = height(x, s) - 0.03,
+      spin = extra() * 6;
+    for (let k = 0; k < 4; k++) {
+      tone.setHex([0x6d9446, 0x86a44c, 0x587f3e, 0x9a9c52][(i + k) % 4]).multiplyScalar(0.7 + 0.4 * extra());
+      fern.add(x, y, -s, size * 1.5, size, size, tone, rot(-0.2 - 0.4 * extra(), spin + k * 1.6, 0));
     }
   }
   // Tussocks: green on the river flats, straw and silver on the tops.
