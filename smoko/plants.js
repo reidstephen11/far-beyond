@@ -12,7 +12,7 @@ const { sin, cos, abs, min, max, PI } = Math;
 
 // Collect the plants first, then give each short length of the track its own
 // batches. Whatever is behind the driver or lost in the mist is never drawn.
-function planting(scene) {
+export function planting(scene) {
   const groups = [];
   const m = new T.Matrix4(),
     p = new T.Vector3(),

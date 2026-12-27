@@ -35,7 +35,11 @@ const wireHeat = {
   sooty80: 4,
 };
 const fanHeat = (vehicle) => (wire ? (wireHeat[vehicle] ?? 3) : longTrack ? 2 : 3);
-const batteryMinutes = wire ? 7 : coffs || glass || ['moab', 'smoko'].includes(expedition?.id) ? 9 : 0;
+const batteryMinutes = wire
+  ? 7
+  : coffs || glass || ['moab', 'smoko', 'cruiser'].includes(expedition?.id)
+    ? 9
+    : 0;
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
@@ -70,7 +74,9 @@ export const challenges = {
           ? expedition.title
           : expedition.id === 'smoko'
             ? 'Tower run'
-            : 'Telegraph run'
+            : expedition.id === 'cruiser'
+              ? 'Telecom run'
+              : 'Telegraph run'
         : coffs
           ? 'Spur run'
           : fraser
@@ -100,7 +106,9 @@ export const challenges = {
           ? expedition.obstacle.hint
           : expedition.id === 'smoko'
             ? 'Climb out of the mist to the old fire tower. Finish between the flags.'
-            : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
+            : expedition.id === 'cruiser'
+              ? 'Get up Telecom Hill by any of its three lines. Finish between the flags.'
+              : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
         : coffs
           ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'
           : fraser

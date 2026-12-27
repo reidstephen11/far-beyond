@@ -15,6 +15,7 @@ export function trackWeather(route) {
     cape: 'Dry season · Clear creeks',
     moab: 'Sun on the slickrock',
     smoko: 'Sunrise above the cloud',
+    cruiser: 'Clear winter morning',
     flinders: 'Late sun on the ranges',
     kimberley: 'Early sun on the red cliffs',
     salt: 'Clear sky over white salt',

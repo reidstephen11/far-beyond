@@ -59,6 +59,13 @@ export const courses = {
     detail: 'River, logs and ledges · Up through the cloud',
     pin: [81.46, 81.78], // near Dargo, 147.3 E, 37.3 S
   },
+  cruiser: {
+    name: 'Cruiser Park',
+    slug: 'cruiser',
+    region: 'QLD · Jimna, Sunshine Coast hinterland',
+    detail: 'Creek, canyon and ruts · Three lines up Telecom Hill',
+    pin: [94.3, 50.9], // 152.46 E, 26.66 S, moved a little inland to clear the Glasshouse pin
+  },
   kimberley: {
     name: 'The Kimberley',
     slug: 'kimberley',

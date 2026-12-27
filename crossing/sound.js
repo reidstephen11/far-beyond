@@ -31,9 +31,11 @@ export function mix(c, enabled, dt, cockpit, still = !enabled) {
         ? 92 + c.y
         : expedition.id === 'smoko'
           ? 12 + 1.7 * c.y
-          : expedition.open
-            ? 60
-            : 14;
+          : expedition.id === 'cruiser'
+            ? 14 + 0.5 * c.y
+            : expedition.open
+              ? 60
+              : 14;
   } else if (coffs) frame.ambience.altitude = 28 + c.y;
   else if (tas) storm(c, frame, sound, enabled);
   else if (fraser) {

@@ -15,13 +15,14 @@ These are starting estimates for playtesting. The distance and climbing figures 
 | Tasmania | 1200 | 43 / 60 | 0.82 / 0.86 |
 | Cape York | 864 | 35 / 35 | 0.57 / 0.57 |
 | Smoko Spur | 553 | 63 / 14 | 0.43 / 0.26 |
+| Cruiser Park | 675 | 71 / 17 | 0.62 / 0.40 |
 | Moab, Hell’s Gate | 70 | 24 / 0 | 0.110 / 0.040 |
 | Moab, The Escalator | 47 | 10 / 1 | 0.070 / 0.035 |
 | Flinders Ranges | open | depends on the flags | 0.80 |
 | Kimberley | open | depends on the places | 0.70 |
 | Lake Reckoning | open | depends on the places | 1.10 |
 
-The Smoko Spur figures are estimates from the distance and climbing, with a little extra for the river. The Flinders Ranges figure is a guess for any five flags and back to camp. The Lake Reckoning figure is a guess for any three places and Far Camp, with extra for the soft salt. The Kimberley figure is a guess for any three places and Range Camp. Nobody has driven these tracks yet.
+The Smoko Spur and Cruiser Park figures are estimates from the distance and climbing, with a little extra for the water. The Flinders Ranges figure is a guess for any five flags and back to camp. The Lake Reckoning figure is a guess for any three places and Far Camp, with extra for the soft salt. The Kimberley figure is a guess for any three places and Range Camp. Nobody has driven these tracks yet.
 
 Wire Ridge uses the same margin as Steve’s Fraser run over the earlier 0.29 L FJ40 crawl. The other estimates use those two runs as guides, with extra fuel for bogs, ledges and creek crossings. Downhill starts have less. Glasshouse shares one outward allowance because you pick the fork on the move.
 

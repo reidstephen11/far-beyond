@@ -9,6 +9,7 @@ const fj40 = {
   tas: [0.82, 0.86],
   cape: [0.57, 0.57],
   smoko: [0.43, 0.26], // an estimate, not driven yet
+  cruiser: [0.62, 0.4], // an estimate, not driven yet
   flinders: [0.8], // an estimate for any five flags and back
   kimberley: [0.7], // an estimate for any three places and Range Camp
   salt: [1.1], // an estimate for any three places and Far Camp

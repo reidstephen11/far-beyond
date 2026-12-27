@@ -6,7 +6,19 @@ const browser = process.env.WEBKIT
   ? await webkit.launch()
   : await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
 const errors = [];
-const ids = ['wire', 'glass', 'tas', 'fraser', 'coffs', 'cape', 'flinders', 'smoko', 'salt', 'moab'];
+const ids = [
+  'wire',
+  'glass',
+  'tas',
+  'fraser',
+  'coffs',
+  'cape',
+  'flinders',
+  'smoko',
+  'cruiser',
+  'salt',
+  'moab',
+];
 const names = [
   'Wire Ridge',
   'Glasshouse',
@@ -16,6 +28,7 @@ const names = [
   'Cape York',
   'Flinders Ranges',
   'Smoko Spur',
+  'Cruiser Park',
   'Lake Reckoning',
   'Moab',
 ];
@@ -49,6 +62,7 @@ async function expectSetup(p, id) {
       coffs: 'coffs',
       cape: 'cape',
       smoko: 'smoko',
+      cruiser: 'cruiser',
       salt: 'salt',
       moab: 'moab',
       flinders: 'flinders',
@@ -89,6 +103,7 @@ try {
       'moab',
       'flinders',
       'smoko',
+      'cruiser',
       'salt',
       'wire',
     ]) {
@@ -151,7 +166,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 60 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 66 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);

@@ -121,19 +121,19 @@ function steps(rnd) {
 // Weathered granite. Each boulder is one rounded shape, used both for the
 // picture and for the tyres and panels that touch it.
 const ball = mergeVertices(new T.IcosahedronGeometry(1, 3).deleteAttribute('normal').deleteAttribute('uv'));
-export function boulder(x, s, rx, ry, rz, sink, turn, seed) {
+export function boulder(x, s, rx, ry, rz, sink, turn, seed, land = ground) {
   const g = ball.clone(),
     p = g.attributes.position,
     v = new T.Vector3();
   // On a slope, bed the rock into the low side as well.
-  let low = ground(x, s);
+  let low = land(x, s);
   for (const [dx, ds] of [
     [1, 0],
     [-1, 0],
     [0, 1],
     [0, -1],
   ])
-    low = min(low, ground(x + 0.6 * rx * dx, s + 0.6 * rz * ds) + 0.25 * ry);
+    low = min(low, land(x + 0.6 * rx * dx, s + 0.6 * rz * ds) + 0.25 * ry);
   const y = low + ry * (1 - 2 * sink);
   const c = cos(turn),
     k = sin(turn);
@@ -157,7 +157,7 @@ export function boulder(x, s, rx, ry, rz, sink, turn, seed) {
   g.computeVertexNormals();
   return { x, s, r: max(rx, rz), ry, topY: y + ry * 0.95, geometry: g.toNonIndexed() };
 }
-const granite = [0xdad3c6, 0xc9c5bb, 0xe3d6c1, 0xbdbbb4].map((n) => new T.Color(n));
+const palest = [0xdad3c6, 0xc9c5bb, 0xe3d6c1, 0xbdbbb4].map((n) => new T.Color(n));
 const lichen = new T.Color(0x8b9a62),
   rust = new T.Color(0xc98d55),
   dark = new T.Color(0x4a4640),
@@ -251,10 +251,17 @@ function farGrain(material) {
   return material;
 }
 
-/** Draw the rounded rocks as one mesh and add the ones a truck can reach to the solid ground. */
-export function drawBoulders(scene, obstacles, material) {
-  const list = tors(),
-    c = new T.Color(),
+/**
+ * Draw the rounded rocks as one mesh and add the ones a truck can reach to the solid ground.
+ * `middle` is the centre of the track and `wetTo` how far along it the rocks stand in water.
+ */
+export function drawBoulders(
+  scene,
+  obstacles,
+  material,
+  { list = tors(), middle = line, wetTo = 130, tones = palest, stain = 0.35 } = {},
+) {
+  const c = new T.Color(),
     parts = [];
   for (const [n, b] of list.entries()) {
     const g = b.geometry,
@@ -262,8 +269,8 @@ export function drawBoulders(scene, obstacles, material) {
       normal = g.attributes.normal,
       rgb = [],
       uv = [];
-    const base = granite[n % 4],
-      wetRock = b.s < 130;
+    const base = tones[n % tones.length],
+      wetRock = b.s < wetTo;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         y = p.getY(i),
@@ -278,7 +285,7 @@ export function drawBoulders(scene, obstacles, material) {
           dark,
           0.42 * max(0, 0.25 - up) + 0.16 * max(0, sin(7 * atan2(z + b.s, x - b.x) + 3 * spot) - 0.6),
         );
-      if (wetRock) c.lerp(river, 0.35).multiplyScalar(y < 0.16 ? 0.5 : 0.92);
+      if (wetRock) c.lerp(river, stain).multiplyScalar(y < 0.16 ? 0.5 : 0.92);
       c.multiplyScalar(0.98 - 0.2 * min(1, low / (2.4 * b.ry)));
       rgb.push(c.r, c.g, c.b);
     }
@@ -295,7 +302,7 @@ export function drawBoulders(scene, obstacles, material) {
     g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     parts.push(g);
-    if (abs(b.x - line(b.s)) > 13) continue;
+    if (abs(b.x - middle(b.s)) > 13) continue;
     // A few hundred points are plenty for a small rock. The big ones match the picture closely.
     const every = b.r > 2 ? 1 : 3;
     const vertices = [],

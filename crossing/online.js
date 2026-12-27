@@ -95,9 +95,11 @@ export function online({ room, vehicle, paint, scene, server, trip, local }) {
         ? 'y'
         : expedition.id === 'smoko'
           ? 's'
-          : expedition.obstacle?.id === 'escalator'
-            ? 'e'
-            : 'm'
+          : expedition.id === 'cruiser'
+            ? 'p'
+            : expedition.obstacle?.id === 'escalator'
+              ? 'e'
+              : 'm'
     : glass && trip
       ? 'g' + trip.branch
       : coffs
