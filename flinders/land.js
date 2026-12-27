@@ -92,9 +92,9 @@ export function landscape(scene, sun) {
     shadeRock(c) {
       axle.value.set(c.x, c.s, sin(c.yaw), cos(c.yaw));
     },
-    water(time, c) {
+    water(time, c, alpha = 1) {
       breeze.value = time;
-      settle(time, c);
+      settle(time, c, alpha);
       ripple(time, c);
       if (dome) dome.position.set(c.x, 0, -c.s);
     },
