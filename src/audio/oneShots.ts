@@ -118,35 +118,6 @@ export function stallClunk(ctx: BaseAudioContext, out: AudioNode, noise: NoiseBa
   pluck(g.gain, at, L * 0.4, 0.004, 0.15);
 }
 
-/** Starter motor cranking before the engine catches. */
-export function starter(ctx: BaseAudioContext, out: AudioNode): void {
-  const s = audioTuning.engine.starter;
-  const at = ctx.currentTime;
-  const o = ctx.createOscillator();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(s.hz * 0.8, at);
-  o.frequency.linearRampToValueAtTime(s.hz, at + s.seconds);
-  const f = filter(ctx, 'bandpass', 650, 1.4);
-  // Each compression stroke slows the starter: pulse the level.
-  const pulse = ctx.createOscillator();
-  pulse.type = 'square';
-  pulse.frequency.value = s.pulseHz;
-  const depth = ctx.createGain();
-  depth.gain.value = 0.4;
-  const g = gain(ctx, out);
-  const amp = gain(ctx, g, 0.6);
-  pulse.connect(depth).connect(amp.gain);
-  o.connect(f).connect(amp);
-  g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(s.gain, at + 0.03);
-  g.gain.setValueAtTime(s.gain, at + s.seconds - 0.08);
-  g.gain.linearRampToValueAtTime(0, at + s.seconds);
-  o.start(at);
-  pulse.start(at);
-  o.stop(at + s.seconds + 0.05);
-  pulse.stop(at + s.seconds + 0.05);
-}
-
 /** Wooden creak of a taut cable: a stick-slip buzz through a narrow resonance. */
 export function creak(ctx: BaseAudioContext, out: AudioNode, level: number): void {
   const at = ctx.currentTime;

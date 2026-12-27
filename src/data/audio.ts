@@ -31,7 +31,12 @@ export const audioTuning = {
     grit: 0.6,
     /** Level while flooding cuts the power. */
     sputterGain: 0.2,
-    starter: { seconds: 0.8, hz: 150, pulseHz: 8, gain: 0.32 },
+    /**
+     * The recorded starter motor. `drag` is how far the engine's compression holds it below its free
+     * speed, `maxBeats` the most compressions heard a second, and `toneHz` the engine's own starter
+     * tone that plays the recording at its natural pitch.
+     */
+    starter: { gain: 0.42, catch: 0.8, drag: 0.85, maxBeats: 9, toneHz: 900 },
     stallClunkGain: 0.55,
   },
 

@@ -386,15 +386,15 @@ export class EngineSynth {
         clamp01((rpm - T.overrun.fromRpm) / 2500) *
         T.overrun.whistleGain;
 
-      // Starter motor: pinion gear whine and brush buzz while cranking.
+      // Starter motor: a steady gear whine and brush buzz under the recording (starterSound.ts).
       const starterOn = this.starterLevel.process(this.mode === 'crank' ? 1 : 0);
       let starter = 0;
       if (starterOn > 1e-3) {
-        this.starterPhase += ((Math.max(0, rpm) / 60) * S.meshPerCrankTurn) / sr;
+        this.starterPhase += ((this.crankSpin.y / 60) * S.meshPerCrankTurn) / sr;
         this.starterPhase -= Math.floor(this.starterPhase);
         const saw = 2 * this.starterPhase - 1;
         starter =
-          (this.starterBand.process(saw) + 0.4 * this.brushBand.process(n.next())) * starterOn * S.gain;
+          (this.starterBand.process(saw) + 0.4 * this.brushBand.process(n.next())) * starterOn * S.gain * 0.1;
       }
 
       // Transfer case and gearbox whine, pitched to the shaft speed.

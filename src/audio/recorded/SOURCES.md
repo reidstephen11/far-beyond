@@ -17,6 +17,7 @@ Apart from the birds, the sounds come from the npm package `@storytype/sounds-ea
 | `rainHeavy`            | `rain-street`                                      |
 | `rainRoof`             | `rain-umbrella`                                    |
 | `rainCab`              | `hail-car`                                         |
+| `starter...`           | `car_engine-start`                                 |
 
 The recordings behind them, where earshot names them:
 
@@ -33,6 +34,7 @@ The recordings behind them, where earshot names them:
 - `rain-street`: "Summer Rain on Terrace" by Joseph Sardin (BigSoundBank.com), <https://bigsoundbank.com/summer-rain-on-terrace-s1019.html>
 - `rain-umbrella`: "Rain Under an Umbrella" by Joseph Sardin (BigSoundBank.com), <https://bigsoundbank.com/rain-under-an-umbrella-s2679.html>
 - `hail-car`: "hail on car windshield windows recorded from inside.flac" by kyles, <https://freesound.org/people/kyles/sounds/635571/>
+- `car_engine-start`: "Big diesel engine" <https://bigsoundbank.com/big-diesel-engine-s0967.html>, "Car, Starting and Departure" <https://bigsoundbank.com/car-starting-and-departure-s0189.html> and "Small gasoline engine" <https://bigsoundbank.com/small-gasoline-engine-s0966.html>, by BigSoundBank (bigsoundbank.com)
 
 ## Birds
 
