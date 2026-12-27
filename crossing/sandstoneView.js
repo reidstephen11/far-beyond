@@ -352,7 +352,7 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
         t.s < 61 &&
         t.x > -1.6 &&
         t.x < 9.6 &&
-        (Math.abs(c.v) > 0.05 || c.spin > 0.15)
+        (Math.abs(c.v) > 0.05 || (c.vehicle?.wheels[i].spin ?? c.spin) > 0.15)
       ) {
         const x = Math.round(32 * (t.x + 2)),
           y = Math.round(32 * (t.s - 50));
