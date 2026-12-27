@@ -1,6 +1,7 @@
 // node_modules/.bin/vite-node checks/mateWinch.mjs
 // Two drivers in one room, without a browser: one winches the other, then pauses, drops off the
-// network or comes back. The rope must reel only while its own driver is reeling.
+// network, comes back or retries. The rope must reel only while its own driver is reeling, and a truck that
+// retries must not hit the others on its way.
 import assert from 'node:assert/strict';
 import * as T from 'three';
 globalThis.location = {
@@ -94,6 +95,10 @@ await built.ready;
 
 // A steady climb.
 const LOW = +(process.env.AT ?? 100);
+/** What a retry looks like to the other driver. */
+function place(d, s) {
+  d.c.vehicle.teleport({ x: road(s), y: ground(road(s), s) + 0.75, z: -s, headingDeg: 0 });
+}
 /** Two trucks on a climb. The one above hooks the front of the other. */
 function pair() {
   lines.length = 0;
@@ -191,6 +196,25 @@ const moved = (b, drivers, seconds) => {
   }
   console.log('towed', (b.c.s - from).toFixed(2), 'm, sharpest jerk', jerk.toFixed(2), 'm/s in a step');
   assert.ok(b.c.s - from > 0.5, 'The rope tows the other truck');
+}
+{
+  // The driver being winched retries from a little further down the track.
+  const [a, b] = hooked();
+  place(b, LOW - 9);
+  run([a, b], 1);
+  assert.equal(a.c.winch.attached, false, 'A retry lets go of the rope');
+}
+{
+  // A driver retries from just past another truck.
+  const [a, b] = pair();
+  a.input = b.input = { hold: true, drive: 0.01 };
+  run([a, b], 1);
+  place(a, LOW + 6);
+  run([a, b], 1);
+  place(a, LOW - 6);
+  run([a, b], 1);
+  assert.equal(b.c.vehicle.condition.engine, 1, 'Their truck hits nothing on the way');
+  assert.equal(b.c.vehicle.condition.dents.length, 0);
 }
 console.log('A winch from another driver stops when they do');
 process.exit(0);
