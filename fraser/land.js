@@ -4,6 +4,7 @@ import { dawn } from './dawn.js';
 import { rainforest } from './forest.js';
 import * as T from 'three';
 import { ramp } from '../playground/course.js';
+import { forestFloor, light } from '../forest/floor.js';
 import { grain } from '../tasmania/grain.js';
 import {
   end,
@@ -93,10 +94,11 @@ function sandMaterial(axle) {
       sandPoint = uv;`,
       );
     shader.fragmentShader =
-      'uniform vec4 axle; uniform sampler2D sandTile; varying vec2 sandPoint;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
+      'float sandy=1.; vec3 sandTilt=vec3(0.);\nuniform vec4 axle; uniform sampler2D sandTile; varying vec2 sandPoint;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
       #include <color_fragment>
       vec2 p=sandPoint;
       vec2 d=p-axle.xy;
@@ -108,10 +110,22 @@ function sandMaterial(axle) {
       float waves=p.y*32.+p.x*8.+sand.x*15.+sand.y*2.+2.*sin(.48*p.x+.72*p.y);
       float ripple=(sin(waves)+.32*sin(2.*waves))*(1.-smoothstep(.6,3.,fwidth(waves)));
       float exposed=smoothstep(525.,570.,p.y)*(1.-smoothstep(970.,1015.,p.y));
-      diffuseColor.rgb*=1.+dot(fleck,vec3(.083,.13,.38))+dot(sand,vec3(.15,.08,.16))+
-        (.02+.083*exposed)*ripple*smoothstep(-.27,.2,sand.x);
+      vec3 dimple=texture2D(sandTile,p*.19+fleck.xy*.01).rgb-.5;
+      float blown=smoothstep(-.27,.2,sand.x);
+      diffuseColor.rgb*=1.+(dot(fleck,vec3(.083,.13,.38))+dot(sand,vec3(.15,.08,.16))+
+        (.02+.083*exposed)*ripple*blown)*mix(.4,1.,sandy);
+      // Grains, soft hollows and the ripples left by the wind catch the low sun.
+      float close=1.-smoothstep(5.,26.,distance(vViewPosition,vec3(0.)));
+      sandTilt=vec3(fleck.r,0.,fleck.g)*.55*close+vec3(dimple.r,0.,dimple.g)*.8;
+      sandTilt+=vec3(-.24,0.,.97)*cos(waves)*(.07+.24*exposed)*blown*(1.-smoothstep(.6,3.,fwidth(waves)));
+      sandTilt*=sandy;
     `,
-      );
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+        normal=normalize(normal-(viewMatrix*vec4(sandTilt,0.)).xyz);`,
+        );
   };
   return mat;
 }
@@ -130,6 +144,15 @@ export function landscape(scene, sun, canopy, barkMap) {
   }
   trim(10);
   const sunbeams = dawn(scene, sun);
+  // Fallen leaves and moss under the forest. The sand stays bare. The light through the trees
+  // already takes the TV and phones close to their limit here, so they keep the painted colours.
+  const ready = light()
+    ? undefined
+    : forestFloor(
+        land.material,
+        '(sandy=smoothstep(.13,.27,base.g+ragged*.09))',
+        '.6+.4*smoothstep(0.,.12,(base.g-.8*base.r)/(base.g+base.r+.002)+ragged*.1)',
+      );
   sunbeams.light(land.material);
   sunbeams.update({ x: 0, s: 10, y: 1 });
   const pools = water(scene, sun);
@@ -137,6 +160,7 @@ export function landscape(scene, sun, canopy, barkMap) {
   const plants = rainforest(scene, obstacles, canopy, barkMap, sunbeams.light);
   return {
     obstacles,
+    ready,
     shadeRock(c) {
       axle.value.set(c.x, c.s, sin(c.yaw), cos(c.yaw));
     },

@@ -6,8 +6,9 @@ const ground = { value: null },
   relief = { value: null };
 let loading;
 // How far the pictures reach, in metres.
-const reach = { value: 48 },
-  light = () => globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
+const reach = { value: 48 };
+/** Phones and the TV. */
+export const light = () => globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
 
 /** Draw less of the ground while the machine can't keep up, or with the Low picture. */
 export function floorDetail(low) {
@@ -46,7 +47,11 @@ const functions = `
     return mix(base*picture/average,picture*light,own);
   }`;
 
-const paint = (keep) => `
+// The painted colour says where the clay stops and the bank starts.
+const greener =
+  'smoothstep(-.14,.16,(base.g-.72*base.r)/(base.g+base.r+.002)*2.4+ragged*.42-.4*smoothstep(.2,.4,base.g))';
+
+const paint = (keep, bank) => `
   {
     vec3 base=vColor.rgb;
     float away=distance(cameraPosition,floorAt), far=smoothstep(9.,48.,away);
@@ -63,11 +68,11 @@ const paint = (keep) => `
       if(face.x>face.z) { uv=floorAt.zy; dx=dX.zy; dy=dY.zy; floorU=vec3(0.,0.,1.); }
       else { uv=floorAt.xy; dx=dX.xy; dy=dY.xy; }
     }
-    // The painted colour says where the clay stops and the bank starts.
-    float bank=smoothstep(-.14,.16,(base.g-.72*base.r)/(base.g+base.r+.002)*2.4+ragged*.42-.4*smoothstep(.2,.4,base.g));
+    float bank=${bank};
     vec4 c=vec4(base*mix(.8,1.2,near.r),.5);
     // Far off, each picture is down to one colour.
-    bool plain=away>floorReach;
+    float kept=${keep};
+    bool plain=away>floorReach||kept>.99;
     if(bank<.99&&!plain) {
       c=floorSheet(0.,uv*.47,dx*.47,dy*.47,far);
       c.rgb=floorTint(base,c.rgb,vec3(.288,.146,.079),.3);
@@ -102,13 +107,14 @@ const paint = (keep) => `
       c=mix(c,g,k); floorTilt=mix(floorTilt,tilt,k);
     }
     c.rgb*=mix(.86,1.14,wide.r)*mix(.74,1.1,smoothstep(0.,.5,c.a+.35*far));
-    diffuseColor.rgb=mix(diffuse*c.rgb,diffuseColor.rgb*vColor.rgb,${keep});
-    floorTilt*=1.-${keep};
+    diffuseColor.rgb=mix(diffuse*c.rgb,diffuseColor.rgb*vColor.rgb,kept);
+    floorTilt*=1.-kept;
   }`;
 
 /** Paint a track's ground with the forest pictures. Call after anything else has changed its shader.
- * `keep` is where (0..1, in the shader) the material's own picture stays. */
-export function forestFloor(material, keep = '0.') {
+ * `keep` is where (0..1, in the shader) the material's own picture stays.
+ * `bank` runs from bare clay at 0, through fallen leaves, to grass at 1. */
+export function forestFloor(material, keep = '0.', bank = greener) {
   const previous = material.onBeforeCompile,
     key = material.customProgramCacheKey();
   const lite = light();
@@ -133,7 +139,7 @@ export function forestFloor(material, keep = '0.') {
       functions +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
-        .replace('#include <color_fragment>', paint(keep))
+        .replace('#include <color_fragment>', paint(keep, bank))
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
