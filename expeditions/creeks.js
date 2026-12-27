@@ -245,44 +245,50 @@ export function creekCountry(scene, obstacles, plants, height) {
     water = route.creeks.map((c) => crossing(scene, c, disturbance, height));
   bridge(scene, obstacles, height);
   const first = scene.children.length;
-  plants(scene, obstacles, (plant, rnd, shrub) => {
-    const gum = (x, s, h) => {
-      // Leave the solid trunks and the telegraph winch points in place.
-      let trim;
-      if (Math.abs(s - 33) < 0.3 && Math.abs(x + 3.74) < 0.3) trim = { girth: 0.82, removeStub: true };
-      if (Math.abs(s - 492) < 0.3 && Math.abs(x + 16.72) < 0.3) trim = { limbs: [3] };
-      plant(x, s, h, height(x, s), trim);
-    };
-    for (let k = 0; k < 2180; k++) {
-      const s = rnd() * (route.end + 100) - 50,
-        a = (rnd() - 0.5) * 113;
-      const { wet, edge, bed } = route.section(s, true)(a);
-      if (wet || edge < 2.45 || bed < 1.7) continue;
-      gum(route.line(s) + a, s, 8.5 + 12 * rnd() + 3 * sin(s));
-    }
-    for (const creek of route.creeks) {
-      const c = { ...creek, ...creek.forest };
-      for (let i = 0; i < 62; i++) {
-        const x = route.line(c.s) + (rnd() - 0.5) * 85,
-          s = c.s + (i % 2 ? -1 : 1) * (c.half - 6 + 11 * rnd());
-        const { wet, edge, bed } = route.section(s, true)(x - route.line(s));
-        if (wet || edge < 2.6 || bed < 1) continue;
-        gum(x, s, 7 + rnd() * 9);
-      }
-    }
-    for (let s = 1; s < route.end; s += 7.4 + rnd() * 4.1) {
-      for (const side of [-1, 1]) {
-        const a = side * (4.28 + 1.26 * rnd()) + Math.max(0, route.fork(s) * side);
+  plants(
+    scene,
+    obstacles,
+    (plant, rnd, shrub) => {
+      const gum = (x, s, h) => {
+        // Leave the solid trunks and the telegraph winch points in place.
+        let trim;
+        if (Math.abs(s - 33) < 0.3 && Math.abs(x + 3.74) < 0.3) trim = { girth: 0.82, removeStub: true };
+        if (Math.abs(s - 492) < 0.3 && Math.abs(x + 16.72) < 0.3) trim = { limbs: [3] };
+        plant(x, s, h, height(x, s), trim);
+      };
+      for (let k = 0; k < 2180; k++) {
+        const s = rnd() * (route.end + 100) - 50,
+          a = (rnd() - 0.5) * 113;
         const { wet, edge, bed } = route.section(s, true)(a);
-        if (wet || edge < 1.3 || bed < 1.15) continue;
-        gum(route.line(s) + a, s, 9 + rnd() * 7);
+        if (wet || edge < 2.45 || bed < 1.7) continue;
+        gum(route.line(s) + a, s, 8.5 + 12 * rnd() + 3 * sin(s));
       }
-    }
-    gully(gum, shrub, height);
-  });
+      for (const creek of route.creeks) {
+        const c = { ...creek, ...creek.forest };
+        for (let i = 0; i < 62; i++) {
+          const x = route.line(c.s) + (rnd() - 0.5) * 85,
+            s = c.s + (i % 2 ? -1 : 1) * (c.half - 6 + 11 * rnd());
+          const { wet, edge, bed } = route.section(s, true)(x - route.line(s));
+          if (wet || edge < 2.6 || bed < 1) continue;
+          gum(x, s, 7 + rnd() * 9);
+        }
+      }
+      for (let s = 1; s < route.end; s += 7.4 + rnd() * 4.1) {
+        for (const side of [-1, 1]) {
+          const a = side * (4.28 + 1.26 * rnd()) + Math.max(0, route.fork(s) * side);
+          const { wet, edge, bed } = route.section(s, true)(a);
+          if (wet || edge < 1.3 || bed < 1.15) continue;
+          gum(route.line(s) + a, s, 9 + rnd() * 7);
+        }
+      }
+      gully(gum, shrub, height);
+    },
+    { height },
+  );
   // A long course needs short tree batches so the camera can cull distant forest.
   const groups = [];
   for (const batch of scene.children.slice(first)) {
+    if (!batch.isInstancedMesh) continue;
     const strips = new Map(),
       m = new T.Matrix4(),
       colour = new T.Color();
@@ -302,7 +308,8 @@ export function creekCountry(scene, obstacles, plants, height) {
       });
       mesh.castShadow = mesh.receiveShadow = true;
       scene.add(mesh);
-      groups.push({ mesh, s: (slice + 0.5) * 45 });
+      const { userData } = batch.geometry;
+      groups.push({ mesh, s: (slice + 0.5) * 45, full: batch.geometry, simple: userData.simple });
     }
     scene.remove(batch);
     batch.dispose();
@@ -310,7 +317,11 @@ export function creekCountry(scene, obstacles, plants, height) {
   return (t, c) => {
     clock.value = t;
     water.forEach((mesh, i) => (mesh.visible = abs(route.creeks[i].s - c.s) < 142));
-    for (const item of groups) item.mesh.visible = abs(c.s - item.s) < 171;
+    for (const { mesh, s, full, simple } of groups) {
+      mesh.visible = abs(c.s - s) < 171;
+      // Grass more than about 25 m ahead is too fine to need its curved blades.
+      if (simple) mesh.geometry = abs(c.s - s) < 48 ? full : simple;
+    }
     updateWheels(disturbance, c);
   };
 }

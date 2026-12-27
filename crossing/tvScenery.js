@@ -12,7 +12,8 @@ export function tvScenery(scene, landscape = [...scene.children]) {
     if (
       mesh.name.startsWith('sandstone approach') ||
       mesh.name === 'forest floor' ||
-      mesh.material?.name === 'bank leaves'
+      mesh.material?.name === 'bank leaves' ||
+      mesh.material?.name === 'roots'
     ) {
       splitSurface(scene, mesh, patches);
       continue;

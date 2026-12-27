@@ -4,10 +4,11 @@ import { run } from '../playground/sections.js';
 import { width } from '../playground/course.js';
 import * as T from 'three';
 import { stream } from './fracture.js';
+import { treeRoots } from './roots.js';
 import { ground, road, river } from './drive.js';
 
 // A separate seed keeps planting changes out of the fracture and tree layouts.
-export function banks(scene, trees, branch) {
+export function banks(scene, trees, bark) {
   const rand = stream(18459);
   const { sin, cos, PI, abs } = Math;
   const verts = [],
@@ -38,7 +39,8 @@ export function banks(scene, trees, branch) {
       const reach = length * (0.24 + age * 0.88);
       const arc = length * (0.9 + 0.32 * rand() - 0.48 * age);
       const drop = length * (0.23 + 0.78 * age);
-      const width = length * (0.022 + 0.043 * rand());
+      // The young leaves in the middle are narrow.
+      const width = length * (0.022 + 0.043 * rand()) * Math.min(1, 0.4 + 0.12 * i);
       const light = (0.72 + 0.66 * rand()) * (1.1 - age * 0.34);
       const first = verts.length;
       let prev;
@@ -69,32 +71,12 @@ export function banks(scene, trees, branch) {
       }
     }
   }
-  // Exposed roots arc off the trunk, then divide and follow the bank down.
-  for (const tree of trees) {
-    if (
-      !tree.tree ||
-      tree.s < 7 ||
-      tree.s > (ridge ? 271 : training ? 278 : 79) ||
-      abs(tree.x - road(tree.s)) > 11
-    )
-      continue;
-    const { x, s, r } = tree;
-    const bark = colour(0x816047);
-    for (let j = 0; j < 7; j++) {
-      const a = j * 2.4 + x,
-        len = r * (3 + rand() * 5);
-      let from = point(x, s, 0.3 + r * rand() * 2);
-      for (let i = 1; i <= 5; i++) {
-        const b = a + 0.23 * sin(i * 1.9 + s);
-        const u = x + (cos(b) * len * i) / 5,
-          t = s + (sin(b) * len * i) / 5;
-        const to = point(u, t, 0.29 * (1 - i / 5) - 0.075);
-        branch(from, to, r * (0.71 - 0.12 * i), bark);
-        if (i === 3) branch(from, point(u + cos(a + 1) * 0.74, t + sin(a + 1) * 0.74, -0.07), 0.055, bark);
-        from = to;
-      }
-    }
-  }
+  const rooted = trees.filter(
+    ({ tree, x, s }) => tree && s >= 7 && s <= (ridge ? 271 : training ? 278 : 79) && abs(x - road(s)) <= 11,
+  );
+  // The old roots used this many random numbers. Skip as many, so the plants stay where they were.
+  for (let i = 0; i < rooted.length * 14; i++) rand();
+  const strands = [];
   for (let i = 0; i < (ridge ? 760 : 460); i++) {
     const s = ridge ? 6 + rand() * 278 : training ? 53 + rand() * 226 : 6 + rand() * 76,
       x = road(s) + (i % 2 ? 1 : -1) * ((run ? width() + 0.69 : 2.64) + rand() ** 1.45 * 10);
@@ -138,14 +120,18 @@ export function banks(scene, trees, branch) {
         const tip = point(u + 0.3, t + dir * 2, -0.12),
           a = point(x, s, 0.21);
         const b = point(u, t, 0.28);
-        const k = colour(0x674530);
-        branch(a, b, 0.098, k);
         const c = b.clone().lerp(tip, 0.54);
         c.y += 0.25;
-        branch(b, c, 0.055, k);
-        branch(c, tip, 0.037, k);
+        strands.push({ points: [a, b, c, tip], r: 0.07, tint: colour(0x7d6148) });
       }
     }
+  const clear = (x, s) =>
+    ridge
+      ? side(x - road(s), s) > 2.3
+      : training
+        ? distance(x, s) > 2.4
+        : abs(x - road(s)) > (run ? width() : 2.4);
+  scene.add(...treeRoots(rooted, bark, clear, strands));
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
