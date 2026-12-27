@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
+import { barkByLength, softLeaves } from '../crossing/leafPicture.js';
 import { branchShape, leafSpray } from '../crossing/treeShapes.js';
 import { frond, sedge } from '../tasmania/forest.js';
 import { ramp } from '../expeditions/profile.js';
@@ -115,13 +116,15 @@ export function forest(scene, obstacles, canopy, height, bark) {
     plot = planting(scene);
   const wood = plot.kind(
     branchShape(0.66),
-    new T.MeshLambertMaterial({ name: 'bark', map: bark }),
+    barkByLength(new T.MeshLambertMaterial({ name: 'bark', map: bark })),
     true,
     175,
   );
   const leaf = plot.kind(
     leafSpray(),
-    new T.MeshLambertMaterial({ name: 'canopy', map: canopy(), alphaTest: 0.46, side: T.DoubleSide }),
+    softLeaves(
+      new T.MeshLambertMaterial({ name: 'canopy', map: canopy(), alphaTest: 0.42, side: T.DoubleSide }),
+    ),
     true,
     175,
   );
