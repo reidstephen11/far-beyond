@@ -208,6 +208,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/trackTyres.mjs` drives trucks over the marker tyres and into the tyre walls of the Claypan Circuit, and checks that the tyres give way without damage to the truck. `VEHICLE=willys` tests one truck.
 - `node_modules/.bin/vite-node checks/markerPosts.mjs` drives trucks into the marker stakes and posts on Tasmania’s track, and checks that stakes drop at a touch, thick posts take a proper push and neither damages the truck. `TRACK=smoko` picks another track and `VEHICLE=willys` tests one truck.
 - `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
+- `node_modules/.bin/vite-node checks/rodeo.mjs` checks the Rodeo’s front: headlight positions, both sides matching, and no panels showing their backs.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.

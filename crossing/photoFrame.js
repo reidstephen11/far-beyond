@@ -9,7 +9,7 @@ export const spots = {
   wire: {
     shortie: [50, 84, 20, 71],
     perentie: [53, 81, 22, 73],
-    rodeo: [41, 87, 16, 67],
+    rodeo: [43, 83, 41, 76],
     ranger: [51, 81, 26, 73],
     gq: [51, 81, 28, 73],
     jeep: [51, 87, 21, 67],
@@ -47,7 +47,7 @@ export const spots = {
   tas: {
     shortie: [50, 85, 21, 69],
     perentie: [50, 82, 33, 74],
-    rodeo: [27, 77, 27, 62],
+    rodeo: [48, 91, 41, 81],
     ranger: [48, 83, 34, 75],
     gq: [48, 82, 36, 75],
     jeep: [50, 83, 27, 65],
@@ -85,7 +85,7 @@ export const spots = {
   coffs: {
     shortie: [53, 88, 20, 71],
     perentie: [46, 79, 28, 73],
-    rodeo: [49, 89, 23, 69],
+    rodeo: [48, 90, 41, 81],
     ranger: [45, 83, 32, 76],
     gq: [46, 80, 34, 77],
     jeep: [50, 85, 25, 70],
@@ -104,7 +104,7 @@ export const spots = {
   cape: {
     shortie: [49, 85, 21, 64],
     perentie: [46, 79, 34, 70],
-    rodeo: [48, 83, 31, 78],
+    rodeo: [44, 83, 41, 80],
     ranger: [45, 81, 37, 75],
     gq: [45, 80, 40, 76],
     jeep: [47, 83, 28, 82],
@@ -123,7 +123,7 @@ export const spots = {
   flinders: {
     shortie: [61, 92, 34, 80],
     perentie: [57, 95, 43, 83],
-    rodeo: [56, 96, 48, 83],
+    rodeo: [44, 83, 41, 80],
     ranger: [56, 98, 48, 83],
     gq: [56, 95, 48, 83],
     jeep: [59, 93, 49, 83],
@@ -142,7 +142,7 @@ export const spots = {
   smoko: {
     shortie: [56, 83, 51, 89],
     perentie: [54, 86, 50, 90],
-    rodeo: [53, 87, 55, 90],
+    rodeo: [54, 87, 55, 91],
     ranger: [52, 86, 54, 90],
     gq: [54, 87, 55, 90],
     jeep: [55, 83, 55, 89],
@@ -161,7 +161,7 @@ export const spots = {
   cruiser: {
     shortie: [55, 76, 57, 91],
     perentie: [52, 77, 58, 92],
-    rodeo: [53, 76, 60, 92],
+    rodeo: [52, 77, 62, 92],
     ranger: [52, 78, 61, 92],
     gq: [52, 77, 61, 92],
     jeep: [54, 76, 62, 91],
@@ -180,7 +180,7 @@ export const spots = {
   kimberley: {
     shortie: [60, 88, 44, 82],
     perentie: [56, 90, 45, 84],
-    rodeo: [55, 90, 48, 85],
+    rodeo: [55, 90, 44, 81],
     ranger: [56, 90, 48, 84],
     gq: [55, 89, 49, 84],
     jeep: [58, 88, 49, 84],
@@ -199,7 +199,7 @@ export const spots = {
   salt: {
     shortie: [33, 62, 29, 79],
     perentie: [31, 66, 29, 80],
-    rodeo: [31, 67, 35, 81],
+    rodeo: [45, 82, 44, 87],
     ranger: [30, 66, 36, 83],
     gq: [31, 67, 37, 83],
     jeep: [32, 63, 37, 81],
@@ -218,7 +218,7 @@ export const spots = {
   moab: {
     shortie: [53, 89, 21, 77],
     perentie: [50, 79, 28, 72],
-    rodeo: [54, 88, 39, 76],
+    rodeo: [44, 83, 41, 81],
     ranger: [50, 80, 32, 74],
     gq: [50, 79, 34, 74],
     jeep: [54, 88, 38, 80],
