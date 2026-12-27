@@ -15,7 +15,7 @@ Apart from the birds, the sounds come from the npm package `@storytype/sounds-ea
 | `spring1` to `spring5` | `bed-creak`                                        |
 | `rainLight`            | `rain-leaves`                                      |
 | `rainHeavy`            | `rain-street`                                      |
-| `rainRoof`             | `rain-roof`                                        |
+| `rainRoof`             | `rain-umbrella`                                    |
 | `rainCab`              | `hail-car`                                         |
 
 The recordings behind them, where earshot names them:
@@ -31,7 +31,7 @@ The recordings behind them, where earshot names them:
 - `bed-creak`: "Squeaky metal bed" by richwise, <https://freesound.org/people/richwise/sounds/871185/>
 - `rain-leaves`: not listed separately
 - `rain-street`: "Summer Rain on Terrace" by Joseph Sardin (BigSoundBank.com), <https://bigsoundbank.com/summer-rain-on-terrace-s1019.html>
-- `rain-roof`: not listed separately
+- `rain-umbrella`: "Rain Under an Umbrella" by Joseph Sardin (BigSoundBank.com), <https://bigsoundbank.com/rain-under-an-umbrella-s2679.html>
 - `hail-car`: "hail on car windshield windows recorded from inside.flac" by kyles, <https://freesound.org/people/kyles/sounds/635571/>
 
 ## Birds
