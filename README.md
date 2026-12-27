@@ -209,7 +209,7 @@ The menu shows the version, such as v0.185.1. A new feature (a track, a vehicle,
 
 Select **Track → Glasshouse** or open `/far-beyond/?track=glasshouse`. Wire Ridge remains the default in browsers. Each track has separate rooms. Use the same track and room name to drive together.
 
-The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. You can turn back to help another driver. Your convoy can finish at different places.
+The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. Each lookout finishes the drive. Select **Keep driving** there to turn back for another driver or the other fork. Your convoy can finish at different places.
 
 | From the cutting | Finish | Length | What to watch |
 | --- | --- | --- | --- |
@@ -242,7 +242,7 @@ Stop to place boards. The orange boards follow the tyres and settle against the 
 
 On Batocera choose **Ports → Far Beyond Driven**. Glasshouse opens first. Press Square/X for online multiplayer, then Cross/A to drive. Friends open the shared Glasshouse link and press Drive. All drivers need the same track. Press the selected mode again to return to solo. The TV reads the room name from `resources/app/crew.txt` (1–32 letters, digits, dashes or underscores). Only TVs with this file show the online button. Triangle/Y in the garage hosts a convoy on home Wi-Fi. Other drivers open the address on the TV in their browsers. One device per driver, up to six. Close the TV game to stop hosting. Hold Select and Start together for 1.5 seconds to exit.
 
-Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three routes and test a straight attempt on the cutting. Set `GRID=1` for the six-driver recovery clearings. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks.
+Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three routes and test a straight attempt on the cutting. Set `GRID=1` for the six-driver recovery clearings. Set `RIG=ranger` or `RIG=perentie` for another truck. After `npm run build`, run `node checks/glasshouse.mjs` for the online board, winch and room checks. With Vite running, `node checks/glasshouseFinish.mjs` drives into each lookout in free play, a room and a scored run.
 
 ## Tasmania · Blackwater Track
 
