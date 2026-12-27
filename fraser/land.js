@@ -155,7 +155,7 @@ export function landscape(scene, sun, canopy, barkMap) {
       );
   sunbeams.light(land.material);
   sunbeams.update({ x: 0, s: 10, y: 1 });
-  const pools = water(scene, sun);
+  const pools = water(scene, sun, sunbeams.canopy);
   const posts = markers(scene, obstacles);
   const plants = rainforest(scene, obstacles, canopy, barkMap, sunbeams.light);
   return {

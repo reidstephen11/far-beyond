@@ -10,6 +10,13 @@ const amber = new T.Color(0xffdea3),
 // Integrate light through morning mist between the eye and each visible surface.
 // The same shadow map lights the sand, so a trunk cuts into both the shaft and
 // its pool of light. No camera-facing planes pass through the cab.
+// The colour of distant mist under the trees. `v` is how directly the driver looks towards the sun.
+export const forestHaze = `
+vec3 forestHaze(float v){
+  float scatter=.011+.072*pow(v,5.)+.145*pow(v,32.);
+  return min(vec3(.23,.36,.29)+vec3(1.,.64,.275)*(scatter*14.+.5*pow(v,12.)),vec3(.93,.76,.54));
+}`;
+
 export function dawn(scene, sun) {
   const custom = !!scene.userData.weather;
   const canopy = { value: 0 },
@@ -36,10 +43,24 @@ export function dawn(scene, sun) {
         #endif`,
         );
       shader.fragmentShader =
-        'varying vec3 shadowEye; uniform float canopy; uniform vec3 source;\n' +
-        shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `
+        'varying vec3 shadowEye; uniform float canopy; uniform vec3 source; vec3 glow=vec3(0.);\n' +
+        shader.fragmentShader
+          .replace(
+            '#include <fog_fragment>',
+            `
+        // The lit mist hangs in front of far trees too, so haze over them takes on the same glow.
+        #ifdef USE_FOG
+          vec3 haze=fogColor;
+          // Only on the screen. Reflections are drawn without the brightness curve.
+          #ifdef TONE_MAPPING
+            if(canopy>.001) haze=linearToOutputTexel(vec4(toneMapping(pow(fogColor,vec3(2.2))+glow*.8),1.)).rgb;
+          #endif
+        #endif
+        ${T.ShaderChunk.fog_fragment.replace('fogColor', 'haze')}`,
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `
         #if defined(SHADOWMAP_TYPE_PCF) && NUM_DIR_LIGHT_SHADOWS > 0
         if(canopy>.001){
           float d=length(vViewPosition);
@@ -56,12 +77,13 @@ export function dawn(scene, sun) {
           }
           float beam=lit*(reach/${taps}.)*canopy;
           float scatter=.011+.072*pow(facing,5.)+.145*pow(facing,32.);
-          outgoingLight+=vec3(1.,.64,.275)*scatter*beam*2.25;
-          outgoingLight+=vec3(1.,.65,.275)*canopy*pow(facing,12.)*smoothstep(3.,19.,d)*.68;
+          glow=vec3(1.,.64,.275)*scatter*beam*2.25;
+          glow+=vec3(1.,.65,.275)*canopy*pow(facing,12.)*smoothstep(3.,19.,d)*.68;
+          outgoingLight+=glow;
         }
         #endif
         #include <opaque_fragment>`,
-        );
+          );
     };
   }
   const sky = new T.Mesh(
@@ -72,7 +94,7 @@ export function dawn(scene, sun) {
       depthWrite: false,
       vertexShader: `varying vec3 ray;
       void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `
+      fragmentShader: `${forestHaze}
     varying vec3 ray;
     uniform vec3 source;
     uniform sampler2D clouds;
@@ -87,7 +109,8 @@ export function dawn(scene, sun) {
       c=mix(c,vec3(1.,.9,.77),w*smoothstep(.016,.16,r.y));
       c+=vec3(1.,.61,.22)*(.36*pow(v,7.)+1.18*pow(v,141.));
       c+=vec3(1.,.92,.76)*(2.7*smoothstep(.99973,.99988,v)+.57*pow(v,1450.));
-      c=mix(c,vec3(.23,.36,.29)+vec3(.57,.43,.24)*pow(v,12.),canopy*(1.-smoothstep(.05,.3,r.y)));
+      // Match the glowing haze over the far trees, so gaps between the leaves don't show as blue holes.
+      c=mix(c,forestHaze(v),canopy*(1.-.5*smoothstep(.3,.9,r.y)));
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`,
@@ -115,6 +138,7 @@ export function dawn(scene, sun) {
   let last = -500;
   return {
     light,
+    canopy,
     update(c) {
       if (!custom) {
         const m = metres(c.s),

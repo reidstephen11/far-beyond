@@ -2,11 +2,11 @@ import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/ty
 import * as T from 'three';
 import { coast, creeks, end, height, line } from './route.js';
 import { grain } from '../tasmania/grain.js';
-import { sunward } from './dawn.js';
+import { forestHaze, sunward } from './dawn.js';
 
 // Still fresh water, flowing creeks and breakers share their shoreline with
 // the wheel surface. Only the last few metres of foam wash up over dry sand.
-export function water(scene, sun) {
+export function water(scene, sun, canopy) {
   const uniforms = {
     clock: { value: 0 },
     grainMap: { value: grain() },
@@ -18,6 +18,7 @@ export function water(scene, sun) {
     sunDepth: { value: null },
     sunSpace: { value: sun.shadow.matrix },
     density: { value: 0 },
+    forest: canopy,
   };
   const sheets = [];
   function sheet(kind, x, s, w, l, y, n, rows, flow = 0) {
@@ -61,12 +62,12 @@ export function water(scene, sun) {
           w.y+=.08*wash;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
         }`,
-      fragmentShader: `${tyreFoam}
+      fragmentShader: `${tyreFoam}${forestHaze}
 
         varying vec3 w;
         varying float d,edge,phase,wash;
         uniform vec3 source,viewFog;
-        uniform float clock,flow,density;
+        uniform float clock,flow,density,forest;
         uniform sampler2D grainMap;
         uniform highp sampler2DShadow sunDepth;
         uniform mat4 sunSpace;
@@ -123,7 +124,9 @@ export function water(scene, sun) {
           col=mix(col,vec3(.98,.99,.91),clamp(foam,0.,1.));
           float fog=distance(cameraPosition,w)*density;
           #ifndef MIST
-          col=mix(col,viewFog,1.-exp(-fog*fog*.49));
+          // Under the trees, distant water sits behind the same sunlit mist as the forest.
+          vec3 haze=mix(viewFog,forestHaze(max(0.,dot(-view,source))),forest);
+          col=mix(col,haze,1.-exp(-fog*fog*mix(.49,1.,forest)));
           #endif
           gl_FragColor=vec4(col,clamp(opacity+.55*foam,0.,1.));
           #include <colorspace_fragment>
