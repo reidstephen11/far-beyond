@@ -22,6 +22,7 @@ import {
   thump,
   treeFall,
 } from './oneShots';
+import { Recorded } from './recorded';
 import { TrailerSound } from './trailerSound';
 import { FlatSound } from './flatSound';
 import { TyreSound } from './tyreSound';
@@ -83,7 +84,7 @@ export interface AudioInfo {
 const GESTURES = ['pointerdown', 'keydown', 'touchend'] as const;
 
 /**
- * All game sound (SPEC §13), synthesised with the Web Audio API. The audio context is
+ * All game sound (SPEC §13), synthesised with the Web Audio API or cut from recordings. The audio context is
  * only created on the first click or key press (browser autoplay rules); until then
  * every call is a no-op. Reads game state each frame through `update`.
  */
@@ -213,6 +214,7 @@ export class AudioSystem {
     const handBus = gain(master);
     const ambienceBus = gain(ambienceDuck, 0);
     const uiBus = gain(master);
+    const recorded = new Recorded(ctx);
     const g: Graph = {
       ctx,
       noise,
@@ -231,10 +233,10 @@ export class AudioSystem {
       horn: new HornSound(ctx, fxBus),
       tyres: new TyreSound(ctx, fxBus, noise),
       flats: new FlatSound(ctx, fxBus, noise),
-      crawl: new CrawlSounds(ctx, fxBus, noise),
+      crawl: new CrawlSounds(ctx, fxBus, recorded),
       winch: new WinchSound(ctx, fxBus, noise),
       trailer: new TrailerSound(ctx, fxBus, noise),
-      ambience: new Ambience(ctx, ambienceBus, noise),
+      ambience: new Ambience(ctx, ambienceBus, noise, recorded),
       ui: new UiSounds(ctx, uiBus, noise),
     };
     this.applyVolumes(g, true);
@@ -342,7 +344,7 @@ export class AudioSystem {
   bodyKnock(impulse: number): void {
     const g = this.live();
     const level = knockLevel(impulse);
-    if (g && level > 0) knock(g.ctx, g.fxBus, g.noise, level);
+    if (g && level > 0) g.crawl.strike(level);
   }
 
   private driveline(g: Graph): DrivelineOut {

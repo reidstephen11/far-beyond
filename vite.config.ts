@@ -133,7 +133,7 @@ export default defineConfig({
       workbox: {
         // wasm: Rapier's physics engine, a file of its own since v1.46 (about 3 MB, under the limit below).
         // Every browser that can save the game for offline play reads woff2, so leave out the old woff copies.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,webmanifest,wasm,glb,woff2,txt}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,webmanifest,wasm,glb,woff2,txt,mp3}'],
         cacheId: 'far-beyond',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
