@@ -55,6 +55,8 @@ const AWAY_FOR = 90000;
 const ROPE_FOR = 8000;
 /** How far behind the newest message the other trucks are drawn (ms). */
 const DELAY = 140;
+/** Quicker than any truck drives (m/s). */
+const FASTEST = 70;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
@@ -383,7 +385,10 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     while (i > 0 && list[i].t > at) i--;
     const a = list[i],
       b = list[Math.min(i + 1, list.length - 1)];
-    const k = b === a ? 0 : Math.min(1, Math.max(0, (at - a.t) / (b.t - a.t)));
+    const far = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]);
+    // A retry puts them somewhere else at once. Don't draw them racing there.
+    const jumped = far > 2 + (FASTEST * (b.t - a.t)) / 1000;
+    const k = b === a || jumped ? 0 : Math.min(1, Math.max(0, (at - a.t) / (b.t - a.t)));
     const mix = (x, y) => x.map((n, j) => n + (y[j] - n) * k);
     qa.fromArray(a.q).slerp(qb.fromArray(b.q), k);
     return { p: mix(a.p, b.p), q: qa.toArray(), s: mix(a.s, b.s), st: mix(a.st, b.st), r: mix(a.r, b.r) };
@@ -553,8 +558,15 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
           const body = p.proxy.body,
             at = { x: s.p[0], y: s.p[1], z: s.p[2] },
             q = { x: s.q[0], y: s.q[1], z: s.q[2], w: s.q[3] };
-          // Until this truck moves off, its world doesn't step: place the others outright.
-          if (c.phase === 'driving') {
+          // Until this truck moves off, its world doesn't step: place the others outright. The same goes
+          // for a jump, after a retry or a gap in the line. Moved there, it would hit like a bullet.
+          const was = body.translation(),
+            r = body.rotation();
+          const far = Math.hypot(at.x - was.x, at.y - was.y, at.z - was.z);
+          // Retrying takes them off this truck's winch.
+          if (far > 4 && p.proxy.anchors.includes(c.winch.anchor)) c.winch.detach();
+          const jump = far > FASTEST * dt || Math.abs(r.x * q.x + r.y * q.y + r.z * q.z + r.w * q.w) < 0.97;
+          if (c.phase === 'driving' && !jump) {
             body.setNextKinematicTranslation(at);
             body.setNextKinematicRotation(q);
           } else {
