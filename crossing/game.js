@@ -304,6 +304,9 @@ async function play() {
   scene.userData.weather = weather;
   const { water, obstacles, shadeRock, ready, quality } = world(scene);
   if (ready) await ready;
+  // Draw the ground after the plants, rocks and vehicles, so what they hide is never painted.
+  const land = scene.getObjectByName('ford terrain');
+  if (land && !country) land.renderOrder = 2.4;
   const sky = weatherView(scene);
   // How wet each track's soil is just below the surface, before any rain.
   const damp = expedition || fraser ? 0.1 : tas ? 0.7 : glass ? 0.85 : coffs || training ? 0.2 : 0.3;
