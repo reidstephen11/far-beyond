@@ -15,7 +15,17 @@ const dt = 1 / 60;
 /** Muddy ground tilted by `slope` degrees, nose up (nose down when negative). `drive` is the pedal, -1 to 1. */
 function slide(
   id,
-  { slope, mode, drive, speed = 0, handbrake = false, crawl = false, gearbox = 'automatic' },
+  {
+    slope,
+    mode,
+    drive,
+    speed = 0,
+    handbrake = false,
+    crawl = false,
+    gearbox = 'automatic',
+    broken,
+    lock = false,
+  },
 ) {
   const physics = new Physics(R, { surfaceAt: () => S.Mud, waterSurfaceAt: () => null, heightAt: () => 0 });
   physics.addStaticBox({ x: 0, y: -1, z: 0, hx: 400, hy: 1, hz: 400, yaw: 0 }, S.Mud);
@@ -42,6 +52,8 @@ function slide(
   physics.world.gravity = { x: 0, y: -9.81 * Math.cos(a), z: 9.81 * Math.sin(a) };
   if (speed) v.body.setLinvel({ x: 0, y: 0, z: -speed }, true);
   v.precisionCrawl = crawl;
+  if (broken !== undefined) v.brokenDrive[broken] = true;
+  if (lock) v.differentials.front = v.differentials.rear = true;
   input.handbrake = handbrake;
   input.throttle = Math.max(0, drive);
   input.brake = Math.max(0, -drive);
@@ -53,6 +65,7 @@ function slide(
       brake: v.brake,
       four: frontDriven(v.tuning, v.transfer),
       tread: v.wheels.map((w) => w.turnRate * v.tuning.wheelRadius),
+      spin: v.wheels.map((w) => w.spin),
       grounded: v.wheels.map((w) => w.contact),
     });
   }
@@ -104,4 +117,34 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
       assert.ok(s.brake === 1 && s.tread[0] === 0, `${id} ${mode}: wheels rolled under full brakes`);
   }
   console.log(id, 'ok');
+}
+
+// A wheel with a broken shaft only ever rolls, whatever the diffs do. With its diff open the wheel
+// across from it gets no drive either. The rest still spin.
+function broken(id, { wheel, lock, drive, crawl, mode, slope }) {
+  const mate = wheel ^ 1;
+  const steps = slide(id, { slope, mode, drive, crawl, broken: wheel, lock });
+  const idle = lock ? [wheel] : [wheel, mate];
+  const name = `${id} ${mode} shaft ${wheel} broken${lock ? ', locked' : ''}${crawl ? ', crawl' : ''}`;
+  let spun = 0;
+  for (const s of steps.slice(30)) {
+    for (const k of idle) {
+      if (!s.grounded[k]) continue;
+      const about = `${name}, wheel ${k} at ${s.speed.toFixed(2)}: ${s.tread[k].toFixed(2)}`;
+      assert.ok(Math.abs(s.tread[k] - s.speed) < 0.35 + 0.08 * Math.abs(s.speed), about + ' should roll');
+      assert.ok(s.spin[k] < 0.01, about + ' should throw no mud');
+    }
+    for (let k = 0; k < 4; k++) if (!idle.includes(k)) spun = Math.max(spun, s.tread[k] - s.speed);
+  }
+  return spun;
+}
+for (const id of Object.keys(vehicles)) {
+  let spun = 0;
+  for (const slope of [0, 20])
+    for (const wheel of [0, 1, 2, 3])
+      for (const lock of [false, true])
+        for (const crawl of [false, true])
+          spun = Math.max(spun, broken(id, { wheel, lock, crawl, slope, drive: 1, mode: '4H' }));
+  assert.ok(spun > 1, id + ': the driven wheels should spin');
+  console.log(id, 'broken shafts ok');
 }
