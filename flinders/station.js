@@ -3,9 +3,10 @@ import * as T from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stream } from '../crossing/fracture.js';
 import { rockMaterial } from './ground.js';
-import { frame, ghan, roadAt } from './terrain.js';
+import { frame, roadAt } from './terrain.js';
 import { camp, areas } from './plan.js';
 import { raceway } from './raceway.js';
+import { railBridge } from './railBridge.js';
 import { carpentry, plate, rough, yaw } from './carpentry.js';
 
 const { sin, cos, PI, hypot, max, min, atan2, floor } = Math;
@@ -231,60 +232,7 @@ export function station(scene, obstacles, land, trees) {
   );
   scene.add(wire);
 
-  // Old Ghan bridge. The rails are gone. Some sleepers have broken off on one side or both.
-  {
-    const f = ghan.frame,
-      turn = yaw(f.heading),
-      top = ghan.top + 0.05;
-    const put = (u, v, y, w, h, d, solid = true) => {
-      const [x, s] = f.at(u, v);
-      piece(timber, rough(w, h, d), V(x, y, -s), turn, solid && [w, h, d]);
-    };
-    const n = floor((ghan.to - ghan.from + 1.6) / 0.44);
-    for (let i = 0; i <= n; i++) {
-      const u = ghan.from - 0.8 + i * 0.44;
-      // Left side, right side. Gaps come sooner and wider towards the far end.
-      const left = ![9, 10, 19, 20, 27, 28, 29, 36, 37, 43].includes(i),
-        right = ![5, 14, 15, 24, 25, 32, 33, 34, 40, 41].includes(i);
-      if (left && right) put(u, 0.05 * sin(i * 3), top - 0.09, 2.95 + 0.14 * sin(i * 5), 0.18, 0.25);
-      else if (left) put(u, -0.78, top - 0.09, 1.32, 0.18, 0.25);
-      else if (right) put(u, 0.78, top - 0.09, 1.32, 0.18, 0.25);
-    }
-    const mid = (ghan.from + ghan.to) / 2,
-      span = ghan.to - ghan.from;
-    for (const v of [-0.3, 0.3]) put(mid, v, top - 0.37, 0.24, 0.36, span + 1.2);
-    for (let k = 0; k <= 4; k++) {
-      const u = ghan.from + 0.9 + (k * (span - 1.8)) / 4;
-      put(u, 0, top - 0.7, 2.7, 0.3, 0.3);
-      const [lx, ls] = f.at(u, -1.7),
-        [rx, rs] = f.at(u, 1.7);
-      for (const [x, s, v] of [
-        [lx, ls, -1],
-        [rx, rs, 1],
-      ]) {
-        const [hx, hs] = f.at(u, v * 0.95);
-        const base = land.height(x, s) - 0.5;
-        if (top - base < 1.1) continue;
-        const a = V(x, base, -s),
-          b = V(hx, top - 0.82, -hs);
-        bar(timber, a, b, 0.14, 7);
-        obstacles.push({
-          tree: true,
-          post: true,
-          x,
-          s,
-          r: 0.14,
-          foot: a,
-          knee: a.clone().lerp(b, 0.6),
-          fork: b,
-          tie: a.clone().lerp(b, 0.5),
-        });
-      }
-      const low = max(land.height(lx, ls), land.height(rx, rs));
-      if (top - low > 1.8)
-        bar(timber, V(lx, low + 0.3, -ls), V(...(([x, s]) => [x, top - 0.9, -s])(f.at(u, 1))), 0.07);
-    }
-  }
+  railBridge({ scene, obstacles, land, block, masonry, grain: timber.map });
 
   // Headframe and ore bins above the diggings.
   {

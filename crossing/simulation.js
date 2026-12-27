@@ -180,8 +180,11 @@ export function create(
       continue;
     }
     if (wood) {
-      const shape = R.ColliderDesc.cuboid(width / 2, height / 2, length / 2).setTranslation(x, cy, -s);
-      if (turn) shape.setRotation(turn);
+      // A shaped piece gives its corners in world space. Anything else is a plain box.
+      const shape = vertices
+        ? R.ColliderDesc.convexHull(vertices)
+        : R.ColliderDesc.cuboid(width / 2, height / 2, length / 2).setTranslation(x, cy, -s);
+      if (turn && !vertices) shape.setRotation(turn);
       const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
       physics.colliderSurface.set(hit.handle, part === 'fill' ? S.Sand : S.Wood);
       continue;

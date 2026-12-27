@@ -399,15 +399,30 @@ function wild(x, s) {
     const u = ghanFrame.u(x, s),
       v = ghanFrame.v(x, s);
     if (u > 6 && u < 80 && abs(v) < 12) {
-      const run = min(ramp(11, 21, u), 1 - ramp(61.5, 72, u));
-      const gap = ramp(ghan.from + 0.7, ghan.from - 0.7, u) + ramp(ghan.to - 0.7, ghan.to + 0.7, u);
-      const rough = 0.25 * noise(x / 2.5, s / 2.5);
+      const run = min(ramp(9, 22, u), 1 - ramp(61, 74, u));
+      const gap = ramp(ghan.from + 0.1, ghan.from - 0.5, u) + ramp(ghan.to - 0.1, ghan.to + 0.5, u);
+      // Earth tipped from carts: a flat crown, worn low between the wheels, and sides cut by rain.
+      const out = max(0, abs(v) - 1.95 + 0.22 * noise(x / 2.5, s / 2.5));
+      const gully = ramp(0.1, 0.7, noise(u / 0.9, v > 0 ? 3 : 11)) * band(out, 0.7, 2.6, 0.7);
+      const level = band(u, ghan.from - 2.4, ghan.from, 1.6) + band(u, ghan.to, ghan.to + 2.4, 1.6);
       const bank =
-        ghan.top - 0.04 - 0.62 * max(0, abs(v) - 2.15 + rough) - 0.05 * noise(x / 1.4, s / 1.4) ** 2;
+        ghan.top -
+        0.04 +
+        // Packed up level with the timber at each end.
+        0.08 * min(1, level) -
+        0.66 * out -
+        0.24 * gully -
+        0.07 * noise(x / 1.4, s / 1.4) ** 2 * (1 - min(1, level));
       const lift = max(0, bank - y) * run * min(1, gap);
       y += lift;
-      pebble = max(pebble, ramp(0.1, 0.6, lift) * 0.9);
-      sand *= 1 - ramp(0.1, 0.6, lift);
+      const made = ramp(0.1, 0.6, lift);
+      // What is left of the ballast lies along the crown and has rolled to the foot of the bank.
+      const loose = 0.5 + 0.6 * noise(x / 1.7, s / 1.7);
+      const ballast = ramp(1.1, 0.1, out) * (0.42 + 0.3 * loose - 0.3 * band(abs(v), 0.62, 0.95, 0.2));
+      pebble = mix(pebble, max(ballast, 0.5 * loose * ramp(0.9, 0.2, lift)), made);
+      clay *= 1 - made;
+      rock *= 1 - made;
+      sand = mix(sand, 0.12, made);
       core = max(core, band(v, -4, 4, 2) * band(u, 10, 72, 2));
     }
   }

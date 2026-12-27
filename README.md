@@ -388,7 +388,7 @@ It suits a multiplayer room: everyone starts at camp and can split up or tackle 
 
 The station and its obstacles are invented. The landscape follows the country around Wilpena in South Australia. The ground pictures in `public/flinders` are made by `flinders/tools/ground.py`, and the sky is the one used at Moab.
 
-Check the ground, starting places, flags and scores with `node_modules/.bin/vite-node checks/flinders.mjs`. Steve tests the driving.
+Check the ground, starting places, flags and scores with `node_modules/.bin/vite-node checks/flinders.mjs`, and the footing on the Old Ghan bridge with `checks/railBridge.mjs`. Steve tests the driving.
 
 ## Coffs Harbour · Sawtooth Spur
 
