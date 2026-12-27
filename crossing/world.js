@@ -3,7 +3,9 @@ import { expedition, country } from '../expeditions/route.js';
 import { landscape as openCountry } from '../flinders/land.js';
 import { landscape as riverCountry } from '../kimberley/land.js';
 import { landscape as saltCountry } from '../salt/land.js';
-import { branchShape, leafSpray } from './treeShapes.js';
+import { branchShape, grassTuft, leafSpray } from './treeShapes.js';
+import { stream } from './fracture.js';
+import { stoneSkin } from './stoneSkin.js';
 import { barkByLength, barkPicture, leafPicture, softLeaves } from './leafPicture.js';
 import { shard } from '../crossing/rockForms.js';
 import { landscape as expeditionLandscape } from '../expeditions/land.js';
@@ -284,7 +286,7 @@ function plants(scene, obstacles, populate, maps = {}) {
     ),
     tas ? 10300 : populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
   );
-  const rock = batch(shard(5), new T.MeshLambertMaterial({ flatShading: true }), tas ? 1 : 2900);
+  const rock = batch(shard(5), stoneSkin(new T.MeshLambertMaterial({ flatShading: true })), tas ? 1 : 2900);
   const up = new T.Vector3(0, 1, 0),
     dir = new T.Vector3();
   function branch(a, b, r, col) {
@@ -474,34 +476,13 @@ function plants(scene, obstacles, populate, maps = {}) {
         gum(x, s, h);
   }
   banks(scene, obstacles, branch);
-  const blade = new T.BufferGeometry(),
-    vertices = [],
-    colours = [];
-  for (let j = 0; j < 13; j++) {
-    const a = rnd() * tau,
-      r = 0.31 * rnd(),
-      x = cos(a) * r,
-      z = sin(a) * r;
-    vertices.push(
-      x - 0.04 * sin(a),
-      0,
-      z + 0.04 * cos(a),
-      x + 0.04 * sin(a),
-      0,
-      z - 0.04 * cos(a),
-      x + cos(a) * 0.26,
-      0.25 + rnd() * 0.51,
-      z + sin(a) * 0.26,
-    );
-    colours.push(0.38, 0.32, 0.23, 0.38, 0.32, 0.23, 1, 1, 0.85);
-  }
-  blade.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  blade.setAttribute('color', new T.Float32BufferAttribute(colours, 3));
-  blade.computeVertexNormals();
+  // The old tuft used this many random numbers.
+  skip(39);
+  const cover = ridge ? 11000 : 0;
   const tuft = batch(
-    blade,
+    grassTuft(),
     new T.MeshLambertMaterial({ name: 'grass', vertexColors: true, side: T.DoubleSide }),
-    ridge ? 14800 : 10500,
+    (ridge ? 14800 : 10500) + cover,
     false,
   );
   for (let i = 0; i < (ridge ? 15900 : 11900); i++) {
@@ -529,6 +510,23 @@ function plants(scene, obstacles, populate, maps = {}) {
         C([0xb4aa4f, 0xa89b56, 0x859647, 0x707c32, 0xd4b567][i % 5]),
         tuftRotation,
       );
+  }
+  // Low grass thickens towards the edge of the track.
+  const scatter = stream(6107);
+  for (let i = 0; i < cover; i++) {
+    const s = 3 + scatter() * (finish - 14),
+      a = (scatter() < 0.5 ? -1 : 1) * (2.1 + 5.6 * scatter() ** 1.7),
+      x = road(s) + a,
+      size = 0.24 + 0.4 * scatter(),
+      tone = scatter(),
+      turn = scatter() * tau,
+      y = ground(x, s);
+    // Leave bare ground between the clumps.
+    if (sin(x * 1.3 + s * 0.37) + sin(s * 0.9 - x * 0.6) + 1.4 * scatter() < 0.35) continue;
+    if (side(a, s) < 1.9 || y < 0.15 || abs(river(x, s)) < 10 || buriedByShelf(x, s)) continue;
+    // Little grows on the steepest faces.
+    if (Math.hypot(ground(x + 0.3, s) - y, ground(x, s + 0.3) - y) > 0.42) continue;
+    tuft(x, y - 0.03, -s, size, size * 0.85, size, C(0x7f8a3c).lerp(C(0xc7b35e), tone), rot(0, turn, 0));
   }
   function stone(x, s, r) {
     const y = ground(x, s);
