@@ -229,7 +229,7 @@ export class AudioSystem {
       handBus,
       uiBus,
       gearClick: new GearClick(ctx, handBus),
-      engine: new EngineSound(ctx, engineBus, noise),
+      engine: new EngineSound(ctx, engineBus, noise, recorded),
       horn: new HornSound(ctx, fxBus),
       tyres: new TyreSound(ctx, fxBus, noise),
       flats: new FlatSound(ctx, fxBus, noise),

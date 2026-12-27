@@ -5,7 +5,9 @@ import { loop, type NoiseBank } from './buffers';
 import { ENGINE_PROCESSOR } from './engine/processorName';
 import workletUrl from './engine/engineWorklet?worker&url';
 import { engineGain, firingHz } from './mix';
-import { starter, stallClunk } from './oneShots';
+import { stallClunk } from './oneShots';
+import type { Recorded } from './recorded';
+import { StarterSound } from './starterSound';
 
 export interface EngineFrame {
   rpm: number;
@@ -28,7 +30,7 @@ const SMOOTH = 0.04;
 interface EngineVoice {
   readonly kind: 'synth' | 'oscillator';
   update(e: EngineFrame): void;
-  /** Starter motor, then the engine catches. */
+  /** The engine is cranked, then catches. */
   start(): void;
   /** Sound like this vehicle's engine. */
   setVehicle(id: VehicleId): void;
@@ -45,13 +47,16 @@ export class EngineSound {
   private voice: EngineVoice | null = null;
   private startPending = false;
   private vehicle: VehicleId = 'shortie';
+  private readonly starter: StarterSound;
   hz = 0;
 
   constructor(
     private readonly ctx: AudioContext,
     private readonly bus: AudioNode,
     private readonly noise: NoiseBank,
+    recorded: Recorded,
   ) {
+    this.starter = new StarterSound(ctx, bus, recorded);
     const fallback = () => this.useVoice(new OscillatorEngine(ctx, bus, noise));
     if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') fallback();
     else
@@ -64,7 +69,7 @@ export class EngineSound {
   private useVoice(v: EngineVoice): void {
     this.voice = v;
     v.setVehicle(this.vehicle);
-    if (this.startPending) v.start();
+    if (this.startPending) this.restarted();
     this.startPending = false;
   }
 
@@ -75,6 +80,7 @@ export class EngineSound {
 
   /** Switch to another vehicle's engine (the caller plays the start-up after a swap). */
   setVehicle(id: VehicleId): void {
+    if (id !== this.vehicle) this.starter.stop();
     this.vehicle = id;
     this.voice?.setVehicle(id);
   }
@@ -85,8 +91,10 @@ export class EngineSound {
 
   /** Play the starter and the engine catching (after a stall, or when sound first starts). */
   restarted(): void {
-    if (this.voice) this.voice.start();
-    else this.startPending = true;
+    if (this.voice) {
+      this.voice.start();
+      this.starter.start(this.vehicle);
+    } else this.startPending = true;
   }
 
   get level(): number {
@@ -182,7 +190,7 @@ class OscillatorEngine implements EngineVoice {
 
   constructor(
     private readonly ctx: AudioContext,
-    private readonly bus: AudioNode,
+    bus: AudioNode,
     noise: NoiseBank,
   ) {
     const E = audioTuning.engine;
@@ -287,8 +295,7 @@ class OscillatorEngine implements EngineVoice {
   }
 
   start(): void {
-    starter(this.ctx, this.bus);
-    this.mutedUntil = this.ctx.currentTime + audioTuning.engine.starter.seconds * 0.75;
+    this.mutedUntil = this.ctx.currentTime + engineSynthTunings[this.vehicle].starter.seconds;
   }
 
   get level(): number {
