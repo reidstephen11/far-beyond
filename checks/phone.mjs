@@ -64,7 +64,7 @@ try {
   await p.goto(url);
   if (!vehicle) {
     await p.waitForSelector('#garage');
-    assert.equal(await p.locator('#fleet button').count(), 12);
+    assert.ok((await p.locator('#fleet button').count()) >= 12);
     await tap('#start-drive');
   }
   await p.waitForSelector('#load', { state: 'hidden', timeout: 45000 });

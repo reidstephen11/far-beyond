@@ -102,6 +102,8 @@ const SLIP_BACK = 1.5;
 
 /** Rapier's positive steering turns left; our input is + = right. */
 const STEER_SIGN = -1;
+/** Allowed on top of the speed two things met at, for gravity, the engine and the winch in that step (m/s). */
+const SQUEEZE = 0.25;
 /**
  * How a wheel is drawn, and knocks (`WheelState.shown`). A tyre against a rock face can flick
  * between two footholds every step or few (the footprint's samples crossing from one facet to
@@ -1720,7 +1722,7 @@ export class Vehicle {
     const bc = this.bodyContact;
     const wasTouching = bc.force > 0;
     let impulse = 0;
-    let peerImpulse = 0;
+    let blow = 0;
     bc.impulse = 0;
     bc.peer = false;
     bc.peerClosing = 0;
@@ -1744,11 +1746,10 @@ export class Vehicle {
           const p = m.solverContactPoint(0);
           if (!p) return;
           const peer = this.softBodies.has(other.parent()?.handle ?? -1);
-          // The most of this contact's impulse that may fold a panel (another truck's shove is capped below).
-          let jCap = Infinity;
+          // The most of this contact's impulse that can be a blow (another truck's shove is capped below).
+          let jCap = this.mostBlow(m.normal(), p, com, other);
           if (peer) {
             bc.peer = true;
-            peerImpulse += j;
             // How fast the two trucks met, from this truck's speed before the step and the
             // other's speed along its path. A crash is judged on this, not on the shove.
             const n = m.normal();
@@ -1776,6 +1777,7 @@ export class Vehicle {
           const vn = vx * normal.x + vy * normal.y + vz * normal.z;
           const slide = Math.hypot(vx - normal.x * vn, vy - normal.y * vn, vz - normal.z * vn);
           impulse += j;
+          if (!peer) blow += Math.min(j, jCap);
           slideSum += slide * j;
           // The chassis boxes are translated, never rotated relative to the car.
           // Weight by impulse so a square hit spans the bumper and a glancing
@@ -1850,8 +1852,24 @@ export class Vehicle {
     bc.slide = impulse > 0 ? slideSum / impulse : 0;
     bc.surface = surface;
     // Another driver's truck pressing on this one is not a knock on the sump.
-    const hard = impulse - peerImpulse;
-    bc.knock = !wasTouching && hard > this.tuning.bodyKnockImpulse ? hard : 0;
+    bc.knock = !wasTouching && blow > this.tuning.bodyKnockImpulse ? blow : 0;
+  }
+
+  /**
+   * The hardest blow (N·s) this contact can be, from the speed the two met at. Wedged between two
+   * rocks, each side pushes back many times harder than the truck arrived. That is a squeeze, not a hit.
+   */
+  private mostBlow(n: Vec3, at: Vec3, com: Vec3, other: RAPIER.Collider): number {
+    const { lastVel: v, lastAng: a } = this;
+    const x = at.x - com.x,
+      y = at.y - com.y,
+      z = at.z - com.z;
+    const o = other.parent()?.linvel() ?? { x: 0, y: 0, z: 0 };
+    const closing =
+      (v.x + a.y * z - a.z * y - o.x) * n.x +
+      (v.y + a.z * x - a.x * z - o.y) * n.y +
+      (v.z + a.x * y - a.y * x - o.z) * n.z;
+    return (Math.abs(closing) + SQUEEZE) * this.mass;
   }
 
   /**

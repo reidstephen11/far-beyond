@@ -21,7 +21,7 @@ import { willysFor } from '../src/data/willys.ts';
 import { vehicles } from '../src/data/vehicles.ts';
 import { Groups, groups } from '../src/sim/physics.ts';
 import { DentedCorners } from '../src/sim/vehicle/dentShape.ts';
-import { wearTuning } from '../src/data/tools.ts';
+import { wearTuning, winchTuning } from '../src/data/tools.ts';
 import { damageTuning } from '../src/data/damage.ts';
 import { SurfaceId } from '../src/data/surfaces.ts';
 import { anchorPoint } from '../src/sim/tools/anchors.ts';
@@ -51,6 +51,8 @@ const CLOUD_RELAY = 'wss://far-beyond-relay.reid-stephen11.workers.dev';
 const SEND_EVERY = 1000 / 15;
 /** How long a dropped driver's truck stays, parked and marked away, waiting for them (ms). */
 const AWAY_FOR = 90000;
+/** With nothing heard from a driver for this long, their winch lets go (ms). */
+const ROPE_FOR = 8000;
 /** How far behind the newest message the other trucks are drawn (ms). */
 const DELAY = 140;
 const SOLID = groups(Groups.DYNAMIC, 0xffff);
@@ -259,6 +261,9 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     const p = peer(id, seat);
     if (p.away) {
       p.away = 0;
+      // Their device may have slept, which stops its clock. Measure the gap between the clocks again.
+      p.poses = p.poses.slice(-1);
+      p.offset = Infinity;
       retag(p);
     }
   }
@@ -307,6 +312,7 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
     p.poses.push(m);
     if (p.poses.length > 40) p.poses.shift();
     p.winch = m.w ?? null;
+    p.heard = performance.now();
     p.flats = typeof m.f === 'string' ? m.f : '';
     if (Array.isArray(m.dents)) {
       p.dents = m.dents
@@ -489,10 +495,24 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         a: [r3(w.anchorPos.x), r3(w.anchorPos.y), r3(w.anchorPos.z)],
         ...(w.bends.length && { b: w.bends.map((p) => [r3(p.x), r3(p.y), r3(p.z)]) }),
         T: Math.round(w.tension),
+        L: r3(lastRun(w)),
         to: w.anchor.peer ?? null,
         at: w.anchor.at ?? null,
       };
     return m;
+  }
+
+  /** Rope left for the run that reaches the anchor, once the bends before it have had theirs (m). */
+  function lastRun(w) {
+    const nodes = [w.mount, ...w.bends];
+    let used = 0;
+    for (let i = 1; i < nodes.length; i++)
+      used += Math.hypot(
+        nodes[i].x - nodes[i - 1].x,
+        nodes[i].y - nodes[i - 1].y,
+        nodes[i].z - nodes[i - 1].z,
+      );
+    return Math.max(0, w.length - used);
   }
 
   const ends = [new T.Vector3(), new T.Vector3()];
@@ -546,19 +566,46 @@ export function online({ room, vehicle, paint, scene, server, trip }) {
         const w = p.winch;
         if (w?.to === me && c.phase === 'driving') {
           // Their winch is hooked to this truck: pull it along the last run of their rope.
-          p.pull += (w.T - p.pull) * Math.min(1, dt * 10);
           const h = hookPoint(w.at);
-          const from = w.b?.at(-1) ?? w.m;
-          const dx = from[0] - h.x,
-            dy = from[1] - h.y,
-            dz = from[2] - h.z;
+          // From their winch as it is drawn, which moves smoothly, or the last bend in the rope.
+          const from = w.b?.length ? new T.Vector3().fromArray(w.b.at(-1)) : p.proxy.anchors[1].point;
+          const dx = from.x - h.x,
+            dy = from.y - h.y,
+            dz = from.z - h.z;
           const d = Math.hypot(dx, dy, dz);
-          if (w.T > 0) c.towed = true;
+          if (performance.now() - p.heard > ROPE_FOR) {
+            // They have left the game or lost the line for good.
+            p.winch = p.rope = null;
+            p.pull = 0;
+            continue;
+          }
+          if (Number.isFinite(w.L)) {
+            // Stretch the rope here, against this truck as it is now. Their own figure for the pull is
+            // a fifth of a second old by the time it arrives, which flung the truck along in jerks.
+            const rope = (p.rope ??= { length: w.L, was: d });
+            rope.length += (w.L - rope.length) * Math.min(1, dt * 10);
+            const { stiffness, damping, maxForceFactor } = winchTuning;
+            const stretch = d - rope.length;
+            const most = maxForceFactor * p.tuning.mass * 9.81;
+            p.pull =
+              stretch > 0
+                ? Math.max(0, Math.min(most, stiffness * stretch + (damping * (d - rope.was)) / dt))
+                : 0;
+            rope.was = d;
+            if (stretch > -0.1) c.towed = true;
+          } else {
+            // An older copy of the game sends only the pull.
+            p.pull += (w.T - p.pull) * Math.min(1, dt * 10);
+            if (w.T > 0) c.towed = true;
+          }
           if (d > 0.3) {
             const j = (p.pull * dt) / d;
             c.vehicle.body.applyImpulseAtPoint({ x: dx * j, y: dy * j, z: dz * j }, h, true);
           }
-        } else p.pull = 0;
+        } else {
+          p.pull = 0;
+          p.rope = null;
+        }
       }
     },
     /** Every frame, paused or not: send this truck, draw the others. */

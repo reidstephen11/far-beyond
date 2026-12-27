@@ -789,7 +789,8 @@ async function play() {
     const old = c,
       v = old.vehicle;
     const psi = pressurePsi(v.condition);
-    const low = v.transfer.mode === '4L',
+    const drive = v.transfer.mode,
+      lights = v.lights,
       front = v.differentials.front,
       rear = v.differentials.rear,
       crawl = v.precisionCrawl;
@@ -834,7 +835,9 @@ async function play() {
       if (tas && old.shortcut && (trip ? tasStop(old.retryAt).m <= 704 : tasStop(old.retryAt).m >= 830))
         c.shortcut = old.shortcut;
       c.retries = (old.retries || 0) + 1;
-      if (low) operate(c, 'range');
+      // Every truck starts in 4H. The lever goes round through 4L to 2H.
+      for (let i = 0; i < 2 && c.vehicle.transfer.mode !== drive; i++) operate(c, 'range');
+      c.vehicle.lights = lights;
       if (front) operate(c, 'front');
       if (rear) operate(c, 'rear');
       if (crawl) operate(c, 'crawl');
