@@ -144,7 +144,9 @@ app
     });
     const checkTrack = process.env.FBD_CHECK && process.env.FBD_CHECK_TRACK;
     await win.loadURL(
-      local + '/far-beyond/?track=' + (tracks.includes(checkTrack) ? checkTrack : 'glasshouse') +
+      local +
+        '/far-beyond/?track=' +
+        (tracks.includes(checkTrack) ? checkTrack : 'glasshouse') +
         (process.env.FBD_CHECK ? '&intro=off' : ''),
     );
     if (process.env.FBD_CHECK) {

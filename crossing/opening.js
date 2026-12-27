@@ -1,6 +1,7 @@
 // The film that plays when the game opens: a day in the FJ40, ending on the title. The menu waits
 // underneath, so nothing takes longer to load. Any key, tap or controller button skips it.
 import { preferences } from './preferences.js';
+import { holdUpdatesWhile } from './update.js';
 import { isTouchDevice } from '../src/ui/touchControls.ts';
 import './intro.css';
 
@@ -67,6 +68,8 @@ export function openingFilm(garage, ready) {
   let over = false,
     moved = performance.now(),
     last = 0;
+  // A new version of the game would reload the page. It waits for the menu.
+  holdUpdatesWhile(() => !over);
   const pressed = padPress();
   function end() {
     if (over) return;
