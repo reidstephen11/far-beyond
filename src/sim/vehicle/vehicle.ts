@@ -581,11 +581,12 @@ export class Vehicle {
     const walls = this.wheelContacts.walls;
     const t = this.tuning;
     const com = this.body.worldCom();
+    const pushes: { hub: Vec3; dx: number; dz: number }[] = [];
     for (let i = 0; i < t.wheels.length; i++) {
       const sides = walls[i];
       if (sides === 0) continue;
       const w = t.wheels[i];
-      const hub = this.localToWorld(w.x, w.y - this.wheels[i].suspension, w.z, this.wallHub);
+      const hub = this.localToWorld(w.x, w.y - this.wheels[i].suspension, w.z);
       const sx = this.wheelContacts.steerSin[i];
       const sz = this.wheelContacts.steerCos[i];
       for (const [bit, lx, lz] of [
@@ -598,25 +599,29 @@ export class Vehicle {
         // Towards the wall, level.
         const d = rotate(q, lx, 0, lz, this.wallDir);
         const len = Math.hypot(d.x, d.z) || 1;
-        const dx = d.x / len,
-          dz = d.z / len;
-        // Velocity of the hub point, recomputed as each push changes it.
-        const v = this.body.linvel();
-        const o = this.body.angvel();
-        const rx = hub.x - com.x,
-          ry = hub.y - com.y,
-          rz = hub.z - com.z;
-        const vx = v.x + o.y * rz - o.z * ry;
-        const vz = v.z + o.x * ry - o.y * rx;
-        const into = vx * dx + vz * dz;
-        if (into <= 0) continue;
-        // Enough to stop the corner: the whole car's mass, since its other wheels push it on.
-        const j = into * this.mass;
-        this.body.applyImpulseAtPoint({ x: -dx * j, y: 0, z: -dz * j }, hub, true);
+        pushes.push({ hub, dx: d.x / len, dz: d.z / len });
       }
     }
+    for (const { hub, dx, dz } of pushes) {
+      // Velocity of the hub point, recomputed as each push changes it.
+      const v = this.body.linvel();
+      const o = this.body.angvel();
+      const rx = hub.x - com.x,
+        ry = hub.y - com.y,
+        rz = hub.z - com.z;
+      const vx = v.x + o.y * rz - o.z * ry;
+      const vz = v.z + o.x * ry - o.y * rx;
+      const into = vx * dx + vz * dz;
+      if (into <= 0) continue;
+      // Enough to stop the corner: the whole car's mass, since its other wheels push it on. That can
+      // send the corner back out, but never faster than it came. Jammed between two walls it only
+      // stops, or each wall would throw it at the other, harder every step.
+      const corner = this.sideMass(hub, { x: dx, y: 0, z: dz });
+      const jammed = pushes.some((o) => o.dx * dx + o.dz * dz < -0.5);
+      const j = into * (jammed ? corner : Math.min(this.mass, 2 * corner));
+      this.body.applyImpulseAtPoint({ x: -dx * j, y: 0, z: -dz * j }, hub, true);
+    }
   }
-  private readonly wallHub = v3();
   private readonly wallDir = v3();
 
   localToWorld(x: number, y: number, z: number, out: Vec3 = v3()): Vec3 {
