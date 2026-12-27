@@ -387,7 +387,7 @@ It suits a multiplayer room: everyone starts at camp and can split up or tackle 
 | [Old Ghan Bridge](https://reidstephen11.github.io/far-beyond/?track=flinders&start=old-ghan)    | Sleepers are missing on both sides. Check where each front tyre will land.                               |
 | [The Diggings](https://reidstephen11.github.io/far-beyond/?track=flinders&start=the-diggings)   | Three benches, each with a gentle ramp and a steep one. The mullock slides under your tyres.             |
 
-The station and its obstacles are invented. The landscape follows the country around Wilpena in South Australia. The ground pictures in `public/flinders` are made by `flinders/tools/ground.py`, and the sky is the one used at Moab.
+The station and its obstacles are invented. The landscape follows the country around Wilpena in South Australia. The ground pictures in `public/flinders` are made by `flinders/tools/ground.py`, and the sky is the one used at Moab. The clay, leaves, grass and stones on the forest tracks are in `public/forest`, made by `forest/tools/ground.py` and drawn by `forest/floor.js`.
 
 Check the ground, starting places, flags and scores with `node_modules/.bin/vite-node checks/flinders.mjs`, and the footing on the Old Ghan bridge with `checks/railBridge.mjs`. Steve tests the driving.
 

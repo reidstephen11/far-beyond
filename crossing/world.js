@@ -17,6 +17,7 @@ const { tas } = bogland;
 import { landscape as tassie } from '../tasmania/land.js';
 import { glass, offset } from '../glasshouse/route.js';
 import { landscape } from '../glasshouse/land.js';
+import { forestFloor } from '../forest/floor.js';
 import { evening } from '../ridge/vista.js';
 import { ridge, side } from '../ridge/route.js';
 import { bed as ridgeBed, point, tint, crags, forest } from '../ridge/land.js';
@@ -672,13 +673,21 @@ export function world(scene) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.bias = -0.00025;
   scene.add(sun, sun.target);
+  // The forest tracks share one set of ground pictures.
+  const floored = (track, keep) => ({
+    ...track,
+    ready: forestFloor(scene.getObjectByName('ford terrain').material, keep),
+  });
   if (country) return ({ kimberley: riverCountry, salt: saltCountry }[country.id] ?? openCountry)(scene, sun);
-  if (expedition?.id === 'smoko') return highCountry(scene, sun, canopy, stoneMap);
+  if (expedition?.id === 'smoko') return floored(highCountry(scene, sun, canopy, stoneMap));
+  // Nolan's Brook keeps its own clay walls.
+  if (expedition?.id === 'cape')
+    return floored(expeditionLandscape(scene, sun, plants, stoneMap), 'clamp(clay,0.,1.)');
   if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
-  if (coffs) return spurLandscape(scene, sun, plants, stoneMap, evening);
+  if (coffs) return floored(spurLandscape(scene, sun, plants, stoneMap, evening));
   if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
   if (tas) return tassie(scene, sun, plants, stoneMap);
-  if (glass) return landscape(scene, sun, plants, stoneMap, evening);
+  if (glass) return floored(landscape(scene, sun, plants, stoneMap, evening));
   if (training) {
     scene.fog.density = 0.0095;
     sun.position.set(-96, 160, -180);
@@ -694,6 +703,6 @@ export function world(scene) {
     : addSandstone(scene, obstacles, bed, ridge ? scarp() : [], ridge ? scree() : []);
   if (ridge) crags(scene, obstacles, bed);
   plants(scene, obstacles);
-  if (ridge) return { shadeRock, obstacles, water: vista(scene, sun, creek(scene), obstacles) };
+  if (ridge) return floored({ shadeRock, obstacles, water: vista(scene, sun, creek(scene), obstacles) });
   return { shadeRock, obstacles, water: run ? puddles(scene) : creek(scene) };
 }
