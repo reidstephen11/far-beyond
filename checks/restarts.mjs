@@ -35,10 +35,31 @@ try {
   await p.click('#again');
   assert.equal((await state(p)).stop, 10);
   assert.ok(!p.url().includes('start='));
+  // Retry keeps the drive and headlights the driver chose.
+  const chosen = () =>
+    p.evaluate(() => {
+      const { transfer, lights } = window.farBeyondRun().vehicle;
+      return [transfer.mode, lights];
+    });
+  for (const mode of ['4L', '2H', '4H']) {
+    await p.keyboard.press('l');
+    await p.keyboard.press('n');
+    const before = await chosen();
+    assert.equal(before[0], mode);
+    await p.keyboard.press('Escape');
+    await p.click('#again');
+    assert.deepEqual(await chosen(), before);
+  }
+  await p.keyboard.press('n');
   const churned = [[2147516416, 0.75]];
   // Settling tyres add faint churn of their own; follow the planted square.
   const churn = () =>
-    p.evaluate(() => window.farBeyondRun().vehicle.env.churn.snapshot().filter(([k]) => k === 2147516416));
+    p.evaluate(() =>
+      window
+        .farBeyondRun()
+        .vehicle.env.churn.snapshot()
+        .filter(([k]) => k === 2147516416),
+    );
   await p.evaluate((cells) => {
     const c = window.farBeyondRun();
     c.vehicle.env.churn.restore(cells);

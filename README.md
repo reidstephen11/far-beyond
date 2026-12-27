@@ -160,7 +160,7 @@ On the home network, `npm run dev -- --host` serves the game with its own relay 
 
 `node checks/online.mjs` runs two drivers in headless Chrome and checks both the view and the winch. Add `SERVER=wss://far-beyond-relay.reid-stephen11.workers.dev` to run it through the Cloudflare relay.
 
-Each game simulates only its own truck. The other trucks are drawn about a seventh of a second behind, and a winch pull reaches the other truck one message late.
+Each game simulates only its own truck. The other trucks are drawn about a seventh of a second behind, so a winch sends how much rope is out, and the truck being pulled works out the pull for itself.
 
 ## Local development
 
@@ -189,6 +189,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `npm run preview -- --host 127.0.0.1 --port 5240 --strictPort` serves the finished build.
 - `node checks/directLinks.mjs` checks which links go straight to the drive and which open the menu.
 - `node_modules/.bin/vite-node checks/winchRope.mjs` hooks the winch to anchors along a track and checks that the rope never runs through the ground, rocks, trees or timber, then reels in parked trucks. Set `TRACK`, `OBSTACLE` for the Moab climbs and `EVERY` for the metres between tests.
+- `node_modules/.bin/vite-node checks/mateWinch.mjs` joins two drivers through a pretend relay and winches one truck with the other, and checks that it moves no faster than the winch, waits while the other driver is paused, and is let go when they leave.
 - With the development server running, `node checks/restarts.mjs` checks that churned ground survives a reload and a checkpoint retry, and clears on a full restart.
 - With the development server running, use `node checks/challenges.mjs` to check the picker, the starting tip, pause and restart. Set `URL` if Vite uses a different port.
 - `node_modules/.bin/vite-node checks/tyreDirt.mjs` checks dirt thrown by a spinning tyre, grip lost on churned ground and churn restored from a saved checkpoint. With the development server running, `node checks/tyreMotion.mjs` checks that the sidewalls stay unmarked and that a smooth sleeve covers the tread blocks when the wheel spins fast, so they cannot appear to crawl.

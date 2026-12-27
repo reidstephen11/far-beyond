@@ -124,14 +124,16 @@ try {
 
   // B lets the handbrake off, as a driver waiting to be pulled out would.
   await b.keyboard.press('Space');
-  // A hooks B's rear recovery point and pulls in with the handbrake on: B comes back to A.
+  // A hooks B's rear recovery point and pulls in with the handbrake on. B has a rock behind a
+  // rear wheel here, so A may slide up to B instead: whichever holds less gives way.
   await a.keyboard.press('Space');
   await a.keyboard.press('KeyE');
   await a.waitForTimeout(300);
   ra = await run(a);
   console.log('A winch:', ra.winch);
   assert.match(ra.winch ?? '', /Driver 2’s Triton/);
-  const before = (await run(b)).s;
+  const apart = async () => near((await run(a)).at, (await run(b)).at);
+  const before = await apart();
   await a.keyboard.down('KeyR');
   let peak = 0;
   for (let i = 0; i < 16; i++) {
@@ -140,18 +142,17 @@ try {
     peak = Math.max(peak, pull);
     // Stop once the pull is clear. A fixed eight seconds can tow B
     // all the way back past the spot the reload check needs.
-    if (before - (await run(b)).s > 3) break;
+    if (before - (await apart()) > 3) break;
   }
   await a.keyboard.up('KeyR');
   await a.waitForTimeout(500);
-  ra = await run(a);
-  rb = await run(b);
+  const after = await apart();
   console.log(
-    `B's game felt up to ${(peak / 1000).toFixed(1)} kN; B came back ${(before - rb.s).toFixed(2)} m;` +
-      ` gap now ${near(ra.at, rb.at).toFixed(1)} m`,
+    `B's game felt up to ${(peak / 1000).toFixed(1)} kN; the gap went from ${before.toFixed(1)} m` +
+      ` to ${after.toFixed(1)} m`,
   );
   assert.ok(peak > 2000, 'B felt the winch');
-  assert.ok(before - rb.s > 1, 'B was pulled towards A');
+  assert.ok(before - after > 1, 'the winch brought them together');
 
   // A lets go; B's game stops pulling.
   await a.keyboard.press('KeyE');
