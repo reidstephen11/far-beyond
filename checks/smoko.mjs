@@ -1,5 +1,6 @@
 // Run via vite-node. Checks Smoko Spur's ground, water, gaps, starting places and checkpoints. No driving.
 import assert from 'node:assert/strict';
+import { MeshLambertMaterial } from 'three';
 globalThis.location = { pathname: '/', search: '?track=smoko' };
 const { expedition: r } = await import('../expeditions/route.js');
 const { staged, ground, road } = await import('../crossing/drive.js');
@@ -42,7 +43,7 @@ assert.ok(ground(road(180), 180) < cloud - 8 && ground(road(318), 318) > cloud +
 
 // Room for the widest truck between the boulders on every part of the track.
 const boulders = [];
-drawBoulders({ add() {} }, boulders, null);
+drawBoulders({ add() {} }, boulders, new MeshLambertMaterial());
 let tightest = [Infinity];
 for (let s = 0; s < r.end; s += 0.25) {
   let left = -6,
