@@ -4,6 +4,7 @@ import { tas, stages } from '../tasmania/route.js';
 import { imageFor } from '../tasmania/menu.js';
 import { start, clamp, recoveryTools } from '../crossing/drive.js';
 import { world } from '../crossing/world.js';
+import { markerView } from '../crossing/markerPosts.js';
 import { truck } from '../crossing/truck.js';
 import { init, create, operate, step } from '../crossing/simulation.js';
 import { trail } from '../crossing/trail.js';
@@ -118,6 +119,7 @@ async function prepare(difficulty) {
   const { water, obstacles, shadeRock, ready } = world(scene);
   await ready;
   const sun = scene.children.find((o) => o.isDirectionalLight);
+  const showMarkers = markerView(scene, obstacles);
   const landscape = scene.children.slice();
   const [R, { pose, chase }] = await Promise.all([init(), truck(scene, camera, shadeRock, draw, 'shortie')]);
   if (!tas) divideScenery(scene, landscape);
@@ -147,6 +149,7 @@ async function prepare(difficulty) {
     try {
       pose(c, delta, clamp(bucket / dt));
       water(clock, c);
+      showMarkers(c, clamp(bucket / dt));
       if (recoveryTools && sun.shadow.needsUpdate) draw.shadowMap.needsUpdate = true;
       tracks(c, delta);
     } finally {

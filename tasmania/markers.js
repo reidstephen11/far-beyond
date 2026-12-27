@@ -98,19 +98,23 @@ export function signs(scene, obstacles) {
     for (let s = from + 0.68; s <= to; s += i < 3 ? 8.2 : to - from - 1.4) {
       const x = line(s) + side * (bank(s, side) - 0.37),
         y = height(x, s);
-      beam(x, y + 0.23, s, 0.079, 0.79, 0.08);
-      beam(x, y + 0.63, s, 0.081, 0.28, 0.082, white);
-      beam(x, y + 0.69, s, 0.086, 0.13, 0.087, orange);
-      obstacles.push({ wood: true, x, s, y: y + 0.3, h: 0.91, w: 0.078, d: 0.078 });
+      const parts = [
+        beam(x, y + 0.23, s, 0.079, 0.79, 0.08),
+        beam(x, y + 0.63, s, 0.081, 0.28, 0.082, white),
+        beam(x, y + 0.69, s, 0.086, 0.13, 0.087, orange),
+      ];
+      obstacles.push({ x, s, r: 0.04, marker: { stake: true, y, high: 0.77, parts } });
     }
   }
   for (const k of [-1, 1]) {
     const x = line(end) + k * 2.48,
       y = height(x, end);
-    beam(x, y + 0.55, end, 0.16, 1.81, 0.16);
-    beam(x, y + 1.06, end, 0.17, 0.6, 0.17, white);
-    for (const v of [0.88, 1.19]) beam(x, y + v, end, 0.18, 0.16, 0.18, orange);
-    obstacles.push({ wood: true, x, s: end, y: y + 0.55, h: 1.81, w: 0.16, d: 0.16 });
+    const parts = [
+      beam(x, y + 0.55, end, 0.16, 1.81, 0.16),
+      beam(x, y + 1.06, end, 0.17, 0.6, 0.17, white),
+      ...[0.88, 1.19].map((v) => beam(x, y + v, end, 0.18, 0.16, 0.18, orange)),
+    ];
+    obstacles.push({ x, s: end, r: 0.09, marker: { y, high: 1.46, parts } });
   }
   sign(at(165), 1, 'Soapstone Drop', 'SLICK CLAY   /   LOW GEAR');
   sign(at(294), -1, 'Split Log Creek', '28 m   /   FLOW   →');

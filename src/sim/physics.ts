@@ -35,6 +35,8 @@ export const Groups = {
   WALL: 0x0010,
   /** Things a truck's body shoves about and its wheels pass through: loose tyres round a race circuit. */
   LOOSE: 0x0020,
+  /** Winch ropes, and marker posts that nothing else is stopped by (crossing/markerPosts.js). */
+  ROPE: 0x0040,
 } as const;
 
 export function groups(member: number, filter: number): number {

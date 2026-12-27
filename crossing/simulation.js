@@ -39,7 +39,8 @@ import { bodyBlockedIn } from '../src/sim/tools/jack.ts';
 import { setPressure, pressurePsi, nextPressure } from '../src/sim/vehicle/tyrePressure.ts';
 import { stock, mend, work, reportCut } from './tyreWork.js';
 import { shedTyre, stepLostTyres } from './lostTyres.js';
-import { trackTyres, pressTyres, followTyres } from './trackTyres.js';
+import { trackTyres, solids, pressTyres, followTyres } from './trackTyres.js';
+import { markerPosts, ropeShape, pushPosts } from './markerPosts.js';
 import { updateWear } from '../src/sim/vehicle/wear.ts';
 import { updateDamage } from '../src/sim/vehicle/damage.ts';
 import { emptyInput, SteeringSmoother } from '../src/sim/input/vehicleInput.ts';
@@ -140,6 +141,11 @@ export function create(
     );
   }
   const anchors = [];
+  const posts = markerPosts(
+    obstacles.filter((o) => o.marker),
+    heightAt,
+  );
+  let nextPost = 0;
   for (const obstacle of obstacles) {
     const {
       terrain,
@@ -167,8 +173,12 @@ export function create(
       vertices,
       anchor,
       topY,
+      marker,
     } = obstacle;
     if (terrain || rubber) continue;
+    // Knocked over by a truck instead of stopping it (crossing/markerPosts.js).
+    const gives = marker && posts[nextPost++];
+    if (gives && !tree) continue;
     if (eye) {
       anchors.push({
         id: 'eye-' + anchors.length,
@@ -237,6 +247,10 @@ export function create(
         const shape = R.ColliderDesc.cylinder(l * 0.5, radius)
           .setRotation({ x: (b.z - a.z) / norm, y: 0, z: (a.x - b.x) / norm, w: w / norm })
           .setTranslation((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5);
+        if (gives) {
+          gives.colliders.push(ropeShape(physics, shape));
+          continue;
+        }
         const hit = physics.world.createCollider(shape.setCollisionGroups(groups(Groups.STATIC, 0xffff)));
         physics.colliderSurface.set(hit.handle, S.Wood);
       }
@@ -247,6 +261,7 @@ export function create(
         radius: r,
         point: tie,
       });
+      if (gives) gives.anchor = anchors.at(-1);
       continue;
     }
     const shape = rock
@@ -346,6 +361,7 @@ export function create(
       physics,
       obstacles.filter((o) => o.rubber),
     ),
+    markerPosts: posts,
     cabinWater: cabinSpaces[id] ? new CabinWater(cabinSpaces[id]) : null,
   };
   stock(c);
@@ -577,7 +593,9 @@ export function step(c, i, dt = 1 / 60, sound) {
   if (jack.state === 'righting') winch.detach();
   if (c.tools.planks.placed.length) c.tools.planks.pressBoards(v, dt);
   c.trailer?.step(dt);
-  pressTyres(c, dt);
+  const trucks = solids(c);
+  pressTyres(c, trucks, dt);
+  pushPosts(c, trucks, dt, sound);
   physics.step();
   v.postStep(dt);
   stepLostTyres(c, dt);

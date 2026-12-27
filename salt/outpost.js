@@ -52,7 +52,8 @@ export function outpost(scene, obstacles, land) {
   sign(277, -68, -0.1, 'Soft salt', 'Keep moving or you will sink');
 
   // Depth posts along both edges of the old road crossing.
-  const flat = new T.Quaternion();
+  const flat = new T.Quaternion(),
+    depthBand = new T.CylinderGeometry(0.055, 0.055, 0.47, 8);
   {
     const line = bars[0].at;
     for (let k = 0; k < 7; k++) {
@@ -69,8 +70,17 @@ export function outpost(scene, obstacles, land) {
         const lean = 0.1 * (rnd() - 0.2);
         const foot = on(x, s, -0.3),
           at = (h) => foot.clone().add(V(-lean * h, h, lean * 0.4 * h));
-        for (let b = 0; b < 5; b++) bar(b % 2 ? red : white, at(b * 0.46), at((b + 1) * 0.46), 0.055, 8);
-        obstacles.push({ wood: true, x, s, y: foot.y + 1.1, w: 0.11, h: 2.3, d: 0.11, turn: flat });
+        // Thin enough to go down at a touch (crossing/markerPosts.js).
+        const parts = [];
+        for (let b = 0; b < 5; b++) {
+          const band = new T.Mesh(depthBand, b % 2 ? red : white);
+          band.position.copy(at((b + 0.5) * 0.46));
+          band.quaternion.setFromUnitVectors(V(0, 1, 0), at(1).sub(foot).normalize());
+          band.castShadow = band.receiveShadow = true;
+          scene.add(band);
+          parts.push(band);
+        }
+        obstacles.push({ x, s, r: 0.055, marker: { stake: true, y: foot.y + 0.3, high: 2, parts } });
       }
     }
   }
@@ -570,9 +580,16 @@ export function outpost(scene, obstacles, land) {
     const pole = new T.Mesh(stake, timber),
       tie = new T.Mesh(ribbon, waiting);
     pole.position.copy(on(x, s));
-    tie.position.copy(on(x, s, 1.78));
+    tie.position.y = 1.78;
     pole.castShadow = true;
-    scene.add(pole, tie);
+    pole.add(tie);
+    scene.add(pole);
+    obstacles.push({
+      x,
+      s,
+      r: 0.045,
+      marker: { stake: true, y: pole.position.y, high: 1.9, parts: [pole] },
+    });
     stakes.push(tie);
   }
 

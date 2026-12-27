@@ -3,7 +3,7 @@ import { Groups, groups, type Physics } from '../physics';
 import type { Vec3 } from '../vehicle/math';
 
 /** What the rope lies against: the ground, rocks, trees, posts and timber. Not other vehicles. */
-const SOLID = groups(Groups.DYNAMIC, Groups.TERRAIN | Groups.STATIC);
+const SOLID = groups(Groups.DYNAMIC | Groups.ROPE, Groups.TERRAIN | Groups.STATIC | Groups.ROPE);
 /** Room a bend must have (m), and how close a run may come before it counts as touching. */
 const CLEAR = 0.035;
 const TOUCH = 0.012;

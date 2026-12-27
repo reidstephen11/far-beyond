@@ -60,6 +60,7 @@ export function raceway({
   piece,
   bar,
   post,
+  marker,
   sign,
   stop,
   timber,
@@ -172,10 +173,10 @@ export function raceway({
   for (const side of [-HALF - 2, HALF + 2]) {
     const p = place(jump, side),
       y = land.height(p.x, p.s);
-    post(p.x, p.s, 2.4, 0.07, y);
     const cap = new T.Mesh(new T.CylinderGeometry(0.085, 0.085, 0.5, 8), cloth(0xff7a18));
     cap.position.set(p.x, y + 2.1, -p.s);
     scene.add(cap);
+    marker(p.x, p.s, 2.4, 0.07, y, [cap]);
   }
 
   // Chevron boards on the outside of the turns.

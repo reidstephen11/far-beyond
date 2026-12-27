@@ -18,12 +18,14 @@ export function waymarks(scene, obstacles, height) {
     scene.add(g);
     return g;
   }
-  function post(g, h = 1.45) {
+  /** `firm`: part of a sign or the old telegraph line, which stops a truck. The rest can be pushed over. */
+  function post(g, h = 1.45, firm = false) {
     const { x, y, z } = g.position;
     const pt = (t) => new T.Vector3(x, y + t, z);
     obstacles.push({
       tree: true,
       post: true,
+      ...(firm ? {} : { marker: { y, high: h, parts: [g] } }),
       x,
       s: -z,
       r: 0.084,
@@ -45,7 +47,7 @@ export function waymarks(scene, obstacles, height) {
   }
   function sign(s, a, name, detail) {
     const g = groupAt(s, a);
-    post(g, 2.06);
+    post(g, 2.06, true);
     const canvas = document.createElement('canvas');
     canvas.width = 768;
     canvas.height = 224;
@@ -121,7 +123,7 @@ export function waymarks(scene, obstacles, height) {
     for (let s = 33; s < route.end; s += 51) {
       if (abs(route.fork(s)) > 1 || (route.nearest(s) && abs(route.nearest(s).s - s) < 24)) continue;
       const g = groupAt(s, -6.2);
-      post(g, 5.38);
+      post(g, 5.38, true);
       // Turn the crossarms clear of the gums at Bramwell and Canal Creek.
       if (s === 33 || s === 492) g.rotation.y = s === 33 ? Math.PI / 2 : 0.56;
       const cap = new T.Mesh(new T.BoxGeometry(1.3, 0.095, 0.12), timber);

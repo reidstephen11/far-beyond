@@ -6,6 +6,7 @@ import { willysFor } from '../src/data/willys.ts';
 import { forecast, wetness } from './weather.js';
 import { weatherView } from './sky.js';
 import { tyreView } from './tyreView.js';
+import { markerView } from './markerPosts.js';
 import { guide as expeditionGuide } from '../expeditions/guide.js';
 import { coffs } from '../coffs/route.js';
 import { guide as spurGuide, lookout } from '../coffs/guide.js';
@@ -303,9 +304,11 @@ async function play() {
   // How wet each track's soil is just below the surface, before any rain.
   const damp = expedition || fraser ? 0.1 : tas ? 0.7 : glass ? 0.85 : coffs || training ? 0.2 : 0.3;
   shadeTracks(scene, expedition?.crust ? 0 : wetness(damp, weather?.rain ?? 0));
+  const showMarkers = markerView(scene, obstacles);
   function surroundings(t, c, alpha = 1) {
     sky?.(t, c);
     water(t, c, alpha);
+    showMarkers(c, alpha);
   }
   const clearTyres = tyreView(scene);
   const continuous = ridge && !tas && !fraser && !training && !run;

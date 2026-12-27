@@ -182,6 +182,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on every vehicle, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `node_modules/.bin/vite-node checks/looseTyre.mjs` drives on a flat tyre until it comes off its rim and then off the wheel, drives on the bare rim, fits the spare and checks that every vehicle’s tyre comes apart from its wheel.
 - `node_modules/.bin/vite-node checks/trackTyres.mjs` drives trucks over the marker tyres and into the tyre walls of the Claypan Circuit, and checks that the tyres give way without damage to the truck. `VEHICLE=willys` tests one truck.
+- `node_modules/.bin/vite-node checks/markerPosts.mjs` drives trucks into the marker stakes and posts on Tasmania’s track, and checks that stakes drop at a touch, thick posts take a proper push and neither damages the truck. `TRACK=smoko` picks another track and `VEHICLE=willys` tests one truck.
 - `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
@@ -248,7 +249,7 @@ Run `node_modules/.bin/vite-node glasshouse/verify.mjs` to drive all three route
 
 Choose **Track → Tasmania**. The fictional west coast route runs for 1,200 m through eight bog holes, two wet descents and Split Log Creek. The right fork at Windthrow saves 30 m. Stop between the posts at Breaker Head to finish.
 
-Pause for a hint. Backspace retries the current obstacle and keeps the truck settings. Try low range and reduced tyre pressure in the peat. The target selector (Y) lets you aim at a tree, winch post or another truck. Use R to pull in and E to release. Use B to lay boards and G to retrieve them.
+Pause for a hint. Backspace retries the current obstacle and keeps the truck settings. Try low range and reduced tyre pressure in the peat. The target selector (Y) lets you aim at a tree, winch post or another truck. Thin marker stakes drop at a touch on every track. Thick posts can be pushed over with a run-up or plenty of throttle, and no longer hold a winch once they lean. A retry stands them up again. Adjust them in `tuning` in `crossing/markerPosts.js`. Use R to pull in and E to release. Use B to lay boards and G to retrieve them.
 
 The crossing has a gravel shelf, a side current and three submerged rock shapes. All eight pools use the same bed for drawing and tyre contact. The water stays opaque. The game saves a retry point on dry ground before each obstacle.
 

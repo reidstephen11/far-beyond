@@ -14,7 +14,11 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 
 export function station(scene, obstacles, land, trees) {
   const rnd = stream(4100);
-  const { timber, iron, rust, piece, bar, post, stop, sign, finish } = carpentry(scene, obstacles, land);
+  const { timber, iron, rust, piece, bar, post, marker, stop, sign, finish } = carpentry(
+    scene,
+    obstacles,
+    land,
+  );
 
   // The homestead: walls laid stone by stone, broken down at the corners and doorways.
   const stones = [],
@@ -333,12 +337,12 @@ export function station(scene, obstacles, land, trees) {
       x = a.flag[0] + 2.4 * cos(h),
       s = a.flag[1] - 2.4 * sin(h),
       y = land.height(x, s);
-    post(x, s, 4.4, 0.065, y);
     const flag = new T.Mesh(shape, waiting);
-    flag.position.set(x, y + 3.85, -s);
     flag.rotation.y = 0.5;
     flag.castShadow = true;
-    scene.add(flag);
+    const pole = marker(x, s, 4.4, 0.065, y);
+    flag.position.y = y + 3.85 - pole.position.y;
+    pole.add(flag);
     flags.push(flag);
   }
   sign(camp.x + 7.4, camp.s + 9.5, 0.3, 'Quandong Station', 'Ten areas  ·  any order');
@@ -351,6 +355,7 @@ export function station(scene, obstacles, land, trees) {
     piece,
     bar,
     post,
+    marker,
     sign,
     stop,
     timber,

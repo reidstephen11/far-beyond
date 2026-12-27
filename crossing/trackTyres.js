@@ -124,6 +124,8 @@ function clearance(truck, x, y, z) {
 /** A truck as the tyres feel it. `drop` is how far each wheel hangs below its mounting. */
 const solid = (body, t, drop) => ({
   body,
+  /** Whether it can be pushed back. */
+  free: true,
   p: body.translation(),
   q: body.rotation(),
   boxes: t.bodyBoxes ?? [],
@@ -176,16 +178,22 @@ function loosen(c, trucks, dt) {
     }
 }
 
-/** Before the physics step: trucks press on the buried tyres, and the driver's own is pushed back. */
-export function pressTyres(c, dt) {
-  const { buried, loose } = c.trackTyres;
-  if (!buried.length && !loose.length) return;
+/** Every truck and trailer in a drive, as the tyres and marker posts feel them. The driver's own is first. */
+export function solids(c) {
   const v = c.vehicle;
   const trucks = [solid(v.body, v.tuning, (i) => v.wheels[i].shown)];
   if (c.trailer) trucks.push(solid(c.trailer.body, c.trailer.tuning, (i) => c.trailer.wheels[i].shown));
   // Other drivers' trucks (crossing/online.js). Only their pose is known.
   for (const { body, tuning: t } of c.otherTrucks?.values() ?? [])
-    trucks.push(solid(body, t, () => t.suspensionRestLength - t.suspensionTravel * 0.5));
+    trucks.push({ ...solid(body, t, () => t.suspensionRestLength - t.suspensionTravel * 0.5), free: false });
+  return trucks;
+}
+
+/** Before the physics step: trucks press on the buried tyres, and the driver's own is pushed back. */
+export function pressTyres(c, trucks, dt) {
+  const { buried, loose } = c.trackTyres;
+  if (!buried.length && !loose.length) return;
+  const v = c.vehicle;
   loosen(c, trucks, dt);
   for (const m of buried) {
     let press = 1,

@@ -48,6 +48,7 @@ export function markers(scene, obstacles) {
     obstacles.push({
       tree: true,
       post: true,
+      marker: { y, high: h, parts: [group] },
       x,
       s,
       r,
