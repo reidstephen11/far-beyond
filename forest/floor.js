@@ -6,13 +6,13 @@ const ground = { value: null },
   relief = { value: null };
 let loading;
 // How far the pictures reach, in metres.
-const reach = { value: 48 };
+const reach = { value: 42 };
 /** Phones and the TV. */
 export const light = () => globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
 
 /** Draw less of the ground while the machine can't keep up, or with the Low picture. */
 export function floorDetail(low) {
-  reach.value = low || light() ? 26 : 48;
+  reach.value = low || light() ? 26 : 42;
 }
 
 const functions = `
@@ -54,21 +54,20 @@ const greener =
 const paint = (keep, bank) => `
   {
     vec3 base=vColor.rgb;
-    float away=distance(cameraPosition,floorAt), far=smoothstep(9.,48.,away);
+    float away=distance(cameraPosition,floorAt), far=smoothstep(9.,46.,away);
     vec3 dX=dFdx(floorAt), dY=dFdy(floorAt);
     vec2 uv=floorAt.xz, dx=dX.xz, dy=dY.xz;
     vec3 wide=texture2D(floorGrit,uv*.013).rgb;
-    #ifdef FLOOR_LITE
-      // These only shape the pictures, which stop at the reach.
-      vec3 mid=vec3(.5), near=vec3(.5);
-      if(away<floorReach) {
-        near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
+    // These only shape the pictures, which stop at the reach.
+    vec3 mid=vec3(.5), near=vec3(.5);
+    if(away<floorReach) {
+      near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
+      #ifdef FLOOR_LITE
         mid=near.gbr*.35+wide.brg*.65;
-      }
-    #else
-    vec3 mid=texture2D(floorGrit,uv*.071+wide.rg*.1).rgb;
-    vec3 near=texture2D(floorGrit,uv*.37).rgb;
-    #endif
+      #else
+        mid=textureGrad(floorGrit,uv*.071+wide.rg*.1,dx*.071,dy*.071).rgb;
+      #endif
+    }
     float ragged=(mid.g-.5)*.9+(near.g-.5)*.7;
     // Seen from above, the pictures would stretch down a steep bank. Lay them against its face instead.
     vec3 face=abs(normalize(floorFacing));
@@ -82,7 +81,7 @@ const paint = (keep, bank) => `
     // Far off, each picture is down to one colour.
     float kept=${keep};
     bool plain=away>floorReach||kept>.99;
-    if(bank<.99&&!plain) {
+    if(bank<.93&&!plain) {
       c=floorSheet(0.,uv*.47,dx*.47,dy*.47,far);
       c.rgb=floorTint(base,c.rgb,vec3(.288,.146,.079),.3);
       floorTilt=floorSlope*.8;
@@ -91,14 +90,14 @@ const paint = (keep, bank) => `
       #ifdef FLOOR_LITE
         stones=0.;
       #endif
-      if(stones>.01) {
+      if(stones>.04) {
         vec4 g=floorSheet(3.,uv*.62,dx*.62,dy*.62,far);
-        float k=smoothstep(.35,.75,stones+(g.a-.5)*.8)*.85;
+        float k=smoothstep(.3,.7,stones+(g.a-.5)*.55)*.85;
         c=mix(c,vec4(floorTint(base,g.rgb,vec3(.224,.145,.104),.45)*.94,g.a),k);
         floorTilt=mix(floorTilt,floorSlope,k);
       }
     }
-    if(bank>.01&&!plain) {
+    if(bank>.07&&!plain) {
       // Leaves drift along the edge of the track and lie in patches on the bank.
       float drift=smoothstep(.40,.62,wide.g*.6+mid.r*.45+ragged*.22);
       drift=max(drift,.85*(1.-smoothstep(.45,.95,bank)));
@@ -107,15 +106,15 @@ const paint = (keep, bank) => `
         drift=step(.5,drift);
       #endif
       vec4 g=vec4(0.); vec3 tilt=vec3(0.);
-      if(drift<.99) {
+      if(drift<.94) {
         g=floorSheet(2.,uv*.53,dx*.53,dy*.53,far);
         g.rgb=floorTint(base,g.rgb,vec3(.090,.083,.020),.5)*vec3(1.08,1.,.9);
         tilt=floorSlope;
       }
-      if(drift>.01) {
+      if(drift>.06) {
         vec4 l=floorSheet(1.,uv*.58,dx*.58,dy*.58,far);
         l.rgb=floorTint(base,l.rgb,vec3(.139,.066,.028),.8);
-        float k=smoothstep(.2,.8,drift+(l.a-.45)*.6);
+        float k=smoothstep(.25,.75,drift+(l.a-.45)*.45);
         g=mix(g,l,k); tilt=mix(tilt,floorSlope,k);
       }
       // Tall things win where the two meet, so leaves lie on the clay instead of fading into it.
