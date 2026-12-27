@@ -156,22 +156,28 @@ export class Jack {
     const sideX = ul > 1e-3 ? u.x / ul : Math.cos((heading * Math.PI) / 180);
     const sideZ = ul > 1e-3 ? u.z / ul : Math.sin((heading * Math.PI) / 180);
     const nose = rotate(this.toRot, 0, 0, -1);
-    let best: { x: number; y: number; z: number; spread: number } | null = null;
+    // The first spot that is level enough and clear; or else the levellest clear one; or
+    // else, with nowhere clear, the one that needs the least lift out of what it touches.
+    type Spot = { x: number; y: number; z: number; spread: number };
+    let to: Spot | null = null;
+    const stuck: Spot[] = [];
     for (const l of LANDINGS) {
       const side = l.side * J.sideOffset;
       const x = p.x + sideX * side + nose.x * l.along;
       const z = p.z + sideZ * side + nose.z * l.along;
       const spot = this.settle(v, x, z, groundAt);
-      const fits = spot.spread <= J.maxSpread && !blocked?.(spot, this.toRot);
-      if (fits) {
-        best = spot;
-        break;
+      if (blocked?.(spot, this.toRot)) {
+        stuck.push(spot);
+        continue;
       }
-      if (!best || spot.spread < best.spread) best = spot;
+      if (!to || spot.spread < to.spread) to = spot;
+      if (spot.spread <= J.maxSpread) break;
     }
-    // Nowhere clear: the levellest spot, lifted until the body is clear of what it touches.
-    const to = best!;
-    if (blocked) for (let lift = 0; lift < J.maxLift && blocked(to, this.toRot); lift += 0.25) to.y += 0.25;
+    for (let lift = 0.25; !to; lift += 0.25) {
+      for (const spot of stuck) spot.y += 0.25;
+      const clear = stuck.filter((spot) => lift >= J.maxLift || !blocked!(spot, this.toRot));
+      for (const spot of clear) if (!to || spot.spread < to.spread) to = spot;
+    }
     this.toPos.x = to.x;
     this.toPos.y = to.y;
     this.toPos.z = to.z;
