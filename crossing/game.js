@@ -38,6 +38,8 @@ import { trainingGuide } from '../training/guide.js';
 import { run } from '../playground/sections.js';
 import { fieldControls } from '../playground/cockpit.js';
 import * as T from 'three';
+import { filmLook } from './film.js';
+import { floorDetail } from '../forest/floor.js';
 import { trail } from './trail.js';
 import { shadeTracks } from './rutMesh.js';
 import { world } from './world.js';
@@ -277,6 +279,7 @@ async function play() {
   const draw = renderer();
   draw.domElement.id = 'game-canvas';
   document.body.prepend(draw.domElement);
+  filmLook(draw);
   draw.shadowMap.enabled = true;
   draw.shadowMap.type = T.PCFShadowMap;
   draw.shadowMap.autoUpdate = false;
@@ -318,6 +321,7 @@ async function play() {
     : (quality ??
       sceneryQuality(scene, draw, continuous, phone && continuous && !expedition, continuous && !expedition));
   scenery?.set(preferences.low);
+  floorDetail(preferences.low);
   // Online test: drivers who open the same ?room= drive together (crossing/online.js).
   const room = offline ? null : options.get('room');
   const net = room
@@ -558,6 +562,7 @@ async function play() {
         sharp.reset();
         frames = elapsed = 0;
         scenery?.set(preferences.low);
+        floorDetail(preferences.low);
         resize();
         redraw();
       },
@@ -1372,6 +1377,7 @@ async function play() {
         // Fewer pixels alone don't help a machine that is held up by the number of shapes.
         if (phone || country)
           (scenery ?? quality)?.set(preferences.low || !!window.tvConvoy, sharp.scale < 1);
+        floorDetail(preferences.low || sharp.scale < 1);
         resize();
         resizePending = false;
       }

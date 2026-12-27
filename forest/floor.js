@@ -5,11 +5,20 @@ import { pictureSize, stack } from '../flinders/pictures.js';
 const ground = { value: null },
   relief = { value: null };
 let loading;
+// How far the pictures reach, in metres.
+const reach = { value: 48 },
+  light = () => globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
+
+/** Draw less of the ground while the machine can't keep up, or with the Low picture. */
+export function floorDetail(low) {
+  reach.value = low || light() ? 26 : 48;
+}
 
 const functions = `
   precision highp sampler2DArray;
   uniform sampler2DArray floorMap, floorRelief;
   uniform sampler2D floorGrit;
+  uniform float floorReach;
   varying vec3 floorAt, floorFacing;
   // The directions a picture lies along.
   vec3 floorU=vec3(1.,0.,0.), floorV=vec3(0.,0.,1.);
@@ -22,7 +31,7 @@ const functions = `
       return vec4(a,clamp(1.8*sqrt(dot(a,vec3(.4,.5,.1)))-.2,0.,1.));
     #else
       // The bumps are too fine to see beyond the first stretch of track.
-      vec3 n=far<.35 ? textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb : vec3(.5);
+      vec3 n=far<.35&&floorReach>30. ? textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb : vec3(.5);
       if(far>.3) {
         mat2 turn=mat2(.23,.13,-.13,.23);
         a=mix(a,textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,(far-.3)*.8);
@@ -55,14 +64,10 @@ const paint = (keep) => `
       else { uv=floorAt.xy; dx=dX.xy; dy=dY.xy; }
     }
     // The painted colour says where the clay stops and the bank starts.
-    float bank=smoothstep(-.14,.16,(base.g-.72*base.r)/(base.g+base.r+.002)*2.4+ragged*.42);
+    float bank=smoothstep(-.14,.16,(base.g-.72*base.r)/(base.g+base.r+.002)*2.4+ragged*.42-.4*smoothstep(.2,.4,base.g));
     vec4 c=vec4(base*mix(.8,1.2,near.r),.5);
     // Far off, each picture is down to one colour.
-    #ifdef FLOOR_LITE
-      bool plain=away>26.;
-    #else
-      bool plain=away>48.;
-    #endif
+    bool plain=away>floorReach;
     if(bank<.99&&!plain) {
       c=floorSheet(0.,uv*.47,dx*.47,dy*.47,far);
       c.rgb=floorTint(base,c.rgb,vec3(.288,.146,.079),.3);
@@ -106,11 +111,17 @@ const paint = (keep) => `
 export function forestFloor(material, keep = '0.') {
   const previous = material.onBeforeCompile,
     key = material.customProgramCacheKey();
-  const light = globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const lite = light();
+  floorDetail(false);
   material.customProgramCacheKey = () => key + '-forest-floor';
   material.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
-    Object.assign(shader.uniforms, { floorMap: ground, floorRelief: relief, floorGrit: { value: grain() } });
+    Object.assign(shader.uniforms, {
+      floorMap: ground,
+      floorRelief: relief,
+      floorGrit: { value: grain() },
+      floorReach: reach,
+    });
     shader.vertexShader =
       'varying vec3 floorAt, floorFacing;\n' +
       shader.vertexShader.replace(
@@ -118,7 +129,7 @@ export function forestFloor(material, keep = '0.') {
         '#include <begin_vertex>\nfloorAt=position; floorFacing=normal;',
       );
     shader.fragmentShader =
-      (light ? '#define FLOOR_LITE\n' : '') +
+      (lite ? '#define FLOOR_LITE\n' : '') +
       functions +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')
@@ -133,8 +144,8 @@ export function forestFloor(material, keep = '0.') {
   if (!globalThis.Image) return;
   const size = pictureSize();
   return (loading ??= Promise.all([
-    stack('forest/ground', 4, size, true, light ? 2 : 4),
-    light ? null : stack('forest/relief', 4, size, false, 2),
+    stack('forest/ground', 4, size, true, lite ? 2 : 4),
+    lite ? null : stack('forest/relief', 4, size, false, 2),
   ]).then((maps) => {
     [ground.value, relief.value] = maps;
   }));
