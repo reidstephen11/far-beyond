@@ -162,7 +162,7 @@ function roadBands(scene) {
       if (last <= a || first >= b) mesh.geometry = thin;
       else mesh.geometry = !reduced || (last > closeA && first < closeB) ? full : middle;
       // Nearest first, so the ground behind a rise is never painted.
-      if (reduced) mesh.renderOrder = road.renderOrder - 1 / (2 + Math.abs(full.boundingSphere.center.z - z));
+      mesh.renderOrder = road.renderOrder - 1 / (2 + Math.abs(full.boundingSphere.center.z - z));
       mesh.visible = reduced ? last > far && first < end : to > start && from < start + count;
     }
   };

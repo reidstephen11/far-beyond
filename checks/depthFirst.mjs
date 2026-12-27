@@ -7,7 +7,12 @@ import { depthFirst } from '../crossing/depthFirst.js';
 const scene = new T.Scene();
 const group = new T.Group();
 scene.add(group);
-const material = new T.MeshLambertMaterial({ name: 'canopy', alphaTest: 0.32, side: T.DoubleSide });
+const material = new T.MeshLambertMaterial({
+  name: 'canopy',
+  alphaTest: 0.32,
+  side: T.DoubleSide,
+  alphaToCoverage: true,
+});
 material.onBeforeCompile = (shader) => {
   shader.uniforms.shared = { value: 7 };
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -48,6 +53,8 @@ for (const outside of [true, false]) {
   material.stencilWrite = outside;
   assert.equal(depth.stencilWrite, outside);
 }
+// Computers soften the leaf edges. The depth pass keeps that, and the lit pass fills what is left.
+assert.deepEqual([depth.alphaToCoverage, material.alphaToCoverage], [true, false]);
 const build = (m) => {
   const { vertexShader, fragmentShader } = T.ShaderLib.lambert;
   const shader = { uniforms: {}, vertexShader, fragmentShader };
@@ -60,6 +67,7 @@ const first = build(depth),
   lit = build(material);
 assert.equal(first.vertexShader, lit.vertexShader);
 assert.ok(first.fragmentShader.includes('discard;') && first.fragmentShader.includes('return;'));
+assert.ok(first.fragmentShader.includes('diffuseColor.a);\nreturn;'));
 assert.ok(!/discard|alphatest_fragment/.test(lit.fragmentShader));
 assert.notEqual(depth.customProgramCacheKey(), material.customProgramCacheKey());
 console.log('Leaves draw depth first, then light only what shows.');
