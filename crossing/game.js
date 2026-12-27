@@ -29,6 +29,8 @@ import './phone.css';
 import './drive.css';
 import { ridge, at as ridgeStop } from '../ridge/route.js';
 import { returnTrip } from './return.js';
+import { arrival } from './arrival.js';
+import { introsOn } from './opening.js';
 import { returnGuide } from './returnGuide.js';
 import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
@@ -118,7 +120,7 @@ async function play() {
   }
   // Batocera allows autoplay. Polling the pad never fires a browser audio gesture.
   if (window.tvConvoy) sound.start();
-  const { id, options, willysStyle, paint } = await chooseVehicle();
+  const { id, options, willysStyle, paint, chosen } = await chooseVehicle();
   const weather = forecast(options);
   const trip = returnTrip(options);
   const pastStart = (c) =>
@@ -1509,6 +1511,32 @@ async function play() {
   // Dust, flung dirt and the like stay hidden until they are needed. Prepare their shaders now, as
   // building one during the drive holds the picture for up to a second on slower machines.
   await draw.compileAsync(scene, cam);
+  // Not before a retry, a reload or a link straight to the drive, and not while friends wait in a room.
+  if (chosen && (!net || buddy) && !offline && introsOn()) {
+    const shadow = scene.children.find((o) => o.isDirectionalLight).shadow;
+    await arrival({
+      cam,
+      c,
+      trip,
+      weather,
+      show(delta, time, at, aim, near) {
+        pose(c, delta, 1);
+        buddy?.draw(performance.now(), 1, dt);
+        aim();
+        // Leaves thin out in front of the truck, but not in the views of the track.
+        clearTyres(cam, c, near ? chase.preset : 'cockpit');
+        // The sky, water, shadows and nearby plants are drawn round the truck, so stand it in the picture.
+        surroundings(time, Object.create(c, Object.getOwnPropertyDescriptors(at)));
+        if (shadow.needsUpdate) draw.shadowMap.needsUpdate = true;
+        updateScenery?.(cam);
+        draw.render(scene, cam);
+        $('load').hidden = true;
+      },
+      listen: (delta) => mix(c, focused && !document.hidden, delta, false, true),
+    });
+    draw.shadowMap.needsUpdate = true;
+    previous = performance.now();
+  }
   requestAnimationFrame(frame);
 }
 play().catch((error) => {

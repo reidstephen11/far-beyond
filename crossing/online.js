@@ -692,7 +692,9 @@ export function online({ room, vehicle, paint, scene, server, trip, local }) {
         if (!p.model) continue;
         const s = sample(p, at);
         const root = p.model.root;
-        root.visible = p.tag.visible = !!s;
+        root.visible = !!s;
+        // No name over a mate in the look around before the track.
+        p.tag.visible = !!s && !document.body.classList.contains('arriving');
         if (!s) continue;
         root.position.fromArray(s.p);
         root.quaternion.fromArray(s.q);

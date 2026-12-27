@@ -5,6 +5,8 @@
 export const audioTuning = {
   /** Overall level before the master volume setting. */
   headroom: 0.75,
+  /** The music before a track, against the truck and the birds. */
+  cueGain: 0.8,
   /** Settings sliders (0..1) map to gain as slider^curve, which sounds more even. */
   volumeCurve: 2,
   /** Vehicle sounds fade to this level while the game is paused (map, pause menu). */
