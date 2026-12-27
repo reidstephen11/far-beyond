@@ -79,6 +79,9 @@ const paint = (keep, bank) => `
       floorTilt=floorSlope*.8;
       // Broken stone gathers in patches on the clay.
       float stones=smoothstep(.55,.74,mid.b*.5+wide.r*.55+ragged*.3);
+      #ifdef FLOOR_LITE
+        stones=0.;
+      #endif
       if(stones>.01) {
         vec4 g=floorSheet(3.,uv*.62,dx*.62,dy*.62,far);
         float k=smoothstep(.35,.75,stones+(g.a-.5)*.8)*.85;
@@ -90,6 +93,10 @@ const paint = (keep, bank) => `
       // Leaves drift along the edge of the track and lie in patches on the bank.
       float drift=smoothstep(.40,.62,wide.g*.6+mid.r*.45+ragged*.22);
       drift=max(drift,.85*(1.-smoothstep(.45,.95,bank)));
+      #ifdef FLOOR_LITE
+        // One picture at each point, leaves or grass.
+        drift=step(.5,drift);
+      #endif
       vec4 g=vec4(0.); vec3 tilt=vec3(0.);
       if(drift<.99) {
         g=floorSheet(2.,uv*.53,dx*.53,dy*.53,far);

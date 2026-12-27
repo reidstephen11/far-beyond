@@ -5,6 +5,8 @@ import { signs } from './markers.js';
 import { wetEarth } from './shade.js';
 import { forest } from './forest.js';
 import { pools } from './water.js';
+import { forestFloor } from '../forest/floor.js';
+import { treeRoots } from '../crossing/roots.js';
 import * as T from 'three';
 import {
   line,
@@ -249,6 +251,17 @@ export function landscape(scene, sun, plants, stoneMap) {
     forest(group, texture, lo, hi, maps);
     splitForest(group, lo, hi, scene, sections, grass, ferns);
   }
+  const clear = (x, s) => {
+    const a = offset(x, s);
+    return abs(a) > bank(s, Math.sign(a)) + 0.1;
+  };
+  const near = obstacles.filter(({ girth, x, s }) => girth && abs(offset(x, s)) < 14);
+  for (const mesh of treeRoots(near, maps.bark, clear)) {
+    mesh.geometry.computeBoundingBox();
+    const { min: back, max: front } = mesh.geometry.boundingBox;
+    scene.add(mesh);
+    sections.push({ lo: -front.z, hi: -back.z, group: mesh });
+  }
   if (scene.userData.weather?.rain ?? true) fernDrops(scene, ferns);
   const posts = signs(scene, obstacles),
     road = roadView(land);
@@ -268,9 +281,11 @@ export function landscape(scene, sun, plants, stoneMap) {
   sun.shadow.bias = -0.00018;
   const skyWeather = scene.userData.weather ? null : atmosphere(scene, sun, sky);
   const water = pools(scene);
+  const shadeRock = wetEarth(land.material);
   return {
     obstacles,
-    shadeRock: wetEarth(land.material),
+    shadeRock,
+    ready: forestFloor(land.material),
     water(t, c) {
       grass.press(t, c);
       skyWeather?.(t, c);
