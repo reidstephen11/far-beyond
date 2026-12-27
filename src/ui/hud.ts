@@ -630,12 +630,14 @@ export class Hud {
   }
 
   /** Short message card (range change, winch attached...). On a phone it is one short line. */
-  toast(text: string, ms = 2200): void {
+  /** `whole`: a phone shows every word too, for someone talking to the driver. */
+  toast(text: string, ms = 2200, whole = false): void {
     this.onToast?.(text, ms);
     const el = document.createElement('div');
     el.className = 'toast paper';
     const touch = document.body.classList.contains('touch-mode');
-    el.textContent = touch ? touchNotice(text) : text;
+    el.textContent = touch && !whole ? touchNotice(text) : text;
+    el.classList.toggle('speech', whole);
     if (touch && el.textContent !== text) el.title = text;
     this.toasts.appendChild(el);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
