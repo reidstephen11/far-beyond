@@ -293,7 +293,7 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     springs: 'leaf',
     suspension: { ...DEFAULT_LAYOUT, leafShockTop: { front: 0.4, rear: 0.304, axleX: 0.51 } },
     lamps: {
-      head: [-0.57, 0.57].map((x) => ({ x, y: 0.38, z: -2.342 })),
+      head: [-0.625, 0.625].map((x) => ({ x, y: 0.414, z: -2.272 })),
       roof: [-0.39, 0, 0.39].map((x) => ({ x, y: 1.396, z: 0.734 })),
     },
   },
