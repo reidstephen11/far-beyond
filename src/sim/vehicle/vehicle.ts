@@ -99,6 +99,10 @@ const SIDE_DAMPING = 0.72;
  * Held down since before then, it stays the throttle it was.
  */
 const SLIP_BACK = 1.5;
+/** Slower than this with its brakes on, a truck is parked (m/s). */
+const PARKED_SPEED = 0.15;
+/** Share of a parked truck's creep that is taken out each step. */
+const PARKED_CATCH = 0.1;
 
 /** Rapier's positive steering turns left; our input is + = right. */
 const STEER_SIGN = -1;
@@ -396,6 +400,9 @@ export class Vehicle {
   private readonly stamped = [0, 1, 2, 3].map(() => ({ x: Infinity, z: 0, depth: 0 }));
   /** Sideways grip kept by each tyre in running water or going flat (1 = all of it). */
   private readonly sideCreep = [1, 1, 1, 1];
+  /** What holds a parked truck on a slope, besides its tyres (N·s a step). See `stayParked`. */
+  private readonly parkedPush = v3();
+  private readonly parkedAt = v3();
   private readonly wheelContacts: WheelContacts;
   private readonly rawWheelRotation = [0, 0, 0, 0];
   private readonly wheelRotationDelta = [0, 0, 0, 0];
@@ -760,6 +767,56 @@ export class Vehicle {
     this.prevRotation.y = q.y;
     this.prevRotation.z = q.z;
     this.prevRotation.w = q.w;
+  }
+
+  /**
+   * Hold a parked truck still. The tyres only push back against speed the truck already has, so on a
+   * slope they always let it pick up one step's worth: up to 7 cm/s, a few metres in a minute. Build up the
+   * push that stops it, as far as the tyres still have grip to spare.
+   */
+  private stayParked(parked: boolean, dt: number): void {
+    const push = this.parkedPush;
+    // How far it really went last step. Its speed at the end of the step leaves out the way gravity
+    // builds up during it.
+    const now = this.body.translation(),
+      was = this.parkedAt;
+    const vel = { x: (now.x - was.x) / dt, y: (now.y - was.y) / dt, z: (now.z - was.z) / dt };
+    was.x = now.x;
+    was.y = now.y;
+    was.z = now.z;
+    let n = 0,
+      spare = 0;
+    const at = { x: 0, y: 0, z: 0 },
+      up = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < 4; i++) {
+      const w = this.wheels[i];
+      if (!w.contact || !(w.load > 0)) continue;
+      const normal = this.controller.wheelContactNormal(i);
+      if (!normal) continue;
+      n++;
+      spare +=
+        this.caps[i] * dt -
+        Math.hypot(this.controller.wheelForwardImpulse(i) ?? 0, this.controller.wheelSideImpulse(i) ?? 0);
+      for (const k of ['x', 'y', 'z'] as const) {
+        at[k] += w.contactPoint[k];
+        up[k] += normal[k];
+      }
+    }
+    const flowing = Math.hypot(this.current.x, this.current.z) > 0.05;
+    if (!parked || n < 3 || flowing || Math.hypot(vel.x, vel.y, vel.z) > PARKED_SPEED) {
+      push.x = push.y = push.z = 0;
+      return;
+    }
+    const l = Math.hypot(up.x, up.y, up.z);
+    const rise = (vel.x * up.x + vel.y * up.y + vel.z * up.z) / (l * l);
+    for (const k of ['x', 'y', 'z'] as const) {
+      at[k] /= n;
+      push[k] -= (vel[k] - rise * up[k]) * this.mass * PARKED_CATCH;
+    }
+    const most = Math.max(0, spare),
+      size = Math.hypot(push.x, push.y, push.z);
+    if (size > most) for (const k of ['x', 'y', 'z'] as const) push[k] *= most / size;
+    if (size > 0) this.body.applyImpulseAtPoint(push, at, true);
   }
 
   /** The mass (kg) a sideways push at a wheel's contact point has to move, turning the truck included. */
@@ -1332,6 +1389,7 @@ export class Vehicle {
     this.meetWalls(q);
     this.addRollTorque(q);
     this.pushDynamicGround(q, dt);
+    this.stayParked(throttle === 0 && !this.freeRoll && (handbrake || hold > 0), dt);
 
     // Rolling resistance, aero drag and water drag.
     let rr = 0;
