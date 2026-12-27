@@ -79,7 +79,7 @@ function sheets(scene, water) {
     for (let i = 0; i < 4; i++) {
       const w = c.tyres[i];
       const leading = i < 2 === dir > 0;
-      const strength = force * Math.min(1, Math.max(0, w.depth - 0.025) * 6) * (leading ? 1 : 0.49);
+      const strength = force[i] * Math.min(1, Math.max(0, w.depth - 0.025) * 6) * (leading ? 1 : 0.49);
       show ||= strength > 0.01;
       hubs.setXYZW(i, w.x, w.h + w.depth, -w.s, dir * (i % 2 ? 1 : -1) * strength);
     }
@@ -140,7 +140,8 @@ export function spray(scene, peat = true, kind = peat ? 'peat' : 'clear') {
     rand = stream(428);
   let player,
     live = 0;
-  const emit = new Float64Array(4);
+  const emit = new Float64Array(4),
+    force = new Float64Array(4);
   return (c, dt, speed, sn, cs) => {
     if (c !== player) {
       player = c;
@@ -148,7 +149,9 @@ export function spray(scene, peat = true, kind = peat ? 'peat' : 'clear') {
       emit.fill(0);
     }
     const dir = c.v < -0.1 ? -1 : 1;
-    const force = Math.min(1, speed * 0.19 + Math.min(1, c.spin) * 0.37);
+    // Only the tyres that spin throw extra water: in 2WD, not the front ones.
+    for (let i = 0; i < 4; i++)
+      force[i] = Math.min(1, speed * 0.19 + Math.min(1, c.vehicle.wheels[i].spin ?? c.spin) * 0.37);
     sheet(c, force, sn, cs, dir);
     for (let i = 0; i < 4; i++) {
       const w = c.tyres[i];
@@ -156,8 +159,9 @@ export function spray(scene, peat = true, kind = peat ? 'peat' : 'clear') {
       const slip = c.vehicle.wheels[i].treadSlip ?? 0;
       const churn = Math.min(14, Math.abs(slip));
       if (!water && (!peat || !w.contact || (speed < 2 && churn < 0.15))) continue;
-      const strength = water ? force : Math.min(1, speed * 0.19 + churn * 0.09);
-      if (water && speed <= 0.62 && c.spin <= 0.08) continue;
+      const spin = c.vehicle.wheels[i].spin ?? c.spin;
+      const strength = water ? force[i] : Math.min(1, speed * 0.19 + churn * 0.09);
+      if (water && speed <= 0.62 && spin <= 0.08) continue;
       emit[i] += (dt * strength * (water ? limit * 1.75 : 135)) / 4;
       const count = Math.min(Math.floor(emit[i]), limit - live);
       emit[i] %= 1;
@@ -171,7 +175,7 @@ export function spray(scene, peat = true, kind = peat ? 'peat' : 'clear') {
           water && lead
             ? speed * (0.38 + rand() * 0.64)
             : water
-              ? -rand() * (0.72 + c.spin * 2.3)
+              ? -rand() * (0.72 + spin * 2.3)
               : -0.72 * rand() - churn * (0.25 + 0.45 * rand());
         const p = pool[live++];
         p.x = w.x + 0.11 * cs * out + 0.28 * sn * throwDir;
