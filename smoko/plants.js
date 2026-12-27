@@ -116,12 +116,9 @@ function flower() {
 export function forest(scene, obstacles, canopy, height, bark) {
   const rnd = stream(2417),
     plot = planting(scene);
-  const wood = plot.kind(
-    branchShape(0.66),
-    barkByLength(new T.MeshLambertMaterial({ name: 'bark', map: bark })),
-    true,
-    175,
-  );
+  const skin = barkByLength(new T.MeshLambertMaterial({ name: 'bark', map: bark }));
+  const wood = plot.kind(branchShape(0.66), skin, true, 175),
+    trunk = plot.kind(branchShape(0.82, true), skin, true, 175);
   const leaf = plot.kind(
     leafSpray(),
     softLeaves(
@@ -147,10 +144,10 @@ export function forest(scene, obstacles, canopy, height, bark) {
     tone = new T.Color(),
     V = (x, y, z) => new T.Vector3(x, y, z);
   const rot = (a, b, c) => q.setFromEuler(e.set(a, b, c, 'YXZ'));
-  function limb(a, b, r, colour) {
+  function limb(a, b, r, colour, kind = wood) {
     dir.subVectors(b, a);
     const length = dir.length();
-    wood.add(
+    kind.add(
       (a.x + b.x) / 2,
       (a.y + b.y) / 2,
       (a.z + b.z) / 2,
@@ -189,10 +186,11 @@ export function forest(scene, obstacles, canopy, height, bark) {
     const rough = new T.Color(0x8d7660).multiplyScalar(0.75 + 0.3 * rnd()),
       peel = foot.clone().lerp(knee, 0.72 + 0.2 * rnd()),
       clean = knee.clone().lerp(fork, 0.12 + 0.12 * rnd());
-    limb(foot, peel, r * 1.12, rough);
-    limb(peel, clean, r * 0.9, rough.clone().lerp(pale, 0.55));
-    limb(clean, fork, r * 0.8, pale);
-    limb(fork, top, r * 0.55, pale);
+    // Each length starts as wide as the one below it ends.
+    limb(foot, peel, r * 1.12, rough, trunk);
+    limb(peel, clean, r * 0.92, rough.clone().lerp(pale, 0.55), trunk);
+    limb(clean, fork, r * 0.755, pale, trunk);
+    limb(fork, top, r * 0.62, pale);
     // Ribbons of bark hang where the rough part ends.
     for (let i = 0; i < 2; i++) {
       const t = rnd() * 6;
@@ -251,8 +249,8 @@ export function forest(scene, obstacles, canopy, height, bark) {
           .add(V(cos(t - 0.5) * out + 0.08 * h, h * (0.2 + 0.1 * rnd()), sin(t - 0.5) * out));
       const r = h * 0.024 + 0.03;
       limb(foot, knee, r * 1.15, skin);
-      limb(knee, elbow, r * 0.85, skin);
-      limb(elbow, head, r * 0.6, skin);
+      limb(knee, elbow, r * 0.78, skin);
+      limb(elbow, head, r * 0.53, skin);
       for (let i = 0; i < 3; i++) {
         const a = t + i * 2.3 + rnd(),
           root = i ? elbow.clone().lerp(head, 0.3 * i) : knee.clone().lerp(elbow, 0.7);
@@ -452,7 +450,7 @@ export function forest(scene, obstacles, canopy, height, bark) {
       );
     }
   }
-  for (const kind of [wood, leaf, fern, grass, bloom]) kind.finish();
+  for (const kind of [wood, trunk, leaf, fern, grass, bloom]) kind.finish();
   return (c, hazy) => {
     for (const { mesh, s, reach } of plot.groups)
       mesh.visible = abs(s - c.s) < min(reach, hazy ? 160 : reach);

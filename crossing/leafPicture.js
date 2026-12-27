@@ -160,6 +160,16 @@ export function leafPicture() {
 /** Light a crown as one soft shape. Lit card by card, it looks like cut paper. */
 export function softLeaves(material) {
   material.alphaToCoverage = !small() && !globalThis.tvConvoy;
+  // The soft edge decides how much of each dot is covered. Keep it out of the finished picture, or the
+  // page behind the game shows through distant leaves as pale specks.
+  if (material.alphaToCoverage)
+    Object.assign(material, {
+      blending: T.CustomBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.ZeroFactor,
+      blendSrcAlpha: T.ZeroFactor,
+      blendDstAlpha: T.OneFactor,
+    });
   const previous = material.onBeforeCompile;
   material.customProgramCacheKey = () => 'soft-leaves';
   material.onBeforeCompile = function (shader, renderer) {

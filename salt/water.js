@@ -86,7 +86,9 @@ export function water(scene, land, sun) {
         float vein=texture2D(grit,vec2(lane.x*.02-time*quick*.02,lane.y*.05)).r;
         vec3 silty=mix(vec3(.42,.235,.125),vec3(.185,.092,.046),smoothstep(.45,1.25,d));
         silty*=.80+.42*vein;
-        silty=mix(silty,vec3(.56,.36,.22),shoal*.4);
+        silty=mix(silty,vec3(.50,.31,.18),shoal*.3);
+        // Light comes through the crest of each standing wave, and its trough is dark.
+        silty*=1.+.26*stand+.38*clamp(chop.x+chop.y,-.5,.5)*shoal;
         vec3 clear=mix(vec3(.30,.33,.30),vec3(.10,.19,.22),smoothstep(.2,1.2,path));
         vec3 body=mix(clear,silty,mud)*mix(.45,1.,lit);
         float cloud=1.-exp(-path*mix(.55,7.5,mud));
@@ -105,13 +107,19 @@ export function water(scene, land, sun) {
         vec2 torn=p-flow*time*.5+chop*.9;
         float froth0=texture2D(grit,torn*.19).g*.45+texture2D(grit,(torn+.4*p)*.52).g*.33+texture2D(grit,p*1.7-flow*time*.9).b*.22;
         // Crests break along the standing waves and leave ragged foam below them.
-        float white=shoal*smoothstep(.52,.72,froth0+.085*stand+.05*shoal);
+        float churn=froth0+.085*stand+.05*shoal;
+        // Bubbles pull out along the current, so the thin foam is a lace with brown water showing through.
+        vec2 pull=vec2(lane.x*.21-time*quick*.21,lane.y*.8);
+        float bubbles=texture2D(grit,pull+chop*.12).g*.5+texture2D(grit,p*1.9-flow*time*1.4).r*.5;
+        float lace=smoothstep(.49,.70,churn)*smoothstep(.44,.60,bubbles+(churn-.6)*.5);
+        float crest=smoothstep(.60,.76,churn+.05*stand)*smoothstep(.34,.56,bubbles);
+        float white=shoal*max(lace*.55,crest);
         // Scum lines drift down the deep water and show which way it runs.
         float scum=mud*smoothstep(.50,.74,texture2D(grit,vec2(lane.x*.013-time*quick*.013,lane.y*.13)).g)
           *smoothstep(.35,.75,texture2D(grit,(p-flow*time*.5)*.35).g)*smoothstep(.4,1.2,quick);
         float lap=smoothstep(.05,.012,abs(d-.035-.016*sin(time*1.1+p.x*.7+p.y*.5+4.*chop.x)))*.22*mud;
         float froth=clamp(foam*.85+white*.8+scum*.2+lap,0.,.92);
-        c=mix(c,vec3(.95,.90,.83)*mix(.5,1.,lit),froth);
+        c=mix(c,mix(vec3(.78,.62,.47),vec3(.95,.89,.81),max(max(crest*shoal,foam),1.-mud))*mix(.5,1.,lit),froth);
         float alpha=smoothstep(0.,.03,d)*max(cover,froth);
         float air=1.-exp(-thick*thick*eye*eye);
         air=max(air,smoothstep(700.,1230.,eye));
