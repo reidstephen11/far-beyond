@@ -4,6 +4,7 @@ import { landscape as openCountry } from '../flinders/land.js';
 import { landscape as riverCountry } from '../kimberley/land.js';
 import { landscape as saltCountry } from '../salt/land.js';
 import { branchShape, leafSpray } from './treeShapes.js';
+import { barkByLength, barkPicture, leafPicture, softLeaves } from './leafPicture.js';
 import { shard } from '../crossing/rockForms.js';
 import { landscape as expeditionLandscape } from '../expeditions/land.js';
 import { landscape as highCountry } from '../smoko/land.js';
@@ -236,72 +237,13 @@ export function creek(scene) {
     updateWheels(mat.uniforms, c, p.getY(0));
   };
 }
+// The old picture used this many random numbers. Skip as many, so every tree stays where it was.
+const skip = (n) => {
+  while (n--) rnd();
+};
 function canopy() {
-  return canvas(256, (ctx) => {
-    ctx.lineCap = 'round';
-    // Eleven sprays of eight twigs. The gaps between groups break up the
-    // silhouette. Keep the old random draw count so the forest stays put.
-    for (let i = 0; i < 88; i++) {
-      const a = Math.floor(i / 8) * 2.4;
-      const turn = a + (rnd() - 0.5) * 0.72;
-      const reach = 24 + 47 * Math.sqrt(rnd()) + 26 * sin(a * 3.8 + 1.2);
-      const x = 128 + cos(turn) * reach;
-      const y = 121 + sin(turn) * reach + 7 * cos(turn * 2);
-      ctx.lineWidth = i % 8 === 0 ? 2.2 : 1.1;
-      ctx.strokeStyle = '#746c4d';
-      ctx.beginPath();
-      ctx.moveTo(128, 135);
-      ctx.quadraticCurveTo(128 + 42 * cos(a), 114 + 29 * sin(a), x, y);
-      ctx.stroke();
-      for (let j = 0; j < 27; j++) {
-        const u = x + rnd() * 41 - 20;
-        const v = y + rnd() * 32 - 13;
-        const shade = 123 + rnd() * 96 - (v - 128) * 0.35;
-        ctx.fillStyle = 'rgb(' + shade + ',' + (shade + 7) + ',' + shade * 0.82 + ')';
-        ctx.beginPath();
-        ctx.ellipse(
-          u,
-          v,
-          (fineLeaves ? 0.95 : 1.3) + rnd() * 1.42,
-          4 + rnd() * 7,
-          (rnd() - 0.5) * 1.3 - 0.58 * cos(turn),
-          0,
-          tau,
-        );
-        ctx.fill();
-      }
-    }
-  });
-}
-function barkMap() {
-  const a = canvas(fineLeaves ? 768 : 256, (ctx, n) => {
-    ctx.fillStyle = '#e1dcd4';
-    ctx.fillRect(0, 0, n, n);
-    // Streaks of peeling paperbark. Use a separate sequence for scenery textures.
-    let b = 181;
-    const rand = () => (b = (1664525 * b + 1013904223) >>> 0) / 4294967296;
-    for (let j = 0; j < 380; j++) {
-      const x = rand() * n,
-        y = rand() * n,
-        r = rand() * 10 + 1;
-      ctx.fillStyle = ['#60534844', '#fffff066', '#67523b55', '#98756666'][j % 4];
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * (1.5 + rand() * 4), rand() * 0.37 - 0.18, 0, tau);
-      ctx.fill();
-    }
-    if (fineLeaves) {
-      for (let i = 0; i < 10500; i++) {
-        const x = n * rand(),
-          y = n * rand(),
-          r = 0.3 + rand() ** 3 * 3.6;
-        ctx.fillStyle = ['#533f3470', '#fff5d4a1', '#57473844', '#ab8a7755'][i % 4];
-        ctx.beginPath();
-        ctx.ellipse(x, y, r, 1 + rand() ** 2 * 39, rand() * 0.11 - 0.055, 0, tau);
-        ctx.fill();
-      }
-    }
-  });
-  return a;
+  skip(88 * (2 + 27 * 6));
+  return leafPicture();
 }
 function plants(scene, obstacles, populate, maps = {}) {
   const m = new T.Matrix4(),
@@ -327,17 +269,19 @@ function plants(scene, obstacles, populate, maps = {}) {
   }
   const wood = batch(
     branchShape(0.62),
-    new T.MeshLambertMaterial({ name: 'bark', map: (maps.bark ??= barkMap()) }),
+    barkByLength(new T.MeshLambertMaterial({ name: 'bark', map: (maps.bark ??= barkPicture()) })),
     tas ? 10300 : populate ? 43500 : ridge ? 36500 : training ? 27000 : 13500,
   );
   const leaf = batch(
     leafSpray(),
-    new T.MeshLambertMaterial({
-      name: 'canopy',
-      map: (maps.leaf ??= canopy()),
-      alphaTest: glass ? 0.31 : 0.46,
-      side: T.DoubleSide,
-    }),
+    softLeaves(
+      new T.MeshLambertMaterial({
+        name: 'canopy',
+        map: (maps.leaf ??= canopy()),
+        alphaTest: 0.42,
+        side: T.DoubleSide,
+      }),
+    ),
     tas ? 10300 : populate ? 43500 : ridge ? 19500 : training ? 14800 : 9500,
   );
   const rock = batch(shard(5), new T.MeshLambertMaterial({ flatShading: true }), tas ? 1 : 2900);
@@ -685,7 +629,7 @@ export function world(scene) {
     return floored(expeditionLandscape(scene, sun, plants, stoneMap), 'clamp(clay,0.,1.)');
   if (expedition) return expeditionLandscape(scene, sun, plants, stoneMap);
   if (coffs) return floored(spurLandscape(scene, sun, plants, stoneMap, evening));
-  if (fraser) return islandLandscape(scene, sun, canopy, barkMap);
+  if (fraser) return islandLandscape(scene, sun, canopy, barkPicture);
   if (tas) return tassie(scene, sun, plants, stoneMap);
   if (glass) return floored(landscape(scene, sun, plants, stoneMap, evening));
   if (training) {
