@@ -51,7 +51,9 @@ function wetSurface(material, rain) {
         float sheen=rainFilm*(.44+.56*smoothstep(.23,.79,drops.g+.24*(drops.b-.5)));
         float grazingAngle=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
         outgoingLight*=1.-.31*sheen;
-        outgoingLight+=vec3(.18,.24,.28)*sheen*grazingAngle*grazingAngle;
+        // Level ground reflects the sky. A steep bank faces dark bush, so it shines much less.
+        float skyward=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+        outgoingLight+=vec3(.18,.24,.28)*sheen*grazingAngle*grazingAngle*mix(.2,1.,smoothstep(.45,.95,skyward));
         #include <opaque_fragment>`,
       );
   };

@@ -238,6 +238,19 @@ export function tors() {
   return list;
 }
 
+// The grain repeats every couple of metres, which shows as a grid from a distance. Blend into a larger copy.
+function farGrain(material) {
+  material.customProgramCacheKey = () => 'far-grain';
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `float farRock=smoothstep(8.,32.,length(vViewPosition));
+      diffuseColor*=mix(texture2D(map,vMapUv),texture2D(map,mat2(.13,.05,-.05,.13)*vMapUv),.25+.75*farRock);`,
+    );
+  };
+  return material;
+}
+
 /** Draw the rounded rocks as one mesh and add the ones a truck can reach to the solid ground. */
 export function drawBoulders(scene, obstacles, material) {
   const list = tors(),
@@ -303,7 +316,7 @@ export function drawBoulders(scene, obstacles, material) {
       vertices: new Float32Array(vertices),
     });
   }
-  const mesh = new T.Mesh(mergeGeometries(parts), material);
+  const mesh = new T.Mesh(mergeGeometries(parts), farGrain(material));
   mesh.name = 'sandstone approach granite';
   mesh.castShadow = mesh.receiveShadow = true;
   scene.add(mesh);
