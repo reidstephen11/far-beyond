@@ -155,6 +155,8 @@ export class VehicleModel {
     // These trucks share the paint texture with their backlit instrument faces.
     if (['shortie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado', 'xlt'].includes(tuning.id))
       this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
+    // The Rodeo's headlamp glass is drawn on the same sheet.
+    if (tuning.id === 'rodeo') this.headLampMaterial.map = this.headLampMaterial.emissiveMap = paint.map;
     const materials: THREE.Material[] = [
       this.bodyMaterial,
       patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.72 })),

@@ -11,6 +11,7 @@ import {
 import { addDialFaces, addSteeringColumn } from './vehicleInstruments';
 import { buildStowedPair } from './stowedBoards';
 import { mark } from './rodeoFinish';
+import { rodeoNose } from './rodeoNose';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const white = new T.Color('#f1f5f4');
@@ -35,110 +36,7 @@ function tagPlate(b: Builder, x: number, y: number, z: number, turn = 0) {
 }
 
 function bonnet(b: Builder) {
-  b.tag = Z.Front;
-  b.block(0, 0.308, -1.589, 1.082, 0.526, 1.2, rim, M.Rubber, Z.Front, 0.055);
-  // The bonnet rolls down above the rectangular lamps. Each line gives
-  // the centre, the crease along the guard and the outer shoulder.
-  const stations = [
-    [-2.285, 0.469, 0.485, 0.81, 0.431],
-    [-2.269, 0.521, 0.532, 0.839, 0.485],
-    [-2.207, 0.584, 0.587, 0.845, 0.539],
-    [-2.09, 0.621, 0.632, 0.851, 0.578],
-    [-1.915, 0.655, 0.663, 0.856, 0.608],
-    [-1.716, 0.68, 0.687, 0.856, 0.626],
-    [-1.43, 0.7, 0.706, 0.852, 0.652],
-    [-1.16, 0.709, 0.712, 0.848, 0.668],
-    [-0.979, 0.711, 0.718, 0.846, 0.682],
-  ];
-  const sections = stations.map(([z, h, ridge, w, edge]) => {
-    const half = [
-      v(0, h, z),
-      v(0.38, h - 0.004, z + 0.006),
-      v(0.62, ridge, z + 0.022),
-      v(w - 0.078, ridge - 0.008, z + 0.047),
-      v(w, edge, z + 0.084),
-    ];
-    return smooth([
-      ...half
-        .slice(1)
-        .reverse()
-        .map((p) => v(-p.x, p.y, p.z)),
-      ...half,
-    ]);
-  });
-  press(b, sections, v(0, 1, -0.55), white);
-  b.chain(sections[0], 0.005, rubber, M.Rubber);
-  for (const s of sides) {
-    const outer = v(s, 0, 0);
-    b.chain(
-      sections.map((row) => row[s < 0 ? 8 : 24]),
-      0.0028,
-      slate,
-      M.Rubber,
-    );
-    // A shallow eyebrow over the black arch lip. Keep the very front
-    // corner tucked in behind the bull bar.
-    const opening = smooth([
-      v(0.825 * s, 0.273, -2.201),
-      v(0.865 * s, 0.275, -1.954),
-      v(0.867 * s, 0.38, -1.766),
-      v(0.868 * s, 0.414, -1.518),
-      v(0.866 * s, 0.38, -1.281),
-      v(0.864 * s, 0.289, -1.128),
-      v(0.852 * s, 0.152, -1.032),
-      v(0.847 * s, 0.019, -0.99),
-    ]);
-    const shoulder = sections.map((row) => row[s < 0 ? 0 : 32]);
-    // Join each bonnet station exactly once. More triangles follow the
-    // rear shoulder where the arch drops sharply towards the door.
-    const top = [shoulder[0]];
-    const intervals = [1, 1, 1, 3, 4, 5, 6, 7];
-    intervals.forEach((n, i) => {
-      for (let k = 1; k <= n; k++) top.push(shoulder[i].clone().lerp(shoulder[i + 1], k / n));
-    });
-    const ridge = opening.map((p, i) =>
-      p.clone().add(v(s * 0.013, 0.052 * Math.sin((Math.PI * i) / (opening.length - 1)) + 0.015, 0)),
-    );
-    const lip = opening.map((p) => p.clone().add(v(s * 0.007, 0.012, 0)));
-    press(b, [opening, lip, ridge, top], outer, white);
-    b.chain(ridge.slice(4), 0.003, white, M.Paint, Z.Sides);
-    b.chain(opening.slice(4), 0.011, rubber, M.Rubber);
-    press(b, [opening.map((p) => v(s * 0.55, p.y - 0.008, p.z)), opening], v(0, -1, 0), rubber, M.Rubber);
-    b.block(0.746 * s, 0.023, -1.006, 0.257, 0.23, 0.025, rubber, M.Rubber);
-    b.block(s * 0.866, 0.555, -1.105, 0.022, 0.044, 0.082, alloy, M.Lamp, Z.Sides, 0.01);
-    b.block(s * 0.88, 0.554, -1.105, 0.008, 0.029, 0.062, amber, M.Amber);
-    // Wraparound clear indicators, black gaskets and fluted glass.
-    b.push()
-      .translate(s * 0.625, 0.377, -2.247)
-      .rotate(0, -s * 0.214, 0);
-    b.block(0, 0, 0, 0.432, 0.215, 0.098, rubber, M.Rubber, Z.Front, 0.042);
-    b.block(0, 0, -0.042, 0.405, 0.188, 0.058, alloy, M.Metal, Z.Front, 0.027);
-    b.block(-s * 0.056, 0, -0.069, 0.268, 0.143, 0.024, bright, M.Headlamp, Z.Front, 0.012);
-    b.block(s * 0.136, 0, -0.063, 0.104, 0.16, 0.029, bright, M.Lamp, Z.Front, 0.014);
-    for (let i = 0; i < 8; i++)
-      b.block(
-        s * (0.088 + i * 0.013),
-        0,
-        -0.079,
-        0.005,
-        0.141,
-        0.005,
-        i === 4 ? amber : alloy,
-        i === 4 ? M.Amber : M.Metal,
-      );
-    // Reflector bowls behind the fluted lenses.
-    for (const x of [-0.119, 0.009]) {
-      b.rod(v(s * x, 0, -0.081), v(s * x, 0, -0.084), 0.058, galv, M.Metal);
-      b.rod(v(s * x, 0, -0.084), v(s * x, 0, -0.086), 0.046, alloy, M.Headlamp);
-      b.rod(v(s * x, 0, -0.086), v(s * x, 0, -0.09), 0.02, bright, M.Lamp);
-    }
-    for (let j = -7; j <= 7; j++)
-      b.block(s * (j * 0.017 - 0.056), 0, -0.091, 0.003, 0.129, 0.003, alloy, M.Paint);
-    for (const y of [-0.062, 0.062]) b.block(-s * 0.056, y, -0.092, 0.252, 0.006, 0.004, bright, M.Lamp);
-    b.block(s * 0.077, 0, -0.082, 0.008, 0.176, 0.009, rim, M.Rubber);
-    b.pop();
-    b.block(0.677 * s, 0.277, -2.203, 0.309, 0.043, 0.109, white, M.Paint, Z.Front, 0.016);
-  }
+  rodeoNose(b, { white, rubber, rim, slate, alloy, bright });
   // Intercooler scoop with a dark, recessed mouth and a feathered trailing edge.
   const scoop = [
     [-1.59, 0.689, 0.761, 0.319],
@@ -159,17 +57,10 @@ function bonnet(b: Builder) {
   );
   press(b, scoop, v(0, 1, 0), white);
   b.block(0, 0.722, -1.581, 0.575, 0.059, 0.017, rubber, M.Rubber, Z.Front);
-  face(b, scoop[0].slice(), v(0, 0, -1), rubber, M.Rubber);
+  press(b, [scoop[0], scoop[0].map((p) => v(p.x, 0.689, p.z))], v(0, 0, -1), rubber, M.Rubber);
   b.chain(scoop[0], 0.008, white, M.Paint, Z.Front);
   for (const y of [0.705, 0.719, 0.733, 0.747]) b.block(0, y, -1.592, 0.528, 0.003, 0.005, slate, M.Rubber);
   for (const x of [-0.46, 0.46]) b.block(x, 0.716, -1.145, 0.027, 0.013, 0.022, rubber, M.Rubber);
-  // Chrome grille surrounds the round lion badge.
-  b.block(0, 0.382, -2.255, 0.887, 0.236, 0.092, rubber, M.Rubber, Z.Front, 0.04);
-  for (const y of [0.279, 0.318, 0.36, 0.402, 0.444, 0.478])
-    b.block(0, y, -2.307, 0.837, 0.015, 0.021, alloy, M.Metal, Z.Front, 0.006);
-  b.rod(v(0, 0.379, -2.294), v(0, 0.379, -2.334), 0.102, rubber, M.Rubber);
-  b.ring(0, 0.379, -2.336, 0.09, 0.009, bright);
-  mark(b, 'lion', v(0, 0.379, -2.338), v(-0.171, 0, 0), v(0, 0.171, 0));
 }
 
 function bullBar(b: Builder) {
