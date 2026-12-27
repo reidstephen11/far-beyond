@@ -33,6 +33,8 @@ export const Groups = {
   VEHICLE: 0x0004,
   DYNAMIC: 0x0008,
   WALL: 0x0010,
+  /** Things a truck's body shoves about and its wheels pass through: loose tyres round a race circuit. */
+  LOOSE: 0x0020,
 } as const;
 
 export function groups(member: number, filter: number): number {

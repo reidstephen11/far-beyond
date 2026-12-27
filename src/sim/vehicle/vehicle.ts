@@ -1733,6 +1733,8 @@ export class Vehicle {
       const box = own[k];
       world.contactPairsWith(box, (other) => {
         if (other.parent() === this.body) return;
+        // A loose tyre gives way. It doesn't dent a panel or hold up the belly.
+        if (other.collisionGroups() >>> 16 === Groups.LOOSE) return;
         world.contactPair(box, other, (m, flipped) => {
           const n = m.numSolverContacts();
           if (n === 0) return;

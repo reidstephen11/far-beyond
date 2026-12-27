@@ -181,6 +181,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from every cabin, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on every vehicle, repeated hits, glass, lights, tyre wear, engine failure and retry.
 - `node_modules/.bin/vite-node checks/looseTyre.mjs` drives on a flat tyre until it comes off its rim and then off the wheel, drives on the bare rim, fits the spare and checks that every vehicle’s tyre comes apart from its wheel.
+- `node_modules/.bin/vite-node checks/trackTyres.mjs` drives trucks over the marker tyres and into the tyre walls of the Claypan Circuit, and checks that the tyres give way without damage to the truck. `VEHICLE=willys` tests one truck.
 - `node_modules/.bin/vite-node checks/tyreRepair.mjs` checks plugs, the spare, the trailer tyre and when repairs are refused, with the truck parked. With the development server running, `node checks/tyreTools.mjs` checks the same repair by keyboard, touch and controller.
 - `npm test`, `RIG=perentie npm test`, `RIG=triton npm test`, `RIG=rodeo npm test` and `RIG=ranger npm test` drive the route in each vehicle.
 - `npm run build` checks the source and builds the playable site in `dist/`.
@@ -368,7 +369,7 @@ It suits a multiplayer room: everyone starts at camp and can split up or tackle 
 
 ### Claypan Circuit
 
-[Line up on the grid](https://reidstephen11.github.io/far-beyond/?track=flinders&start=circuit), or choose **Pause → Map → Claypan Circuit**. The dirt track is about 700 m round and 13 m wide, with a grid for six trucks. A lap has a small jump, a blind crest, a banked hairpin, bumps, a water crossing with a muddy exit and a fast run to the line. The first time across the line starts the clock. Your best lap is kept for each truck, difficulty and weather. In a room, everyone sees each other's lap times. Retry puts you back at the last part of the lap you reached while the clock keeps running. Missing part of the circuit means the lap doesn't count.
+[Line up on the grid](https://reidstephen11.github.io/far-beyond/?track=flinders&start=circuit), or choose **Pause → Map → Claypan Circuit**. The dirt track is about 700 m round and 13 m wide, with a grid for six trucks. A lap has a small jump, a blind crest, a banked hairpin, bumps, a water crossing with a muddy exit and a fast run to the line. The first time across the line starts the clock. Your best lap is kept for each truck, difficulty and weather. In a room, everyone sees each other's lap times. Retry puts you back at the last part of the lap you reached while the clock keeps running. Missing part of the circuit means the lap doesn't count. The red and white tyres along the edges fold under a truck and spring back up. The stacked tyre walls slow you down and scatter, and a retry stacks them again. Neither damages the truck. Adjust them in `tuning` in `crossing/trackTyres.js`.
 
 ### The ten areas
 

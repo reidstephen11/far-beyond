@@ -301,9 +301,9 @@ async function play() {
   // How wet each track's soil is just below the surface, before any rain.
   const damp = expedition || fraser ? 0.1 : tas ? 0.7 : glass ? 0.85 : coffs || training ? 0.2 : 0.3;
   shadeTracks(scene, expedition?.crust ? 0 : wetness(damp, weather?.rain ?? 0));
-  function surroundings(t, c) {
+  function surroundings(t, c, alpha = 1) {
     sky?.(t, c);
-    water(t, c);
+    water(t, c, alpha);
   }
   const clearTyres = tyreView(scene);
   const continuous = ridge && !tas && !fraser && !training && !run;
@@ -1378,7 +1378,7 @@ async function play() {
       if (!trip && ridge && !glass && c.phase === 'finished') chase.selectPreset('follow');
       pose(c, delta, clamp(bucket / dt));
       clearTyres(cam, c, chase.preset);
-      surroundings(clock, c);
+      surroundings(clock, c, clamp(bucket / dt));
       if (recoveryTools && scene.children.find((o) => o.isDirectionalLight).shadow.needsUpdate)
         draw.shadowMap.needsUpdate = true;
       if (!trip && ridge && !glass && c.phase === 'finished') {

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { stream } from '../crossing/fracture.js';
 import { crowd } from './crowd.js';
+import { tuning } from '../crossing/trackTyres.js';
 import { place, HALF, length, lapAt, jump, hairpin, bumps, splash } from './circuit.js';
 
 const { sin, PI, max, round } = Math;
@@ -107,7 +108,7 @@ export function raceway({
     q = new T.Quaternion(),
     colour = new T.Color();
   let k = 0;
-  for (const s of stacks) {
+  for (const [stack, s] of stacks.entries()) {
     const y = land.height(s.x, s.s);
     for (let j = 0; j < s.high; j++) {
       q.setFromEuler(new T.Euler(0.05 * (rnd() - 0.5), rnd() * 6, 0.05 * (rnd() - 0.5)));
@@ -117,36 +118,33 @@ export function raceway({
         V(1, 0.95, 1),
       );
       tyres.setMatrixAt(k, m);
+      const at = V().setFromMatrixPosition(m);
+      obstacles.push({
+        rubber: 'loose',
+        stack,
+        x: at.x,
+        y: at.y,
+        s: -at.z,
+        turn: { x: q.x, y: q.y, z: q.z, w: q.w },
+      });
       const shade = 0.8 + 0.4 * rnd();
       tyres.setColorAt(
         k++,
         colour.setHex(s.paint ? (j % 2 ? 0xa8371f : 0xd9cfbd) : 0x2d2927).multiplyScalar(shade),
       );
     }
-    const h = 0.24 * s.high + 0.1;
-    obstacles.push({
-      wood: true,
-      x: s.x,
-      s: s.s,
-      y: y + h / 2 - 0.04,
-      w: 0.74,
-      h,
-      d: 0.74,
-      turn: yaw(rad(s)),
-    });
   }
   tyres.castShadow = tyres.receiveShadow = true;
   scene.add(tyres);
-  const updates = [
-    crowd(tyres, [
-      [ring, 40],
-      [new T.TorusGeometry(0.29, 0.125, 5, 10).rotateX(PI / 2), Infinity],
-    ]),
-  ];
+  const stacked = crowd(tyres, [
+    [ring, 40],
+    [new T.TorusGeometry(0.29, 0.125, 5, 10).rotateX(PI / 2), Infinity],
+  ]);
 
   // Half-buried tyres mark both edges, white and red by turns.
+  let edging;
+  const markers = [];
   {
-    const markers = [];
     const n = 2 * round(length / 13);
     for (let i = 0; i < n; i++)
       for (const side of [-HALF - 1.15, HALF + 1.15]) {
@@ -161,16 +159,14 @@ export function raceway({
         turn = yaw(rad(p));
       mesh.setMatrixAt(i, m.compose(V(p.x, y + 0.04, -p.s), turn, V(1, 1, 1)));
       mesh.setColorAt(i, colour.setHex(red ? 0xb23a20 : 0xe2d8c6).multiplyScalar(0.85 + 0.25 * rnd()));
-      obstacles.push({ wood: true, x: p.x, s: p.s, y: y + 0.18, w: 0.25, h: 0.52, d: 0.78, turn });
+      obstacles.push({ rubber: 'buried', x: p.x, s: p.s, y, turn });
     });
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
-    updates.push(
-      crowd(mesh, [
-        [upright, 40],
-        [new T.TorusGeometry(0.3, 0.125, 5, 10).rotateY(PI / 2), Infinity],
-      ]),
-    );
+    edging = crowd(mesh, [
+      [upright, 40],
+      [new T.TorusGeometry(0.3, 0.125, 5, 10).rotateY(PI / 2), Infinity],
+    ]);
   }
   // Striped posts show where the jump's lip is.
   for (const side of [-HALF - 2, HALF + 2]) {
@@ -294,5 +290,46 @@ export function raceway({
     mesh.computeBoundingSphere();
     scene.add(mesh);
   }
-  return updates;
+  // Draw the tyres where the drive has pushed them. A retry stands them all up again.
+  const lean = new T.Quaternion(),
+    out = V(0, 0, 1),
+    to = V(),
+    size = V(1, 0.95, 1),
+    fold = new T.Matrix4();
+  const drawn = markers.map(() => 1),
+    strewn = new Set();
+  let run;
+  const show = (c, alpha = 1) => {
+    if (!c?.trackTyres) return;
+    const { buried, loose } = c.trackTyres;
+    if (run !== c) {
+      run = c;
+      for (const i of strewn) loose[i].moved = true;
+      strewn.clear();
+    }
+    buried.forEach((t, i) => {
+      if (t.stand === drawn[i]) return;
+      drawn[i] = t.stand;
+      // It leans over, and what is left of its height is squashed.
+      const angle = 1.15 * (1 - t.stand) * t.side;
+      lean.setFromAxisAngle(out, -angle);
+      q.copy(t.turn).multiply(lean);
+      m.compose(V(0, 0.04, 0), q, V(1, 1, 1));
+      fold.makeScale(1, (tuning.top * t.stand) / (0.165 + 0.3 * Math.cos(angle)), 1);
+      edging.move(i, m.premultiply(fold).premultiply(fold.makeTranslation(t.x, t.y, t.z)));
+    });
+    loose.forEach((t, i) => {
+      if (!t.moved) return;
+      const { from } = t;
+      m.compose(
+        V().copy(from.p).lerp(to.copy(t.to.p), alpha),
+        q.copy(from.q).slerp(lean.copy(t.to.q), alpha),
+        size,
+      );
+      stacked.move(i, m);
+      strewn.add(i);
+      if (t.resting) t.moved = false;
+    });
+  };
+  return { updates: [stacked, edging], show };
 }
