@@ -230,6 +230,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - Use `node checks/postcards.mjs` to test the map, previews, selection and Back with touch, keyboard and a simulated controller. Set `WEBKIT=1` for WebKit or `URL` for another build.
 - With Vite running locally, `node checks/menu.mjs` tests track changes, the Tasmania, Fraser Island, Coffs Harbour, Cape York, Moab, Flinders Ranges, Kimberley, Lake Reckoning and Glasshouse finishes and two players joining the same room. Use `TRACK=glasshouse node_modules/.bin/vite-node challenges/courses.mjs` to check the score records. Repeat with `TRACK=cape`, `TRACK=moab`, `TRACK=coffs`, `TRACK=wire`, `TRACK=tasmania` and `TRACK=fraser`.
 - With the development server running, `node checks/paint.mjs` checks the vehicle colours in the menu, links, saves, the drive and a shared room, without driving.
+- With the development server running, `node checks/menuPhotos.mjs` checks the menu's pictures: on an upright phone each vehicle shows above the first row, and a repainted one stands in the track's scenery. A new vehicle photo needs its line in `crossing/photoFrame.js`. A new track also needs a background with no vehicle in it, taken with `crossing/tools/menuPlates.mjs`.
 - Use `node checks/garage.mjs` to launch each vehicle from the title and return to it through Pause.
 - With that preview running, use `npm run test:phone` with Chrome installed. To check WebKit, run `npx playwright install webkit` once and then `WEBKIT=1 npm run test:phone`. Set `URL` to test a published build.
 

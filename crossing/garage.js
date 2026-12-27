@@ -12,6 +12,7 @@ import '@fontsource/oswald/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import './garage.css';
+import { framePhoto, spots } from './photoFrame.js';
 import { trackPicker, courses, offered } from './postcards.js';
 import { forecast, forecasts, trackWeather } from './weather.js';
 import { preferences } from './preferences.js';
@@ -273,7 +274,7 @@ export async function chooseVehicle() {
   const customise = row('setup', 'customise', 'paint', 'Customise', '', '');
   customise.onclick = () => panel('custom');
   const paintOf = (i = index) => paintFor(fleet[i][0], paints[fleet[i][0]]);
-  const preview = paintPreview(garage.querySelector('.photo'));
+  const preview = paintPreview(garage.querySelector('.photo'), route);
   // Later options go in this panel too, above the colours.
   const roof = row('custom', 'willys-top', 'top', 'Roof & windscreen', '', '');
   const colourName = document.createElement('p');
@@ -431,9 +432,10 @@ export async function chooseVehicle() {
     get('mates').append(b);
     return { id, b };
   });
+  const photoId = (i, style) =>
+    fleet[i][0] === 'willys' && style !== 'open' ? 'willys-' + style : fleet[i][0];
   function imageSource(course, i = index, style = willysStyle) {
-    const [vehicleId] = fleet[i];
-    const id = vehicleId === 'willys' && style !== 'open' ? 'willys-' + style : vehicleId;
+    const id = photoId(i, style);
     if (['cape', 'moab', 'coffs', 'flinders', 'smoko', 'cruiser', 'kimberley', 'salt'].includes(course))
       return './garage/' + course + '/' + id + '.webp';
     if (course === 'fraser') return photos['../fraser/garage/' + id + '.webp'];
@@ -441,7 +443,11 @@ export async function chooseVehicle() {
     if (course === 'glass') return './garage/glasshouse/' + id + '.webp';
     return './garage/' + id + '.webp';
   }
+  let spot;
+  const reframe = () => framePhoto(get('preview'), garage.querySelector('.photo'), spot);
   function photo(i, course = route, style = willysStyle) {
+    spot = spots[course]?.[photoId(i, style)];
+    reframe();
     const painted = paintOf(i);
     if (course === route && (painted || page === 'custom'))
       preview.show(fleet[i][0], fleet[i][0] === 'willys' ? style : '', painted?.hex ?? null);
@@ -714,8 +720,11 @@ export async function chooseVehicle() {
     if (home || page === 'fleet') photo(index);
     else if (page === 'custom') tryColour(paintOf());
     else if (page !== 'tops') preview.hide();
-    if (page === 'climbs')
+    if (page === 'climbs') {
+      spot = undefined;
       get('preview').src = './moab/' + (expedition?.obstacle?.id ?? climbs[0].id) + '.webp';
+    }
+    reframe();
     if (page === 'rooms' && !tv) {
       get('copy-room').textContent = 'Copy invite link';
       if (params.has('room')) get('room-name').value = params.get('room');
@@ -778,6 +787,7 @@ export async function chooseVehicle() {
       '--z',
       String(Math.min(innerWidth / sheet.offsetWidth, innerHeight / sheet.offsetHeight)),
     );
+    reframe();
   }
   fit();
   window.addEventListener('resize', fit);
