@@ -1072,7 +1072,7 @@ export class Vehicle {
           const poweredSpin = Math.min(1, slip / Math.max(3, Math.abs(this.speed)));
           spin = Math.max(poweredSpin, spin * smoothstep(0, 1.2, Math.abs(this.speed)));
         }
-        if (this.brokenDrive[k]) spin = 0;
+        if (this.driveLost(k)) spin = 0;
         w.spin += (spin - w.spin) * Math.min(1, dt * 8);
       }
       if (locked && !this.brokenDrive[i] && !this.brokenDrive[j]) {
@@ -1872,6 +1872,15 @@ export class Vehicle {
     return Math.min(PANEL_LEVER_MAX, lever);
   }
 
+  /**
+   * No drive turns wheel `k`: its shaft is broken, or the other one on its axle is and the open
+   * diff spends the drive spinning that.
+   */
+  private driveLost(k: number): boolean {
+    const locked = this.differentials[this.tuning.wheels[k].front ? 'front' : 'rear'];
+    return this.brokenDrive[k] || (!locked && this.brokenDrive[k ^ 1]);
+  }
+
   /** Read back wheel state after the physics step. */
   postStep(dt: number): void {
     const c = this.controller;
@@ -1927,7 +1936,7 @@ export class Vehicle {
       const rolling = rotation - this.rawWheelRotation[i];
       // Include powered spin in the angle shared with other drivers, once per
       // physics step. A locked tyre cannot spin even with the throttle down.
-      const powered = this.throttle > 0 && !this.brokenDrive[i] && !(this.handbrake && !hp.front);
+      const powered = this.throttle > 0 && !this.driveLost(i) && !(this.handbrake && !hp.front);
       const slip = this.drivetrain.wheelSlip / this.tuning.wheelRadius;
       const rate =
         hp.front && !frontDriven(this.tuning, this.transfer)
@@ -1990,12 +1999,14 @@ export class Vehicle {
       this.inHole[i] = hole > 0;
     }
     this.shownStale = false;
-    // Locked wheels share angular travel, including a tyre hanging in the air.
+    // Locked wheels share angular travel, including a tyre hanging in the air. A broken shaft
+    // leaves its wheel turning on its own.
     for (const [i, j] of [
       [0, 1],
       [2, 3],
     ]) {
       if (!this.differentials[this.tuning.wheels[i].front ? 'front' : 'rear']) continue;
+      if (this.brokenDrive[i] || this.brokenDrive[j]) continue;
       const a = this.wheels[i],
         b = this.wheels[j];
       const load = a.load + b.load;
