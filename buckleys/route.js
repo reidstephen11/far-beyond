@@ -1,8 +1,8 @@
 // Buckley’s Hill, a made-up hill climb in western Victoria. “You’ve got Buckley’s” means no chance at all.
 // The hill gets steeper all the way, and nothing is meant to reach the top. The score is how high you get.
 import { ground } from './grid.js';
-import { material, out, softnessAt, top } from './terrain.js';
-import { half, places, summit, yard } from './plan.js';
+import { beside, material, out, top } from './terrain.js';
+import { places, summit, yard } from './plan.js';
 import { rows, touching } from '../flinders/pads.js';
 
 export const id = 'buckleys',
@@ -24,20 +24,20 @@ export const end = 1e6;
 export const run = {
   name: 'Hill climb',
   rule: 'Get as high as you can. Height is the score.',
-  tip: 'Take a run-up and keep your speed. Steer for firm ground: sand drags, loose dirt spins. Your highest point is your score.',
+  tip: 'Take a run-up and keep your speed. Stay up on the ridges: loose dirt in the washouts spins the tyres. Your highest point is your score.',
   split: '',
 };
 /** Rope and recovery boards would get anything to the top. */
 const no = 'Not on Buckley’s Hill: drive it';
 export const banned = { winch: no, boards: no, behind: no, collect: no };
 
-const { abs, max, hypot } = Math;
+const { max, hypot } = Math;
 export const line = () => 0;
 export const at = () => yard;
 export const stageAt = at,
   nearest = at;
 export const height = (x, s) => ground().height(x, s);
-export const softness = softnessAt;
+export const softness = () => 0;
 export const surface = material;
 export const contains = (x, s) => out(x, s) < 185;
 export const creeks = [];
@@ -56,9 +56,8 @@ export const sideBySide = (stop, spot, p) => touching(yard.heading, spot, p);
 export const climbed = (x, s) => (s > 0 ? max(0, height(x, s)) : 0);
 export function progress(c) {
   c.high ??= 0;
-  const side = abs(c.x) - half(c.s);
   if (hypot(c.x, c.s + 45) > 85 && c.s < 0) c.reason = 'Wrong way. The hill is behind you';
-  else if (c.s >= 0 && side > 11) c.reason = 'Off the side of the hill';
+  else if (c.s >= 0 && beside(c.x, c.s) > 9) c.reason = 'Off the side of the hill';
   if (c.reason) return;
   const v = c.vehicle;
   // Only on its wheels: a truck thrown up the hill on its roof has not climbed it.

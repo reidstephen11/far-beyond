@@ -8,8 +8,9 @@ globalThis.location = { pathname: '/', search: '?track=buckleys' };
 const T = await import('three');
 const { country: r, expedition } = await import('../expeditions/route.js');
 const { ground: mesh } = await import('../buckleys/grid.js');
-const { rows, half, summit } = await import('../buckleys/plan.js');
-const { beside, material, rise, wayAt } = await import('../buckleys/terrain.js');
+const { half, summit } = await import('../buckleys/plan.js');
+const { beside, material, rise } = await import('../buckleys/terrain.js');
+const { washAt, ways } = await import('../buckleys/wash.js');
 const { layout, rocks } = await import('../buckleys/rocks.js');
 const { SurfaceId: S } = await import('../src/data/surfaces.ts');
 const { ground } = await import('../crossing/drive.js');
@@ -41,19 +42,19 @@ for (let s = 12; s < 230; s += 0.5)
   for (let x = -20; x <= 20; x += 0.5)
     steps = Math.max(steps, Math.abs(ground(x, s + 0.5) - ground(x, s) - (rise(s + 0.5) - rise(s))));
 assert.ok(steps < 0.2, 'A step of ' + steps.toFixed(2) + ' m');
-// No straight line keeps to the firm ground, and every kind of ground is there.
-const poor = [S.Sand, S.Gravel, S.Mud],
-  kinds = new Set();
+// Washouts get deeper on the way down, and no straight line up the hill misses them all.
+const deepest = (from, to) => {
+  let deep = 0;
+  for (let s = from; s < to; s++)
+    for (let x = -24; x <= 24; x += 0.5) deep = Math.max(deep, washAt(x, s).deep);
+  return deep;
+};
+assert.ok(deepest(195, 235) < 0.8 * deepest(50, 90), 'The washouts are as deep at the top');
 for (let x = -22; x <= 22; x++) {
   let lost = 0;
-  for (let s = 14; s < 200; s++) {
-    const m = material(x, s);
-    kinds.add(m);
-    if (poor.includes(m)) lost++;
-  }
-  assert.ok(lost > 45, 'Straight up at ' + x + ' crosses only ' + lost + ' m of poor ground');
+  for (let s = 14; s < 185; s++) if (material(x, s) === S.Sand) lost++;
+  assert.ok(lost > 14, 'Straight up at ' + x + ' crosses only ' + lost + ' m of loose dirt');
 }
-for (const m of [...poor, S.Clay, S.Dirt, S.Rock]) assert.ok(kinds.has(m), 'No surface ' + m);
 const starts = r.clearing(r.home);
 assert.equal(starts.length, 6);
 for (const [i, [s, x]] of starts.entries()) {
@@ -217,21 +218,13 @@ const straight = (x) => [
   [x, -5],
   [x, 400],
 ];
-/** Along the firm ways: the nearest one through each row. */
-function winding(seed) {
-  let x = -18 + 12 * seed;
-  const line = [
-    [0, -88],
-    [x * 0.6, -45],
-  ];
-  for (const row of rows) {
-    const start = (w) => wayAt(w, 0, row.long),
-      w = row.ways.reduce((a, b) => (Math.abs(start(a) - x) < Math.abs(start(b) - x) ? a : b));
-    x = wayAt(w, row.long, row.long);
-    line.push([start(w), row.s + row.lean * x], [x, row.s + row.long + row.lean * x]);
-  }
-  return [...line, [x, 400]];
-}
+/** Up the ridges, in the wheel tracks. */
+const ridge = ({ path, to }) => [
+  [0, -88],
+  [path[0] * 0.6, -45],
+  ...path.flatMap((x, s) => (s % 4 ? [] : [[x, s]])),
+  [path[to], 400],
+];
 /** Along the edge of the bare face. */
 const edge = (d) => {
   const line = [
@@ -249,10 +242,10 @@ const seen = [];
 for (const id of (process.env.VEHICLES || 'bigbronco,prado').split(',')) {
   const run = (lines) => lines.map((l) => +drive(id, l).toFixed(1));
   const direct = run([-18, -9, 0, 9, 18].map(straight)),
-    wound = run([0, 1, 2, 3].map(winding)),
+    wound = run(ways.map(ridge)),
     sides = run([-1, 1].map(edge));
   seen.push(...direct, ...wound, ...sides);
-  console.log(id, 'straight', ...direct, '· winding', ...wound, '· edges', ...sides);
+  console.log(id, 'straight', ...direct, '· ridges', ...wound, '· edges', ...sides);
 }
 assert.ok(Math.max(...seen) < 0.8 * r.top, 'Something got within reach of the top');
 console.log(
