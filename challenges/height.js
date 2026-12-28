@@ -16,7 +16,7 @@ const HIGHEST = 'far-beyond-buckleys-highest';
  */
 export const spots = { mine: null, highest: null };
 /** The hill was reshaped once. Heights and flags from the first one mean nothing on this one. Raise this if it changes again. */
-const SHAPE = 2;
+const SHAPE = 3;
 export const sameHill = (b) => b?.hill === SHAPE;
 const isSpot = (b) => sameHill(b) && [b.value, b.x, b.s].every(Number.isFinite);
 if (heightScored)

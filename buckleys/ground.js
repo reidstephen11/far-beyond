@@ -1,5 +1,5 @@
-// How the hill is painted. Each kind of ground has its own colour, so grip can be read from the seat:
-// pale rock holds best, then brown dirt and orange clay. Grey-brown loose dirt spins, yellow sand drags, dark mud does both.
+// How the hill is painted: one orange clay all over. It is packed smooth on the ridges, freshly cut on the sides
+// of the washouts, and lies loose and crumbled along their floors. Grip can be read from that.
 import * as T from 'three';
 import { bump, palette, useSoil } from '../flinders/ground.js';
 
@@ -45,14 +45,38 @@ export function soilMaterial() {
       vec3 mid=texture2D(grit,uv*.041+wide.rg*.1).rgb;
       vec3 near=texture2D(grit,uv*.33).rgb;
       float ragged=(mid.g-.5)*.9+(near.g-.5)*.8;
-      float rock=made.x, sand=made.y, pebble=made.z, clay=made.w;
-      float bare=worn.x, rut=worn.y, mud=worn.z, turf=worn.w;
-      // Dirt: dusty brown, darker where it has been dug up.
+      float rock=made.x, cut=made.y, loose=made.z;
+      float bare=worn.x, rut=worn.y, turf=worn.w;
+      // Every part of the soil is tinted towards one clay, a little redder here and paler there.
+      float worn1=smoothstep(.32,.68,wide.r*.55+mid.b*.45);
+      vec3 clay=mix(vec3(1.10,.66,.36),vec3(1.16,.83,.55),worn1);
+      clay=mix(clay,vec3(1.04,.55,.27),.6*smoothstep(.5,.68,wide.g*.5+mid.r*.5));
+      // Dug-over dirt, packed hard and smooth where it is bare.
       vec4 c=sheet(0.,uv*.34,dx*.34,dy*.34,far);
+      c.rgb=clay*(.05+1.38*dot(c.rgb,vec3(.4,.4,.2)));
       vec3 bend=vec3(slope.x,0.,slope.y)*.72;
-      float value=dot(c.rgb,vec3(.4,.4,.2));
-      c.rgb=mix(c.rgb,vec3(.86,.68,.48)*value*1.5,.86);
-      c.rgb*=mix(vec3(.82,.80,.78),vec3(1.16,1.13,1.08),smoothstep(.2,.8,wide.r*.5+mid.b*.5));
+      float hard=smoothstep(.25,.75,bare+ragged*.5)*(1.-.8*loose);
+      if(hard>.01) {
+        vec4 g=sheet(0.,uv.yx*.21,dx.yx*.21,dy.yx*.21,far);
+        g.rgb=clay*(.27+.72*dot(g.rgb,vec3(.4,.4,.2)))*mix(.88,1.10,near.b);
+        float k=hard*smoothstep(.12,.62,.5+(mid.g-.5)*1.9+(near.g-.5)*.9);
+        c=mix(c,g,k); bend=mix(bend,vec3(slope.y,0.,slope.x)*.38,k);
+      }
+      // Rain runs straight down the face and leaves fine lines in it.
+      float run=texture2D(grit,vec2(at.x*.62+.30*mid.g,at.z*.04)).g;
+      float fineRun=texture2D(grit,vec2(at.x*2.1+.5*near.g,at.z*.11)).r;
+      c.rgb*=1.-bare*(.26*smoothstep(.54,.36,run)+.12*smoothstep(.5,.36,fineRun)*(1.-far));
+      if(loose>.02) {
+        // Crumbled clay and small stones, dry and a little paler.
+        vec4 g=sheet(2.,uv*1.25,dx*1.25,dy*1.25,far*.8);
+        g.rgb=clay*vec3(.97,.94,.92)*(.25+.82*dot(g.rgb,vec3(.4,.4,.2)))*mix(.80,1.16,mid.r*.6+near.b*.4);
+        float k=smoothstep(.2,.85,loose+ragged*1.1+(g.a-.42)*.6);
+        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*.8,k);
+      }
+      // The cut sides are damper and redder inside, with clods breaking out of them.
+      float fresh=smoothstep(.15,.8,cut+ragged*.5);
+      c.rgb*=mix(vec3(1.),vec3(.84,.62,.50)*mix(.74,1.14,near.g),fresh*.85);
+      bend*=1.+.5*fresh;
       // Dry grass, green at the roots after winter.
       float litter=smoothstep(.2,.7,turf+ragged*.55);
       if(litter>.01) {
@@ -63,38 +87,8 @@ export function soilMaterial() {
         float k=smoothstep(.25,.75,litter+(g.a-.45)*.7);
         c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*.66,k);
       }
-      // Wheels have packed the run-up into pale strips.
-      float pack=smoothstep(.3,.9,bare+ragged*.4)*(1.-litter);
-      c.rgb=mix(c.rgb,c.rgb*.6+vec3(.31,.235,.14)*(.7+.5*near.g),pack*.55);
-      if(clay>.02) {
-        vec4 g=sheet(4.,uv*.56,dx*.56,dy*.56,far);
-        float v=dot(g.rgb,vec3(.4,.4,.2));
-        g.rgb=mix(g.rgb,vec3(1.10,.70,.41)*v*1.42,.8);
-        g.rgb*=mix(vec3(1.08,1.08,1.06),vec3(.92,.76,.64),smoothstep(.36,.62,wide.b*.4+.6*mid.r));
-        // Water has run down it.
-        float run=texture2D(grit,vec2(at.x*.55+.35*mid.g,at.z*.045)).g;
-        g.rgb*=1.-.22*smoothstep(.52,.36,run)*(1.-far*.6);
-        float k=smoothstep(.3,.7,clay+ragged*.75+(g.a-.6)*.3);
-        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*.85,k);
-      }
-      c.rgb*=1.-.26*rut*smoothstep(.15,.7,near.r);
-      if(sand>.02) {
-        // Soft yellow sand, blown and washed down from the rock.
-        vec4 g=sheet(3.,uv*.66,dx*.66,dy*.66,far);
-        float v=dot(g.rgb,vec3(.4,.4,.2));
-        g.rgb=mix(g.rgb,vec3(1.12,.86,.54)*(.17+v),.86);
-        g.rgb*=mix(vec3(.94,.92,.90),vec3(1.10,1.08,1.05),mid.r);
-        float k=smoothstep(.24,.76,sand+ragged*.95);
-        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*.5,k);
-      }
-      if(pebble>.02) {
-        vec4 g=sheet(2.,uv*.7,dx*.7,dy*.7,far*.8);
-        float v=dot(g.rgb,vec3(.4,.4,.2));
-        g.rgb=mix(g.rgb,vec3(.90,.68,.48)*v*1.12,.92);
-        g.rgb*=mix(vec3(.84),vec3(1.14,1.11,1.08),mid.r);
-        float k=smoothstep(.24,.76,pebble+ragged*.95+(g.a-.42)*.7);
-        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*1.25,k);
-      }
+      // Tyres have turned up darker dirt in the ruts.
+      c.rgb*=1.-vec3(.22,.32,.40)*rut*smoothstep(.1,.65,near.r+.25)*(1.-litter);
       // Steep ground shows the rock beneath it, except where trucks drive: there, only real rock looks like rock.
       float steep=smoothstep(.80,.60,n0.y+.09*ragged)*(1.-.97*smoothstep(.2,.6,bare))*(1.-.85*smoothstep(.4,.8,turf+.35*ragged));
       rock=max(rock,steep);
@@ -120,11 +114,6 @@ export function soilMaterial() {
         float k=smoothstep(.36,.62,rock+ragged*.42+(g.a-.5)*.35);
         c=mix(c,g,k); bend=mix(bend,(big+.5*slope*(1.-smoothstep(16.,34.,away)))*.95,k);
       }
-      if(mud>.02) {
-        float k=smoothstep(.2,.6,mud+ragged*.3);
-        c.rgb=mix(c.rgb,c.rgb*vec3(.30,.235,.18)*(.6+.8*near.g)+vec3(.004),k);
-        bend*=1.-.45*k;
-      }
       // Leave the deepest hollows dark.
       c.rgb*=mix(.72,1.08,smoothstep(.0,.55,c.a+.4*far));
       // The ranges are covered in forest, too far off to draw as trees.
@@ -141,13 +130,6 @@ export function soilMaterial() {
            reflectedLight.directDiffuse*=open2.y;
            // Sunlit clay throws warm light back into the gullies.
            reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.14,.08,.03)*(1.-open2.x);`,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `// The mud is wet enough to catch the sky.
-          float shine=smoothstep(.4,.9,mud)*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-          outgoingLight+=vec3(.50,.48,.46)*shine*smoothstep(.45,.75,near.r)*.3;
-          #include <opaque_fragment>`,
         );
   };
   return mat;

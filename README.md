@@ -245,30 +245,30 @@ Select **Track → Glasshouse** or open `/far-beyond/?track=glasshouse`. Wire Ri
 
 The first 150 m takes everyone up the cutting. [The reference frames](glasshouse/references.md) show the real wheel placements behind its ruts and steps. At each timber sign, steer into either track. Each lookout finishes the drive. Select **Keep driving** there to turn back for another driver or the other fork. Your convoy can finish at different places.
 
-| From the cutting | Finish | Length | What to watch |
-| --- | --- | --- | --- |
-| Left up West Spur | West Bluff | 447 m | The dropping shoulder leaves the rear axle low on steep stone. Pull from above the step. |
-| Right into Clay Wash, then left up Split Rock | The Saddle | 477 m | The biggest ledges change sides. Winch off the high bank or put boards under the low wheel. |
-| Right into Clay Wash, then right down Red Gully | Fern Hollow | 505 m | Slow down for the downhill washouts and leave a truck high for the last clay climb. |
+| From the cutting                                | Finish      | Length | What to watch                                                                               |
+| ----------------------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------- |
+| Left up West Spur                               | West Bluff  | 447 m  | The dropping shoulder leaves the rear axle low on steep stone. Pull from above the step.    |
+| Right into Clay Wash, then left up Split Rock   | The Saddle  | 477 m  | The biggest ledges change sides. Winch off the high bank or put boards under the low wheel. |
+| Right into Clay Wash, then right down Red Gully | Fern Hollow | 505 m  | Slow down for the downhill washouts and leave a truck high for the last clay climb.         |
 
 Pause for a hint or retry from the last clearing on your branch. Hold Circle/B to right a rolled truck once it stops. The right stick and touch swipes look right when moved right. [Skyline data and credits](glasshouse/references.md).
 
-| Job | Keyboard | Controller |
-| --- | --- | --- |
-| Choose track or truck | ↑/↓ then Enter | D-pad then Cross/A |
-| Drive or reverse | W or S | Right or left trigger |
-| Choose equipment | Q | L1/LB, D-pad and Cross/A |
-| Attach or release | E | R1/RB |
-| Change view | C | R3 (press the right stick) |
-| Centre the camera | V | Share/View |
-| Crawl mode on or off | P | Circle/B |
-| Right a rolled truck | Hold J | Hold Circle/B |
-| Fix a tyre | K | L1/LB then Cross/A |
-| Pull or pay out | R or F | D-pad up or down |
-| Pick a truck or tree | Y | Tools → Choose anchor |
-| Lay boards ahead or behind | B or Shift+B | Tools → Boards ahead or Behind |
-| Collect boards | G | Tools → Pick up |
-| Pause and retry | Escape or Backspace | Start, then D-pad and Cross/A |
+| Job                        | Keyboard            | Controller                     |
+| -------------------------- | ------------------- | ------------------------------ |
+| Choose track or truck      | ↑/↓ then Enter      | D-pad then Cross/A             |
+| Drive or reverse           | W or S              | Right or left trigger          |
+| Choose equipment           | Q                   | L1/LB, D-pad and Cross/A       |
+| Attach or release          | E                   | R1/RB                          |
+| Change view                | C                   | R3 (press the right stick)     |
+| Centre the camera          | V                   | Share/View                     |
+| Crawl mode on or off       | P                   | Circle/B                       |
+| Right a rolled truck       | Hold J              | Hold Circle/B                  |
+| Fix a tyre                 | K                   | L1/LB then Cross/A             |
+| Pull or pay out            | R or F              | D-pad up or down               |
+| Pick a truck or tree       | Y                   | Tools → Choose anchor          |
+| Lay boards ahead or behind | B or Shift+B        | Tools → Boards ahead or Behind |
+| Collect boards             | G                   | Tools → Pick up                |
+| Pause and retry            | Escape or Backspace | Start, then D-pad and Cross/A  |
 
 **Choose anchor** lists the points within reach on all seven tracks. Select a number or a row to preview the pull. Filter by direction or use left and right to move by angle. Up and down move through the list. Press Attach, Enter or Cross/A to hook up. Circle/B or Escape cancels. **Change anchor** keeps your current cable until you confirm the new point. E and R1/RB still give a quick automatic attachment while driving.
 
@@ -315,28 +315,28 @@ node tasmania/build.mjs --fraser dist/Fraser-Island.html
 
 [Start at Bramwell Junction](https://reidstephen11.github.io/far-beyond/?track=cape&vehicle=shortie) or [return from Nolan’s camp](https://reidstephen11.github.io/far-beyond/?track=cape&direction=reverse). This fictional trip brings together crossings from the [southern](https://hemamaps.com/blogs/location-guides/old-telegraph-track-south) and [northern](https://hemamaps.com/blogs/location-guides/old-telegraph-track-north) sections. The game compresses the distance between them. Use these lines in the game only.
 
-| Practice start | What to look for |
-| --- | --- |
-| [Palm Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=palm) | The turn between the steep entry and the rutted clay exit. |
-| [Bertie Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=bertie) | A rock shelf bends around two deep holes. |
-| [Gunshot Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=gunshot) | Drop into a narrow muddy channel between high clay walls, or take the rutted bypass on the right. |
-| [Canal Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=canal) | The old exit has washed away. Turn in the water. |
+| Practice start                                                                        | What to look for                                                                                                             |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [Palm Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=palm)       | The turn between the steep entry and the rutted clay exit.                                                                   |
+| [Bertie Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=bertie)   | A rock shelf bends around two deep holes.                                                                                    |
+| [Gunshot Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=gunshot) | Drop into a narrow muddy channel between high clay walls, or take the rutted bypass on the right.                            |
+| [Canal Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=canal)     | The old exit has washed away. Turn in the water.                                                                             |
 | [Cypress Creek](https://reidstephen11.github.io/far-beyond/?track=cape&start=cypress) | Loose logs cross a narrow gully, with sand packed between them. Keep your tyres off the slots where the sand has washed out. |
-| [Nolan’s Brook](https://reidstephen11.github.io/far-beyond/?track=cape&start=nolans) | Pale sand winds across a deeper channel. Finish between the posts beyond the water. |
+| [Nolan’s Brook](https://reidstephen11.github.io/far-beyond/?track=cape&start=nolans)  | Pale sand winds across a deeper channel. Finish between the posts beyond the water.                                          |
 
 ## High Country · Smoko Spur
 
 [Start at the river](https://reidstephen11.github.io/far-beyond/?track=smoko&vehicle=shortie) or [come down from the tower](https://reidstephen11.github.io/far-beyond/?track=smoko&direction=reverse). This fictional track in the Victorian High Country starts in river mist at sunrise, climbs through mountain ash and tree ferns, comes out above a sea of cloud and finishes at an old fire tower among the snow gums.
 
-| Practice start | What to look for |
-| --- | --- |
-| [The Long Ford](https://reidstephen11.github.io/far-beyond/?track=smoko&start=long-ford) | The river is the road. Stay on the pale gravel as it swings around the deep holes. |
+| Practice start                                                                               | What to look for                                                                           |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [The Long Ford](https://reidstephen11.github.io/far-beyond/?track=smoko&start=long-ford)     | The river is the road. Stay on the pale gravel as it swings around the deep holes.         |
 | [Fallen Giants](https://reidstephen11.github.io/far-beyond/?track=smoko&start=fallen-giants) | Mountain ash logs lie across the track at different angles. Take them one wheel at a time. |
-| [Whoa Boys](https://reidstephen11.github.io/far-beyond/?track=smoko&start=whoa-boys) | Clay mounds cross on alternate slants and lift a wheel in each hollow. |
-| [The Slip](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-slip) | A landslide leans the track towards the drop. The washouts are deepest on the outside. |
-| [The Vertebrae](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-vertebrae) | Upturned slabs cross the crest on a slant and push the front wheels sideways. |
-| [Shale Chute](https://reidstephen11.github.io/far-beyond/?track=smoko&start=shale-chute) | A steep, loose descent with a broken step in the middle. |
-| [The Keyhole](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-keyhole) | Granite ledges lead through a narrow split between two boulders. |
+| [Whoa Boys](https://reidstephen11.github.io/far-beyond/?track=smoko&start=whoa-boys)         | Clay mounds cross on alternate slants and lift a wheel in each hollow.                     |
+| [The Slip](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-slip)           | A landslide leans the track towards the drop. The washouts are deepest on the outside.     |
+| [The Vertebrae](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-vertebrae) | Upturned slabs cross the crest on a slant and push the front wheels sideways.              |
+| [Shale Chute](https://reidstephen11.github.io/far-beyond/?track=smoko&start=shale-chute)     | A steep, loose descent with a broken step in the middle.                                   |
+| [The Keyhole](https://reidstephen11.github.io/far-beyond/?track=smoko&start=the-keyhole)     | Granite ledges lead through a narrow split between two boulders.                           |
 
 Check the ground, river, gaps, starting places and checkpoints with `node_modules/.bin/vite-node checks/smoko.mjs`. `TRACK=smoko` works with `checks/reverse.mjs` and `challenges/courses.mjs`. `TRACK=smoko node_modules/.bin/vite-node checks/places.mjs` parks trucks in every multiplayer restart place, on any track (`REV=1` for the drive back). Steve tests the driving.
 
@@ -344,15 +344,15 @@ Check the ground, river, gaps, starting places and checkpoints with `node_module
 
 [Start at the creek](https://reidstephen11.github.io/far-beyond/?track=cruiser&vehicle=shortie) or [come down from Telecom Hill](https://reidstephen11.github.io/far-beyond/?track=cruiser&direction=reverse). This track is inspired by LandCruiser Mountain Park at Jimna in Queensland. It strings the park’s best-known kinds of obstacle together in one drive and finishes under the radio mast, where there is one bar of reception. The order and distances are made up, but each part is shaped from photos and videos of the real one. See [what came from the real park](cruiser/references.md).
 
-| Practice start | What to look for |
-| --- | --- |
-| [Claw Gorge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=claw-gorge) | Drop off a clay shelf, cross the creek and pick a line over a bar of loose rock. Then keep moving through the brown pool. |
-| [Cruiser Canyon](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=cruiser-canyon) | A dry, rocky creek bed between grey outcrops. Climb the smooth backs of rock instead of dropping between them. |
-| [The Scrub](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=the-scrub) | A rainforest climb with one deep rut wandering up the middle. Keep a wheel on each side. |
-| [Camp Road](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=camp-road) | A deep slot worn up the middle of buff-coloured clay. Straddle it, and follow it when it swings across. |
-| [Grass Tree Ridge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=grass-tree-ridge) | An open ridge with one big hole on the right and a step in the bedrock. |
-| [Cruiser Climb](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=cruiser-climb) | Washed-out clay, driven downhill on the way out. Stay on the humps between the two gullies. |
-| [Telecom Hill](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=telecom-hill) | A wide face of broken shale, with rock ledges on the left and loose stone beside the red bank. Holes on the clay above it swap sides. |
+| Practice start                                                                                       | What to look for                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [Claw Gorge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=claw-gorge)             | Drop off a clay shelf, cross the creek and pick a line over a bar of loose rock. Then keep moving through the brown pool.             |
+| [Cruiser Canyon](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=cruiser-canyon)     | A dry, rocky creek bed between grey outcrops. Climb the smooth backs of rock instead of dropping between them.                        |
+| [The Scrub](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=the-scrub)               | A rainforest climb with one deep rut wandering up the middle. Keep a wheel on each side.                                              |
+| [Camp Road](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=camp-road)               | A deep slot worn up the middle of buff-coloured clay. Straddle it, and follow it when it swings across.                               |
+| [Grass Tree Ridge](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=grass-tree-ridge) | An open ridge with one big hole on the right and a step in the bedrock.                                                               |
+| [Cruiser Climb](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=cruiser-climb)       | Washed-out clay, driven downhill on the way out. Stay on the humps between the two gullies.                                           |
+| [Telecom Hill](https://reidstephen11.github.io/far-beyond/?track=cruiser&start=telecom-hill)         | A wide face of broken shale, with rock ledges on the left and loose stone beside the red bank. Holes on the clay above it swap sides. |
 
 Check the ground, creek, gaps, starting places and checkpoints with `node_modules/.bin/vite-node checks/cruiser.mjs`. `TRACK=cruiser` works with `checks/reverse.mjs`, `checks/places.mjs` and `challenges/courses.mjs`. The river, stone and signs share code in `smoko/`, so check both tracks after a change there.
 
@@ -360,10 +360,10 @@ Check the ground, creek, gaps, starting places and checkpoints with `node_module
 
 Choose **Track → Moab** and pick one climb. Each has its own start, finish, best times and multiplayer rooms. Choose **Drive mode → Direction → Reverse** to start at the rim. The steel eyes are winch points added for the game.
 
-| Climb | On the way up | Time trial |
-| --- | --- | --- |
-| [Hell’s Gate](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate) | The chute narrows as it steepens. The right wall rises above the wheel shelf just before the blind crest. | [Gate rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate&challenge=hutrun&vehicle=shortie) |
-| [The Escalator](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator) | Three deep holes interrupt the V. The lips cross the crack at different angles. | [Escalator rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator&challenge=hutrun&vehicle=shortie) |
+| Climb                                                                                      | On the way up                                                                                             | Time trial                                                                                                                  |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [Hell’s Gate](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate)  | The chute narrows as it steepens. The right wall rises above the wheel shelf just before the blind crest. | [Gate rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=hells-gate&challenge=hutrun&vehicle=shortie)     |
+| [The Escalator](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator) | Three deep holes interrupt the V. The lips cross the crack at different angles.                           | [Escalator rim](https://reidstephen11.github.io/far-beyond/?track=moab&obstacle=escalator&challenge=hutrun&vehicle=shortie) |
 
 The shapes are interpretations of the [Red Rock 4-Wheelers description](https://rr4w.com/trail-details.cfm?trailid=70) and photos of [Hell’s Gate](https://www.trailsoffroad.com/US/utah/scout-routes/2124-hells-gate) and [The Escalator](https://www.trailsoffroad.com/US/utah/scout-routes/2127-escalator). The game uses invented dimensions. The rock and sky use [Poly Haven materials](public/moab/credits.txt).
 
@@ -393,13 +393,13 @@ Check the ground, crossings, starting places, scores, and how the salt and the c
 
 [Take a run at it](https://reidstephen11.github.io/far-beyond/?track=buckleys). A made-up hill climb in western Victoria that gets steeper all the way, from a gentle start to steeper than any tyre can hold. Nothing is meant to reach the top, 166 m up. The score is your highest point, in free play as well as in the hill climb, and it is kept for each truck. There is a 75 m run-up. Back down for another go whenever you like: a run ends only when you roll or start again.
 
-The hill is smooth and open, with no rocks or ledges to stop you. Speed carries you up and the angle ends the run. Yellow sand drags the speed out of a truck, loose stony dirt spins the tyres, and a seam of mud crosses the hill about 25 m up, narrow in three places. Brown dirt, orange clay and pale rock grip best. The firm ways through lean left, then right, so a straight run always cuts across poor ground. A few shallow ruts lead a wheel off its line. Boards up both sides give the height every 10 m.
+The hill is one bare slope of orange clay, with no rocks or ledges to stop you. Speed carries you up and the angle ends the run. Rain has cut washouts down it. They start as thin rills near the top, then join, widen and deepen on the way down. Their sides are rounded, so you can cross them anywhere, but the loose dirt along the bottom drags at the wheels and lets them spin. The packed ridges between them grip best. The ridges wander, narrow and end, so there are many ways up and a straight run always crosses loose dirt. Wheel tracks show where others have tried. Boards up both sides give the height every 10 m.
 
 A gold flag stands on the exact spot of the highest climb by any truck, and a blue one on the best by the truck you are driving. When one run holds both, they fly from the same pole.
 
 Winches and recovery boards don't work here, in any mode, because a rope would get anything to the top. The boat, open diffs, high range and broken CV challenges are scored on height too. The other challenges need a finish or a winch, so they aren't offered.
 
-The layout is in `buckleys/plan.js`: `grades` is how steep the hill is, `rows` holds the poor ground and the firm ways through it, `seam` the mud and `ruts` the ruts. The surfaces are in `buckleys/terrain.js`, and scoring is in `challenges/height.js`. Check the ground, the scoring, the flags and a spread of drives with `node_modules/.bin/vite-node checks/buckleys.mjs`. Steve judges the difficulty.
+The layout is in `buckleys/plan.js`: `grades` is how steep the hill is, `heads` is where each washout begins and `climbs` where the wheel tracks do. `buckleys/wash.js` works out how the water runs down and joins. The surface is in `buckleys/terrain.js`, its colours in `buckleys/ground.js`, and scoring is in `challenges/height.js`. Check the ground, the scoring, the flags and a spread of drives with `node_modules/.bin/vite-node checks/buckleys.mjs`. Steve judges the difficulty.
 
 ## The Kimberley · Pentecost River
 
@@ -460,13 +460,13 @@ Each shelf breaks in a different place. A front tyre can land on the next slab w
 
 Pause for a hint. Retry takes you back to the clearing at the foot of the current climb. You can choose a tree or rock for the winch, lay boards or drive with friends. The two white and orange posts mark the finish.
 
-| Solo practice | What changes |
-| --- | --- |
-| [High Side](https://reidstephen11.github.io/far-beyond/?track=coffs&start=high-side) | A long slab leans into a deep rut. |
-| [Stitch Up](https://reidstephen11.github.io/far-beyond/?track=coffs&start=stitch-up) | The ruts cross your line and deepen under opposite wheels. |
-| [The Vice](https://reidstephen11.github.io/far-beyond/?track=coffs&start=the-vice) | Two tight bends put the rear wheels close to the rock faces. |
+| Solo practice                                                                            | What changes                                                   |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [High Side](https://reidstephen11.github.io/far-beyond/?track=coffs&start=high-side)     | A long slab leans into a deep rut.                             |
+| [Stitch Up](https://reidstephen11.github.io/far-beyond/?track=coffs&start=stitch-up)     | The ruts cross your line and deepen under opposite wheels.     |
+| [The Vice](https://reidstephen11.github.io/far-beyond/?track=coffs&start=the-vice)       | Two tight bends put the rear wheels close to the rock faces.   |
 | [Cross Grain](https://reidstephen11.github.io/far-beyond/?track=coffs&start=cross-grain) | Both sides of the rock island lead to a pair of sloping steps. |
-| [Last Orders](https://reidstephen11.github.io/far-beyond/?track=coffs&start=last-orders) | The road changes tilt between each pair of ledges. |
+| [Last Orders](https://reidstephen11.github.io/far-beyond/?track=coffs&start=last-orders) | The road changes tilt between each pair of ledges.             |
 
 Run `node_modules/.bin/vite-node coffs/boards.mjs` to check board placement on the six climbs, including a reverse recovery. Use `node_modules/.bin/vite-node glasshouse/boards.mjs` to check movement, pickup and recall across vehicles.
 
