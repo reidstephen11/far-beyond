@@ -5,14 +5,17 @@ import { pictureSize, stack } from '../flinders/pictures.js';
 const ground = { value: null },
   relief = { value: null };
 let loading;
-// How far the pictures reach, in metres.
-const reach = { value: 42 };
+// How far the pictures reach, in metres. They fade out over the last two thirds of it, so that
+// no line shows on the ground where they start.
+const FULL = 60,
+  LESS = 30;
+const reach = { value: FULL };
 /** Phones and the TV. */
 export const light = () => globalThis.tvConvoy || globalThis.matchMedia?.('(pointer: coarse)').matches;
 
 /** Draw less of the ground while the machine can't keep up, or with the Low picture. */
 export function floorDetail(low) {
-  reach.value = low || light() ? 26 : 42;
+  reach.value = low || light() ? LESS : FULL;
 }
 
 const functions = `
@@ -21,6 +24,12 @@ const functions = `
   uniform sampler2D floorGrit;
   uniform float floorReach;
   varying vec3 floorAt, floorFacing;
+  // The mean height of each picture, measured from the files in public/forest.
+  #ifdef FLOOR_LITE
+    const float TALL_CLAY=.58, TALL_LEAVES=.30, TALL_GRASS=.28;
+  #else
+    const float TALL_CLAY=.44, TALL_LEAVES=.43, TALL_GRASS=.49;
+  #endif
   // The directions a picture lies along.
   vec3 floorU=vec3(1.,0.,0.), floorV=vec3(0.,0.,1.);
   vec3 floorTilt=vec3(0.), floorSlope=vec3(0.);
@@ -30,16 +39,12 @@ const functions = `
       return .5*log2(max(max(dot(dx,dx),dot(dy,dy)),1e-12))+log2(size)-.6;
     }
   #endif
-  // One picture from the stack. Fades to a second, larger copy with distance to hide the repeat.
-  vec4 floorSheet(float layer, vec2 uv, vec2 dx, vec2 dy, float far) {
-    #ifndef FLOOR_LITE
-      // Only the larger copy shows from here on.
-      if(far>.62) {
-        mat2 turn=mat2(.23,.13,-.13,.23);
-        floorSlope=vec3(0.);
-        return vec4(textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,.5);
-      }
-    #endif
+  // How much of the pictures (0..1) has given way to their average colour, and how strong the bumps are.
+  float floorGone=0., floorBumps=0.;
+  // One picture from the stack. "average" is its mean colour and height, which is all that shows far off.
+  vec4 floorSheet(float layer, vec2 uv, vec2 dx, vec2 dy, vec4 average) {
+    floorSlope=vec3(0.);
+    if(floorGone>.99) return average;
     #ifdef FLOOR_TV
       vec3 a=textureLod(floorMap,vec3(uv,layer),floorBlur(dx,dy,float(textureSize(floorMap,0).x))).rgb;
     #else
@@ -47,16 +52,15 @@ const functions = `
     #endif
     #ifdef FLOOR_LITE
       // Phones and the TV leave out the bumps. The lighter parts of each picture stand highest.
-      return vec4(a,clamp(1.8*sqrt(dot(a,vec3(.4,.5,.1)))-.2,0.,1.));
+      return mix(vec4(a,clamp(1.8*sqrt(dot(a,vec3(.4,.5,.1)))-.2,0.,1.)),average,floorGone);
     #else
-      // The bumps are too fine to see beyond the first stretch of track.
-      vec3 n=far<.35&&floorReach>30. ? textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb : vec3(.5);
-      if(far>.3) {
-        mat2 turn=mat2(.23,.13,-.13,.23);
-        a=mix(a,textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,(far-.3)*3.125);
+      float tall=average.a;
+      if(floorBumps>.01) {
+        vec3 n=textureGrad(floorRelief,vec3(uv,layer),dx,dy).rgb;
+        floorSlope=(floorU*(n.x*2.-1.)+floorV*(n.y*2.-1.))*floorBumps;
+        tall=mix(tall,n.z,floorBumps);
       }
-      floorSlope=(floorU*(n.x*2.-1.)+floorV*(n.y*2.-1.))*(1.-smoothstep(.05,.35,far));
-      return vec4(a,n.z);
+      return vec4(mix(a,average.rgb,floorGone),tall);
     #endif
   }
   // Keep the shade the track was painted with. Take part of the colour from the picture.
@@ -76,20 +80,26 @@ const paint = (keep, bank) => `
     vec3 dX=dFdx(floorAt), dY=dFdy(floorAt);
     vec2 uv=floorAt.xz, dx=dX.xz, dy=dY.xz;
     vec3 wide=texture2D(floorGrit,uv*.013).rgb;
-    // These only shape the pictures, which stop at the reach.
+    floorGone=smoothstep(floorReach*.35,floorReach,away);
+    #ifndef FLOOR_LITE
+      // The Low picture leaves out the bumps.
+      floorBumps=floorReach>40. ? 1.-smoothstep(8.,44.,away) : 0.;
+    #endif
     vec3 mid=vec3(.5), near=vec3(.5);
-    if(away<floorReach) {
+    if(floorGone<.99) {
       #ifdef FLOOR_TV
         near=textureLod(floorGrit,uv*.37,floorBlur(dx*.37,dy*.37,256.)).rgb;
       #else
         near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
       #endif
-      #ifdef FLOOR_LITE
-        mid=near.gbr*.35+wide.brg*.65;
-      #else
-        mid=textureGrad(floorGrit,uv*.071+wide.rg*.1,dx*.071,dy*.071).rgb;
-      #endif
+      near=mix(near,vec3(.5),floorGone);
     }
+    // Where the leaves, grass and stones lie must not change with distance.
+    #ifdef FLOOR_LITE
+      mid=near.gbr*.35+wide.brg*.65;
+    #else
+      mid=textureGrad(floorGrit,uv*.071+wide.rg*.1,dx*.071,dy*.071).rgb;
+    #endif
     float ragged=(mid.g-.5)*.9+(near.g-.5)*.7;
     // Seen from above, the pictures would stretch down a steep bank. Lay them against its face instead.
     vec3 face=abs(normalize(floorFacing));
@@ -100,11 +110,10 @@ const paint = (keep, bank) => `
     }
     float bank=${bank};
     vec4 c=vec4(base*mix(.8,1.2,near.r),.5);
-    // Far off, each picture is down to one colour.
     float kept=${keep};
-    bool plain=away>floorReach||kept>.99;
+    bool plain=kept>.99;
     if(bank<.93&&!plain) {
-      c=floorSheet(0.,uv*.47,dx*.47,dy*.47,far);
+      c=floorSheet(0.,uv*.47,dx*.47,dy*.47,vec4(.288,.146,.079,TALL_CLAY));
       c.rgb=floorTint(base,c.rgb,vec3(.288,.146,.079),.3);
       floorTilt=floorSlope*.8;
       // Broken stone gathers in patches on the clay.
@@ -113,7 +122,7 @@ const paint = (keep, bank) => `
         stones=0.;
       #endif
       if(stones>.04) {
-        vec4 g=floorSheet(3.,uv*.62,dx*.62,dy*.62,far);
+        vec4 g=floorSheet(3.,uv*.62,dx*.62,dy*.62,vec4(.224,.145,.104,.61));
         float k=smoothstep(.3,.7,stones+(g.a-.5)*.55)*.85;
         c=mix(c,vec4(floorTint(base,g.rgb,vec3(.224,.145,.104),.45)*.94,g.a),k);
         floorTilt=mix(floorTilt,floorSlope,k);
@@ -129,12 +138,12 @@ const paint = (keep, bank) => `
       #endif
       vec4 g=vec4(0.); vec3 tilt=vec3(0.);
       if(drift<.94) {
-        g=floorSheet(2.,uv*.53,dx*.53,dy*.53,far);
+        g=floorSheet(2.,uv*.53,dx*.53,dy*.53,vec4(.090,.083,.020,TALL_GRASS));
         g.rgb=floorTint(base,g.rgb,vec3(.090,.083,.020),.5)*vec3(1.08,1.,.9);
         tilt=floorSlope;
       }
       if(drift>.06) {
-        vec4 l=floorSheet(1.,uv*.58,dx*.58,dy*.58,far);
+        vec4 l=floorSheet(1.,uv*.58,dx*.58,dy*.58,vec4(.139,.066,.028,TALL_LEAVES));
         l.rgb=floorTint(base,l.rgb,vec3(.139,.066,.028),.8);
         float k=smoothstep(.25,.75,drift+(l.a-.45)*.45);
         g=mix(g,l,k); tilt=mix(tilt,floorSlope,k);
