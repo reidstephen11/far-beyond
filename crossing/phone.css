@@ -288,15 +288,23 @@ body.touch-mode #ui[data-hud='dash'] .crawl-gauges.auto-tilt.grounded::after {
       100vw - 2 * max(8px, env(safe-area-inset-left), env(safe-area-inset-right)) - 134 * var(--u)
     );
   }
+  /* Once the truck is moving, the score sits just under the dials on the right, clear of the way ahead. */
   body.touch-mode #ui[data-hud='dash'] .hud .crawl-run:has(.run-tip:empty) {
     width: max-content;
     max-width: calc(100vw - 16px);
-    top: calc(max(8px, env(safe-area-inset-top)) + 207px);
+    top: var(--below-row);
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    transform: none;
     justify-content: center;
     align-items: center;
     font-size: calc(14 * var(--u));
     padding: 4px 9px;
     column-gap: 10px;
+  }
+  /* A result card goes underneath it. */
+  body.touch-mode #ui[data-hud='dash'] .hud:has(.crawl-run:not(.hidden) strong:not(:empty)) .notices {
+    top: calc(var(--below-row) + 38 * var(--u));
   }
   body.touch-mode #ui[data-hud='dash'] .hud .crawl-run:has(.run-tip:empty):has(strong:empty) {
     left: max(8px, env(safe-area-inset-left));
