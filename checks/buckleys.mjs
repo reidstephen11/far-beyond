@@ -1,5 +1,5 @@
 // Run via vite-node. Checks Buckley’s Hill: its ground, the starting places, how height is scored, the two
-// flags, and that a spread of straight runs and winding lines all stop short of the top.
+// flags, that nothing on the hill stops a truck dead, and that every run ends short of the top.
 // The drives look for bugs and for a way to the top. Steve judges the difficulty.
 import assert from 'node:assert/strict';
 const memory = new Map();
@@ -8,9 +8,10 @@ globalThis.location = { pathname: '/', search: '?track=buckleys' };
 const T = await import('three');
 const { country: r, expedition } = await import('../expeditions/route.js');
 const { ground: mesh } = await import('../buckleys/grid.js');
-const { ledges, half } = await import('../buckleys/plan.js');
-const { beside, ledgeAt, rise } = await import('../buckleys/terrain.js');
-const { rocks } = await import('../buckleys/rocks.js');
+const { rows, half, summit } = await import('../buckleys/plan.js');
+const { beside, material, rise, wayAt } = await import('../buckleys/terrain.js');
+const { layout, rocks } = await import('../buckleys/rocks.js');
+const { SurfaceId: S } = await import('../src/data/surfaces.ts');
 const { ground } = await import('../crossing/drive.js');
 const { returnTrip } = await import('../crossing/return.js');
 const { challenges, tracker, requested, unavailable, beats } = await import('../challenges/challenge.js');
@@ -29,14 +30,30 @@ for (let i = 0; i < g.index.length; i += 3 * 977) {
   assert.ok(Math.abs(ground(at(0), -at(2)) - at(1)) < 0.001, 'Ground height at ' + at(0) + ', ' + -at(2));
 }
 // The hill gets steeper all the way up.
-for (let s = 5; s < 135; s += 5) assert.ok(rise(s + 5) - rise(s) > rise(s) - rise(s - 5), 'Eases at ' + s);
-// Every ledge has ways up, and none sits straight above one in the ledge below.
-ledges.forEach((l, i) => {
-  assert.ok(l.ways.length >= 3, 'Ledge ' + i + ' has ' + l.ways.length + ' ways up');
-  for (const w of l.ways)
-    for (const v of ledges[i - 1]?.ways ?? [])
-      assert.ok(Math.abs(w.x - v.x) > 1.2 || w.half < 2.6, 'Ledge ' + i + ' lines up at ' + w.x);
-});
+for (let s = 5; s < 245; s += 5) assert.ok(rise(s + 5) - rise(s) > rise(s) - rise(s - 5), 'Eases at ' + s);
+// It is smooth: no rocks on it, and no step a tyre could hit. Ruts are the sharpest thing there.
+assert.ok(
+  layout().every((b) => b.s < 0 || b.s > summit - 8 || beside(b.x, b.s) > 1),
+  'A rock lies on the hill',
+);
+let steps = 0;
+for (let s = 12; s < 230; s += 0.5)
+  for (let x = -20; x <= 20; x += 0.5)
+    steps = Math.max(steps, Math.abs(ground(x, s + 0.5) - ground(x, s) - (rise(s + 0.5) - rise(s))));
+assert.ok(steps < 0.2, 'A step of ' + steps.toFixed(2) + ' m');
+// No straight line keeps to the firm ground, and every kind of ground is there.
+const poor = [S.Sand, S.Gravel, S.Mud],
+  kinds = new Set();
+for (let x = -22; x <= 22; x++) {
+  let lost = 0;
+  for (let s = 14; s < 200; s++) {
+    const m = material(x, s);
+    kinds.add(m);
+    if (poor.includes(m)) lost++;
+  }
+  assert.ok(lost > 45, 'Straight up at ' + x + ' crosses only ' + lost + ' m of poor ground');
+}
+for (const m of [...poor, S.Clay, S.Dirt, S.Rock]) assert.ok(kinds.has(m), 'No surface ' + m);
 const starts = r.clearing(r.home);
 assert.equal(starts.length, 6);
 for (const [i, [s, x]] of starts.entries()) {
@@ -81,7 +98,7 @@ const go = (c, x, s) => {
 const first = truck();
 assert.ok(go(first, 2, 60), 'The result shows once the climb stops');
 const top = first.high;
-assert.ok(top > 15);
+assert.ok(top > 10);
 assert.equal(run.best.value, top);
 assert.deepEqual([spots.mine.x, spots.mine.s], [2, 60]);
 assert.equal(spots.highest, spots.mine);
@@ -104,7 +121,7 @@ second.jack.state = 'righting';
 wait(second, 0.2);
 second.jack.state = '';
 go(second, 0, 90);
-assert.ok(run.best.value < 40);
+assert.ok(run.best.value < 45);
 assert.ok(!run.counting(second));
 // Another truck has a flag of its own. The highest flag stays with the higher of the two.
 const other = tracker(challenges.hutrun, 'willys', store);
@@ -126,6 +143,12 @@ const back = tracker(challenges.hutrun, 'willys', store);
 back.update(truck());
 assert.deepEqual([spots.mine.x, spots.mine.s], [-6, 40]);
 assert.equal(JSON.parse(memory.get('far-beyond-buckleys-highest')).s, 70);
+// A best from before the hill was reshaped is left out.
+const old = JSON.parse([...memory.values()].find((v) => JSON.parse(v).truck === 'Willys MB'));
+const stale = { getItem: () => JSON.stringify({ ...old, hill: undefined }), setItem() {} };
+tracker(challenges.hutrun, 'willys', stale).update(truck());
+assert.equal(spots.mine, null);
+back.update(truck());
 assert.ok(beats(challenges.hutrun, { value: 9, time: 90 }, { value: 8, time: 10 }));
 const offered = Object.values(challenges).filter((def) => !unavailable({ def, vehicle: 'gq' }));
 assert.deepEqual(offered.map((d) => d.id).sort(), ['boat', 'cv', 'highrange', 'hutrun', 'opendiffs']);
@@ -138,7 +161,7 @@ assert.ok(strict.banned.winch && strict.banned.front, 'Open diffs keeps the winc
 const R = await sim.init(),
   obstacles = [{ terrain: true, points: g.position, indices: g.index }];
 rocks(new T.Scene(), obstacles, g, true);
-function drive(id, line, range = '4L') {
+function drive(id, line, range = '4H') {
   const c = sim.create(R, obstacles, id, r.camp.s, 0),
     v = c.vehicle;
   assert.ok(c.banned.winch);
@@ -150,8 +173,9 @@ function drive(id, line, range = '4L') {
   assert.ok(!c.winch.attached, 'The winch works on the hill');
   let since = 0,
     best = 0;
+  const speeds = [];
   while (c.time - since < (c.s < 5 ? 40 : 5) && c.time < 100) {
-    const look = c.s + 4 + 0.35 * c.v,
+    const look = c.s + 5 + 0.45 * c.v,
       i = Math.max(
         1,
         line.findIndex(([, s]) => s > look),
@@ -160,10 +184,21 @@ function drive(id, line, range = '4L') {
       [xb, sb] = line[i],
       x = xa + (xb - xa) * Math.min(1, Math.max(0, (look - sa) / (sb - sa)));
     const turn = Math.atan2(x - c.x, look - c.s) - c.yaw;
+    // Gentle steering at speed.
+    const most = Math.min(1, 0.05 + 40 / Math.max(1, c.v * c.v));
     sim.step(c, {
       drive: 1,
-      axis: Math.max(-1, Math.min(1, 2.6 * Math.atan2(Math.sin(turn), Math.cos(turn)))),
+      axis: Math.max(-most, Math.min(most, 2.2 * Math.atan2(Math.sin(turn), Math.cos(turn)))),
     });
+    // Nothing on the way up may take the speed out of a truck at once.
+    if (c.s > 5 && c.high >= best && beside(c.x, c.s) < -2 && c.vehicle.up().y > 0.7) {
+      speeds.push(c.v);
+      const lost = speeds.length > 15 ? speeds.shift() - c.v : 0;
+      assert.ok(
+        lost < 5,
+        `${id} lost ${lost.toFixed(1)} m/s at once at ${c.x.toFixed(1)}, ${c.s.toFixed(1)}`,
+      );
+    } else speeds.length = 0;
     assert.ok([c.x, c.s, c.y].every(Number.isFinite));
     if (c.phase !== 'driving') break;
     if (c.high > best + 0.15) {
@@ -182,20 +217,19 @@ const straight = (x) => [
   [x, -5],
   [x, 400],
 ];
-/** Up through one way in each ledge, always one of the nearest. */
+/** Along the firm ways: the nearest one through each row. */
 function winding(seed) {
-  let x = -20 + 13 * seed;
+  let x = -18 + 12 * seed;
   const line = [
     [0, -88],
-    [x * 0.5, -45],
+    [x * 0.6, -45],
   ];
-  ledges.forEach((l, i) => {
-    const ways = l.ways.slice().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)),
-      w = ways[(seed + i) % 2];
-    x = w.x;
-    const s = ledgeAt(l, x);
-    line.push([x, s - w.run - 1.2], [x, s + 1.5]);
-  });
+  for (const row of rows) {
+    const start = (w) => wayAt(w, 0, row.long),
+      w = row.ways.reduce((a, b) => (Math.abs(start(a) - x) < Math.abs(start(b) - x) ? a : b));
+    x = wayAt(w, row.long, row.long);
+    line.push([start(w), row.s + row.lean * x], [x, row.s + row.long + row.lean * x]);
+  }
   return [...line, [x, 400]];
 }
 /** Along the edge of the bare face. */
@@ -204,7 +238,7 @@ const edge = (d) => {
     [0, -88],
     [18 * d, -30],
   ];
-  for (let s = 0; s < 170; s += 3) {
+  for (let s = 0; s < 270; s += 3) {
     let x = d * (half(s) - 9);
     while (beside(x, s) < -1) x += 0.25 * d;
     line.push([x, s]);

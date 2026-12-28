@@ -36,7 +36,7 @@ try {
     const { step } = await import('/far-beyond/crossing/simulation.js');
     const c = window.farBeyondRun();
     c.phase = 'driving';
-    c.vehicle.teleport({ x: c.x, y: c.y + 90, z: -c.s - 60, headingDeg: 0 });
+    c.vehicle.teleport({ x: c.x, y: c.y + 200, z: -c.s - 340, headingDeg: 0 });
     for (let i = 0; i < 5; i++) step(c, { drive: 0, axis: 0, handbrake: true });
   });
   // The shadow follows in the next frames.

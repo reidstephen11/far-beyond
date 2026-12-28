@@ -7,7 +7,7 @@ import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
 import { course, points, splits, splitName, wire, route as currentRoute, restart } from './track.js';
 import { fuelAllowances } from './fuel.js';
-import { heightScored, heightTracker, metres, needsFinish, scoreHeight } from './height.js';
+import { heightScored, heightTracker, metres, needsFinish, sameHill, scoreHeight } from './height.js';
 export { splits };
 
 const fuelRoute = expedition?.key ?? currentRoute;
@@ -383,6 +383,7 @@ export function loadBest(def, vehicle, store, path = recordCourse(def), weather,
     const b = JSON.parse(store?.getItem(key(def, vehicle, path, weather, style, difficulty)) ?? 'null');
     if (!b || !Number.isFinite(b.time) || !Array.isArray(b.splits) || b.splits.length !== splits.length)
       return null;
+    if (def.score === 'height' && !sameHill(b)) return null;
     // Hut run bests from before stage 2 hold only times.
     if (def.score === 'time') return { ...b, value: b.time, marks: b.splits };
     return Number.isFinite(b.value) && Array.isArray(b.marks) && b.marks.length === splits.length ? b : null;

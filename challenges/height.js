@@ -15,7 +15,10 @@ const HIGHEST = 'far-beyond-buckleys-highest';
  * rules being driven, and the highest any truck has been under any rules. Each is { value, x, s, truck }.
  */
 export const spots = { mine: null, highest: null };
-const isSpot = (b) => [b?.value, b?.x, b?.s].every(Number.isFinite);
+/** The hill was reshaped once. Heights and flags from the first one mean nothing on this one. Raise this if it changes again. */
+const SHAPE = 2;
+export const sameHill = (b) => b?.hill === SHAPE;
+const isSpot = (b) => sameHill(b) && [b.value, b.x, b.s].every(Number.isFinite);
 if (heightScored)
   try {
     const kept = JSON.parse(localStorage.getItem(HIGHEST) ?? 'null');
@@ -78,6 +81,7 @@ export function heightTracker({ def, vehicle, tip, records }) {
       marks: [a.high],
       x: a.x,
       s: a.s,
+      hill: SHAPE,
       truck: tracker.truck,
       date: new Date().toISOString(),
     };
