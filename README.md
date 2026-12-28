@@ -1,6 +1,6 @@
 # Far Beyond Driven
 
-[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Cruiser Park](https://reidstephen11.github.io/far-beyond/?track=cruiser) · [Lake Reckoning](https://reidstephen11.github.io/far-beyond/?track=salt) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
+[Choose your vehicle](https://reidstephen11.github.io/far-beyond/) · [Cape York](https://reidstephen11.github.io/far-beyond/?track=cape) · [Moab](https://reidstephen11.github.io/far-beyond/?track=moab) · [Flinders Ranges](https://reidstephen11.github.io/far-beyond/?track=flinders) · [Smoko Spur](https://reidstephen11.github.io/far-beyond/?track=smoko) · [Cruiser Park](https://reidstephen11.github.io/far-beyond/?track=cruiser) · [Lake Reckoning](https://reidstephen11.github.io/far-beyond/?track=salt) · [Buckley’s Hill](https://reidstephen11.github.io/far-beyond/?track=buckleys) · [Fraser Island](https://reidstephen11.github.io/far-beyond/?track=fraser) · [Tasmania](https://reidstephen11.github.io/far-beyond/?track=tasmania) · [Coffs Harbour](https://reidstephen11.github.io/far-beyond/?track=coffs) · [Start at Big Red](https://reidstephen11.github.io/far-beyond/?start=climb)
 
 [**Quick Play**](https://reidstephen11.github.io/far-beyond/?quick=1) starts a random solo challenge straight away. It picks a truck, track, weather and direction, including a climb at Moab or a starting lookout on a reverse Glasshouse run. Your difficulty stays the same. From the main menu, press Up from **Drive** and select **Quick Play**. Retry keeps the same setup. For a new draw, return to the main menu and choose **Quick Play** again.
 
@@ -388,6 +388,18 @@ Check the terrain, starts, convoy spaces and trailer with `TRACK=cape node_modul
 The lake and everything on it are invented. The landscape follows the country around Kati Thanda (Lake Eyre) in South Australia, and the grainy white salt follows photos of Lake Gairdner, Lake Hart and Lake Eyre. The layout is in `salt/plan.js`: change a bar's `deep` for a crossing's depth, or `fast` for the speed of the river. How the salt gives way is `saltTuning` in `src/data/surfaces.ts`.
 
 Check the ground, crossings, starting places, scores, and how the salt and the current act on a truck with `node_modules/.bin/vite-node checks/salt.mjs`. Steve tests the driving.
+
+## Buckley’s Hill · How high can you get?
+
+[Take a run at it](https://reidstephen11.github.io/far-beyond/?track=buckleys). A made-up hill climb in western Victoria that gets steeper all the way, from a gentle start to steeper than any tyre can hold. Nothing is meant to reach the top, 116 m up. The score is your highest point, in free play as well as in the hill climb, and it is kept for each truck. There is a 75 m run-up. Back down for another go whenever you like: a run ends only when you roll or start again.
+
+Broken ledges cross the whole face. Each has a few ways up, and none line up with the ones below, so a straight run doesn't get far. Read the surface: pale rock grips best, then brown dirt, then orange clay, then dry grass. Grey loose stone slides. Boards up both sides give the height every 10 m.
+
+A gold flag stands on the exact spot of the highest climb by any truck, and a blue one on the best by the truck you are driving. When one run holds both, they fly from the same pole.
+
+Winches and recovery boards don't work here, in any mode, because a rope would get anything to the top. The boat, open diffs, high range and broken CV challenges are scored on height too. The other challenges need a finish or a winch, so they aren't offered.
+
+The layout is in `buckleys/plan.js`: `grades` is how steep the hill is, `ledges` holds the ways up and `blocks` the boulders set by hand. The surfaces are in `buckleys/terrain.js`, and scoring is in `challenges/height.js`. Check the ground, the scoring, the flags and a spread of drives with `node_modules/.bin/vite-node checks/buckleys.mjs`. Steve judges the difficulty.
 
 ## The Kimberley · Pentecost River
 

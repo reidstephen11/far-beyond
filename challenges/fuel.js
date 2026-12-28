@@ -12,6 +12,7 @@ const fj40 = {
   cruiser: [0.62, 0.4], // an estimate, not driven yet
   flinders: [0.8], // an estimate for any five flags and back
   kimberley: [0.7], // an estimate for any three places and Range Camp
+  buckleys: [1.1], // not used: On fumes isn’t run there
   salt: [1.1], // an estimate for any three places and Far Camp
   'moab-hells-gate': [0.11, 0.04],
   'moab-escalator': [0.07, 0.035],

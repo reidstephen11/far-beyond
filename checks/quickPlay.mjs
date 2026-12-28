@@ -81,8 +81,8 @@ try {
       }
       return [...seen.map((set) => set.size), pairs.size];
     });
-    // Flinders Ranges and Lake Reckoning are open and have no direction. Wire Ridge and forward are represented by omitted parameters.
-    assert.deepEqual(counts, [9, 15, 11, 5, 1, 2, 3, (8 * 15 * 11 - 16) * 2 + 2 * 15 * 11]);
+    // Flinders Ranges, Lake Reckoning and Buckley’s Hill are open and have no direction. The hill has five runs. Wire Ridge and forward are represented by omitted parameters.
+    assert.deepEqual(counts, [11, 15, 11, 5, 1, 2, 3, (9 * 15 * 11 - 16) * 2 + 2 * 15 * 11 + 15 * 5]);
     console.log('All eligible truck, track, challenge and direction combinations drawn.');
   }
 

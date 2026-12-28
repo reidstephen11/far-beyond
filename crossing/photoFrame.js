@@ -234,6 +234,25 @@ export const spots = {
     xlt: [50, 90, 32, 77],
     triton: [54, 87, 39, 76],
   },
+  buckleys: {
+    bigbronco: [60, 81, 56, 93],
+    f150: [60, 81, 63, 93],
+    bronco: [63, 79, 71, 92],
+    gq: [60, 81, 64, 93],
+    jeep: [62, 80, 66, 92],
+    perentie: [61, 80, 53, 92],
+    prado: [61, 80, 62, 93],
+    ranger: [60, 81, 65, 93],
+    rangie: [61, 80, 63, 92],
+    shortie: [63, 79, 61, 92],
+    rodeo: [61, 81, 62, 93],
+    sooty80: [61, 81, 60, 93],
+    triton: [61, 81, 64, 93],
+    willys: [64, 79, 69, 92],
+    'willys-canvas': [64, 79, 67, 92],
+    xlt: [61, 80, 72, 93],
+    'willys-down': [64, 79, 72, 92],
+  },
 };
 
 export const upright = () => innerWidth / innerHeight <= 9 / 8;

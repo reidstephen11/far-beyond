@@ -102,6 +102,13 @@ export const places = {
   },
   // 200,20,170
   salt: { picture: 'salt', sun: [0.53, 0.62, 0.58], light: [0xfff0da, 3.7], sky: [0xbcd2f4, 0xd8cbbb, 1.75] },
+  // -44,4,168
+  buckleys: {
+    picture: 'buckleys',
+    sun: [0.83, 0.56, 0.04],
+    light: [0xffe6c4, 4.2],
+    sky: [0xbfd4f2, 0xb39a72, 1.7],
+  },
   // 12,0,-39
   moab: {
     picture: 'moab',

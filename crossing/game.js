@@ -2,6 +2,7 @@ import { expedition, country } from '../expeditions/route.js';
 import { guide as stationGuide, campView } from '../flinders/guide.js';
 import { guide as riverGuide, rangeView } from '../kimberley/guide.js';
 import { guide as saltGuide, islandView } from '../salt/guide.js';
+import { guide as hillGuide, topView } from '../buckleys/guide.js';
 import { willysFor } from '../src/data/willys.ts';
 import { forecast, wetness } from './weather.js';
 import { mistOver } from './mist.js';
@@ -35,7 +36,8 @@ import { introsOn } from './opening.js';
 import { returnGuide } from './returnGuide.js';
 import { savedStop, saveStop, forgetStop } from './progress.js';
 import { story, overlook } from '../ridge/story.js';
-import { requested, unavailable, tracker, explain } from '../challenges/challenge.js';
+import { challenges, requested, unavailable, tracker, explain } from '../challenges/challenge.js';
+import { heightScored } from '../challenges/height.js';
 import { training } from '../training/route.js';
 import { trainingGuide } from '../training/guide.js';
 import { run } from '../playground/sections.js';
@@ -81,7 +83,7 @@ const GRID = [
   [10, -2.5],
 ];
 const finishView = country
-  ? ({ kimberley: rangeView, salt: islandView }[country.id] ?? campView)
+  ? ({ kimberley: rangeView, salt: islandView, buckleys: topView }[country.id] ?? campView)
   : expedition?.id === 'smoko'
     ? towerView
     : expedition?.id === 'cruiser'
@@ -206,7 +208,7 @@ async function play() {
   window.addEventListener('resize', () => touch.measure());
 
   const forwardGuide = country
-    ? ({ kimberley: riverGuide, salt: saltGuide }[country.id] ?? stationGuide)
+    ? ({ kimberley: riverGuide, salt: saltGuide, buckleys: hillGuide }[country.id] ?? stationGuide)
     : expedition
       ? expeditionGuide
       : coffs
@@ -565,15 +567,22 @@ async function play() {
     hud.toast(text, 3200);
   }
   // All challenges are solo runs from the beginning of the selected track.
-  const wanted = requested(options);
+  // On a hill climb, free play counts too.
+  const wanted = requested(options) ?? (heightScored && !room && !freeTow ? challenges.hutrun : null);
   const blocked = wanted
-    ? unavailable({ room, climb: climbStart !== undefined || !!section, def: wanted, vehicle: id })
+    ? unavailable({
+        room,
+        climb: !heightScored && (climbStart !== undefined || !!section),
+        def: wanted,
+        vehicle: id,
+      })
     : '';
   let store = null;
   try {
     store = localStorage;
   } catch {}
   const challenge = wanted && !blocked ? tracker(wanted, id, store, weather?.id, tuning?.willysStyle) : null;
+  if (challenge?.def.score === 'height') challenge.truck = $('rig').textContent;
   // Apply the fault or restriction before even the first input, including on a restart.
   challenge?.update(c);
   if (blocked) hud.toast(blocked + ' · Free play', 5000);

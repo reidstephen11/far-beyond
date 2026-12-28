@@ -38,6 +38,7 @@ const tracks = [
   'cruiser',
   'kimberley',
   'salt',
+  'buckleys',
   'ridge',
 ];
 let listener,

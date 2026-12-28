@@ -19,6 +19,7 @@ export function trackWeather(route) {
     flinders: 'Late sun on the ranges',
     kimberley: 'Early sun on the red cliffs',
     salt: 'Clear sky over white salt',
+    buckleys: 'Low sun across the hill',
     wire: 'Late sun over the ridge',
     glass: 'Warm afternoon light',
     coffs: 'Sunset over the spur',

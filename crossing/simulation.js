@@ -351,6 +351,7 @@ export function create(
     peak: 0,
     phase: 'ready',
     reason: '',
+    ...(country?.banned ? { banned: country.banned } : {}),
     steering: new SteeringSmoother(rates.keyboardRiseRate, rates.keyboardReturnRate),
     pad: 0,
     tyres: [{}, {}, {}, {}],

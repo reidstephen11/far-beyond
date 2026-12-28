@@ -13,7 +13,7 @@ const { sin, cos, abs, min, max, sqrt, PI } = Math;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 /** The round skirt of a grass tree: hundreds of thin leaves, stiff at the top and hanging below. */
-function skirt(few = light()) {
+export function skirt(few = light()) {
   const rnd = stream(7411),
     p = [],
     n = [],
