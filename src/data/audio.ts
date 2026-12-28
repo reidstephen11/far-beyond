@@ -226,6 +226,11 @@ export interface EngineSynthTuning {
   overrun: {
     fromRpm: number;
     misfire: number;
+    /**
+     * Pulse and clatter of a cut firing, as a share of a closed-throttle one (left out: compression
+     * alone). A diesel cuts nearly every firing as its revs fall, which without this is silence.
+     */
+    cutLevel?: number;
     popChance: number;
     popGain: number;
     whistleHz: number;
@@ -516,7 +521,15 @@ export const dieselSynthTuning: EngineSynthTuning = {
   },
   fan: { hz: 650, gain: 0.1 },
   // Lifting off cuts the fuel: compression pulses only, no pops or throttle whistle.
-  overrun: { fromRpm: 1400, misfire: 0.85, popChance: 0, popGain: 1, whistleHz: 2900, whistleGain: 0 },
+  overrun: {
+    fromRpm: 1400,
+    misfire: 0.85,
+    cutLevel: 0.7,
+    popChance: 0,
+    popGain: 1,
+    whistleHz: 2900,
+    whistleGain: 0,
+  },
   starter: {
     seconds: 1.3,
     rpm: 170,
@@ -634,7 +647,15 @@ export const dieselSixSynthTuning: EngineSynthTuning = {
   },
   fan: { hz: 520, gain: 0.16 },
   // Lifting off cuts the fuel; the turbo whistles as it spins down.
-  overrun: { fromRpm: 1200, misfire: 0.85, popChance: 0, popGain: 1, whistleHz: 3400, whistleGain: 0.08 },
+  overrun: {
+    fromRpm: 1200,
+    misfire: 0.85,
+    cutLevel: 0.7,
+    popChance: 0,
+    popGain: 1,
+    whistleHz: 3400,
+    whistleGain: 0.08,
+  },
   starter: {
     seconds: 1.5,
     rpm: 150,
@@ -793,7 +814,15 @@ export const td42SynthTuning: EngineSynthTuning = {
   },
   fan: { hz: 600, gain: 0.12 },
   // Lifting off cuts the fuel: compression pulses only, no pops or throttle whistle.
-  overrun: { fromRpm: 1400, misfire: 0.85, popChance: 0, popGain: 1, whistleHz: 2900, whistleGain: 0 },
+  overrun: {
+    fromRpm: 1400,
+    misfire: 0.85,
+    cutLevel: 0.7,
+    popChance: 0,
+    popGain: 1,
+    whistleHz: 2900,
+    whistleGain: 0,
+  },
   starter: {
     seconds: 1.15,
     rpm: 160,
@@ -854,7 +883,15 @@ export const v8DieselSynthTuning: EngineSynthTuning = {
   },
   fan: { hz: 560, gain: 0.12 },
   // Lifting off cuts the fuel: compression pulses only, and the turbos spin down.
-  overrun: { fromRpm: 1300, misfire: 0.85, popChance: 0, popGain: 1, whistleHz: 3300, whistleGain: 0.06 },
+  overrun: {
+    fromRpm: 1300,
+    misfire: 0.85,
+    cutLevel: 0.7,
+    popChance: 0,
+    popGain: 1,
+    whistleHz: 3300,
+    whistleGain: 0.06,
+  },
   starter: {
     seconds: 1.1,
     rpm: 170,
@@ -1100,7 +1137,7 @@ const modernDieselSynthTuning: EngineSynthTuning = {
   },
   valves: { hz: [2100, 3300], q: 3, gain: 0.35 },
   // Lifting off cuts every injection, so it runs down evenly instead of burning now and then.
-  overrun: { ...dieselSynthTuning.overrun, misfire: 1 },
+  overrun: { ...dieselSynthTuning.overrun, misfire: 1, cutLevel: 0.7 },
   intake: { ...dieselSynthTuning.intake, noiseHz: 700, noiseGain: 1.1, honkGain: 0.1 },
   turbo: {
     fromRpm: 1000,
