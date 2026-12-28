@@ -63,7 +63,7 @@ export const courses = {
     name: 'Cruiser Park',
     slug: 'cruiser',
     region: 'QLD · Jimna, Sunshine Coast hinterland',
-    detail: 'Creek, canyon and ruts · Three lines up Telecom Hill',
+    detail: 'Creek, canyon and Camp Road · Ledges up Telecom Hill',
     pin: [94.3, 50.9], // 152.46 E, 26.66 S, moved a little inland to clear the Glasshouse pin
   },
   kimberley: {

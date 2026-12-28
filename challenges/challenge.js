@@ -107,7 +107,7 @@ export const challenges = {
           : expedition.id === 'smoko'
             ? 'Climb out of the mist to the old fire tower. Finish between the flags.'
             : expedition.id === 'cruiser'
-              ? 'Get up Telecom Hill by any of its three lines. Finish between the flags.'
+              ? 'Get up Telecom Hill by any line. Finish between the flags.'
               : 'Cross the creeks and finish beyond Nolan’s Brook. Both lines at Gunshot count.'
         : coffs
           ? 'Climb Sawtooth Spur to the lookout. Find a foothold for each tyre on the broken ledges.'

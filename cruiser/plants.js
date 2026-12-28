@@ -7,7 +7,7 @@ import { frond, sedge } from '../tasmania/forest.js';
 import { light } from '../forest/floor.js';
 import { ramp } from '../expeditions/profile.js';
 import { planting } from '../smoko/plants.js';
-import { end, line, section, stages, width } from './route.js';
+import { cut, end, line, section, stages, width } from './route.js';
 
 const { sin, cos, abs, min, max, sqrt, PI } = Math;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -146,10 +146,19 @@ export function bush(scene, obstacles, canopy, height, smooth) {
     obstacles.push({ x, s, tree: true, r, tie, foot, knee, fork });
   }
 
+  // Nothing holds on to the steepest parts of the canyon's sides. Move those trees up to gentler ground.
+  const settle = (x, s) => {
+    const side = x < line(s) ? -0.5 : 0.5;
+    if (s > 138 && s < 200)
+      for (let i = 0; i < 24 && abs(height(x + 0.4, s) - height(x - 0.4, s)) > 0.62; i++) x += side;
+    return x;
+  };
+  // On a steep side, set the foot below the downhill edge of the trunk.
+  const footing = (x, s) => min(height(x - 0.35, s), height(x, s), height(x + 0.35, s)) - 0.35;
   // Ironbarks are straight, black and furrowed. Spotted gums are smooth, cream and grey.
   function gum(x, s, h, spotted, high = 0.5) {
-    const y = height(x, s) - 0.35,
-      r = h * 0.0155 + 0.06,
+    const y = footing(x, s),
+      r = h * 0.0105 + 0.05,
       foot = V(x, y, -s),
       lean = V((rnd() - 0.5) * 0.12 * h, 0, (rnd() - 0.5) * 0.12 * h);
     const knee = foot.clone().add(V(lean.x * 0.3, h * high * 0.5, lean.z * 0.3)),
@@ -185,12 +194,13 @@ export function bush(scene, obstacles, canopy, height, smooth) {
       );
     }
     anchor(x, s, r * 1.05, foot, knee, fork);
-    if (abs(x - line(s)) < 20) rooted.push({ x, s, foot, knee, girth: r * 1.12, bark });
+    if (abs(x - line(s)) < 20 && (s < 138 || s > 200))
+      rooted.push({ x, s, foot, knee, girth: r * 1.12, bark });
   }
 
   // Hoop pine: a dead straight trunk with whorls of branches, tufted at their ends.
   function hoopPine(x, s, h) {
-    const y = height(x, s) - 0.35,
+    const y = footing(x, s),
       r = h * 0.0125 + 0.07,
       foot = V(x, y, -s),
       top = foot.clone().add(V(0.02 * h * sin(x), h, 0.02 * h * cos(s)));
@@ -216,7 +226,22 @@ export function bush(scene, obstacles, canopy, height, smooth) {
     }
     spray(top, h * 0.09, green, 0);
     anchor(x, s, r * 1.05, foot, knee, fork);
-    if (abs(x - line(s)) < 20) rooted.push({ x, s, foot, knee, girth: r * 1.1, bark });
+    if (abs(x - line(s)) < 20 && (s < 138 || s > 200))
+      rooted.push({ x, s, foot, knee, girth: r * 1.1, bark });
+  }
+
+  function shrub(x, s, h) {
+    const y = height(x, s) - 0.1,
+      foot = V(x, y, -s),
+      green = new T.Color(pick([0x6f8f4a, 0x7f9a55, 0x5f8045, 0x8a9c5e])),
+      bark = tone.setHex(0x6a5545).clone();
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4 + x,
+        out = (i ? 0.42 : 0) * h * (0.8 + 0.4 * rnd()),
+        tip = foot.clone().add(V(cos(a) * out, h * (0.45 + 0.4 * rnd()), sin(a) * out));
+      if (i < 4) limb(foot, tip, 0.03 + 0.008 * h, bark);
+      spray(tip, h * 0.72, tone.copy(green).multiplyScalar(0.8 + 0.45 * rnd()), a, 0.2, 0.85);
+    }
   }
 
   // Piccabeen palms and tree ferns share one frond, long and arching or short and flat.
@@ -318,10 +343,11 @@ export function bush(scene, obstacles, canopy, height, smooth) {
   // Keep the views from the ridge, the slide and the top of Telecom Hill open.
   const view = (s, u) =>
     (s > 420 && s < 480 && abs(u) < 11) ||
-    (s > 484 && s < 530 && u > 0 && u < 13) ||
-    (s > 556 && s < 648 && abs(u) < 8.5) ||
+    (s > 484 && s < 530 && abs(u) < 6) ||
+    (s > 536 && s < 596 && abs(u) < 10.5) ||
+    (s >= 596 && s < 648 && abs(u) < 5.5) ||
     (s > 640 && abs(u) < 17);
-  for (let i = 0; i < 1650; i++) {
+  for (let i = 0; i < 1950; i++) {
     const s = -50 + (end + 105) * rnd(),
       u = (rnd() - 0.5) * 156,
       wild = jungle(s),
@@ -331,9 +357,9 @@ export function bush(scene, obstacles, canopy, height, smooth) {
     if (clear(s, u) < 2.8 || view(s, u)) continue;
     // The dry tops are more open than the gullies.
     if (rnd() < 0.3 * ramp(400, 440, s)) continue;
-    const x = line(s) + u;
-    if (a < 0.12 + 0.3 * wild) hoopPine(x, s, 15 + 11 * h);
-    else gum(x, s, 11 + 9 * h, b < 0.45, 0.46 + 0.1 * h);
+    const x = settle(line(s) + u, s);
+    if (a < 0.02 + 0.32 * wild) hoopPine(x, s, 15 + 11 * h);
+    else gum(x, s, 13 + 9 * h, b < 0.35, 0.52 + 0.1 * h);
   }
   // Trees within reach of the winch on every pitch.
   for (const side of [-1, 1])
@@ -343,11 +369,11 @@ export function bush(scene, obstacles, canopy, height, smooth) {
         b = rnd(),
         h = rnd();
       // Camp Road's trees stand on top of its banks.
-      const top = s > 312 && s < 394 ? side * 1.1 : 0;
+      const top = s > 312 && s < 394 ? side * 1.1 : s > 556 && s < 612 ? side * 1.6 : 0;
       if (clear(s, u + top) < 1.1 || (s > 138 && s < 198 && rnd() < 0.4)) continue;
       if (stages.some(({ stop }) => abs(s - stop - 12) < 2.8 || abs(s - stop + 12) < 2.8)) continue;
       if (s > end - 12) continue;
-      gum(line(s) + u + top, s, 8.5 + 6 * h, b < 0.45, 0.5);
+      gum(settle(line(s) + u + top, s), s, 11 + 7 * h, b < 0.35, 0.55);
     }
   scene.add(...treeRoots(rooted, roughMap, (x, s) => clear(s, x - line(s)) > 0.3, [], height));
 
@@ -359,11 +385,14 @@ export function bush(scene, obstacles, canopy, height, smooth) {
     if (clear(s, u) < 1.5 || rnd() > jungle(s)) continue;
     palm(line(s) + u, s, tall ? 4.5 + 6 * h : 0.7 + 2.2 * h, tall);
   }
-  for (let i = 0; i < 90; i++) {
-    const s = -20 + 150 * rnd(),
-      u = (rnd() < 0.5 ? -1 : 1) * (4.6 + 12 * rnd()),
-      h = rnd();
-    if (clear(s, u) > 1.4) palm(line(s) + u, s, 0.7 + 1.8 * h, false);
+  // Bottlebrush crowds the creek, and lower bushes the canyon's sides.
+  for (let i = 0; i < 260; i++) {
+    const s = -20 + 222 * rnd(),
+      u = (rnd() < 0.5 ? -1 : 1) * (4.4 + 17 * rnd()),
+      h = 1.1 + 1.9 * rnd(),
+      { bed } = section(s)(u);
+    if (clear(s, u) < 1.9 || (bed > 15 && rnd() < 0.6)) continue;
+    shrub(line(s) + u, s, bed < 15 ? h : 0.7 * h);
   }
   // Vines hang between the trunks over The Scrub, above the height of a truck.
   for (let i = 0; i < 46; i++) {
@@ -405,19 +434,26 @@ export function bush(scene, obstacles, canopy, height, smooth) {
       u = (rnd() < 0.5 ? -1 : 1) * (width(s) + 0.9 + 22 * rnd() ** 1.7),
       h = 0.25 + 2.5 * rnd() ** 1.9;
     if (clear(s, u) < 0.95 || rnd() > ramp(330, 420, s)) continue;
-    if (s > 392 && s < 424 && abs(u) < 6.5) continue;
+    if ((s > 392 && s < 424 && abs(u) < 6.5) || (s > 496 && rnd() < 0.8)) continue;
     if (stages.some(({ stop }) => abs(s - stop) < 14 && abs(u) < 6.2) || (s > end - 14 && abs(u) < 12))
       continue;
     grassTree(line(s) + u, s, h);
   }
-  for (let i = 0; i < 15000; i++) {
+  for (let i = 0; i < 21000; i++) {
     const s = -26 + (end + 60) * rnd(),
       // The creek banks and the tops of the Camp Road cutting stay green.
       dry = ramp(290, 400, s) * (1 - 0.8 * ramp(300, 318, s) * (1 - ramp(384, 402, s)));
     const u = (rnd() < 0.5 ? -1 : 1) * (width(s) + 0.15 + (9 + 6 * dry) * rnd() ** 1.9);
     const { edge, wet, bed } = section(s)(u);
-    if (wet || bed < 6.4 || edge < 0.12 + 0.3 * rnd() || rnd() < 0.75 * jungle(s)) continue;
-    const size = 0.6 + 1.05 * rnd() ** 1.6,
+    if (
+      wet ||
+      bed < 6.4 ||
+      edge < 0.12 + 0.3 * rnd() ||
+      (edge < 1.5 && cut(u < 0 ? -1 : 1, edge + 0.25, s) > 0.25) ||
+      rnd() < 0.75 * jungle(s)
+    )
+      continue;
+    const size = 0.7 + 1.15 * rnd() ** 1.5,
       x = line(s) + u;
     tone
       .setHex(
