@@ -89,6 +89,11 @@ for (const rows of [2170, 2750]) {
   const cols = 184,
     rows = 1500;
   const road = new T.Mesh(new T.PlaneGeometry(cols, rows * 0.08, cols, rows).rotateX(-Math.PI / 2));
+  // Columns 8 cm apart, and a metre apart past the 120th.
+  const across = (i) => Math.min(i, 120) * 0.08 + Math.max(0, i - 120),
+    width = across(cols);
+  for (let i = 0; i < road.geometry.attributes.position.count; i++)
+    road.geometry.attributes.position.setX(i, across(i % (cols + 1)));
   road.name = 'ford terrain';
   road.userData.fine = [34, 150];
   scene.add(road);
@@ -123,7 +128,7 @@ for (const rows of [2170, 2750]) {
       }
       if (g.boundingSphere.center.distanceTo(camera.position) < 10) assert.ok(whole(g, road));
     }
-    assert.ok(Math.abs(area - cols * rows * 0.08) < 0.01);
+    assert.ok(Math.abs(area - width * rows * 0.08) < 0.01);
     for (const key of edges.keys()) {
       const [u, v] = key.split(',').map(Number);
       if (edges.has(v + ',' + u)) continue;
@@ -136,13 +141,25 @@ for (const rows of [2170, 2750]) {
     }
   }
   assert.ok(counts.size >= 3);
+  // Every second narrow column goes at a distance. The wide ones all stay, so far ridges keep their shape.
+  camera.position.z = -60;
+  update(camera);
+  for (const { geometry: g } of lengths) {
+    if (whole(g, road)) continue;
+    const inner = new Set();
+    for (const i of g.index.array) {
+      const row = Math.floor(i / (cols + 1));
+      if (row === Math.floor(g.index.getX(0) / (cols + 1)) + 4) inner.add(i % (cols + 1));
+    }
+    assert.ok(!inner.has(41) && inner.has(121) && inner.has(141));
+  }
   console.log('Sandstone lengths meet without gaps at all three levels of detail.');
 }
 
 // On fine ground the middle distance is simpler too, except where tyres have dug into it.
 {
   const scene = new T.Scene();
-  const road = new T.Mesh(new T.PlaneGeometry(20, 200, 6, 1000).rotateX(-Math.PI / 2));
+  const road = new T.Mesh(new T.PlaneGeometry(1.5, 200, 6, 1000).rotateX(-Math.PI / 2));
   road.name = 'ford terrain';
   road.userData.fine = [0, 6];
   scene.add(road);

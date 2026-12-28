@@ -174,7 +174,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
       kit.local(c.tools.planks);
       model.setPlanksOnRack(c.tools.planks.carried);
     }
-    model.applyCondition(v.condition);
+    model.applyCondition(v.condition, 2);
     coat?.(c, dt);
 
     forward.set(0, 0, -1).applyQuaternion(model.root.quaternion);

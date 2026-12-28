@@ -131,9 +131,11 @@ function roadBands(scene) {
     const order = new T.BufferAttribute(source.index.array.subarray(from * size, to * size), 1);
     const full = shape(order),
       thin = road.userData.fine
-        ? shape(joined(cols, from, to, STEP, road.userData.fine))
+        ? shape(joined(position, cols, from, to, STEP, road.userData.fine))
         : shape(sparse, first, last),
-      middle = road.userData.fine ? shape(joined(cols, from, to, STEP / 2, road.userData.fine)) : full;
+      middle = road.userData.fine
+        ? shape(joined(position, cols, from, to, STEP / 2, road.userData.fine))
+        : full;
     const mesh = new T.Mesh(full, road.material);
     mesh.receiveShadow = road.receiveShadow;
     mesh.castShadow = road.castShadow;
@@ -183,14 +185,23 @@ function roadBands(scene) {
 
 // The sandstone's rows and columns are 7 cm apart, a dot or less on the screen from a distance.
 // Skip rows, and every second column between the `fine` pair, but keep them all along both ends
-// of the length so that it meets its neighbours exactly.
-function joined(cols, from, to, step, [left, right]) {
+// of the length so that it meets its neighbours exactly. Columns that are far apart, as they are out
+// in the bush, all stay too: without them the top of a ridge changes shape as the truck gets near.
+const APART = 1; // The widest pair of columns that may become one, in metres.
+function joined(position, cols, from, to, step, [left, right]) {
   const indices = [],
     stride = cols + 1;
+  const pairs = new Set();
+  for (let i = left; i < right && i + 2 <= cols; i += 2) {
+    let wide = false;
+    for (let j = from; j <= to && !wide; j++)
+      wide = position.getX(i + 2 + j * stride) - position.getX(i + j * stride) > APART;
+    if (!wide) pairs.add(i);
+  }
   for (let j = from; j < to; j += step) {
     const next = Math.min(j + step, to);
     for (let i = 0; i < cols;) {
-      const end = i >= left && i < right ? i + 2 : i + 1;
+      const end = pairs.has(i) ? i + 2 : i + 1;
       const edge = (row) => (row === from || row === to ? 1 : end - i);
       let a = i,
         b = i;

@@ -14,12 +14,39 @@ const d2 = (a: Vec3, b: Vec3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.
 const broken = (d: Dent, p: Vec3) =>
   d.depth >= wearTuning.lensDepth && d2(p, d) < (0.28 + d.depth * 1.24) ** 2;
 
+/** Triangles next to each other in the lists are mostly next to each other on the truck. Boxes round
+ * every few of them let a hit pass over the rest of the truck. */
+const BLOCK = 48;
+function boxes(base: Float32Array) {
+  const size = BLOCK * 9,
+    out = new Float32Array(Math.ceil(base.length / size) * 6);
+  for (let b = 0; b * 6 < out.length; b++) {
+    out.fill(Infinity, b * 6, b * 6 + 3);
+    out.fill(-Infinity, b * 6 + 3, b * 6 + 6);
+    for (let i = b * size; i < Math.min(base.length, (b + 1) * size); i++) {
+      const axis = b * 6 + (i % 3);
+      out[axis] = Math.min(out[axis], base[i]);
+      out[axis + 3] = Math.max(out[axis + 3], base[i]);
+    }
+  }
+  return out;
+}
+/** The square of the distance from a point to box `b`, a hair short so rounding never hides a triangle. */
+function gap(box: Float32Array, b: number, p: Vec3) {
+  const i = b * 6;
+  const x = Math.max(box[i] - p.x, 0, p.x - box[i + 3]),
+    y = Math.max(box[i + 1] - p.y, 0, p.y - box[i + 4]),
+    z = Math.max(box[i + 2] - p.z, 0, p.z - box[i + 5]);
+  return x * x + y * y + z * z - 1e-5;
+}
+
 /** Find the nearest piece of actual glazing. On a roll the roof hits first;
  * in a heavy frontal crash the windscreen can crack from the frame twisting. */
 function glassHit(
   g: T.BufferGeometry,
   full: T.BufferAttribute,
   base: Float32Array,
+  box: Float32Array,
   d: Dent,
   style: VehicleTuning['willysStyle'],
 ) {
@@ -39,6 +66,7 @@ function glassHit(
     side = false;
   for (let i = glass.start; i < glass.start + glass.count; i += 3) {
     const a = full.getX(i) * 3;
+    if (gap(box, Math.floor(a / (BLOCK * 9)), aim) >= best) continue;
     // The clear panel sewn into the canvas bends with it but cannot shatter.
     if (style === 'canvas' && g.attributes.tag.getX(a / 3) === BodyZone.Roof) continue;
     tri.a.fromArray(base, a);
@@ -99,13 +127,23 @@ function send(attribute: T.BufferAttribute, changed: Uint8Array, size: number) {
 export class BodyDamage {
   private readonly base: Float32Array;
   private readonly normals: Float32Array;
+  private readonly boxes: Float32Array;
   private readonly mark: T.BufferAttribute;
   /** The drawing order with every corner its own, and the matching corner each can share. */
   private full!: T.BufferAttribute;
   private match!: T.BufferAttribute;
+  /** Where each corner comes in the full order, and the first and next places that share it. */
+  private place!: Int32Array;
+  private first!: Int32Array;
+  private next!: Int32Array;
   /** Corners the latest hits could have changed. */
   private readonly touched: Uint8Array;
+  /** The first corner of each triangle the latest hits could have changed. */
+  private hits: number[] = [];
   private previous: Dent[] = [];
+  /** Dents still being worked out, a little in each frame. */
+  private job: Generator<void> | null = null;
+  private readonly panes = new WeakMap<Dent, { hit: ReturnType<typeof glassHit> }>();
   readonly dispose: () => void;
   readonly cockpit = { value: false };
   cracked = false;
@@ -121,6 +159,7 @@ export class BodyDamage {
   ) {
     this.base = Float32Array.from(g.attributes.position.array);
     this.normals = Float32Array.from(g.attributes.normal.array);
+    this.boxes = boxes(this.base);
     this.mark = new T.BufferAttribute(new Float32Array(this.base.length), 3);
     g.setAttribute('bodyMark', this.mark);
     this.dispose = addDamageMarks(materials, this.cockpit);
@@ -130,6 +169,7 @@ export class BodyDamage {
 
   /** Call after moving any triangle to another material. */
   regroup() {
+    this.finish();
     groupVehicleMaterials(this.g);
     this.full = this.g.index!.clone();
     this.match = this.full.clone();
@@ -138,15 +178,26 @@ export class BodyDamage {
 
   /** Call again after a repaint, which can part two corners that matched. */
   share() {
+    this.finish();
     const drawn = this.g.index!;
     shareVertices(this.g, this.full);
     this.match.copy(drawn);
+    const { full, match } = this,
+      corners = this.base.length / 3;
+    this.place = new Int32Array(corners).fill(-1);
+    this.first = new Int32Array(corners).fill(-1);
+    this.next = new Int32Array(full.count);
+    for (let i = 0; i < full.count; i++) {
+      const other = match.getX(i);
+      this.place[full.getX(i)] = i;
+      this.next[i] = this.first[other];
+      this.first[other] = i;
+    }
   }
 
   /** A hit gives some corners their own values. Those stop sharing, and the rest carry on. */
-  private split() {
-    const { position, normal } = this.g.attributes;
-    const values = [position.array, normal.array, this.mark.array];
+  private *split(shape: boolean) {
+    const values = [this.g.attributes.position.array, this.g.attributes.normal.array, this.mark.array];
     const drawn = this.g.index!,
       out = drawn.array,
       full = this.full.array,
@@ -160,79 +211,166 @@ export class BodyDamage {
           array[own + 2] === array[other + 2],
       );
     const sent = new Uint8Array(out.length);
-    for (let i = 0; i < out.length; i++) {
+    const settle = (i: number) => {
       const own = full[i],
         other = match[i];
-      if (own === other || !(touched[own] || touched[other])) continue;
+      if (own === other) return;
       const corner = same(own * 3, other * 3) ? other : own;
-      if (out[i] === corner) continue;
+      if (out[i] === corner) return;
       out[i] = corner;
       sent[i] = 1;
+    };
+    // Only the corners that were hit, and those that share them.
+    for (const [n, hit] of this.hits.entries()) {
+      for (let v = hit; v < hit + 3; v++) {
+        if (this.place[v] >= 0) settle(this.place[v]);
+        for (let i = this.first[v]; i >= 0; i = this.next[i]) settle(i);
+      }
+      if (n % 64 === 63) yield;
+    }
+    // Send it all at once, so the picture never shows half a dent.
+    const { position, normal } = this.g.attributes as Record<string, T.BufferAttribute>;
+    send(this.mark, touched, 3);
+    if (shape) {
+      send(position, touched, 3);
+      send(normal, touched, 3);
     }
     touched.fill(0);
     send(drawn, sent, 1);
   }
 
-  apply(dents: readonly Dent[]) {
-    // Wear replaces a mark when it deepens. No work on an unchanged frame.
-    const append = this.previous.length <= dents.length && this.previous.every((d, i) => d === dents[i]);
-    if (append && this.previous.length === dents.length) return;
-    const pending = append ? dents.slice(this.previous.length) : dents;
-    const g = this.g,
-      pos = g.attributes.position as T.BufferAttribute;
-    const normal = g.attributes.normal as T.BufferAttribute;
-    const changedShape =
-      pending.some((d) => d.depth > 0) || (!append && this.previous.some((d) => d.depth > 0));
-    this.previous = dents.slice();
+  /** Match the drawn body to these dents. With a `budget` (ms), a new dent takes a few frames to appear
+   * instead of holding one up. Call every frame. */
+  apply(dents: readonly Dent[], budget = Infinity) {
+    const until = performance.now() + budget;
+    for (;;) {
+      if (!this.job) {
+        const seen = this.previous;
+        if (seen.length === dents.length && seen.every((d, i) => d === dents[i])) return;
+        this.job = this.work(dents.slice());
+      }
+      while (!this.job.next().done) if (performance.now() > until) return;
+      this.job = null;
+      if (performance.now() > until) return;
+    }
+  }
+
+  private finish() {
+    while (this.job && !this.job.next().done);
+    this.job = null;
+  }
+
+  private *work(dents: Dent[]) {
+    // Wear replaces a mark when it deepens. Only the triangles near a mark that came, went or changed
+    // need another look, but there every mark counts again, in order.
+    const seen = this.previous,
+      append = seen.length <= dents.length && seen.every((d, i) => d === dents[i]);
+    const fresh = append ? dents.slice(seen.length) : dents,
+      before = new Set(seen),
+      after = new Set(dents);
+    const changed = append
+      ? fresh
+      : [...seen.filter((d) => !after.has(d)), ...dents.filter((d) => !before.has(d))];
+    const shape = changed.some((d) => d.depth > 0);
+    this.previous = dents;
+    this.hits = [];
+    for (const d of changed) yield* this.find(d);
+    if (!append) {
+      const { position, normal } = this.g.attributes;
+      for (const [n, hit] of this.hits.entries()) {
+        for (let k = hit * 3; k < hit * 3 + 9; k++) {
+          this.mark.array[k] = 0;
+          position.array[k] = this.base[k];
+          normal.array[k] = this.normals[k];
+        }
+        if (n % 256 === 255) yield;
+      }
+    }
+    for (const d of fresh) yield* this.strike(d);
+    if (dents.some((d) => d.depth > 0)) yield* this.bendNormals();
+    const cracked = dents.some((d) => this.pane(d));
+    yield* this.split(shape);
+    this.cracked = cracked;
     const fraction = (points?: readonly Vec3[]) =>
       points?.length ? points.filter((p) => !dents.some((d) => broken(d, p))).length / points.length : 1;
     this.head = fraction(this.lamps.head);
     this.roof = fraction(this.lamps.roof);
-    if (!append) {
-      this.cracked = false;
-      this.mark.array.fill(0);
-      this.touched.fill(1);
-      if (changedShape) {
-        pos.array.set(this.base);
-        normal.array.set(this.normals);
-      }
-    }
-    for (const d of pending) this.strike(d, d.depth > 0);
-    send(this.mark, this.touched, 3);
-    if (changedShape) {
-      if (dents.some((d) => d.depth > 0)) this.bendNormals();
-      send(pos, this.touched, 3);
-      send(normal, this.touched, 3);
-    }
-    this.split();
   }
 
-  private strike(d: Dent, deform: boolean) {
+  /** The glass a dent cracks, if any. */
+  private pane(d: Dent) {
+    let known = this.panes.get(d);
+    if (!known)
+      this.panes.set(d, (known = { hit: glassHit(this.g, this.full, this.base, this.boxes, d, this.style) }));
+    return known.hit;
+  }
+
+  /** The middle of the undamaged triangle whose first corner is `hit`. */
+  private middle(hit: number, p: T.Vector3) {
+    const base = this.base,
+      i = hit * 3;
+    return p.set(
+      (base[i] + base[i + 3] + base[i + 6]) / 3,
+      (base[i + 1] + base[i + 4] + base[i + 7]) / 3,
+      (base[i + 2] + base[i + 5] + base[i + 8]) / 3,
+    );
+  }
+
+  /** Whether a dent could change the triangle at `hit`, with its middle at `p`. */
+  private near(d: Dent, hit: number, p: Vec3) {
+    // Cull the triangle only when even its furthest vertex is out of reach.
+    if (d2(d, p) <= (d.radius + this.faceRadius) ** 2) return true;
+    const glass = this.pane(d);
+    return (
+      !!glass &&
+      this.g.attributes.materialSlot.array[hit] === M.Glass &&
+      d2(glass.centre, p) < (0.22 + glass.width * 0.5) ** 2
+    );
+  }
+
+  /** Add every triangle a dent could change to `hits`. */
+  private *find(d: Dent) {
+    const { touched, hits } = this,
+      glass = this.pane(d),
+      p = new T.Vector3(),
+      reach = (d.radius + this.faceRadius) ** 2;
+    let done = 0;
+    for (let b = 0; b * 6 < this.boxes.length; b++) {
+      if (
+        gap(this.boxes, b, d) > reach &&
+        !(glass && gap(this.boxes, b, glass.centre) < (0.22 + glass.width * 0.5) ** 2)
+      )
+        continue;
+      const end = Math.min(touched.length, (b + 1) * BLOCK * 3);
+      for (let hit = b * BLOCK * 3; hit < end; hit += 3) {
+        if (touched[hit] || !this.near(d, hit, this.middle(hit, p))) continue;
+        touched[hit] = touched[hit + 1] = touched[hit + 2] = 1;
+        hits.push(hit);
+      }
+      if (++done % 8 === 0) yield;
+    }
+  }
+
+  private *strike(d: Dent) {
     const g = this.g,
       base = this.base,
-      out = g.attributes.position.array;
+      out = g.attributes.position.array,
+      deform = d.depth > 0;
     const slots = g.attributes.materialSlot.array;
-    const glass = glassHit(g, this.full, base, d, this.style);
-    if (glass) this.cracked = true;
+    const glass = this.pane(d);
     const side = Math.abs(d.nx) > Math.abs(d.nz),
       roof = Math.abs(d.ny) > 0.7;
     const p = new T.Vector3(),
       push = { x: 0, y: 0, z: 0 };
-    // Cull the triangle only when even its furthest vertex is out of reach.
-    const reach = (d.radius + this.faceRadius) ** 2;
     const paintReach = (d.radius + 0.28) ** 2;
     const angle = Math.sin(d.x * 16 + d.y * 23 + d.z * 13) * 0.18;
-    for (let i = 0; i < base.length; i += 9) {
-      const slot = slots[i / 3];
-      p.set(
-        (base[i] + base[i + 3] + base[i + 6]) / 3,
-        (base[i + 1] + base[i + 4] + base[i + 7]) / 3,
-        (base[i + 2] + base[i + 5] + base[i + 8]) / 3,
-      );
-      const dist = d2(d, p);
+    for (const [n, hit] of this.hits.entries()) {
+      if (n % 64 === 63) yield;
+      if (!this.near(d, hit, this.middle(hit, p))) continue;
+      const i = hit * 3,
+        slot = slots[hit],
+        dist = d2(d, p);
       const pane = slot === M.Glass && glass && d2(glass.centre, p) < (0.22 + glass.width * 0.5) ** 2;
-      if (dist > reach && !pane) continue;
-      this.touched.fill(1, i / 3, i / 3 + 3);
       const ax = Math.abs(this.normals[i] + this.normals[i + 3] + this.normals[i + 6]) / 3;
       const az = Math.abs(this.normals[i + 2] + this.normals[i + 5] + this.normals[i + 8]) / 3;
       let centre: Vec3 = d,
@@ -300,7 +438,7 @@ export class BodyDamage {
   }
 
   /** Rotate the original smooth normals with each bent face. */
-  private bendNormals() {
+  private *bendNormals() {
     const { position, normal } = this.g.attributes;
     const base = this.base,
       out = position.array;
@@ -310,8 +448,9 @@ export class BodyDamage {
     const before = new T.Vector3(),
       after = new T.Vector3(),
       rotation = new T.Quaternion();
-    for (let i = 0; i < base.length; i += 9) {
-      if (!this.touched[i / 3]) continue;
+    for (const [n, hit] of this.hits.entries()) {
+      if (n % 64 === 63) yield;
+      const i = hit * 3;
       let k = i;
       while (k < i + 9 && base[k] === out[k]) k++;
       if (k === i + 9) continue;

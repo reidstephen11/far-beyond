@@ -325,8 +325,9 @@ export class VehicleModel {
     }
   }
 
-  /** Blend in dirt and push in dents from the vehicle's condition (cheap when unchanged). */
-  applyCondition(c: VehicleCondition): void {
+  /** Blend in dirt and push in dents from the vehicle's condition (cheap when unchanged). With a
+   * `budget` (ms), dents take a few frames to appear instead of holding one up. */
+  applyCondition(c: VehicleCondition, budget?: number): void {
     const d = c.dirt;
     if (this.dirtShader) {
       const { colour, levels } = this.dirtShader;
@@ -342,12 +343,12 @@ export class VehicleModel {
     } else this.applyDirt(c);
     const soil = pal('dirtTrack').clone().lerp(pal('mud'), c.mudShare);
     for (const blur of this.tyreBlurs) blur.dirty(soil, Math.min(0.8, d.wheels * 0.8));
-    this.applyBodyDamage(c.dents);
+    this.applyBodyDamage(c.dents, budget);
   }
 
   /** Other drivers share their damage separately from the wheel pose. */
-  applyBodyDamage(dents: VehicleCondition['dents']): void {
-    this.damage.apply(dents);
+  applyBodyDamage(dents: VehicleCondition['dents'], budget?: number): void {
+    this.damage.apply(dents, budget);
     this.beams?.working(this.damage.head, this.damage.roof);
     this.glass.visible = !this.damage.cockpit.value || this.damage.cracked;
   }
