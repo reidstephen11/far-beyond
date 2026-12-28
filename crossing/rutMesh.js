@@ -263,10 +263,10 @@ export function rutMesh(scene) {
   }
   /** Take a triangle out of the ground, or put it back. */
   function show(t, shown) {
-    // The simpler ground further off would cover the hollow (crossing/tvScenery.js).
-    if (!shown) land.userData.dig?.(t);
     const c = ground.corners(t);
     for (let i = 0; i < 3; i++) index.array[3 * t + i] = shown ? c[i] : c[0];
+    // Ground drawn in lengths sends only its own part again (crossing/tvScenery.js).
+    if (land.userData.dig && source === land.geometry) return land.userData.dig(t, !shown);
     index.addUpdateRange(3 * t, 3);
     index.needsUpdate = true;
   }

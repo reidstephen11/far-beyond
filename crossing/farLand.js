@@ -1,12 +1,14 @@
 import * as T from 'three';
 
 /**
- * Hills and valleys beyond the track, for the TV. Splits a grid of land into `across` by `down` parts, so
- * those out of view are skipped, and uses every second point, about four dots apart on its screen.
- * They are drawn after the ground, so nothing hidden behind it is painted. Elsewhere the mesh stays whole.
+ * Hills and valleys beyond the track. Splits a grid of land into `across` by `down` parts, so those out of
+ * view are skipped, and draws them after the ground, so nothing hidden behind it is painted. The TV uses
+ * every second point, about four dots apart on its screen. On phones the mesh stays whole.
  */
 export function farLand(mesh, across, down = 1) {
-  if (!globalThis.tvConvoy) return [mesh];
+  const tv = globalThis.tvConvoy;
+  if (!tv && globalThis.matchMedia?.('(pointer: coarse)').matches) return [mesh];
+  const step = tv ? 2 : 1;
   const { geometry, material } = mesh,
     { widthSegments: n, heightSegments: m } = geometry.parameters,
     position = geometry.attributes.position,
@@ -20,11 +22,11 @@ export function farLand(mesh, across, down = 1) {
     for (let left = 0; left < n; left += wide) {
       const index = [],
         box = new T.Box3();
-      for (let j = top; j < Math.min(m, top + tall); j += 2)
-        for (let i = left; i < Math.min(n, left + wide); i += 2) {
-          const right = Math.min(n, i + 2) - i,
+      for (let j = top; j < Math.min(m, top + tall); j += step)
+        for (let i = left; i < Math.min(n, left + wide); i += step) {
+          const right = Math.min(n, i + step) - i,
             a = j * (n + 1) + i,
-            b = Math.min(m, j + 2) * (n + 1) + i;
+            b = Math.min(m, j + step) * (n + 1) + i;
           index.push(a, b, a + right, b, b + right, a + right);
         }
       for (const i of index) box.expandByPoint(point.fromBufferAttribute(position, i));

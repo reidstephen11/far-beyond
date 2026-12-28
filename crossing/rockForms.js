@@ -179,7 +179,7 @@ export function outcrop(rock) {
 
 // A thin split face, a steep broken end and an offset lower face. Use the
 // same small batches as before even when there are thousands of fragments.
-export function shard(seed) {
+export function shard(seed, plain = false) {
   const points = [];
   const outline = [
     [-1, -0.24],
@@ -192,9 +192,12 @@ export function shard(seed) {
   for (const [x, z] of outline) {
     const q = Math.sin(7 * x + 2 * z + seed);
     points.push(new T.Vector3(x, 0.22 + 0.24 * q, z));
+    // Only the outline, a top and a bottom, for chips seen from far away.
+    if (plain) continue;
     points.push(new T.Vector3(x * (0.62 + 0.18 * q) - 0.1, 0.74 + 0.19 * x + 0.06 * q, z * 0.72));
     points.push(new T.Vector3(0.84 * x + 0.09, -0.72 + 0.17 * q, 0.83 * z));
   }
+  if (plain) points.push(new T.Vector3(-0.1, 0.8, 0), new T.Vector3(0.09, -0.75, 0));
   const g = new ConvexGeometry(points);
   const p = g.attributes.position,
     uv = [];

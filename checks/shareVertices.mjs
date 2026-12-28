@@ -36,6 +36,22 @@ function matches(geometry, full, what) {
         if (array[a + k] !== array[b + k]) assert.fail(`${what}: ${name} differs at corner ${i}`);
     }
 }
+/** A stand-in for the graphics chip's copy, brought up to date the way Three does it. */
+function upload(copy, geometry, what) {
+  for (const [name, attribute] of Object.entries({ ...geometry.attributes, index: geometry.index })) {
+    const { array, version, updateRanges } = attribute;
+    const held = copy[name];
+    if (held?.version === version) continue;
+    if (!held || !updateRanges.length) copy[name] = { version, array: array.slice() };
+    else {
+      for (const { start, count } of updateRanges)
+        held.array.set(array.subarray(start, start + count), start);
+      held.version = version;
+    }
+    attribute.clearUpdateRanges();
+    if (copy[name].array.some((v, i) => v !== array[i])) assert.fail(`${what}: ${name} was not sent in full`);
+  }
+}
 const used = (index) => new Set(index.array).size;
 const clean = { front: 0, sides: 0, rear: 0, wheels: 0 };
 const muddy = { front: 0.7, sides: 0.4, rear: 0.9, wheels: 0.8 };
@@ -48,7 +64,9 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
   // The game does this to the FJ40 once it's built, moving its cabin trim to another material.
   if (id === 'shortie') cabinLight(model);
   const full = plain(body);
+  const copy = {};
   const check = (state) => {
+    upload(copy, body, id + ' ' + state);
     matches(body, full, id + ' ' + state);
     matches(wheel, model.wheelOrder, id + ' wheel ' + state);
   };
@@ -67,7 +85,23 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
   const started = performance.now();
   model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent, scuff] });
   const took = performance.now() - started;
+  const sent = body.attributes.bodyMark.updateRanges.reduce((sum, { count }) => sum + count, 0);
+  assert.ok(
+    sent > 0 && sent < body.attributes.bodyMark.array.length * 0.8,
+    id + ' sends only part of itself',
+  );
   check('scuffed');
+  // A second dent on top of the first, with nothing drawn in between.
+  const [second, third] = [
+    { ...dent, x: 0.7, nx: -1, z: 1 },
+    { ...dent, y: 0.9 },
+  ];
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent, scuff, second] });
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [dent, scuff, second, third] });
+  check('dented twice');
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [] });
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [third] });
+  check('repaired and dented again');
   model.repaint('#8a3324');
   check('repainted with a dent');
   model.applyCondition({ dirt: clean, mudShare: 0, dents: [] });
