@@ -130,6 +130,14 @@ const PANEL_LEVER_MAX = 4;
 const SHOWN_SPEED = 3;
 const SHOWN_JUMP = 0.035;
 const SHOWN_HOLD = 4;
+/**
+ * The drawn wheel then moves there at this speed (m/s) instead of jumping in one frame. The limit
+ * lifts as the truck speeds up, and is gone at SHOWN_SPEED.
+ */
+const DRAWN_SPEED = 2;
+
+/** Seconds for an anti-roll bar to let go when a wheel lifts, or take hold when it lands. */
+const BAR_EASE = 0.15;
 
 /**
  * World-space axle of a wheel steered by `steer`: Rapier turns the axle (1, 0, 0) about +y,
@@ -144,8 +152,12 @@ export interface WheelState {
   surface: SurfaceId;
   /** Suspension length: hard point to wheel centre. */
   suspension: number;
-  /** The suspension length the wheel is drawn at, and knocks by (see SHOWN_STEPS). */
+  /** The suspension length the wheel knocks by, without the flicker (see SHOWN_JUMP). */
   shown: number;
+  /** The length the wheel is drawn at: `shown`, but never jumping there (see DRAWN_SPEED). */
+  drawn: number;
+  /** `drawn` a step earlier, to draw frames that fall between two steps. */
+  prevDrawn: number;
   /** How fast the suspension is compressing (m/s, + = compressing). */
   compression: number;
   /** Accumulated spin (rad). */
@@ -358,6 +370,9 @@ export class Vehicle {
   /** Each corner's downward speed after the last step. */
   private readonly cornerFall = [0, 0, 0, 0];
   private readonly impactCooldown = [0.5, 0.5, 0.5, 0.5];
+  /** Per axle, how much of the anti-roll bar's push is on (0..1), and that push while both wheels stand (m). */
+  private readonly barHold = [1, 1];
+  private readonly barShift = [0, 0];
   /** Per wheel, steps the suspension has stayed more than SHOWN_JUMP to one side of `shown`, and that side. */
   private readonly shownAway = [0, 0, 0, 0];
   private readonly shownSide = [0, 0, 0, 0];
@@ -502,6 +517,8 @@ export class Vehicle {
       surface: SurfaceId.Dirt,
       suspension: t.suspensionRestLength,
       shown: t.suspensionRestLength,
+      drawn: t.suspensionRestLength,
+      prevDrawn: t.suspensionRestLength,
       compression: 0,
       rotation: 0,
       turnRate: 0,
@@ -1314,12 +1331,19 @@ export class Vehicle {
     ]) {
       const wi = this.wheels[i];
       const wj = this.wheels[j];
-      let shift = 0;
-      if (wi.contact && wj.contact) {
+      // The bar lets go gradually when a wheel lifts, and takes hold again gradually. All at once,
+      // it could lift the wheel straight off again, and the pair hopped 3 cm every step.
+      const axleBar = i / 2;
+      const both = wi.contact && wj.contact;
+      this.barHold[axleBar] = both
+        ? Math.min(1, this.barHold[axleBar] + dt / BAR_EASE)
+        : Math.max(0, this.barHold[axleBar] - dt / BAR_EASE);
+      if (both) {
         const springRate = stiffness * this.mass;
-        shift = (k * barScale * (wj.suspension - wi.suspension)) / springRate;
-        shift = Math.max(-0.08, Math.min(0.08, shift));
+        const full = (k * barScale * (wj.suspension - wi.suspension)) / springRate;
+        this.barShift[axleBar] = Math.max(-0.08, Math.min(0.08, full));
       }
+      const shift = this.barShift[axleBar] * this.barHold[axleBar];
       this.preload[i] = shift;
       this.preload[j] = -shift;
       const left = t.wheels[i],
@@ -1938,7 +1962,8 @@ export class Vehicle {
   private meetPeer(n: Vec3, other: RAPIER.RigidBody): number {
     const bc = this.bodyContact;
     const pv = other.linvel();
-    const closing = (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
+    const closing =
+      (this.lastVel.x - pv.x) * n.x + (this.lastVel.y - pv.y) * n.y + (this.lastVel.z - pv.z) * n.z;
     const speed = Math.abs(closing);
     bc.peer = true;
     if (this.freshCrash(speed) && speed > bc.peerClosing) {
@@ -2033,6 +2058,11 @@ export class Vehicle {
       }
       const knock = this.shownStale ? 0 : (w.shown - shown) / dt;
       w.shown = shown;
+      const pace = Math.abs(this.speed) / SHOWN_SPEED;
+      const most = this.shownStale || pace >= 1 ? Infinity : (DRAWN_SPEED * dt) / (1 - pace);
+      const drawn = w.drawn + Math.max(-most, Math.min(most, shown - w.drawn));
+      w.prevDrawn = this.shownStale ? drawn : w.drawn;
+      w.drawn = drawn;
       this.wheelImpacts[i] = 0;
       this.impactCooldown[i] = Math.max(0, this.impactCooldown[i] - dt);
       if (w.contact && knock > this.tuning.wheelImpactSpeed && this.impactCooldown[i] === 0) {
