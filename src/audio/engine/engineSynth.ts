@@ -562,7 +562,8 @@ export class EngineSynth {
         }
       }
     } else if (rpm > T.limiterRpm && n.unit() < 0.5) a = T.pressure.compression;
-    else if (overrun && n.unit() < T.overrun.misfire) a = T.pressure.compression;
+    else if (overrun && n.unit() < T.overrun.misfire)
+      a = Math.max(T.pressure.compression, pressure * (T.overrun.cutLevel ?? 0));
     else if (overrun && n.unit() < T.overrun.popChance) {
       a = T.overrun.popGain;
       sharp = 0.55;
@@ -577,7 +578,9 @@ export class EngineSynth {
     // The clatter: sharp at idle and light load, a duller growl when it is working.
     if (T.commonRail && combustion && a > T.pressure.compression) {
       const C = T.commonRail;
-      const size = C.idle * idleness + (1 - idleness) * (C.light + (C.load - C.light) * clamp01(pressure));
+      const size =
+        (C.idle * idleness + (1 - idleness) * (C.light + (C.load - C.light) * clamp01(pressure))) *
+        Math.min(1, a / pressure);
       this.pilot = size * (0.5 + n.unit());
       this.mainIn = C.pilotDeg;
       this.mainSize = size * R.strength[cyl] * (0.65 + 0.7 * n.unit());
