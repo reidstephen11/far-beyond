@@ -103,8 +103,11 @@ export interface HudState {
   supplies: SuppliesHud | null;
   /** Gates on a gate trail: the next one to drive (0 before the first), and the lap so far. */
   gates: GateState | null;
-  /** A scored run: crawl-run penalty points, or a challenge's own short note in their place. */
-  run: { name: string; seconds: number; points: number; note?: string; tip?: string } | null;
+  /**
+   * A scored run: crawl-run penalty points, or a challenge's own short note in their place.
+   * `figure` replaces the clock where the score isn't a time.
+   */
+  run: { name: string; seconds: number; points: number; note?: string; tip?: string; figure?: string } | null;
   /** Camera heading (degrees, 0 = north). */
   heading: number;
   pois: CompassPoi[];
@@ -423,7 +426,7 @@ export class Hud {
     if (s.run) {
       setText(this.runEl.querySelector('strong')!, s.run.name);
       setText(this.runEl.querySelector('.run-tip')!, s.run.tip ?? '');
-      setText(this.runEl.querySelector('.crawl-run-time')!, clock(s.run.seconds));
+      setText(this.runEl.querySelector('.crawl-run-time')!, s.run.figure ?? clock(s.run.seconds));
       setText(
         this.runEl.querySelector('.crawl-run-points')!,
         s.run.note ?? (s.run.points === 0 ? 'clean' : `${s.run.points} pt${s.run.points === 1 ? '' : 's'}`),

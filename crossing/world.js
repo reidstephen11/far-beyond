@@ -3,6 +3,7 @@ import { expedition, country } from '../expeditions/route.js';
 import { landscape as openCountry } from '../flinders/land.js';
 import { landscape as riverCountry } from '../kimberley/land.js';
 import { landscape as saltCountry } from '../salt/land.js';
+import { landscape as hillCountry } from '../buckleys/land.js';
 import { branchShape, grassTuft, leafSpray } from './treeShapes.js';
 import { stream } from './fracture.js';
 import { stoneSkin } from './stoneSkin.js';
@@ -634,7 +635,11 @@ export function world(scene) {
     ...track,
     ready: forestFloor(scene.getObjectByName('ford terrain').material, keep),
   });
-  if (country) return ({ kimberley: riverCountry, salt: saltCountry }[country.id] ?? openCountry)(scene, sun);
+  if (country)
+    return ({ kimberley: riverCountry, salt: saltCountry, buckleys: hillCountry }[country.id] ?? openCountry)(
+      scene,
+      sun,
+    );
   if (expedition?.id === 'smoko') return floored(highCountry(scene, sun, canopy, stoneMap));
   if (expedition?.id === 'cruiser') return floored(cruiserPark(scene, sun, canopy, stoneMap), bareGround);
   // Nolan's Brook keeps its own clay walls.

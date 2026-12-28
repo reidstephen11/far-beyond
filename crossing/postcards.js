@@ -82,6 +82,13 @@ export const courses = {
     detail: 'Fast floodwater, then salt that will not hold you',
     pin: [61.75, 53.74], // Kati Thanda–Lake Eyre, 137.4 E, 28.4 S
   },
+  buckleys: {
+    name: 'Buckley’s Hill',
+    slug: 'buckleys',
+    region: 'VIC · Near the Grampians',
+    detail: 'Hill climb · How high can you get?',
+    pin: [70.4, 82.2], // 142.5 E, 37.2 S
+  },
   moab: {
     name: 'Moab',
     slug: 'moab',

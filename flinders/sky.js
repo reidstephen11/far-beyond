@@ -7,7 +7,7 @@ export const haze = new T.Color(0xc3cfdc);
 
 // The CC0 cloud photograph from the Moab track, turned to put its bright patch on our sun and
 // lowered towards the horizon. The colours run from deep blue to dusty gold.
-export function sky(scene) {
+export function sky(scene, toSun = sunward) {
   const map = new T.TextureLoader().load(import.meta.env.BASE_URL + 'moab/sky.jpg');
   map.colorSpace = T.SRGBColorSpace;
   map.wrapS = T.RepeatWrapping;
@@ -18,7 +18,7 @@ export function sky(scene) {
     depthWrite: false,
     uniforms: {
       clouds: { value: map },
-      sun: { value: sunward },
+      sun: { value: toSun },
       haze: { value: haze },
       grit: { value: grain() },
       time: { value: 0 },

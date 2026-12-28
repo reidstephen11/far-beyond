@@ -17,6 +17,7 @@ const ids = [
   'smoko',
   'cruiser',
   'salt',
+  'buckleys',
   'moab',
 ];
 const names = [
@@ -30,6 +31,7 @@ const names = [
   'Smoko Spur',
   'Cruiser Park',
   'Lake Reckoning',
+  'Buckley’s Hill',
   'Moab',
 ];
 const args = (p) => new URL(p.url()).searchParams;
@@ -64,6 +66,7 @@ async function expectSetup(p, id) {
       smoko: 'smoko',
       cruiser: 'cruiser',
       salt: 'salt',
+      buckleys: 'buckleys',
       moab: 'moab',
       flinders: 'flinders',
     }[id] ?? null,
@@ -105,6 +108,7 @@ try {
       'smoko',
       'cruiser',
       'salt',
+      'buckleys',
       'wire',
     ]) {
       const pin = await p.locator('[data-pin=' + id + ']').boundingBox();
@@ -166,7 +170,7 @@ try {
   assert.equal(args(p).get('start'), null);
   assert.match(await p.textContent('#vehicle'), /Wrangler/);
   assert.match(await p.getAttribute('#preview', 'src'), /glasshouse\/jeep.webp$/);
-  console.log('Touch, 66 pin selections, rotation, cancel and Jeep passed');
+  console.log('Touch, 72 pin selections, rotation, cancel and Jeep passed');
   await p.close();
 
   const keys = await create(false);
@@ -207,7 +211,7 @@ try {
   await press(14);
   await expectCard(keys, 'moab');
   await press(14);
-  await expectCard(keys, 'salt');
+  await expectCard(keys, 'buckleys');
   await press(15);
   await expectCard(keys, 'moab');
   await press(15);

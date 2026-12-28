@@ -40,13 +40,13 @@
 #garage.postcards:has(#glass[aria-pressed='true']) #preview {
   object-position: 32% 63%;
 }
-/* Telecom Hill needs its whole height, with the truck clear of the name below. */
-#garage.postcards:has(#cruiser[aria-pressed='true']) .photo {
+/* Telecom Hill and Buckley’s Hill need their whole height, with the truck clear of the name below. */
+#garage.postcards:has(:is(#cruiser, #buckleys)[aria-pressed='true']) .photo {
   inset: 0 0 35% 35%;
   mask-image: linear-gradient(90deg, transparent, black 32%), linear-gradient(black 80%, transparent);
   mask-composite: intersect;
 }
-#garage.postcards:has(#cruiser[aria-pressed='true']) #preview {
+#garage.postcards:has(:is(#cruiser, #buckleys)[aria-pressed='true']) #preview {
   object-position: 100% 100%;
 }
 #garage.postcards .print::after {
@@ -232,6 +232,9 @@
   object-position: 58% 42%;
   z-index: -2;
 }
+.postcard-row #buckleys img {
+  object-position: 74% 42%;
+}
 .postcard-row button::before {
   background: linear-gradient(0deg, #100d0bf5, #14100e96 38%, #14110f26 83%);
   z-index: -1;
@@ -313,11 +316,11 @@
     inset: 0 0 47%;
     mask-image: linear-gradient(black 76%, transparent);
   }
-  #garage.postcards:has(#cruiser[aria-pressed='true']) .photo {
+  #garage.postcards:has(:is(#cruiser, #buckleys)[aria-pressed='true']) .photo {
     inset: 0 0 60%;
     mask-image: linear-gradient(black 76%, transparent);
   }
-  #garage.postcards:has(#cruiser[aria-pressed='true']) #preview {
+  #garage.postcards:has(:is(#cruiser, #buckleys)[aria-pressed='true']) #preview {
     object-position: 66% 50%;
   }
   #garage.postcards:has(#glass[aria-pressed='true']) #preview {
@@ -439,6 +442,23 @@
   }
   #garage.postcards .postcard-row:has(button:nth-child(11)) button b {
     font-size: min(4vw, 2.6vh);
+  }
+}
+/* A twelfth fills the last place on a tall screen, so only the wide row changes. */
+@media (min-aspect-ratio: 9/8) {
+  .postcard-row:has(button:nth-child(12)) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.6vw;
+  }
+  #garage.postcards .postcard-row:has(button:nth-child(12)) button b {
+    font-size: min(1.18vw, 3.85vh);
+  }
+}
+/* The smallest phones on their side: use the margins so each card is still wide enough to tap. */
+@media (min-aspect-ratio: 9/8) and (max-width: 640px) {
+  .postcard-row:has(button:nth-child(12)) {
+    inset-inline: max(1.5vw, env(safe-area-inset-left)) max(1.5vw, env(safe-area-inset-right));
+    gap: 2px;
   }
 }
 /* Utah has its own inset in the space above the Kimberley. */

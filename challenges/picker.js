@@ -2,11 +2,20 @@ import { challenges, explain, requested, unavailable } from './challenge.js';
 
 import { returnTrip } from '../crossing/return.js';
 import { track, finish } from './track.js';
+import { heightScored } from './height.js';
 
 // Each row is a group on the wide layout. Portrait phones get one continuous list.
 const groups = [
-  ['Personal bests', 'Time breaks a tie', ['hutrun', 'clean', 'fumes', 'boat']],
-  ['Restrictions', 'Fastest to ' + finish, ['opendiffs', 'barehands', 'highrange']],
+  [
+    'Personal bests',
+    heightScored ? 'The highest point counts' : 'Time breaks a tie',
+    ['hutrun', 'clean', 'fumes', 'boat'],
+  ],
+  [
+    'Restrictions',
+    heightScored ? 'The highest point counts' : 'Fastest to ' + finish,
+    ['opendiffs', 'barehands', 'highrange'],
+  ],
   ['Breakdowns', 'The fault is there from the start', ['cv', 'leak', 'fan', 'alternator']],
 ];
 
@@ -45,7 +54,7 @@ export const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d
 
 // Keep the local name on the clock and in the records, with one name in every menu.
 export function challengeLabel(def, truck) {
-  return def.id === 'hutrun'
+  return def.id === 'hutrun' && def.score === 'time'
     ? ['Time trial', def.name + ' · Fastest to ' + (def.trip?.to ?? finish)]
     : [def.name, explain(def, truck, 'rule')];
 }
@@ -98,7 +107,8 @@ export function challengePicker({ garage, url, tv, vehicle, choose }) {
     const trip = returnTrip(url.searchParams);
     dialog.querySelector('header small').textContent =
       track + '   /   ' + name + (trip ? '   /   Reverse' : '');
-    dialog.querySelectorAll('section h3 span')[1].textContent = 'Fastest to ' + (trip?.to ?? finish);
+    if (!heightScored)
+      dialog.querySelectorAll('section h3 span')[1].textContent = 'Fastest to ' + (trip?.to ?? finish);
     for (const button of choices) {
       const id = button.dataset.run;
       const def = requested(url.searchParams, id);
@@ -107,7 +117,11 @@ export function challengePicker({ garage, url, tv, vehicle, choose }) {
       const [title, rule] = challengeLabel(def, truck);
       button.querySelector('b').textContent = title;
       button.disabled = !!unavailable({ def, vehicle: truck });
-      button.querySelector('small').textContent = button.disabled ? 'Unavailable in the ' + name : rule;
+      button.querySelector('small').textContent = button.disabled
+        ? heightScored
+          ? 'Not on this hill'
+          : 'Unavailable in the ' + name
+        : rule;
     }
     dialog.showModal();
     (dialog.querySelector('[aria-pressed="true"]:enabled') ?? choices[0]).focus();

@@ -7,6 +7,7 @@ import { tas } from '../tasmania/route.js';
 import { glass } from '../glasshouse/route.js';
 import { course, points, splits, splitName, wire, route as currentRoute, restart } from './track.js';
 import { fuelAllowances } from './fuel.js';
+import { heightScored, heightTracker, metres, needsFinish, scoreHeight } from './height.js';
 export { splits };
 
 const fuelRoute = expedition?.key ?? currentRoute;
@@ -43,7 +44,7 @@ const batteryMinutes = wire
 
 /** A restriction run: these controls refuse with the message given. Starts in high range, unlocked. */
 const restrict = (banned) => (c) => {
-  c.banned = banned;
+  c.banned = { ...c.banned, ...banned };
   const v = c.vehicle;
   if (banned.range && v.transfer.mode === '4L') v.toggleRange();
   for (const axle of ['front', 'rear']) if (banned[axle] && v.differentials[axle]) v.toggleDiff(axle);
@@ -215,7 +216,7 @@ export const challenges = {
     revised: () => wire,
     prepare(c) {
       c.leak = { wheel: 1, seconds: leakMinutes * 60 };
-      c.banned = { mend: 'Slow leak: no tyre repairs' };
+      c.banned = { ...c.banned, mend: 'Slow leak: no tyre repairs' };
     },
     over: (c) => (c.vehicle.condition.tyres[c.leak.wheel] <= 0 ? 'on the rim' : ''),
     note: (c) => 'tyre ' + Math.ceil(c.vehicle.condition.tyres[c.leak.wheel] * 100) + '%',
@@ -255,6 +256,9 @@ export const challenges = {
     note: (c) => 'battery ' + Math.ceil(c.battery * 100) + '%',
   },
 };
+// Buckley’s Hill has no finish, so the runs that make sense there are scored on height.
+if (heightScored) scoreHeight(challenges);
+
 /** Show the same fuel allowance in the garage and at the start. */
 export const explain = (def, vehicle, field = 'tip') =>
   def.rations ? def[field].replace('{fuel}', fuelAmount(def.rations[vehicle])) : def[field];
@@ -289,6 +293,7 @@ export function requested(params, id = params.get('challenge')) {
 export function unavailable({ room, climb, def, vehicle, route = currentRoute }) {
   if (room) return 'Challenges are solo';
   if (climb) return 'Challenges start at the beginning of the track';
+  if (def && needsFinish(def, route)) return def.name + ' isn’t run on Buckley’s Hill';
   const trucks = def?.trucksByRoute?.[route];
   if (trucks && !trucks[vehicle]) {
     const names = Object.values(trucks);
@@ -339,6 +344,13 @@ const scores = {
     round: (v) => Math.round(v * fuelScale) / fuelScale,
     text: (l) => fuelAmount(l) + ' left',
     delta: (d) => (Math.round(Math.abs(d) * fuelScale) === 0 ? 'level' : sign(d) + fuelAmount(Math.abs(d))),
+  },
+  height: {
+    value: (a, c) => c.high ?? 0,
+    lower: false,
+    round: (v) => Math.round(v * 10) / 10,
+    text: metres,
+    delta: (d) => sign(d) + metres(Math.abs(d)),
   },
 };
 export const scoring = (def) => scores[def.score];
@@ -398,6 +410,20 @@ export function tracker(def, vehicle, store, weather, style) {
         ? ' Stay in the crack past all three holes.'
         : ' Pass through the notch.'
       : '');
+  if (def.score === 'height')
+    return heightTracker({
+      def,
+      vehicle,
+      tip,
+      records: {
+        load: (mode) => loadBest(def, vehicle, store, course(), weather, style, mode),
+        save(best, mode) {
+          try {
+            store?.setItem(key(def, vehicle, course(), weather, style, mode), JSON.stringify(best));
+          } catch {}
+        },
+      },
+    });
   const trip = def.trip;
   const direction = trip ? -1 : 1;
   const gates = trip ? trip.points.slice(1) : splits.slice(0, -1);
