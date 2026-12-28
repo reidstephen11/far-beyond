@@ -1,3 +1,4 @@
+import { farLand } from '../crossing/farLand.js';
 import { tyreWater, tyreFoam, wheelUniforms, updateWheels } from '../crossing/tyreWater.js';
 import { grain } from '../tasmania/grain.js';
 import { lightRidge } from './light.js';
@@ -109,7 +110,7 @@ function valley(scene) {
    `,
         );
     };
-    scene.add(m);
+    scene.add(...farLand(m, 10));
   }
   const g = new T.PlaneGeometry(520, 470, 390, 350).rotateX(-Math.PI / 2).translate(55, 0, -456),
     p = g.attributes.position,
@@ -133,7 +134,8 @@ function valley(scene) {
     cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
-  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: !!scene.userData.weather })));
+  const floor = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: !!scene.userData.weather }));
+  scene.add(...farLand(floor, 8, 7));
   const trees = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 1),
     new T.MeshLambertMaterial({ fog: true }),

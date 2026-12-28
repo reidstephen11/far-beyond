@@ -224,7 +224,11 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       ),
     );
   }
-  const geometry = mergeGeometries(geos);
+  // Loose chips are more than half of the triangles. The TV draws them only near the camera, where they show.
+  const loose = globalThis.tvConvoy && geos.length > blocks.length ? geos.splice(blocks.length) : null;
+  const geometry = mergeGeometries(geos),
+    fragments = loose && mergeGeometries(loose);
+  if (loose) geos.push(...loose);
   for (const g of geos) g.dispose();
   for (const g of chips) g.dispose();
   if (!geometry) throw Error('Unable to batch the sandstone shelf');
@@ -310,8 +314,14 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
           : `
       if(${dry ? 'true' : 'stoneP.z < -209. && stoneP.z > -395.'}){
         vec2 st=vec2(stoneP.x+.54*stoneP.y,stoneP.z-.47*stoneP.y);
-        float grit=texture2D(map,st*.94).r;
-        float shade=texture2D(map,st*.39).b;
+        ${
+          globalThis.tvConvoy
+            ? `// The TV reads the picture once for both.
+        vec4 worn=texture2D(map,st*.66);
+        float grit=worn.r, shade=worn.b;`
+            : `float grit=texture2D(map,st*.94).r;
+        float shade=texture2D(map,st*.39).b;`
+        }
         diffuseColor.rgb *= clamp(.98+1.18*(grit-.67)+.84*(shade-.64),.51,1.45);
       }
       `
@@ -336,6 +346,13 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   scene.add(mesh);
+  if (fragments) {
+    const chippings = new T.Mesh(fragments, material);
+    chippings.name = 'loose chips';
+    chippings.receiveShadow = true;
+    Object.assign(chippings.userData, { section: 12, reach: 36 });
+    scene.add(chippings);
+  }
   return (c) => {
     if (lastCar !== c) {
       pixels.fill(0);
