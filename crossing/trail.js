@@ -22,7 +22,7 @@ const tints = fraser
     : expedition?.crust
       ? { mud: 0x4b3a30, earth: 0x7a4f38, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50, salt: 0xe6e3de }
       : expedition?.id === 'buckleys'
-        ? { mud: 0x5a3a20, earth: 0x8a5e38, stones: 0x8f867c, sand: 0xb07c4c, dust: 0xc79a6a }
+        ? { mud: 0x5a3a20, earth: 0x8a5e38, stones: 0x8f867c, sand: 0xd2ab72, dust: 0xc79a6a }
         : expedition?.open
           ? { mud: 0x4a2a1a, earth: 0x7a4326, stones: 0x8d7060, sand: 0xb5683a, dust: 0xb87a50 }
           : { mud: 0x3c2115, earth: 0x613620, stones: 0x7d5a42, sand: 0xa87a4c, dust: 0x9c7450 };

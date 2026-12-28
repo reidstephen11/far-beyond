@@ -1,7 +1,7 @@
 // Buckley’s Hill, a made-up hill climb in western Victoria. “You’ve got Buckley’s” means no chance at all.
 // The hill gets steeper all the way, and nothing is meant to reach the top. The score is how high you get.
 import { ground } from './grid.js';
-import { material, out, top } from './terrain.js';
+import { material, out, softnessAt, top } from './terrain.js';
 import { half, places, summit, yard } from './plan.js';
 import { rows, touching } from '../flinders/pads.js';
 
@@ -24,7 +24,7 @@ export const end = 1e6;
 export const run = {
   name: 'Hill climb',
   rule: 'Get as high as you can. Height is the score.',
-  tip: 'Take a run-up, then find a way up each ledge. None of them line up. Your highest point is your score.',
+  tip: 'Take a run-up and keep your speed. Steer for firm ground: sand drags, loose dirt spins. Your highest point is your score.',
   split: '',
 };
 /** Rope and recovery boards would get anything to the top. */
@@ -37,9 +37,9 @@ export const at = () => yard;
 export const stageAt = at,
   nearest = at;
 export const height = (x, s) => ground().height(x, s);
-export const softness = () => 0;
+export const softness = softnessAt;
 export const surface = material;
-export const contains = (x, s) => out(x, s) < 175;
+export const contains = (x, s) => out(x, s) < 185;
 export const creeks = [];
 export const creekDistance = () => 60;
 export const waterAt = () => null;

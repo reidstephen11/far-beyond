@@ -11,175 +11,126 @@ export const yard = {
   s: -88,
   stop: 10,
   heading: 0,
-  hint: 'Look for the ramps through each ledge. None of them line up, so pick the next one before you get there.',
+  hint: 'Build speed on the flat. Stay on the firm ground and look for where it goes next.',
 };
 export const places = [yard];
 
 /** How steep the hill is (rise over run) at each distance up it. It never eases until the very top. */
 export const grades = [
-  [-14, 0],
-  [0, 0.05],
-  [14, 0.24],
-  [34, 0.42],
-  [60, 0.58],
-  [84, 0.76],
-  [104, 0.95],
-  [122, 1.2],
-  [138, 1.55],
-  [148, 1.2],
-  [158, 0.12],
-  [176, -0.08],
+  [-24, 0],
+  [0, 0.06],
+  [20, 0.16],
+  [50, 0.27],
+  [80, 0.36],
+  [110, 0.45],
+  [145, 0.54],
+  [180, 0.65],
+  [205, 0.8],
+  [222, 1],
+  [236, 1.35],
+  [246, 1.8],
+  [254, 2],
+  [260, 1.4],
+  [268, 0.12],
+  [285, -0.08],
 ];
-export const summit = 156;
+export const summit = 266;
 /** Half the width of the bare face, before its ragged edge. */
-export const half = (s) => 29 - 0.05 * Math.max(0, s);
+export const half = (s) => 32 - 0.04 * Math.max(0, s);
 
 /**
- * Broken ledges cross the whole face. Each has a few ways up, set between the ways up the ledge below, so
- * every one of them leads on to two more and no straight line gets far.
- *   slab   a short, steep ramp of bare rock. The best grip.
- *   steps  three small rock steps. Slow, and hard on tyres.
- *   wash   a clay chute with a rut worn down the middle.
- *   scree  a long, gentle fan of loose stone. The least grip.
+ * Poor ground lies across the hill in rows, with a few firm ways through each. A way through one row leads
+ * to the middle of a poor patch in the next, so the fastest line keeps swinging from side to side.
+ *   sand   soft, and drags the speed out of a truck.
+ *   loose  loose dirt and small stones. Rolls easily, but the tyres spin.
+ *   chop   firm but bumpy. The tyres skip over it.
+ * Nothing here can stop a truck. It costs speed, and speed is what the steep part takes away.
  */
-const kinds = ['slab', 'wash', 'steps', 'scree'];
-/** How far down the hill from its ledge each way up begins, and half its width. */
-const shapes = { slab: [2.6, 1.9], steps: [2.9, 2.2], wash: [4.6, 2], scree: [6.4, 2.5] };
-const rows = [16, 27, 38.5, 50, 61, 72, 83, 94, 105, 116, 127];
-// Higher ledges are lower: up there the slope itself does the stopping.
-export const ledges = [];
+/** Where each row begins and how far it runs up the hill. They close up as the trucks slow down. */
+const spans = [
+  [18, 30],
+  [58, 30],
+  [104, 23],
+  [133, 20],
+  [158, 18],
+  [181, 16],
+  [201, 14],
+  [218, 12],
+];
+export const rows = [];
 {
-  const rnd = stream(7319);
-  rows.forEach((s, i) => {
-    const ways = [],
-      wide = half(s) - 3;
-    // Shuffled in fours, so no part of the hill gets all the easy ones.
-    let deck = [];
-    for (let x = -30 + (i % 2 ? 6 : 0) + 3 * (rnd() - 0.5); x < wide; x += 11.4 + 2.4 * (rnd() - 0.5)) {
-      if (!deck.length) deck = kinds.filter((k) => k !== 'scree' || i < 7).sort(() => rnd() - 0.5);
-      const kind = deck.pop(),
-        size = 0.9 + 0.25 * rnd();
-      if (x > -wide) ways.push({ x, kind, run: shapes[kind][0] * size, half: shapes[kind][1] * size });
-    }
-    ledges.push({ s, high: i < 6 ? 0.36 + 0.1 * i : 0.86 - 0.12 * (i - 6), lean: 0.5 * (rnd() - 0.5), ways });
+  const rnd = stream(5440366);
+  spans.forEach(([s, long], i) => {
+    const ways = [];
+    // The ways lean left in one row and right in the next, so a straight run always cuts across the poor ground.
+    for (let x = -40 + (i % 2 ? 5 : 0) + 2 * (rnd() - 0.5); x < 40; x += 12.5 + 2 * (rnd() - 0.5))
+      ways.push({ x, half: (i < 2 ? 1.6 : 1.25) + 0.6 * rnd(), drift: (i % 2 ? 1 : -1) * (5 + 3 * rnd()) });
+    // Mostly sand low down, where speed is there to be lost. Mostly loose dirt higher up, where grip runs out.
+    const patches = Array.from({ length: ways.length + 1 }, () => {
+      const pick = rnd();
+      return pick < 0.12 ? 'chop' : pick < 0.82 === i < 2 ? 'sand' : 'loose';
+    });
+    rows.push({ s, long, lean: 0.35 * (rnd() - 0.5), ways, patches });
   });
 }
 
+/** A spring keeps one seam of clay wet right across the hill. It is narrow at the `fords`: x, half width. */
+export const seam = {
+  s: 99,
+  lean: 0.16,
+  wide: 1.7,
+  fords: [
+    [-19, 2.4],
+    [-1, 2],
+    [15.5, 2.3],
+  ],
+};
+
 /**
- * Washed-out gullies. They wander across the face, split and join, so following one changes your line.
- * Each is a list of [x, s] going up the hill, then its width and depth.
+ * A few shallow ruts, worn by water and by everyone who tried before. They wander up the hill, so a wheel
+ * that drops into one is led off its line. Each is a list of [x, s] going up, then half its width and its depth.
  */
-export const gullies = [
+export const ruts = [
   {
     path: [
-      [-24, 7],
-      [-19, 24],
-      [-21, 40],
-      [-11, 58],
-      [-9, 76],
-      [-16, 97],
-    ],
-    wide: 1.1,
-    deep: 0.8,
-  },
-  {
-    path: [
-      [-21, 40],
-      [-24, 54],
-      [-20, 72],
-    ],
-    wide: 0.85,
-    deep: 0.55,
-  },
-  {
-    path: [
-      [-8, 5],
-      [-11, 18],
-      [-3, 33],
-      [-5, 48],
-    ],
-    wide: 0.9,
-    deep: 0.65,
-  },
-  {
-    path: [
-      [-3, 33],
-      [6, 47],
-      [4, 63],
-      [12, 80],
-      [9, 101],
-      [13, 121],
-    ],
-    wide: 1.2,
-    deep: 0.95,
-  },
-  {
-    path: [
-      [4, 63],
-      [-4, 78],
-      [-2, 96],
-    ],
-    wide: 0.95,
-    deep: 0.65,
-  },
-  {
-    path: [
-      [9, 8],
-      [6, 21],
-      [15, 36],
-      [19, 52],
-      [15, 66],
-    ],
-    wide: 1,
-    deep: 0.75,
-  },
-  {
-    path: [
-      [15, 36],
-      [8, 45],
+      [-13, 12],
+      [-9, 36],
+      [-14, 62],
+      [-10, 90],
+      [-15, 118],
     ],
     wide: 0.75,
-    deep: 0.45,
+    deep: 0.15,
   },
   {
     path: [
-      [23, 14],
-      [21, 31],
-      [25, 46],
+      [4, 24],
+      [8, 50],
+      [3, 78],
+      [6, 104],
     ],
-    wide: 0.85,
-    deep: 0.55,
+    wide: 0.8,
+    deep: 0.17,
   },
   {
     path: [
-      [19, 52],
-      [23, 70],
-      [18, 88],
-      [21, 108],
+      [19, 18],
+      [15, 46],
+      [20, 70],
+      [14, 98],
+      [17, 130],
     ],
-    wide: 1,
-    deep: 0.8,
+    wide: 0.7,
+    deep: 0.15,
+  },
+  {
+    path: [
+      [-3, 88],
+      [-6, 112],
+      [0, 140],
+      [-3, 166],
+    ],
+    wide: 0.8,
+    deep: 0.24,
   },
 ];
-/** Blocks set by hand, where a straight run would otherwise get too far: x, s, radius. */
-export const blocks = [
-  [9.4, 44.5, 0.75],
-  [0.4, 33.2, 0.7],
-  [17.2, 55, 0.7],
-  [23.2, 57, 0.8],
-  [-21.4, 60.5, 0.8],
-];
-/** Holes dug by everyone who tried before: x, s, radius, depth. */
-export const holes = [];
-{
-  const rnd = stream(911);
-  for (const { s, ways } of ledges)
-    for (const way of ways)
-      if (rnd() < 0.55)
-        holes.push([
-          way.x + 2.6 * (rnd() - 0.5),
-          s - way.run - 1.2 - 1.6 * rnd(),
-          0.8 + 0.5 * rnd(),
-          0.25 + 0.3 * rnd(),
-        ]);
-}

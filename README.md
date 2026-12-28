@@ -391,15 +391,15 @@ Check the ground, crossings, starting places, scores, and how the salt and the c
 
 ## Buckley’s Hill · How high can you get?
 
-[Take a run at it](https://reidstephen11.github.io/far-beyond/?track=buckleys). A made-up hill climb in western Victoria that gets steeper all the way, from a gentle start to steeper than any tyre can hold. Nothing is meant to reach the top, 116 m up. The score is your highest point, in free play as well as in the hill climb, and it is kept for each truck. There is a 75 m run-up. Back down for another go whenever you like: a run ends only when you roll or start again.
+[Take a run at it](https://reidstephen11.github.io/far-beyond/?track=buckleys). A made-up hill climb in western Victoria that gets steeper all the way, from a gentle start to steeper than any tyre can hold. Nothing is meant to reach the top, 166 m up. The score is your highest point, in free play as well as in the hill climb, and it is kept for each truck. There is a 75 m run-up. Back down for another go whenever you like: a run ends only when you roll or start again.
 
-Broken ledges cross the whole face. Each has a few ways up, and none line up with the ones below, so a straight run doesn't get far. Read the surface: pale rock grips best, then brown dirt, then orange clay, then dry grass. Grey loose stone slides. Boards up both sides give the height every 10 m.
+The hill is smooth and open, with no rocks or ledges to stop you. Speed carries you up and the angle ends the run. Yellow sand drags the speed out of a truck, loose stony dirt spins the tyres, and a seam of mud crosses the hill about 25 m up, narrow in three places. Brown dirt, orange clay and pale rock grip best. The firm ways through lean left, then right, so a straight run always cuts across poor ground. A few shallow ruts lead a wheel off its line. Boards up both sides give the height every 10 m.
 
 A gold flag stands on the exact spot of the highest climb by any truck, and a blue one on the best by the truck you are driving. When one run holds both, they fly from the same pole.
 
 Winches and recovery boards don't work here, in any mode, because a rope would get anything to the top. The boat, open diffs, high range and broken CV challenges are scored on height too. The other challenges need a finish or a winch, so they aren't offered.
 
-The layout is in `buckleys/plan.js`: `grades` is how steep the hill is, `ledges` holds the ways up and `blocks` the boulders set by hand. The surfaces are in `buckleys/terrain.js`, and scoring is in `challenges/height.js`. Check the ground, the scoring, the flags and a spread of drives with `node_modules/.bin/vite-node checks/buckleys.mjs`. Steve judges the difficulty.
+The layout is in `buckleys/plan.js`: `grades` is how steep the hill is, `rows` holds the poor ground and the firm ways through it, `seam` the mud and `ruts` the ruts. The surfaces are in `buckleys/terrain.js`, and scoring is in `challenges/height.js`. Check the ground, the scoring, the flags and a spread of drives with `node_modules/.bin/vite-node checks/buckleys.mjs`. Steve judges the difficulty.
 
 ## The Kimberley · Pentecost River
 
