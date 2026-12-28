@@ -131,10 +131,15 @@ const SHOWN_SPEED = 3;
 const SHOWN_JUMP = 0.035;
 const SHOWN_HOLD = 4;
 /**
- * The drawn wheel then moves there at this speed (m/s) instead of jumping in one frame. The limit
- * lifts as the truck speeds up, and is gone at SHOWN_SPEED.
+ * How fast the drawn wheel may move up or down over the ground (m/s): DRAWN_SPEED standing still, and
+ * DRAWN_ROLLING more for each m/s the truck makes headway, with no limit from SHOWN_SPEED. A truck
+ * hung up and rocking makes none, however hard it rocks. There the tyre's foothold can switch between
+ * a rock and the ground beside it, and the wheel jumped 15 cm while the body hardly moved.
  */
-const DRAWN_SPEED = 2;
+const DRAWN_SPEED = 0.4;
+const DRAWN_ROLLING = 1;
+/** Seconds of driving that count as headway, so that rocking back and forth cancels out. */
+const HEADWAY_TIME = 0.5;
 
 /** Seconds for an anti-roll bar to let go when a wheel lifts, or take hold when it lands. */
 const BAR_EASE = 0.15;
@@ -373,6 +378,10 @@ export class Vehicle {
   /** Per axle, how much of the anti-roll bar's push is on (0..1), and that push while both wheels stand (m). */
   private readonly barHold = [1, 1];
   private readonly barShift = [0, 0];
+  /** The truck's speed, averaged over HEADWAY_TIME (m/s). */
+  private headway = 0;
+  /** Where each wheel is mounted on the body, a step ago (world). */
+  private readonly mounts = [v3(), v3(), v3(), v3()];
   /** Per wheel, steps the suspension has stayed more than SHOWN_JUMP to one side of `shown`, and that side. */
   private readonly shownAway = [0, 0, 0, 0];
   private readonly shownSide = [0, 0, 0, 0];
@@ -765,6 +774,7 @@ export class Vehicle {
     // Settling onto the ground after a teleport isn't a hit.
     this.impactCooldown.fill(0.5);
     this.shownStale = true;
+    this.headway = 0;
     this.drivetrain.gear = 0;
     this.drivetrain.wheelSlip = 0;
     this.body.setBodyType(this.physics.R.RigidBodyType.Dynamic, true);
@@ -2038,6 +2048,14 @@ export class Vehicle {
     const right = rotate(q, 1, 0, 0, this.tmpRight);
     const up = rotate(q, 0, 1, 0, this.tmpUp);
     const pos = this.body.translation();
+    this.headway += (this.speed - this.headway) * Math.min(1, dt / HEADWAY_TIME);
+    // Neither rocking on the spot nor the moment a rolling truck turns back counts as headway.
+    const pace = Math.min(Math.abs(this.headway), Math.abs(this.speed));
+    // How far the drawn wheel may move over the ground this step (m).
+    const most =
+      this.shownStale || pace >= SHOWN_SPEED
+        ? Infinity
+        : ((DRAWN_SPEED + DRAWN_ROLLING * pace) * dt) / (1 - (pace / SHOWN_SPEED) ** 2);
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
       const wasContact = w.contact;
@@ -2045,8 +2063,11 @@ export class Vehicle {
       const susp = c.wheelSuspensionLength(i) ?? w.suspension;
       w.compression = (w.suspension - susp) / dt;
       w.suspension = susp;
-      const away = susp - w.shown;
-      let shown = susp;
+      // Resting on a rock, though it carries nothing there (see `WheelContacts.touch`).
+      const stop = this.tuning.suspensionRestLength - this.tuning.suspensionTravel;
+      const seen = Math.min(susp, Math.max(stop, this.wheelContacts.touch[i]));
+      const away = seen - w.shown;
+      let shown = seen;
       if (this.shownStale || Math.abs(this.speed) >= SHOWN_SPEED || Math.abs(away) <= SHOWN_JUMP)
         this.shownAway[i] = 0;
       else {
@@ -2058,9 +2079,18 @@ export class Vehicle {
       }
       const knock = this.shownStale ? 0 : (w.shown - shown) / dt;
       w.shown = shown;
-      const pace = Math.abs(this.speed) / SHOWN_SPEED;
-      const most = this.shownStale || pace >= 1 ? Infinity : (DRAWN_SPEED * dt) / (1 - pace);
-      const drawn = w.drawn + Math.max(-most, Math.min(most, shown - w.drawn));
+      // The body is free to move over a wheel that stays put, and to carry a hanging wheel with it.
+      const hub = this.tuning.wheels[i];
+      const m = rotate(q, hub.x, hub.y, hub.z);
+      const last = this.mounts[i];
+      const rose =
+        (pos.x + m.x - last.x) * up.x + (pos.y + m.y - last.y) * up.y + (pos.z + m.z - last.z) * up.z;
+      last.x = pos.x + m.x;
+      last.y = pos.y + m.y;
+      last.z = pos.z + m.z;
+      const low = w.drawn + Math.min(0, rose) - most;
+      const high = w.drawn + Math.max(0, rose) + most;
+      const drawn = Math.max(low, Math.min(high, shown));
       w.prevDrawn = this.shownStale ? drawn : w.drawn;
       w.drawn = drawn;
       this.wheelImpacts[i] = 0;

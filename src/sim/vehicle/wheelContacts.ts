@@ -76,6 +76,13 @@ export class WheelContacts {
   readonly wallRise = new Float32Array(4);
   /** Per wheel, this step: how far the ground at the tyre's edges stands above the ground under its hub (m). */
   readonly wallFloor = new Float32Array(4);
+  /**
+   * Per wheel, the suspension length at which the tyre would rest on whatever is under any part of it
+   * (Infinity: nothing). A wheel whose hub is over a drop carries no load, even with a rock under the
+   * rest of the tyre. It must still be drawn on that rock, not sinking through it and popping back up
+   * when the hub finds ground again.
+   */
+  readonly touch = [Infinity, Infinity, Infinity, Infinity];
   private readonly ray: RAPIER.Ray;
   private readonly local = v3();
   private readonly samples: { offset: number; rise: number }[];
@@ -212,6 +219,8 @@ export class WheelContacts {
           }
         }
       }
+      let touch = held;
+      let overDrop = false;
       for (const sample of this.samples) {
         rotate(
           q,
@@ -234,7 +243,7 @@ export class WheelContacts {
         );
         // Extend a grounded wheel's contact patch; a hub over a deep drop must still
         // lose support rather than reaching sideways across the void to the far lip.
-        if (sample.offset === 0 && !hit) break;
+        if (sample.offset === 0 && !hit) overDrop = true;
         // Ground under the hub just beyond reach is no drop, but it carries nothing either.
         if (hit && hit.timeOfImpact > reach) continue;
         // Near-vertical faces belong to the solid bump stops, not suspension support.
@@ -243,6 +252,8 @@ export class WheelContacts {
           continue;
         }
         const length = hit.timeOfImpact - t.wheelRadius;
+        touch = Math.min(touch, length);
+        if (overDrop) continue;
         if (length < bestLength - 0.001) {
           bestLength = length;
           offset = sample.offset;
@@ -269,6 +280,7 @@ export class WheelContacts {
       const clear = steep - 0.001 - (reach - t.wheelRadius);
       if (grounded[i] === false && bestLength === Infinity && clear > 0)
         controller.setWheelRadius(i, Math.min(clear, controller.wheelRadius(i) ?? t.wheelRadius));
+      this.touch[i] = touch;
       // The wall check: from well above the wheel, so the rays come down onto the far edge of
       // a hole even when the car has tipped into it and the hub is below that edge. Ground at
       // the tyre's leading edge higher than the tyre's bottom by WALL_STEP radii is a wall.
