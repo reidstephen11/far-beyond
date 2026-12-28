@@ -37,7 +37,7 @@ function matches(geometry, full, what) {
     }
 }
 /** A stand-in for the graphics chip's copy, brought up to date the way Three does it. */
-function upload(copy, geometry, what) {
+function upload(copy, geometry, what, partWay = false) {
   for (const [name, attribute] of Object.entries({ ...geometry.attributes, index: geometry.index })) {
     const { array, version, updateRanges } = attribute;
     const held = copy[name];
@@ -49,7 +49,8 @@ function upload(copy, geometry, what) {
       held.version = version;
     }
     attribute.clearUpdateRanges();
-    if (copy[name].array.some((v, i) => v !== array[i])) assert.fail(`${what}: ${name} was not sent in full`);
+    if (!partWay && copy[name].array.some((v, i) => v !== array[i]))
+      assert.fail(`${what}: ${name} was not sent in full`);
   }
 }
 const used = (index) => new Set(index.array).size;
@@ -104,6 +105,28 @@ for (const [id, { tuning }] of Object.entries(vehicles)) {
   check('repaired and dented again');
   model.repaint('#8a3324');
   check('repainted with a dent');
+  // Worked out a little in each frame, as the game does. A deeper dent and a new one arrive on the way.
+  const deeper = { ...third, depth: 0.27 },
+    { position, normal, bodyMark } = body.attributes;
+  const spread = (dents, frames) => {
+    for (let n = 0; n < frames; n++) {
+      model.applyCondition({ dirt: muddy, mudShare: 0.4, dents }, 0);
+      // Until it's done, what is drawn stays as it was.
+      upload(copy, body, id + ' part way', true);
+    }
+  };
+  spread([third, second], 3);
+  spread([deeper, second, scuff], 6000);
+  const shown = [position, normal, bodyMark].map(({ array }) => array.slice());
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [] });
+  model.applyCondition({ dirt: muddy, mudShare: 0.4, dents: [deeper, second, scuff] });
+  [position, normal, bodyMark].forEach(({ array }, i) =>
+    assert.ok(
+      array.every((v, k) => v === shown[i][k]),
+      id + ' ends up the same',
+    ),
+  );
+  check('dented over many frames');
   model.applyCondition({ dirt: clean, mudShare: 0, dents: [] });
   check('repaired');
   console.log(
