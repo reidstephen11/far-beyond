@@ -42,7 +42,28 @@ const bonnetEdge = (x: number) => 0.513 - 0.014 * x * x;
 const FOOT = 0.276;
 /** Where the bonnet's side gap meets the lamps, between the headlamp and the indicator. */
 const CORNER = 0.735;
-const GRILLE = { half: 0.428, top: 0.503, depth: 0.188 };
+const GRILLE = { half: 0.412, top: 0.503, depth: 0.188 };
+/**
+ * The grille opening from its top corner to the middle of its bottom edge: half width, then depth,
+ * as shares of the whole. Measured from photos: straight sides that lean in, a tight lower corner
+ * and a nearly flat bottom.
+ */
+const opening = new T.CatmullRomCurve3(
+  [
+    [1, 0],
+    [0.957, 0.23],
+    [0.914, 0.46],
+    [0.876, 0.65],
+    [0.825, 0.79],
+    [0.73, 0.888],
+    [0.57, 0.944],
+    [0.36, 0.98],
+    [0.16, 0.996],
+    [0, 1],
+  ].map(([x, y]) => v(x, y, 0)),
+  false,
+  'centripetal',
+).getPoints(120);
 /** Height of the bar across the grille, and of the name on it. */
 const BAR = 0.414;
 
@@ -341,15 +362,29 @@ function lamps(b: Builder, s: number, surface: Surface, corner: number, { rubber
 
 /** Black grille in a painted U, with a painted bar and the maker's name across the middle. */
 function grille(b: Builder, { white, rubber, bright }: Paints) {
-  const steps = 32;
+  const steps = 36;
+  const half = Array.from({ length: steps / 2 + 1 }, (_, i) => {
+    const { x, y } = opening[Math.round((i * (opening.length - 1)) / (steps / 2))];
+    return new T.Vector2(-x * GRILLE.half, -y * GRILLE.depth);
+  });
+  const edge = [
+    ...half,
+    ...half
+      .slice(0, -1)
+      .reverse()
+      .map(({ x, y }) => new T.Vector2(-x, y)),
+  ];
   /** The U at a given size: 0 is the opening, and `grow` moves it outwards. */
   const arch = (grow: number, raise: number, sink = 0) =>
-    Array.from({ length: steps + 1 }, (_, i) => {
-      const a = (Math.PI * i) / steps,
-        c = Math.cos(a);
-      const x = -Math.sign(c) * Math.abs(c) ** 0.8 * (GRILLE.half + grow);
-      const y = GRILLE.top - Math.sin(a) ** 0.8 * (GRILLE.depth + grow);
-      const p = onNose(x, y);
+    edge.map(({ x, y }, i) => {
+      const before = edge[Math.max(0, i - 1)],
+        after = edge[Math.min(steps, i + 1)];
+      const run = after.clone().sub(before).normalize();
+      // The two ends stay level with the bonnet.
+      const p = onNose(
+        x + (i % steps ? run.y : -Math.sign(steps / 2 - i)) * grow,
+        GRILLE.top + y - (i % steps ? run.x * grow : 0),
+      );
       p.z += sink - raise;
       return p;
     });
@@ -358,7 +393,7 @@ function grille(b: Builder, { white, rubber, bright }: Paints) {
     foot = arch(0.031, 0);
   // Fill between the U and the panels beside the lamps.
   const outer = foot.map((p, i) => {
-    const a = (Math.PI * i) / steps;
+    const a = Math.atan2(-edge[i].y / GRILLE.depth, -edge[i].x / GRILLE.half);
     const k = 0.5 / Math.max(Math.abs(Math.cos(a)), Math.sin(a) * 1.6);
     const x = T.MathUtils.clamp(-Math.cos(a) * k, -0.5, 0.5);
     const deep = Math.min(1, (Math.sin(a) * k) / 0.3);
@@ -386,7 +421,8 @@ function grille(b: Builder, { white, rubber, bright }: Paints) {
   // The black recess: its walls, its back and the bar under the bonnet.
   const deepU = arch(-0.012, 0, 0.055);
   press(b, [mouth, deepU], v(0, 1, 0), rubber, M.Rubber);
-  face(b, deepU.slice(), ahead, rubber, M.Rubber);
+  const middle = steps / 2;
+  press(b, [deepU.slice(0, middle + 1), deepU.slice(middle).reverse()], ahead, rubber, M.Rubber);
   b.chain(arch(-0.004, 0.002), 0.005, rubber, M.Rubber, Z.Front);
   const header = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((x) => x * GRILLE.half);
   press(
@@ -401,8 +437,8 @@ function grille(b: Builder, { white, rubber, bright }: Paints) {
     blade = new T.Color('#363d45');
   /** Half the opening's width at a height. */
   const reach = (y: number) => {
-    const deep = T.MathUtils.clamp((GRILLE.top - y) / GRILLE.depth, 0, 1);
-    return GRILLE.half * Math.sqrt(1 - Math.min(1, deep ** 1.25) ** 2) ** 0.8;
+    const deep = (GRILLE.top - y) / GRILLE.depth;
+    return GRILLE.half * opening.find((p) => p.y >= deep)!.x;
   };
   // A dark strip behind the name, with finer blades set back above and below it.
   for (const [y, size, set] of [
