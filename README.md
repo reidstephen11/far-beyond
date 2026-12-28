@@ -395,7 +395,7 @@ Check the ground, crossings, starting places, scores, and how the salt and the c
 
 The hill is one bare slope of orange clay, with no rocks or ledges to stop you. Speed carries you up and the angle ends the run. Rain has cut washouts down it. They start as thin rills near the top, then join, widen and deepen on the way down. Their sides are rounded, so you can cross them anywhere, but the loose dirt along the bottom drags at the wheels and lets them spin. The packed ridges between them grip best. The ridges wander, narrow and end, so there are many ways up and a straight run always crosses loose dirt. Wheel tracks show where others have tried. Boards up both sides give the height every 10 m.
 
-A gold flag stands on the exact spot of the highest climb by any truck, and a blue one on the best by the truck you are driving. When one run holds both, they fly from the same pole.
+A yellow flag stands on the exact spot of the highest climb by any truck, and a blue one on the best by the truck you are driving. Each has its height written on it. They are drawn larger from far away, so you can see them from the yard. When one run holds both, they fly from the same pole.
 
 Winches and recovery boards don't work here, in any mode, because a rope would get anything to the top. The boat, open diffs, high range and broken CV challenges are scored on height too. The other challenges need a finish or a winch, so they aren't offered.
 
