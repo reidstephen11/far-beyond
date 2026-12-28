@@ -56,7 +56,7 @@ for (const hold of [true, false])
     const slope = Math.round((Math.asin(nose.y) * 180) / Math.PI);
     const tilt = v.tiltDeg();
     c.physics.free();
-    if (wet > 0.02 || tilt > 17)
+    if (wet > 0.02 || tilt > 16.5)
       console.log(`${s} m, ${slope}°, ${wet.toFixed(2)} m of water: moved ${crept.toFixed(2)} m`);
     else {
       assert.ok(

@@ -35,6 +35,21 @@ export const WALL_SPEED = 3;
  * and hanging every other step as the body rose and settled a millimetre or two.
  */
 export const DROP_MARGIN = 0.05;
+/**
+ * A tyre keeps the foothold it stands on until the wheel has moved this far (m). A few rays can't
+ * see all of a tyre: on the edge of a rock, a truck rocking by a millimetre lost the foothold and
+ * found it again, and each time the suspension jumped, which rocked the truck. The wheel then
+ * bounced for as long as the truck stood there. Rolling on, it finds new footholds as always.
+ */
+export const HOLD_DISTANCE = 0.05;
+/**
+ * Within this distance (m) the wheel is as good as still, and another part of the tyre must stand
+ * HOLD_BETTER higher (m) to take over. Beyond it the held foothold only counts where the rest of the
+ * tyre would drop by more than HOLD_DROP (m), so a wheel rolling over even ground is left alone.
+ */
+const HOLD_STILL = 0.01;
+const HOLD_BETTER = 0.01;
+const HOLD_DROP = 0.02;
 /** The sides of a tyre a wall can stand on (bits). */
 export const WallSide = { Ahead: 1, Behind: 2, Right: 4, Left: 8 } as const;
 
@@ -64,6 +79,18 @@ export class WheelContacts {
   private readonly ray: RAPIER.Ray;
   private readonly local = v3();
   private readonly samples: { offset: number; rise: number }[];
+  /** Per wheel, the foothold it stands on, and where the wheel was when it found it (world). */
+  private readonly holds = Array.from({ length: 4 }, () => ({
+    on: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    fromX: 0,
+    fromZ: 0,
+  }));
+  private readonly mount = v3();
+  private readonly toHold = v3();
+  private readonly foot = v3();
   /** Where the wall check looks: each side of the tyre, along its rolling direction or its axle, and how far out (m). */
   private readonly wallSamples: { side: number; along: number; across: number }[];
 
@@ -119,6 +146,8 @@ export class WheelContacts {
       let bestLength = Infinity;
       let offset = 0;
       let rise = 0;
+      // How far below the hub's mounting point a near-vertical face is, if one is there.
+      let steep = 0;
       const reach = (controller.wheelSuspensionRestLength(i) ?? t.suspensionRestLength) + t.wheelRadius;
       // The wall check measures from where the tyre is now: hanging in a hole, or lifted by
       // the footprint onto the ledge it is climbing.
@@ -126,6 +155,63 @@ export class WheelContacts {
       const wallStep = (grounded[i] === false ? WALL_STEP_HANGING : WALL_STEP) * t.wheelRadius;
       // The hub's own ray looks a little further for a standing tyre (DROP_MARGIN).
       const hubReach = reach + (grounded[i] === false ? 0 : DROP_MARGIN * t.wheelRadius);
+      const mount = rotate(q, contactX, w.y, w.z, this.mount);
+      mount.x += p.x;
+      mount.y += p.y;
+      mount.z += p.z;
+      let across = 0;
+      const foot = this.foot;
+      const hold = this.holds[i];
+      // The suspension length on the held foothold, and where on the tyre that is.
+      let held = Infinity;
+      let heldAlong = 0;
+      let heldAcross = 0;
+      let heldRise = 0;
+      let moved = 0;
+      if (hold.on) {
+        // Where the foothold is under the tyre now, along its rolling direction and across it.
+        const h = this.toHold;
+        h.x = hold.x - mount.x;
+        h.y = hold.y - mount.y;
+        h.z = hold.z - mount.z;
+        const along = dot(h, rotate(q, sx, 0, sz, this.local));
+        const aside = dot(h, rotate(q, sz, 0, -sx, this.local));
+        const share = along / t.wheelRadius;
+        moved = Math.hypot(mount.x - hold.fromX, mount.z - hold.fromZ);
+        if (
+          grounded[i] !== false &&
+          moved < HOLD_DISTANCE &&
+          Math.abs(share) <= 0.97 &&
+          Math.abs(aside) < HOLD_DISTANCE
+        ) {
+          const up = t.wheelRadius * (1 - Math.sqrt(1 - share * share));
+          rotate(
+            q,
+            contactX + sx * along + sz * aside,
+            w.y + up,
+            w.z + sz * along - sx * aside,
+            this.ray.origin,
+          );
+          this.ray.origin.x += p.x;
+          this.ray.origin.y += p.y;
+          this.ray.origin.z += p.z;
+          const hit = this.physics.world.castRayAndGetNormal(
+            this.ray,
+            reach,
+            true,
+            this.physics.R.QueryFilterFlags.EXCLUDE_SENSORS,
+            filter,
+            undefined,
+            body,
+          );
+          if (hit && dot(hit.normal, this.ray.dir) <= -0.65) {
+            held = hit.timeOfImpact - t.wheelRadius;
+            heldAlong = along;
+            heldAcross = aside;
+            heldRise = up;
+          }
+        }
+      }
       for (const sample of this.samples) {
         rotate(
           q,
@@ -152,14 +238,37 @@ export class WheelContacts {
         // Ground under the hub just beyond reach is no drop, but it carries nothing either.
         if (hit && hit.timeOfImpact > reach) continue;
         // Near-vertical faces belong to the solid bump stops, not suspension support.
-        if (!hit || dot(hit.normal, this.ray.dir) > -0.65) continue;
+        if (!hit || dot(hit.normal, this.ray.dir) > -0.65) {
+          if (hit && sample.offset === 0) steep = hit.timeOfImpact;
+          continue;
+        }
         const length = hit.timeOfImpact - t.wheelRadius;
         if (length < bestLength - 0.001) {
           bestLength = length;
           offset = sample.offset;
           rise = sample.rise;
+          foot.x = this.ray.origin.x + this.ray.dir.x * hit.timeOfImpact;
+          foot.y = this.ray.origin.y + this.ray.dir.y * hit.timeOfImpact;
+          foot.z = this.ray.origin.z + this.ray.dir.z * hit.timeOfImpact;
         }
       }
+      if (held < bestLength + (moved < HOLD_STILL ? HOLD_BETTER : -HOLD_DROP)) {
+        offset = heldAlong;
+        across = heldAcross;
+        rise = heldRise;
+      } else {
+        hold.on = bestLength < Infinity;
+        hold.x = foot.x;
+        hold.y = foot.y;
+        hold.z = foot.z;
+        hold.fromX = mount.x;
+        hold.fromZ = mount.z;
+      }
+      // A wheel hanging beside such a face doesn't land on it. It used to be thrown off it at several
+      // times the truck's weight, then swing back, over and over. Leave the tyre just short of it.
+      const clear = steep - 0.001 - (reach - t.wheelRadius);
+      if (grounded[i] === false && bestLength === Infinity && clear > 0)
+        controller.setWheelRadius(i, Math.min(clear, controller.wheelRadius(i) ?? t.wheelRadius));
       // The wall check: from well above the wheel, so the rays come down onto the far edge of
       // a hole even when the car has tipped into it and the hub is below that edge. Ground at
       // the tyre's leading edge higher than the tyre's bottom by WALL_STEP radii is a wall.
@@ -217,9 +326,9 @@ export class WheelContacts {
       // a pothole, not running past a boulder that the bump stops already keep it off.
       if (!(this.walls[i] & (WallSide.Ahead | WallSide.Behind))) this.walls[i] = 0;
       // The profile rise keeps suspension length measured at the hub rather than the sample.
-      this.local.x = contactX + sx * offset;
+      this.local.x = contactX + sx * offset + sz * across;
       this.local.y = w.y + rise;
-      this.local.z = w.z + sz * offset;
+      this.local.z = w.z + sz * offset - sx * across;
       controller.setWheelChassisConnectionPointCs(i, this.local);
     }
   }
