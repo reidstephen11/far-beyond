@@ -147,7 +147,7 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
   if (!dry) bedShade(terrain, blocks);
   obstacles.push(...summit);
   blocks.push(...summit);
-  const chips = [1, 3, 5, 7].map(shard);
+  const chips = [1, 3, 5, 7].map((seed) => shard(seed));
   const geos = blocks.map((b) => tint(outcrop(b), b.tone, b, dry));
   if (!dry) {
     const cobbles = mergeGeometries(geos.filter((g, i) => blocks[i].bed));
@@ -224,8 +224,10 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
       ),
     );
   }
-  // Loose chips are more than half of the triangles. The TV draws them only near the camera, where they show.
-  const loose = globalThis.tvConvoy && geos.length > blocks.length ? geos.splice(blocks.length) : null;
+  // Loose chips are more than half of the triangles. Draw them only near the camera, where they show.
+  const tv = !!globalThis.tvConvoy,
+    phone = !tv && globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const loose = !phone && geos.length > blocks.length ? geos.splice(blocks.length) : null;
   const geometry = mergeGeometries(geos),
     fragments = loose && mergeGeometries(loose);
   if (loose) geos.push(...loose);
@@ -350,7 +352,8 @@ export function addSandstone(scene, obstacles, terrain, summit = [], flakes = []
     const chippings = new T.Mesh(fragments, material);
     chippings.name = 'loose chips';
     chippings.receiveShadow = true;
-    Object.assign(chippings.userData, { section: 12, reach: 36 });
+    chippings.castShadow = !tv;
+    Object.assign(chippings.userData, { section: 12, reach: tv ? 36 : 90, hides: true });
     scene.add(chippings);
   }
   return (c) => {

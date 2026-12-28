@@ -72,6 +72,28 @@ function glassHit(
   return { centre, side, hole, width: 0.44 + d.depth * 1.45 };
 }
 
+/** Send only the parts of a list that a hit changed to the graphics chip. `changed` has one entry for
+ * each `size` numbers. A new dent once sent the whole truck again, about 12 MB, and the picture stopped. */
+function send(attribute: T.BufferAttribute, changed: Uint8Array, size: number) {
+  // Sending a short unchanged stretch costs less than starting another part.
+  const gap = 768;
+  let start = -1,
+    end = -1;
+  const add = () => {
+    if (start >= 0) attribute.addUpdateRange(start * size, (end - start) * size);
+  };
+  for (let i = changed.indexOf(1); i >= 0; i = changed.indexOf(1, i + 1)) {
+    if (start < 0 || i - end > gap) {
+      add();
+      start = i;
+    }
+    end = i + 1;
+  }
+  if (start < 0) return;
+  add();
+  attribute.needsUpdate = true;
+}
+
 /** Body positions, normals and marks are rebuilt only on a hit or a retry.
  * Keep the original coordinates so folding one panel cannot tear its seams. */
 export class BodyDamage {
@@ -137,13 +159,18 @@ export class BodyDamage {
           array[own + 1] === array[other + 1] &&
           array[own + 2] === array[other + 2],
       );
+    const sent = new Uint8Array(out.length);
     for (let i = 0; i < out.length; i++) {
       const own = full[i],
         other = match[i];
-      if (own !== other && (touched[own] || touched[other])) out[i] = same(own * 3, other * 3) ? other : own;
+      if (own === other || !(touched[own] || touched[other])) continue;
+      const corner = same(own * 3, other * 3) ? other : own;
+      if (out[i] === corner) continue;
+      out[i] = corner;
+      sent[i] = 1;
     }
     touched.fill(0);
-    drawn.needsUpdate = true;
+    send(drawn, sent, 1);
   }
 
   apply(dents: readonly Dent[]) {
@@ -171,10 +198,11 @@ export class BodyDamage {
       }
     }
     for (const d of pending) this.strike(d, d.depth > 0);
-    this.mark.needsUpdate = true;
+    send(this.mark, this.touched, 3);
     if (changedShape) {
       if (dents.some((d) => d.depth > 0)) this.bendNormals();
-      pos.needsUpdate = normal.needsUpdate = true;
+      send(pos, this.touched, 3);
+      send(normal, this.touched, 3);
     }
     this.split();
   }
@@ -283,6 +311,7 @@ export class BodyDamage {
       after = new T.Vector3(),
       rotation = new T.Quaternion();
     for (let i = 0; i < base.length; i += 9) {
+      if (!this.touched[i / 3]) continue;
       let k = i;
       while (k < i + 9 && base[k] === out[k]) k++;
       if (k === i + 9) continue;

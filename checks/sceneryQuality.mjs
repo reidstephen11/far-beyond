@@ -38,7 +38,7 @@ for (const course of ['wire', 'glasshouse', 'island', 'phone', 'cape']) {
     if ((course === 'wire' || phone) && renderer.shadowMap.needsUpdate) {
       settings.update(camera);
       const shown = scene.children.filter((m) => m.material === road.material && m.visible);
-      assert.ok(shown.every((m) => m.geometry.index === detail));
+      assert.ok(shown.every((m) => m.geometry.index.array.buffer === detail.array.buffer));
       assert.equal(
         shown.reduce((n, m) => n + Math.min(m.geometry.drawRange.count, detail.count), 0),
         detail.count,

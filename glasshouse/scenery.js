@@ -116,11 +116,13 @@ export function details() {
   const grass = blades(),
     rock = shard(8),
     grassMat = new T.MeshLambertMaterial({ name: 'grass', side: T.DoubleSide, vertexColors: true });
-  // Fewer, wider blades and plainer chips stand in on the TV beyond 16 m (crossing/tvScenery.js).
+  // Fewer, wider blades and plainer chips stand in on the TV beyond 16 m (crossing/tvScenery.js). On a
+  // computer the chips keep their outline, with fewer faces beyond 50 m, where most are a dot or two wide.
   if (globalThis.tvConvoy) {
     grass.userData.simple = blades(11, 2.2);
     rock.userData.simple = new T.OctahedronGeometry().scale(0.95, 0.85, 0.8);
-  }
+  } else if (!globalThis.matchMedia?.('(pointer: coarse)').matches)
+    Object.assign(rock.userData, { simple: shard(8, true), from: 50 });
   const rockMat = stoneSkin(new T.MeshLambertMaterial({ flatShading: true }));
   return (group, lo, b = 0) => {
     const rnd = stream(1632 + lo),

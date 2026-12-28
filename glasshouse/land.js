@@ -228,8 +228,11 @@ export function landscape(scene, sun, plants, stoneMap, evening) {
   const land = new T.Mesh(g, mat);
   land.name = 'ford terrain';
   land.userData.wide = true;
-  // The TV skips every second row and column of the ground beyond 16 m (crossing/tvScenery.js).
+  // Every second row and column of the ground is skipped beyond 16 m on the TV, and beyond 60 m on a
+  // computer (crossing/tvScenery.js).
   if (globalThis.tvConvoy) land.userData.fine = [0, cols];
+  else if (!globalThis.matchMedia?.('(pointer: coarse)').matches)
+    Object.assign(land.userData, { fine: [0, cols], close: 60 });
   land.receiveShadow = true;
   scene.add(land);
   const obstacles = [{ terrain: true, points: g.attributes.position.array, indices: g.index.array }];

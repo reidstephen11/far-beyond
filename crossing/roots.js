@@ -32,7 +32,9 @@ export function rootMesh(trees, material, clear, strands = [], seed = 1, ground 
   const position = [],
     colour = [],
     uv = [],
-    index = [];
+    index = [],
+    // Every second ring, with fewer sides, for roots a few dots thick on a computer (crossing/tvScenery.js).
+    simple = light ? null : [];
   const normal = new T.Vector3(),
     across = new T.Vector3(),
     along = new T.Vector3(),
@@ -50,6 +52,16 @@ export function rootMesh(trees, material, clear, strands = [], seed = 1, ground 
       index.push(a, a + 1, b, b, a + 1, b + 1);
     }
   };
+  // The same surface with every second ring and side. `row` counts rings from 0 to `last`.
+  const thin = (first, n, row, last) => {
+    if (!simple || row % 2) return;
+    const down = Math.min(2, last - row) * (n + 1);
+    for (let i = 0; i < n; i += 2) {
+      const a = first + i,
+        next = Math.min(2, n - i);
+      simple.push(a, a + next, a + down, a + down, a + next, a + down + next);
+    }
+  };
   const shade = new T.Color();
   function tube(points, radius, tint, steps) {
     const curve = new T.CatmullRomCurve3(points);
@@ -62,7 +74,10 @@ export function rootMesh(trees, material, clear, strands = [], seed = 1, ground 
       across.crossVectors(up, along).normalize();
       normal.crossVectors(along, across);
       const r = radius(t);
-      if (j < steps) join(position.length / 3, sides);
+      if (j < steps) {
+        join(position.length / 3, sides);
+        thin(position.length / 3, sides, j, steps);
+      }
       for (let i = 0; i <= sides; i++) {
         const a = (i / sides) * 2 * Math.PI,
           // Taller than wide, like a root that has grown down under load.
@@ -108,7 +123,10 @@ export function rootMesh(trees, material, clear, strands = [], seed = 1, ground 
         cz = foot.z + (knee.z - foot.z) * up;
       // Slightly inside the trunk at the top, so the two run together.
       const trunk = girth * (1.1 - 0.38 * up) * (1.04 - 0.16 * t * t);
-      if (j < rings) join(position.length / 3, around);
+      if (j < rings) {
+        join(position.length / 3, around);
+        thin(position.length / 3, around, j, rings);
+      }
       for (let i = 0; i <= around; i++) {
         const a = -((i % around) / around) * 2 * Math.PI;
         let swell = 0;
@@ -152,5 +170,6 @@ export function rootMesh(trees, material, clear, strands = [], seed = 1, ground 
   g.computeVertexNormals();
   const mesh = new T.Mesh(g, material);
   mesh.castShadow = mesh.receiveShadow = true;
+  if (simple) Object.assign(mesh.userData, { simple, from: 40, section: 18 });
   return mesh;
 }

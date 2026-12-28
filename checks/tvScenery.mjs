@@ -4,6 +4,9 @@ import { tvScenery } from '../crossing/tvScenery.js';
 import { farLand } from '../crossing/farLand.js';
 import { branchShape, leafSpray } from '../crossing/treeShapes.js';
 
+/** Whether a length of road draws the triangles that the tyres roll on. */
+const whole = (g, road) => g.index.array.buffer === road.geometry.index.array.buffer;
+
 // Neither course has a whole number of four-row strips. Walk both ends and
 // every transition, checking that the near road stays on the physics mesh.
 for (const rows of [2170, 2750]) {
@@ -51,7 +54,7 @@ for (const rows of [2170, 2750]) {
         // Anything close by keeps the triangles that the tyres roll on.
         const from = position.getZ(first),
           to = position.getZ(last);
-        assert.ok(g.index === road.geometry.index || to <= z - near + 1e-3 || from >= z + near - 1e-3);
+        assert.ok(whole(g, road) || to <= z - near + 1e-3 || from >= z + near - 1e-3);
         assert.ok(g.boundingSphere.containsPoint(new T.Vector3().fromBufferAttribute(position, first)));
         assert.ok(g.boundingSphere.containsPoint(new T.Vector3().fromBufferAttribute(position, last)));
       }
@@ -118,8 +121,7 @@ for (const rows of [2170, 2750]) {
         ])
           edges.set(u + ',' + v, true);
       }
-      if (g.boundingSphere.center.distanceTo(camera.position) < 10)
-        assert.equal(g.index, road.geometry.index);
+      if (g.boundingSphere.center.distanceTo(camera.position) < 10) assert.ok(whole(g, road));
     }
     assert.ok(Math.abs(area - cols * rows * 0.08) < 0.01);
     for (const key of edges.keys()) {
@@ -148,34 +150,48 @@ for (const rows of [2170, 2750]) {
     camera = new T.PerspectiveCamera(),
     lengths = scene.children.filter((m) => m !== road);
   const at = (z) => lengths.find((m) => Math.abs(m.geometry.boundingSphere.center.z - z) <= 3.2),
-    full = (z) => at(z).geometry.index === road.geometry.index;
+    full = (z) => whole(at(z).geometry, road);
   update(camera);
   assert.ok(full(0) && full(-14) && !full(-30) && !full(30));
   // Row 350 of 1000 is 30 m behind.
-  road.userData.dig(350 * 6 * 2);
+  const part = at(-30),
+    triangle = 350 * 6 * 2;
+  road.userData.dig(triangle, true);
   update(camera);
   assert.ok(full(-30) && !full(30));
+  // Only that triangle goes to the graphics chip again.
+  const { index } = part.geometry,
+    [range] = index.updateRanges;
+  assert.ok(index.version === 1 && index.updateRanges.length === 1 && range.count === 3);
+  assert.deepEqual(
+    [...index.array.slice(range.start, range.start + 3)],
+    [...road.geometry.index.array.slice(3 * triangle, 3 * triangle + 3)],
+  );
   camera.position.z = 60;
   update(camera);
   assert.ok(!full(-30));
 }
 
-// Far land splits without a gap for the TV, and stays whole elsewhere.
+// Far land splits without a gap, in every second point for the TV, and stays whole on phones.
 {
   const land = new T.Mesh(new T.PlaneGeometry(30, 20, 31, 21));
+  globalThis.matchMedia = () => ({ matches: true });
   assert.deepEqual(farLand(land, 4, 3), [land]);
-  globalThis.tvConvoy = {};
-  const parts = farLand(land, 4, 3),
-    p = land.geometry.attributes.position,
+  delete globalThis.matchMedia;
+  const p = land.geometry.attributes.position,
     [a, b, c] = [0, 0, 0].map(() => new T.Vector3());
-  let area = 0;
-  for (const { geometry: g } of parts)
-    for (let i = 0; i < g.index.count; i += 3) {
-      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, g.index.getX(i + k)));
-      area += b.sub(a).cross(c.sub(a)).z / 2;
-      assert.ok(g.boundingSphere.distanceToPoint(a) < 1e-4);
-    }
-  assert.ok(parts.length > 6 && Math.abs(area - 600) < 1e-3);
+  for (const tv of [undefined, {}]) {
+    globalThis.tvConvoy = tv;
+    const parts = farLand(land, 4, 3);
+    let area = 0;
+    for (const { geometry: g } of parts)
+      for (let i = 0; i < g.index.count; i += 3) {
+        [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, g.index.getX(i + k)));
+        area += b.sub(a).cross(c.sub(a)).z / 2;
+        assert.ok(g.boundingSphere.distanceToPoint(a) < 1e-4);
+      }
+    assert.ok(parts.length > 6 && Math.abs(area - 600) < 1e-3);
+  }
   delete globalThis.tvConvoy;
   console.log('Fine ground, tyre hollows and far land checked.');
 }

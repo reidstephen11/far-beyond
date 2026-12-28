@@ -56,7 +56,7 @@ export function tvScenery(scene, landscape = [...scene.children]) {
         detail: mesh.geometry,
         distant,
         // Blades of grass are too thin to tell apart well before the trees are.
-        limit: mesh.geometry.userData.simple ? 16 : Infinity,
+        limit: mesh.geometry.userData.simple ? (mesh.geometry.userData.from ?? 16) : Infinity,
         range: tile.boundingSphere.radius + (forest ? 190 : 72),
       });
     }
@@ -67,11 +67,11 @@ export function tvScenery(scene, landscape = [...scene.children]) {
   // `reduced` hides what is far away. `near` is how far full detail reaches, in metres.
   return (camera, reduced = true, near = reduced ? 44 : Infinity) => {
     updateRoad(camera.position.z, reduced, near + 2);
-    for (const { tile, detail, distant, limit, range, sphere } of patches) {
+    for (const { tile, detail, distant, limit, range, hides, sphere } of patches) {
       const bounds = sphere ?? tile.boundingSphere;
       const distance = bounds.center.distanceTo(camera.position);
       if (distant) tile.geometry = distance > bounds.radius + Math.min(near, limit) ? distant : detail;
-      tile.visible = !reduced || distance < range;
+      tile.visible = (!reduced && !(hides && near < Infinity)) || distance < range;
     }
   };
 }
@@ -109,7 +109,8 @@ function roadBands(scene) {
   const size = cols * 6;
   const vertex = new T.Vector3();
   const lengths = [];
-  const long = road.userData.fine ? LENGTH / 2 : LENGTH;
+  const long = road.userData.fine ? LENGTH / 2 : LENGTH,
+    close = Math.max(CLOSE, road.userData.close ?? 0);
   for (let first = 0; first < strips; first += long) {
     const last = Math.min(first + long, strips),
       from = first * STEP,
@@ -118,15 +119,17 @@ function roadBands(scene) {
     for (let i = from * stride; i < (to + 1) * stride; i++)
       box.expandByPoint(vertex.fromBufferAttribute(position, i));
     const bounds = box.getBoundingSphere(new T.Sphere());
-    const shape = (index, start, end) => {
+    const shape = (index, start = 0, end = index.count / size) => {
       const g = new T.BufferGeometry();
       for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, attr);
       g.setIndex(index);
-      if (end) g.setDrawRange(start * size, (end - start) * size);
+      g.setDrawRange(start * size, (end - start) * size);
       g.boundingSphere = bounds;
       return g;
     };
-    const full = shape(source.index, from, to),
+    // Each length sends its own part of the ground's triangles, so a new wheel track updates little.
+    const order = new T.BufferAttribute(source.index.array.subarray(from * size, to * size), 1);
+    const full = shape(order),
       thin = road.userData.fine
         ? shape(joined(cols, from, to, STEP, road.userData.fine))
         : shape(sparse, first, last),
@@ -139,11 +142,13 @@ function roadBands(scene) {
     lengths.push({ mesh, full, middle, thin, first, last, from: from * size, to: to * size });
   }
   // Tyres sink into the full shape only. A length with their hollows in it keeps that shape all the way to `near`.
-  road.userData.dig =
-    road.userData.fine &&
-    ((triangle) => {
-      lengths[Math.floor(triangle / (2 * cols * STEP * long))].dug = true;
-    });
+  road.userData.dig = (triangle, hollow) => {
+    const length = lengths[Math.floor(triangle / (2 * cols * STEP * long))],
+      { index } = length.full;
+    index.addUpdateRange(3 * triangle - length.from, 3);
+    index.needsUpdate = true;
+    if (hollow) length.dug = true;
+  };
   road.visible = false;
   // Both tracks store rows in increasing world Z. Find the closest shared
   // boundary without assuming constant spacing at either end of the course.
@@ -160,15 +165,15 @@ function roadBands(scene) {
   return (z, reduced, near) => {
     const a = row(z - near) - 1,
       b = row(z + near),
-      closeA = row(z - CLOSE) - 1,
-      closeB = row(z + CLOSE),
+      closeA = row(z - close) - 1,
+      closeB = row(z + close),
       far = row(z - 175),
       end = row(z + 175);
     // In the full picture, cover the same stretch of road that the track itself asks for.
     const { start, count } = source.drawRange;
     for (const { mesh, full, middle, thin, first, last, from, to, dug } of lengths) {
       if (last <= a || first >= b) mesh.geometry = thin;
-      else mesh.geometry = !reduced || dug || (last > closeA && first < closeB) ? full : middle;
+      else mesh.geometry = near === Infinity || dug || (last > closeA && first < closeB) ? full : middle;
       // Nearest first, so the ground behind a rise is never painted.
       mesh.renderOrder = road.renderOrder - 1 / (2 + Math.abs(full.boundingSphere.center.z - z));
       mesh.visible = reduced ? last > far && first < end : to > start && from < start + count;
@@ -213,7 +218,8 @@ function splitSurface(scene, mesh, patches) {
   const p = source.attributes.position,
     order = source.index,
     // A mesh can set the length of its sections and how far they show, and list fewer triangles for a distance.
-    { section = 36, reach = mesh.castShadow ? 175 : 90, simple } = mesh.userData;
+    // `hides` keeps to its reach in the full picture too.
+    { section = 36, reach = mesh.castShadow ? 175 : 90, simple, from = 16, hides } = mesh.userData;
   const grouped = (count, corner) => {
     const cells = new Map();
     for (let i = 0; i < count; i += 3) {
@@ -248,7 +254,8 @@ function splitSurface(scene, mesh, patches) {
       tile,
       detail: g,
       distant,
-      limit: 16,
+      limit: from,
+      hides,
       sphere: g.boundingSphere,
       range: g.boundingSphere.radius + reach,
     });

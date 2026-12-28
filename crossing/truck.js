@@ -75,7 +75,7 @@ export async function truck(scene, cam, shadeRock, renderer, id, tuning = vehicl
   reflections(model, id, reflection);
   // Dry dust and creek rinses change the same colours as mud in the rain.
   // Send just the dirt levels instead of recolouring the entire truck each time.
-  if (globalThis.matchMedia?.('(pointer: coarse)').matches) model.useDirtShader();
+  model.useDirtShader();
   const coat = tas || rain ? panels(model, rain, tas) : null;
   const cast = vehicleLight(renderer, scene, model, tuning);
   // The landscape shadows are cached. Don't bake a parked truck into the road.
