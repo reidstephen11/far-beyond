@@ -10,7 +10,7 @@ import { barkByLength, barkPicture, leafPicture, softLeaves } from './leafPictur
 import { shard } from '../crossing/rockForms.js';
 import { landscape as expeditionLandscape } from '../expeditions/land.js';
 import { landscape as highCountry } from '../smoko/land.js';
-import { landscape as cruiserPark } from '../cruiser/land.js';
+import { bareGround, landscape as cruiserPark } from '../cruiser/land.js';
 import { coffs } from '../coffs/route.js';
 import { landscape as spurLandscape } from '../coffs/land.js';
 import { fraser } from '../fraser/route.js';
@@ -636,7 +636,7 @@ export function world(scene) {
   });
   if (country) return ({ kimberley: riverCountry, salt: saltCountry }[country.id] ?? openCountry)(scene, sun);
   if (expedition?.id === 'smoko') return floored(highCountry(scene, sun, canopy, stoneMap));
-  if (expedition?.id === 'cruiser') return floored(cruiserPark(scene, sun, canopy, stoneMap));
+  if (expedition?.id === 'cruiser') return floored(cruiserPark(scene, sun, canopy, stoneMap), bareGround);
   // Nolan's Brook keeps its own clay walls.
   if (expedition?.id === 'cape')
     return floored(expeditionLandscape(scene, sun, plants, stoneMap), 'clamp(clay,0.,1.)');

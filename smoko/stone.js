@@ -269,7 +269,7 @@ export function drawBoulders(
       normal = g.attributes.normal,
       rgb = [],
       uv = [];
-    const base = tones[n % tones.length],
+    const base = b.tone ?? tones[n % tones.length],
       wetRock = b.s < wetTo;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),

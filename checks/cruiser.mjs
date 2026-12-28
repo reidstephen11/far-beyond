@@ -8,7 +8,7 @@ const { surfaceHeight } = await import('../expeditions/land.js');
 const { terrain } = await import('../cruiser/land.js');
 const { slabs, tors } = await import('../cruiser/stone.js');
 const { drawBoulders } = await import('../smoko/stone.js');
-const { holes, stages, steps, stairs, lanes } = await import('../cruiser/route.js');
+const { holes, stages, steps, scoops, slot, stairs, lanes } = await import('../cruiser/route.js');
 const { course, points } = await import('../challenges/track.js');
 const { returnTrip } = await import('../crossing/return.js');
 const { init, create } = await import('../crossing/simulation.js');
@@ -24,9 +24,10 @@ const g = terrain(),
 assert.ok(pos.every(Number.isFinite) && g.attributes.color.array.every(Number.isFinite));
 const depth = (a, s) => r.depth(road(s) + a, s, height(road(s) + a, s));
 
-// The creek covers the track all the way down the gorge, with a line past every scoured hole.
+// The creek crosses the track twice, shallow then deep, with a line past every hole in the pool.
 let deepest = 0;
-for (let s = 44; s <= 84; s += 0.5) {
+for (let s = 29; s <= 94; s += 0.5) {
+  if (s > 37 && s < 78) continue;
   const lines = [-1.6, -1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2, 1.6].map((a) =>
     Math.max(depth(a - 0.8, s), depth(a + 0.8, s)),
   );
@@ -35,7 +36,8 @@ for (let s = 44; s <= 84; s += 0.5) {
   assert.ok(best < 0.95, 'No line through the creek at ' + s);
   assert.equal(r.waterAt(road(s), s), 0);
 }
-assert.ok(deepest > 0.5, 'The long pool');
+assert.ok(deepest > 0.6, 'The brown pool');
+assert.equal(r.waterAt(road(56), 56), null);
 for (const [s, u] of holes) assert.ok(depth(u, s) > 0.8, 'Hole at ' + s);
 // Each canyon step stands clear of the ground in front of it, and higher on its high side.
 for (const [s, skew, high] of steps) {
@@ -44,11 +46,20 @@ for (const [s, skew, high] of steps) {
   );
   assert.ok(rises[0] > 0.3 && rises[0] > rises[1], 'Step at ' + s);
 }
-// Three different lines up Telecom Hill.
-for (const [s] of stairs) {
-  assert.ok(lanes(-3.5, s).steps > 0.9 && lanes(0, s).ruts > 0.9 && lanes(3.5, s).shale > 0.9);
+// Ledges or shale up the face of Telecom Hill, then clay full of holes.
+for (const [s] of stairs) assert.ok(lanes(-2, s).steps > 0.9 && lanes(3.5, s).shale > 0.9);
+for (const [s, u, , , deep] of scoops) {
+  assert.ok(lanes(u, s).ruts > 0.9);
+  assert.ok(ground(road(s) - u, s) - ground(road(s) + u, s) > deep * 0.4, 'Hole at ' + s);
 }
 assert.ok(ground(road(r.end), r.end) > ground(road(546), 546) + 25);
+
+// Camp Road's slot is deep enough to hang a truck up, and narrow enough to straddle.
+for (let s = 326; s < 388; s += 2) {
+  const floor = ground(road(s) + slot(s), s);
+  assert.ok(ground(road(s) + slot(s) - 1.3, s) - floor > 0.4, 'Slot at ' + s);
+  assert.ok(ground(road(s) + slot(s) + 1.3, s) - floor > 0.4, 'Slot at ' + s);
+}
 
 // Room for the widest truck between the boulders on every part of the track.
 const boulders = [];
@@ -112,4 +123,6 @@ console.log(
 );
 // The surface under a wheel matches what it looks like.
 assert.equal(r.surface(road(350), 350), S.Clay);
-assert.equal(r.surface(road(60), 60), S.Water);
+assert.equal(r.surface(road(85), 85), S.Water);
+assert.equal(r.surface(road(56), 56), S.Gravel);
+assert.equal(r.surface(road(520), 520), S.Clay);
