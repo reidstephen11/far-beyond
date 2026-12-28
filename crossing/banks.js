@@ -15,7 +15,9 @@ export function banks(scene, trees, bark) {
     colors = [],
     idx = [],
     middles = [],
-    halves = [];
+    halves = [],
+    // On the TV, distant leaves are flat with two bends (crossing/tvScenery.js).
+    simple = globalThis.tvConvoy ? [] : null;
   const v = (p, c, f) => {
     colors.push(c.r * f, c.g * f, c.b * f);
     return verts.push(p.x, p.y, p.z) / 3 - 1;
@@ -60,6 +62,11 @@ export function banks(scene, trees, bark) {
         if (j)
           for (let k = 0; k < 2; k++) idx.push(prev + k, a + k, prev + k + 1, a + k, a + k + 1, prev + k + 1);
         prev = a;
+      }
+      for (let j = 0; simple && j < 18; j += 6) {
+        const a = first / 3 + j,
+          b = a + 6;
+        simple.push(a, b, a + 2, b, b + 2, a + 2);
       }
       // Each strap clears on its own in front of the truck (crossing/tyreView.js).
       strap.setFromArray(verts.slice(first));
@@ -141,6 +148,7 @@ export function banks(scene, trees, bark) {
   g.computeVertexNormals();
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   m.material.name = 'bank leaves';
+  if (simple) Object.assign(m.userData, { section: 18, simple });
   m.castShadow = m.receiveShadow = true;
   scene.add(m);
 }

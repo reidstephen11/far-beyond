@@ -144,6 +144,8 @@ function terrain(scene) {
   geo.computeVertexNormals();
   const groundMesh = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, map: stoneMap() }));
   groundMesh.name = 'ford terrain';
+  // The TV skips every second row and column of the ridge's ground beyond 16 m (crossing/tvScenery.js).
+  if (ridge && globalThis.tvConvoy) groundMesh.userData.fine = [0, geo.parameters.widthSegments];
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
   return geo;

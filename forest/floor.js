@@ -24,6 +24,12 @@ const functions = `
   // The directions a picture lies along.
   vec3 floorU=vec3(1.,0.,0.), floorV=vec3(0.,0.,1.);
   vec3 floorTilt=vec3(0.), floorSlope=vec3(0.);
+  #ifdef FLOOR_TV
+    // Work out once how blurred a picture should be, for a plain and much quicker read.
+    float floorBlur(vec2 dx, vec2 dy, float size) {
+      return .5*log2(max(max(dot(dx,dx),dot(dy,dy)),1e-12))+log2(size)-.6;
+    }
+  #endif
   // One picture from the stack. Fades to a second, larger copy with distance to hide the repeat.
   vec4 floorSheet(float layer, vec2 uv, vec2 dx, vec2 dy, float far) {
     #ifndef FLOOR_LITE
@@ -34,7 +40,11 @@ const functions = `
         return vec4(textureGrad(floorMap,vec3(turn*uv,layer),turn*dx,turn*dy).rgb,.5);
       }
     #endif
-    vec3 a=textureGrad(floorMap,vec3(uv,layer),dx,dy).rgb;
+    #ifdef FLOOR_TV
+      vec3 a=textureLod(floorMap,vec3(uv,layer),floorBlur(dx,dy,float(textureSize(floorMap,0).x))).rgb;
+    #else
+      vec3 a=textureGrad(floorMap,vec3(uv,layer),dx,dy).rgb;
+    #endif
     #ifdef FLOOR_LITE
       // Phones and the TV leave out the bumps. The lighter parts of each picture stand highest.
       return vec4(a,clamp(1.8*sqrt(dot(a,vec3(.4,.5,.1)))-.2,0.,1.));
@@ -69,7 +79,11 @@ const paint = (keep, bank) => `
     // These only shape the pictures, which stop at the reach.
     vec3 mid=vec3(.5), near=vec3(.5);
     if(away<floorReach) {
-      near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
+      #ifdef FLOOR_TV
+        near=textureLod(floorGrit,uv*.37,floorBlur(dx*.37,dy*.37,256.)).rgb;
+      #else
+        near=textureGrad(floorGrit,uv*.37,dx*.37,dy*.37).rgb;
+      #endif
       #ifdef FLOOR_LITE
         mid=near.gbr*.35+wide.brg*.65;
       #else
@@ -159,6 +173,7 @@ export function forestFloor(material, keep = '0.', bank = greener) {
       );
     shader.fragmentShader =
       (lite ? '#define FLOOR_LITE\n' : '') +
+      (globalThis.tvConvoy ? '#define FLOOR_TV\n' : '') +
       functions +
       shader.fragmentShader
         .replace('#include <map_fragment>', '')

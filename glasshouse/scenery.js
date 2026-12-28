@@ -1,3 +1,4 @@
+import { farLand } from '../crossing/farLand.js';
 import { stoneSkin } from '../crossing/stoneSkin.js';
 import { shard } from '../crossing/rockForms.js';
 import * as T from 'three';
@@ -75,20 +76,20 @@ export function mountains(scene) {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.57,.43),.23*(1.-smoothstep(-30.,24.,y+spur)));`,
         );
     };
-    range.add(mesh);
+    range.add(...farLand(mesh, 12));
   }
   scene.add(range);
   return (c) => range.position.set(c.x, c.y + (70 - c.y) * 0.05, -c.s);
 }
 
-function blades() {
+function blades(count = 29, wide = 1) {
   const geo = new T.BufferGeometry(),
     points = [],
     col = [],
     rnd = stream(846);
-  for (let i = 0; i < 29; i++) {
+  for (let i = 0; i < count; i++) {
     const a = rnd() * 6.28,
-      w = 0.012 + rnd() * 0.025,
+      w = (0.012 + rnd() * 0.025) * wide,
       h = 0.17 + rnd() * 0.44,
       r = 0.17 * rnd();
     const x = r * cos(a),
@@ -115,6 +116,11 @@ export function details() {
   const grass = blades(),
     rock = shard(8),
     grassMat = new T.MeshLambertMaterial({ name: 'grass', side: T.DoubleSide, vertexColors: true });
+  // Fewer, wider blades and plainer chips stand in on the TV beyond 16 m (crossing/tvScenery.js).
+  if (globalThis.tvConvoy) {
+    grass.userData.simple = blades(11, 2.2);
+    rock.userData.simple = new T.OctahedronGeometry().scale(0.95, 0.85, 0.8);
+  }
   const rockMat = stoneSkin(new T.MeshLambertMaterial({ flatShading: true }));
   return (group, lo, b = 0) => {
     const rnd = stream(1632 + lo),

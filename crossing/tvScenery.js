@@ -12,6 +12,7 @@ export function tvScenery(scene, landscape = [...scene.children]) {
     if (
       mesh.name.startsWith('sandstone approach') ||
       mesh.name === 'forest floor' ||
+      mesh.name === 'loose chips' ||
       mesh.material?.name === 'bank leaves' ||
       mesh.material?.name === 'roots'
     ) {
@@ -80,7 +81,7 @@ export function tvScenery(scene, landscape = [...scene.children]) {
 // The original triangles remain in use for tyres, rocks and recovery gear.
 // The road is drawn in short lengths, so those behind the camera are skipped.
 const STEP = 4,
-  LENGTH = 16, // Lengths of road, in groups of four rows.
+  LENGTH = 16, // Lengths of road, in groups of four rows. Half as long on fine ground.
   CLOSE = 16; // On fine ground, how far every triangle is drawn, in metres.
 function roadBands(scene) {
   const road = scene.getObjectByName('ford terrain');
@@ -108,8 +109,9 @@ function roadBands(scene) {
   const size = cols * 6;
   const vertex = new T.Vector3();
   const lengths = [];
-  for (let first = 0; first < strips; first += LENGTH) {
-    const last = Math.min(first + LENGTH, strips),
+  const long = road.userData.fine ? LENGTH / 2 : LENGTH;
+  for (let first = 0; first < strips; first += long) {
+    const last = Math.min(first + long, strips),
       from = first * STEP,
       to = Math.min(last * STEP, rows);
     const box = new T.Box3();
@@ -136,6 +138,12 @@ function roadBands(scene) {
     scene.add(mesh);
     lengths.push({ mesh, full, middle, thin, first, last, from: from * size, to: to * size });
   }
+  // Tyres sink into the full shape only. A length with their hollows in it keeps that shape all the way to `near`.
+  road.userData.dig =
+    road.userData.fine &&
+    ((triangle) => {
+      lengths[Math.floor(triangle / (2 * cols * STEP * long))].dug = true;
+    });
   road.visible = false;
   // Both tracks store rows in increasing world Z. Find the closest shared
   // boundary without assuming constant spacing at either end of the course.
@@ -158,9 +166,9 @@ function roadBands(scene) {
       end = row(z + 175);
     // In the full picture, cover the same stretch of road that the track itself asks for.
     const { start, count } = source.drawRange;
-    for (const { mesh, full, middle, thin, first, last, from, to } of lengths) {
+    for (const { mesh, full, middle, thin, first, last, from, to, dug } of lengths) {
       if (last <= a || first >= b) mesh.geometry = thin;
-      else mesh.geometry = !reduced || (last > closeA && first < closeB) ? full : middle;
+      else mesh.geometry = !reduced || dug || (last > closeA && first < closeB) ? full : middle;
       // Nearest first, so the ground behind a rise is never painted.
       mesh.renderOrder = road.renderOrder - 1 / (2 + Math.abs(full.boundingSphere.center.z - z));
       mesh.visible = reduced ? last > far && first < end : to > start && from < start + count;
@@ -204,18 +212,28 @@ function splitSurface(scene, mesh, patches) {
   const source = mesh.geometry;
   const p = source.attributes.position,
     order = source.index,
-    cells = new Map();
-  const corner = (i) => (order ? order.getX(i) : i);
-  for (let i = 0; i < (order ?? p).count; i += 3) {
-    const a = corner(i);
-    const key = Math.floor(p.getZ(a) / 36);
-    if (!cells.has(key)) cells.set(key, []);
-    cells.get(key).push(a, corner(i + 1), corner(i + 2));
-  }
-  for (const indices of cells.values()) {
+    // A mesh can set the length of its sections and how far they show, and list fewer triangles for a distance.
+    { section = 36, reach = mesh.castShadow ? 175 : 90, simple } = mesh.userData;
+  const grouped = (count, corner) => {
+    const cells = new Map();
+    for (let i = 0; i < count; i += 3) {
+      const a = corner(i);
+      const key = Math.floor(p.getZ(a) / section);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(a, corner(i + 1), corner(i + 2));
+    }
+    return cells;
+  };
+  const shape = (indices) => {
     const g = new T.BufferGeometry();
     for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, attr);
     g.setIndex(indices);
+    return g;
+  };
+  const cells = grouped((order ?? p).count, (i) => (order ? order.getX(i) : i)),
+    plain = simple && grouped(simple.length, (i) => simple[i]);
+  for (const [key, indices] of cells) {
+    const g = shape(indices);
     const box = new T.Box3(),
       vertex = new T.Vector3();
     for (const i of indices) box.expandByPoint(vertex.fromBufferAttribute(p, i));
@@ -224,10 +242,15 @@ function splitSurface(scene, mesh, patches) {
     tile.castShadow = mesh.castShadow;
     tile.receiveShadow = mesh.receiveShadow;
     scene.add(tile);
+    const distant = plain?.has(key) ? shape(plain.get(key)) : null;
+    if (distant) distant.boundingSphere = g.boundingSphere;
     patches.push({
       tile,
+      detail: g,
+      distant,
+      limit: 16,
       sphere: g.boundingSphere,
-      range: g.boundingSphere.radius + (mesh.castShadow ? 175 : 90),
+      range: g.boundingSphere.radius + reach,
     });
   }
   scene.remove(mesh);
