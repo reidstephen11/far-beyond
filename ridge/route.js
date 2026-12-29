@@ -100,7 +100,9 @@ export function profile(s) {
 }
 export function highland(x, s, a) {
   const d = abs(a),
-    verge = side(a, s),
+    // The right bank stands 0.35 m further back beside Split Gully's tightest ledge, so the '79
+    // trail rig also fits on the way down (see `trimmed` in stone.js for the way up).
+    verge = side(a, s) - (a > 0 ? 0.35 * span(s, 326, 331, 4) : 0),
     t = rut(a, s),
     w = wet(s),
     r = red(s);
