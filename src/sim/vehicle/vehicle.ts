@@ -213,6 +213,8 @@ export interface VehicleEnv {
    * Simulator v0.31; absent: none, and the car drives as it always has). See `rutFeel`.
    */
   ruts?: RutField;
+  /** How much harder soft sand drags than usual, on a level whose loose ground is deeper (absent: 1). */
+  looseDrag?: number;
   /** Soft ground that wheels sink into and leave tracks in (absent: none, and no wheel sinks). */
   soil?: SoilField;
   /** Salt that wheels break through when they stop, crawl or spin (absent: none). */
@@ -1455,7 +1457,7 @@ export class Vehicle {
         w.load *
         (softGround ? 1 - 0.65 * relief : 1) *
         (isSand(w.surface)
-          ? sandPressure(this.condition).drag
+          ? sandPressure(this.condition).drag * (this.env.looseDrag ?? 1)
           : softGround || w.surface === SurfaceId.Salt
             ? 1
             : 1 + (damageTuning.tyre.slackDrag - 1) * pressureSlack(this.condition));

@@ -315,6 +315,7 @@ export function create(
       soil,
       skidGrip: tas ? bogland.skidGrip : undefined,
       crust: country?.crust,
+      looseDrag: country?.looseDrag,
       flood: country?.flood,
     },
   );

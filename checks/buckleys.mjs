@@ -162,7 +162,23 @@ assert.ok(strict.banned.winch && strict.banned.front, 'Open diffs keeps the winc
 const R = await sim.init(),
   obstacles = [{ terrain: true, points: g.position, indices: g.index }];
 rocks(new T.Scene(), obstacles, g, true);
-function drive(id, line, range = '4H') {
+const across = (line, s) => {
+  const i = Math.max(
+      1,
+      line.findIndex(([, at]) => at > s),
+    ),
+    [xa, sa] = line[i - 1],
+    [xb, sb] = line[i];
+  return xa + ((xb - xa) * (s - sa)) / (sb - sa);
+};
+/** How sharp the tightest bend is in the next 24 m. */
+const bend = (line, s) =>
+  Math.max(
+    ...[6, 12, 18, 24].map(
+      (d) => Math.abs(across(line, s + d + 6) - 2 * across(line, s + d) + across(line, s + d - 6)) / 36,
+    ),
+  );
+function drive(id, line, eased = false, range = '4H') {
   const c = sim.create(R, obstacles, id, r.camp.s, 0),
     v = c.vehicle;
   assert.ok(c.banned.winch);
@@ -184,11 +200,13 @@ function drive(id, line, range = '4H') {
       [xa, sa] = line[i - 1],
       [xb, sb] = line[i],
       x = xa + (xb - xa) * Math.min(1, Math.max(0, (look - sa) / (sb - sa)));
+    const fast = Math.sqrt(5 / Math.max(0.001, eased && c.s > 0 ? bend(line, c.s) : 0));
     const turn = Math.atan2(x - c.x, look - c.s) - c.yaw;
     // Gentle steering at speed.
     const most = Math.min(1, 0.05 + 40 / Math.max(1, c.v * c.v));
     sim.step(c, {
-      drive: 1,
+      // Slow enough for the bend ahead.
+      drive: c.v > fast + 1.5 ? -0.35 : c.v > fast ? 0 : 1,
       axis: Math.max(-most, Math.min(most, 2.2 * Math.atan2(Math.sin(turn), Math.cos(turn)))),
     });
     // Nothing on the way up may take the speed out of a truck at once.
@@ -212,11 +230,12 @@ function drive(id, line, range = '4H') {
   c.physics.free();
   return high;
 }
-const straight = (x) => [
+/** Straight from the foot at `x`, or on a slant to `to` 200 m up. */
+const straight = (x, to = x) => [
   [0, -88],
   [0.6 * x, -50],
   [x, -5],
-  [x, 400],
+  [x + 2 * (to - x), 395],
 ];
 /** Up the ridges, in the wheel tracks. */
 const ridge = ({ path, to }) => [
@@ -240,11 +259,20 @@ const edge = (d) => {
 };
 const seen = [];
 for (const id of (process.env.VEHICLES || 'bigbronco,prado').split(',')) {
-  const run = (lines) => lines.map((l) => +drive(id, l).toFixed(1));
-  const direct = run([-18, -9, 0, 9, 18].map(straight)),
-    wound = run(ways.map(ridge)),
+  const run = (lines, eased) => lines.map((l) => +drive(id, l, eased).toFixed(1));
+  const direct = run([
+      ...[-20, -15, -10, -5, 0, 5, 10, 15, 20].map((x) => straight(x)),
+      straight(-12, -14),
+      straight(12, 14),
+      straight(0, -14),
+      straight(0, 14),
+    ]),
+    wound = run(ways.map(ridge), true),
     sides = run([-1, 1].map(edge));
   seen.push(...direct, ...wound, ...sides);
+  // The line has to matter more than anything else.
+  if (id === 'bigbronco')
+    assert.ok(Math.min(...wound) > Math.max(...direct), id + ' does as well driving straight');
   console.log(id, 'straight', ...direct, '· ridges', ...wound, '· edges', ...sides);
 }
 assert.ok(Math.max(...seen) < 0.8 * r.top, 'Something got within reach of the top');

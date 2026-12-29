@@ -1,8 +1,40 @@
 // Where water runs down Buckley’s Hill, and where wheels have worn their way up between the washouts.
 import { mix, noise, ramp } from '../flinders/noise.js';
-import { climbs, half, heads } from './plan.js';
+import { half, heads, ridges, SEED } from './plan.js';
 
 const { abs, ceil, floor, hypot, max, min, sign, sqrt } = Math;
+
+/**
+ * The packed ridges, which grip best. They swing across the hill together, and each has bends of its own: tighter
+ * near the top, where the trucks are slower. Where two come close is the place to change from one to the other.
+ */
+export const ways = ridges.map(({ x, to }, i) => {
+  const path = [];
+  for (let s = 0; s <= to; s++) {
+    const up = s / 50 + (s / 138) ** 2;
+    path.push(
+      (x + 14 * noise(up * 0.9 + 3.3, SEED) + 7 * noise(up, SEED + 7.7 * i + 2.4)) *
+        (half(s) / half(0)) *
+        ramp(-60, 40, s),
+    );
+  }
+  return { path, to };
+});
+/** How far x, s is from the nearest ridge, measured from the edge of its packed top. Negative on it. */
+export function offRidge(x, s) {
+  let gap = 20;
+  for (let i = 0; i < ways.length; i++) {
+    const { path, to } = ways[i];
+    if (s > to + 5) continue;
+    const k = max(1, min(to - 1, floor(s))),
+      mid = mix(path[k], path[k + 1], min(1, max(0, s - k))),
+      lean = (path[k + 1] - path[k - 1]) / 2;
+    const packed = (1.6 - s / 900 + 0.6 * noise(s / 16, SEED + 31 * i)) * (1 - ramp(to - 14, to + 4, s));
+    // The end tapers off into the loose clay.
+    gap = min(gap, abs(x - mid) / hypot(1, lean) - packed + 5 * ramp(to - 8, to + 5, s));
+  }
+  return gap;
+}
 
 /** Washouts end here, where the hill is too flat to keep the water moving. */
 const FOOT = 5;
@@ -46,6 +78,9 @@ for (const [x0, s0, slant = 0, water = 0] of heads) {
         0.6 * noise(x / 11 + 5, s / 15) +
         0.4 * noise(x0 * 3.7 + 0.5, s / 8) +
         slant;
+      // Water keeps to the low ground between two ridges, and breaks through where they close up.
+      const pull = offRidge(x + 0.8, s - 1) - offRidge(x - 0.8, s - 1);
+      x += 0.4 * max(-1, min(1, pull));
       // The sides of the face turn it back.
       const over = abs(x) - half(s) + 6;
       if (over > 0) x -= 0.12 * over * sign(x);
@@ -83,14 +118,18 @@ export function washAt(x, s) {
       off = abs(x - mid);
     if (off > 12) continue;
     const lean = placeAt(w.x, s + 1) - placeAt(w.x, s - 1),
+      low = max(w.end, s - 3),
+      slant = (2 * (placeAt(w.x, s + 3) - placeAt(w.x, low))) / (s + 3 - low),
       d = off / hypot(1, lean / 2),
       water = sqrt(max(0, placeAt(w.flow, s))),
       seed = w.from * 1.7;
     // Wide, shallow places come and go along each one. Those are where to cross.
     const wide = (0.4 + 0.085 * water) * (1 + 0.5 * noise(s / 13, seed) + 0.28 * noise(s / 4.5, seed + 9)),
       cut =
-        min(0.5, 0.04 * water) *
+        min(0.42, 0.036 * water) *
         (0.82 + 0.5 * noise(s / 17, seed + 40)) *
+        // Shallow where it runs across the hill, so a truck can cross it at speed.
+        (1 / (1 + 1.5 * slant * slant)) *
         ramp(w.from + 1, w.from - 9, s) *
         ramp(FOOT, 34, s);
     dip = max(dip, 0.4 * cut * (1 - ramp(0, 3.2 * wide + 1, d)));
@@ -109,32 +148,6 @@ export function washAt(x, s) {
   return wash;
 }
 
-/** Drivers have kept to the high ground. Each climb is its place across the hill for every metre. */
-export const ways = [];
-for (const [x0, to] of climbs) {
-  const path = [];
-  let x = x0,
-    lean = 0;
-  for (let s = 0; s <= to; s++) {
-    path.push(x);
-    let best = 1e9,
-      aim = 0;
-    for (let turn = -0.5; turn <= 0.5; turn += 0.05) {
-      let cost = 5 * abs(turn - lean) + 0.6 * abs(turn);
-      for (let on = 4; on <= 24; on += 4) {
-        const at = x + turn * on;
-        cost += (6 * washAt(at, s + on).deep + 1.2 * max(0, abs(at) - half(s) + 11)) * (1 - on / 40);
-        // Nobody follows the last one exactly.
-        for (const w of ways)
-          if (s + on > 25 && s + on < w.to) cost += 1.1 * max(0, 1 - abs(w.path[s + on] - at) / 7);
-      }
-      if (cost < best) [best, aim] = [cost, turn];
-    }
-    lean += 0.16 * (aim - lean);
-    x += lean;
-  }
-  ways.push({ path, to });
-}
 /** Half the distance between a truck’s wheels. */
 const TRACK = 0.76;
 const tracks = { rut: 0, deep: 0, used: 0, near: false };
@@ -147,7 +160,8 @@ export function tracksAt(x, s) {
       mid = mix(path[i], path[i + 1], min(1, s - i)) + 0.25 * noise(s / 6, to),
       off = abs(x - mid);
     if (off > 3) continue;
-    const on = ramp(1, 16, s) * (1 - ramp(to - 8, to + 3, s));
+    // They come and go, as the clay takes a mark in some places and not in others.
+    const on = ramp(1, 16, s) * (1 - ramp(to - 8, to + 3, s)) * ramp(-0.35, 0.2, noise(s / 19, to * 1.7));
     tracks.used = max(tracks.used, on * (1 - ramp(1.6, 2.6, off)));
     const d = abs(off - TRACK) + 0.05 * noise(x / 0.7, s / 1.1),
       rut = on * (1 - ramp(0.12, 0.42, d));

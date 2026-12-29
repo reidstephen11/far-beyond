@@ -1,5 +1,5 @@
 // How the hill is painted: one orange clay all over. It is packed smooth on the ridges, freshly cut on the sides
-// of the washouts, and lies loose and crumbled along their floors. Grip can be read from that.
+// of the washouts, and lies loose and crumbled along their floors and between the ridges. Grip can be read from that.
 import * as T from 'three';
 import { bump, palette, useSoil } from '../flinders/ground.js';
 
@@ -69,9 +69,9 @@ export function soilMaterial() {
       if(loose>.02) {
         // Crumbled clay and small stones, dry and a little paler.
         vec4 g=sheet(2.,uv*1.25,dx*1.25,dy*1.25,far*.8);
-        g.rgb=clay*vec3(.97,.94,.92)*(.25+.82*dot(g.rgb,vec3(.4,.4,.2)))*mix(.80,1.16,mid.r*.6+near.b*.4);
+        g.rgb=clay*vec3(.97,.94,.92)*(.25+.82*dot(g.rgb,vec3(.4,.4,.2)))*mix(.70,1.24,mid.r*.35+near.b*.65);
         float k=smoothstep(.2,.85,loose+ragged*1.1+(g.a-.42)*.6);
-        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*.8,k);
+        c=mix(c,g,k); bend=mix(bend,vec3(slope.x,0.,slope.y)*1.25,k);
       }
       // The cut sides are damper and redder inside, with clods breaking out of them.
       float fresh=smoothstep(.15,.8,cut+ragged*.5);
