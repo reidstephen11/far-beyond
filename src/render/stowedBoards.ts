@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { Dent } from '../sim/vehicle/condition';
+import { MEAN_CREASE, addDentPush, limitPush } from '../sim/vehicle/dentShape';
 import { boardKinds, type BoardKind } from '../data/tools';
 import { BOARD_SLOTS, MAXTRAX_DECK, drawBoard, stackPitch } from './boards';
 import { cleanGeometry } from './bodyRefinement';
@@ -206,5 +208,30 @@ export class StowedPlace {
     g.setIndex(view.index);
     g.clearGroups();
     for (const gr of view.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  }
+
+  /** Move the boards with the roof or tray under them when it is crushed. */
+  settle(dents: readonly Dent[]): void {
+    const { mesh } = this,
+      { geometry: g } = mesh;
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox!;
+    const middle = new THREE.Vector3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
+    const at = (x: number, z: number) => {
+      const push = new THREE.Vector3();
+      for (const d of dents) if (d.depth > 0) addDentPush(d, x, min.y, z, push, MEAN_CREASE);
+      limitPush(push);
+      return push.add(new THREE.Vector3(x, min.y, z));
+    };
+    const left = at(min.x, middle.z),
+      right = at(max.x, middle.z),
+      front = at(middle.x, min.z),
+      back = at(middle.x, max.z);
+    const centre = left.clone().add(right).add(front).add(back).multiplyScalar(0.25);
+    const along = back.sub(front).normalize(),
+      up = along.clone().cross(right.sub(left)).normalize(),
+      across = up.clone().cross(along);
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, along));
+    mesh.position.copy(centre).sub(middle.applyQuaternion(mesh.quaternion));
   }
 }

@@ -109,7 +109,7 @@ In deep water the cabin starts dry. Water seeps in past the doors once it is ove
 
 ## Vehicle damage
 
-Every drive uses realistic damage. A scrape takes the paint off. Harder hits fold the panel where you struck it and can crack glass or break lights. A broken headlight leaves less light on the track. Other drivers see the damage too.
+Every drive uses realistic damage. A scrape takes the paint off. Harder hits fold the panel where you struck it and can crack glass or break lights. Rolling does the most: each landing crushes a length of roof or side, and tumbling down a hill wrecks the whole body. Adjust it with the `rolled` and `roof` numbers in `wearTuning` in `src/data/tools.ts`. A broken headlight leaves less light on the track. Other drivers see the damage too.
 
 Tyres can go flat and the engine can fail. Water washes off mud, but the body stays damaged until you retry or start a new drive.
 
@@ -204,6 +204,7 @@ Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with th
 - `node_modules/.bin/vite-node checks/powerslide.mjs` checks powered slides and recovery on dirt and mud in every truck, plus opposite lock, 2H, low range and rock grip.
 - `node_modules/.bin/vite-node checks/cabinWater.mjs` checks how fast water seeps into, levels out in and drains from every cabin, without driving.
 - `node_modules/.bin/vite-node checks/damage.mjs` checks both front corners on every vehicle, repeated hits, glass, lights, tyre wear, engine failure and retry.
+- `node_modules/.bin/vite-node checks/rollDamage.mjs` tips over and rolls every vehicle and checks that it is badly dented, and that landing on its wheels leaves no dent.
 - `node_modules/.bin/vite-node checks/looseTyre.mjs` drives on a flat tyre until it comes off its rim and then off the wheel, drives on the bare rim, fits the spare and checks that every vehicle’s tyre comes apart from its wheel.
 - `node_modules/.bin/vite-node checks/trackTyres.mjs` drives trucks over the marker tyres and into the tyre walls of the Claypan Circuit, and checks that the tyres give way without damage to the truck. `VEHICLE=willys` tests one truck.
 - `node_modules/.bin/vite-node checks/markerPosts.mjs` drives trucks into the marker stakes and posts on Tasmania’s track, and checks that stakes drop at a touch, thick posts take a proper push and neither damages the truck. `TRACK=smoko` picks another track and `VEHICLE=willys` tests one truck.
