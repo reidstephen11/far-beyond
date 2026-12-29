@@ -3,6 +3,10 @@ import { ground, road } from '../crossing/drive.js';
 import { beds } from './climb.js';
 // The broken edge always follows the tilt of its parent bed. Build in
 // road coordinates so the two ends stay embedded even on a tight bend.
+// Where a square face starts, in metres from the centre, if not at 0.32. In Split Gully the
+// earth bank stands close on the other side, and the '79 trail rig, 2.16 m across its tyres,
+// could not pass on any line. This leaves it about 2.55 m.
+const trimmed = { 328.5: 0.7 };
 export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 381.8], centreLine = road) {
   const out = [],
     rng = stream(491);
@@ -48,7 +52,7 @@ export function scarp(strata = beds, resistant = [222.6, 234, 308, 328.5, 365, 3
     part(1.91, 3.65, 1.58, len * 0.73, 0.29, 0.41);
     if (big) {
       // A few resistant ends still have a square face on the high side.
-      if (resistant.includes(s)) part(0.32, 2.21, 1.52, 0.61, 0.46, 0.16);
+      if (resistant.includes(s)) part(trimmed[s] ?? 0.32, 2.21, 1.52, 0.61, 0.46, 0.16);
       else part(0.61, 2.21, 1.62, 0.74, 0.236, 0.22);
       part(1.32, 2.33, 1.22, -0.18, 0.29, 0.21);
     } else part(1.05, 2.37, 1.13, 0.42, 0.19, 0.14);
