@@ -2,7 +2,7 @@
 // The hill gets steeper all the way, and nothing is meant to reach the top. The score is how high you get.
 import { ground } from './grid.js';
 import { beside, material, out, top } from './terrain.js';
-import { places, summit, yard } from './plan.js';
+import { looseDrag, places, summit, yard } from './plan.js';
 import { rows, touching } from '../flinders/pads.js';
 
 export const id = 'buckleys',
@@ -12,7 +12,7 @@ export const id = 'buckleys',
   destination = 'the top';
 /** No line to follow. See flinders/route.js. */
 export const open = true;
-export { places, top };
+export { looseDrag, places, top };
 export const stages = places,
   camp = yard,
   home = yard.stop;
@@ -24,7 +24,7 @@ export const end = 1e6;
 export const run = {
   name: 'Hill climb',
   rule: 'Get as high as you can. Height is the score.',
-  tip: 'Take a run-up and keep your speed. Stay up on the ridges: loose dirt in the washouts spins the tyres. Your highest point is your score.',
+  tip: 'Take a run-up and keep your speed. Follow the darker, packed ridges as they wind up: the loose clay between them drags at the wheels. Your highest point is your score.',
   split: '',
 };
 /** Rope and recovery boards would get anything to the top. */

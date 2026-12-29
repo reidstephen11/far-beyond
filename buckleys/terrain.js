@@ -1,7 +1,7 @@
 import { SurfaceId as S } from '../src/data/surfaces.ts';
 import { noise, ramp, mix, band } from '../flinders/noise.js';
 import { grades, half, summit, yard } from './plan.js';
-import { tracksAt, washAt } from './wash.js';
+import { offRidge, tracksAt, washAt } from './wash.js';
 
 const { abs, sin, min, max, hypot, exp } = Math;
 
@@ -79,7 +79,11 @@ export function shape(x, s) {
     // Fresh dirt shows on the sides, and what the water carries settles on the floor and at the foot.
     const open = 1 - ramp(-6, -1.5, side + 2 * noise(x / 3, s / 4 + 33));
     cut = w.side * open;
-    loose = w.floor * open;
+    // Between the ridges the clay has crumbled, and lies loose. It is a little lower there.
+    const off = offRidge(x, s) + 0.5 * noise(x / 2.1, s / 3) + 0.25 * noise(x / 0.7, s / 0.9);
+    const crumbled = ramp(0, 1.5, off) * ramp(12, 34, s);
+    y -= face * 0.22 * ramp(-0.5, 3.5, off) * ramp(12, 40, s);
+    loose = max(w.floor, crumbled) * open;
     const t = tracksAt(x, s);
     const worn = t.rut * (1 - ramp(0.05, 0.3, w.deep));
     y -= face * t.deep * worn;

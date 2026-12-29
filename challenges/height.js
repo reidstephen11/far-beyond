@@ -15,8 +15,8 @@ const HIGHEST = 'far-beyond-buckleys-highest';
  * rules being driven, and the highest any truck has been under any rules. Each is { value, x, s, truck }.
  */
 export const spots = { mine: null, highest: null };
-/** The hill was reshaped once. Heights and flags from the first one mean nothing on this one. Raise this if it changes again. */
-const SHAPE = 3;
+/** The hill has been reshaped a few times. Heights and flags from an earlier one mean nothing on this one. Raise this if it changes again. */
+const SHAPE = 4;
 export const sameHill = (b) => b?.hill === SHAPE;
 const isSpot = (b) => sameHill(b) && [b.value, b.x, b.s].every(Number.isFinite);
 if (heightScored)
