@@ -1,5 +1,7 @@
 import { SurfaceId, surfaces } from '../../data/surfaces';
 import { wearTuning as W } from '../../data/tools';
+import type { VehicleCondition } from './condition';
+import type { Vec3 } from './math';
 import type { Vehicle } from './vehicle';
 
 /** Mud washes off. Paint loss, deformed panels and broken glass last for the drive. */
@@ -46,11 +48,46 @@ export function updateWear(v: Vehicle, dt: number): boolean {
   // Use the impulse on this panel, not a velocity change from braking,
   // winching, dropping onto the tyres or landing on a skid plate.
   const speed = hit.impulse / v.mass;
-  const dented = speed > W.dentThreshold;
+  // Over on its side or roof, the truck comes down with all its weight on thin panels and pillars.
+  const rolled = !hit.peer && v.up().y < W.rolledUp;
+  const threshold = rolled ? W.rolledThreshold : W.dentThreshold;
+  const dented = speed > threshold;
   if (!dented && speed < 0.55 && (hit.rub < W.scrapeSpeed || speed < 0.012)) return false;
 
-  const { x, y, z } = hit.point;
-  const { x: nx, y: ny, z: nz } = hit.inward;
+  const crush = dented ? (speed - threshold + 0.8) * (rolled ? W.rolledPerMs : W.dentPerMs) : 0;
+  const { point, inward } = hit;
+  if (!rolled || !dented) return press(c, point, inward, crush, hit.rub);
+
+  // The ground presses on a whole edge at once, not one spot, and a roof folds down as well as in.
+  const b = v.tuning.bodyBoxes[hit.box];
+  const roof = b.cy + b.hy > W.roofHeight && point.y > b.cy;
+  const down = roof ? W.roofDrop * (1 - Math.abs(inward.y)) : 0;
+  const size = Math.hypot(inward.x, inward.y - down, inward.z);
+  const push = { x: inward.x / size, y: (inward.y - down) / size, z: inward.z / size };
+  let any = press(c, point, push, crush, hit.rub);
+  const axis = Math.abs(push.z) > 0.6 ? 'x' : 'z';
+  const [middle, half] = axis === 'x' ? [b.cx, b.hx] : [b.cz, b.hz];
+  for (const side of [-1, 1]) {
+    const at = Math.min(middle + half, Math.max(middle - half, point[axis] + side * W.rolledSpread));
+    if (Math.abs(at - point[axis]) < W.rolledSpread / 2) continue;
+    any = press(c, { ...point, [axis]: at }, push, crush * W.rolledShare, hit.rub) || any;
+  }
+  if (roof && crush > W.lensDepth) {
+    // The cab twists as one: the far edge leans over and drops, and so does the frame round the windscreen.
+    const lean = crush * W.roofTwist;
+    const far = { x: 2 * b.cx - point.x, y: point.y, z: point.z };
+    if (Math.abs(far.x - point.x) > b.hx)
+      press(c, far, { x: push.x * 0.5, y: -Math.sqrt(1 - push.x ** 2 / 4), z: 0 }, lean, 0);
+    press(c, { x: b.cx, y: b.cy + b.hy, z: b.cz - b.hz }, { x: 0, y: -1, z: 0 }, lean, 0);
+  }
+  return any;
+}
+
+/** Mark the body at a point, `crush` metres deep (0 for a scrape). True if the metal gave. */
+function press(c: VehicleCondition, at: Vec3, inward: Vec3, crush: number, rub: number): boolean {
+  const dented = crush > 0;
+  const { x, y, z } = at;
+  const { x: nx, y: ny, z: nz } = inward;
   const near = c.dents.findIndex(
     (d) =>
       d.nx * nx + d.ny * ny + d.nz * nz > 0.45 &&
@@ -60,9 +97,8 @@ export function updateWear(v: Vehicle, dt: number): boolean {
   // Sample a continuous scrape once per strip of paint. Only another
   // blow can deepen the metal, and a scuff never triggers a crash sound.
   if (old && (!dented || old.depth >= W.dentMaxDepth)) return false;
-  const crush = dented ? (speed - W.dentThreshold + 0.8) * W.dentPerMs : 0;
   const depth = Math.min(W.dentMaxDepth, Math.max(crush, (old?.depth ?? 0) + crush * 0.65));
-  const radius = dented ? Math.min(1.02, 0.43 + depth * 2.55) : 0.31 + Math.min(0.23, hit.rub * 0.043);
+  const radius = dented ? Math.min(1.02, 0.43 + depth * 2.55) : 0.31 + Math.min(0.23, rub * 0.043);
   const mark = { x, y, z, nx, ny, nz, depth, radius };
   if (old) {
     // Keep the centre of a crease in place as it deepens.

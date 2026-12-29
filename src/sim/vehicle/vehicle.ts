@@ -339,6 +339,8 @@ export class Vehicle {
     // Strongest contact on a body panel this step, in the car's own coordinates.
     point: v3(),
     inward: v3(),
+    /** Which of the tuning's body boxes that was. */
+    box: 0,
     /**
      * How hard that panel was hit, as the impulse (N·s) that would change the whole body's
      * speed by as much as the blow changed the panel's (see `panelLever`).
@@ -1849,7 +1851,10 @@ export class Vehicle {
         if (other.collisionGroups() >>> 16 === Groups.LOOSE) return;
         world.contactPair(box, other, (m, flipped) => {
           const n = m.numSolverContacts();
-          if (n === 0) return;
+          if (n === 0) {
+            this.senseGround(k, m, flipped, dt, vel, ang, com);
+            return;
+          }
           let j = 0;
           for (let i = 0; i < m.numContacts(); i++) j += m.contactImpulse(i);
           if (j <= 0) return;
@@ -1909,6 +1914,7 @@ export class Vehicle {
               bc.inward.y = -out.y;
               bc.inward.z = -out.z;
               bc.impulse = jPanel;
+              bc.box = k;
               bc.rub = slide;
               panelObstacle = other;
               panelCap = peer ? jCap : Infinity;
@@ -1965,6 +1971,81 @@ export class Vehicle {
     bc.surface = surface;
     // Another driver's truck pressing on this one is not a knock on the sump.
     bc.knock = !wasTouching && blow > this.tuning.bodyKnockImpulse ? blow : 0;
+  }
+
+  /**
+   * Rapier gives no force for a contact with a mesh, which is what the ground is, so rolling down a hill
+   * once left no mark. Judge it by the speed the ground takes off that point of the body instead, the
+   * same thing the panel lever works out from a force. This only marks and dents panels: the engine
+   * and the sump are not hurt by it.
+   */
+  private senseGround(
+    k: number,
+    m: RAPIER.TempContactManifold,
+    flipped: boolean,
+    dt: number,
+    vel: Vec3,
+    ang: Vec3,
+    com: Vec3,
+  ): void {
+    const b = this.tuning.bodyBoxes[k];
+    if (!b.panel && b.cy + b.hy <= 0.13) return;
+    const count = m.numContacts();
+    if (!count) return;
+    const out = flipped ? m.localNormal2() : m.localNormal1();
+    if (out.y <= -0.65) return;
+    let near = Infinity;
+    for (let i = 0; i < count; i++) near = Math.min(near, m.contactDist(i));
+    let x = 0,
+      y = 0,
+      z = 0,
+      touching = 0;
+    for (let i = 0; i < count; i++) {
+      if (m.contactDist(i) > near + 0.01) continue;
+      const p = flipped ? m.localContactPoint2(i) : m.localContactPoint1(i);
+      if (!p) continue;
+      x += p.x;
+      y += p.y;
+      z += p.z;
+      touching++;
+    }
+    if (!touching) return;
+    x = b.cx + x / touching;
+    y = b.cy + y / touching;
+    z = b.cz + z / touching;
+    const q = this.body.rotation(),
+      t = this.body.translation(),
+      at = rotate(q, x, y, z),
+      n = rotate(q, out.x, out.y, out.z);
+    const rx = at.x + t.x - com.x,
+      ry = at.y + t.y - com.y,
+      rz = at.z + t.z - com.z;
+    /** Speed of this point into the ground, and along it. */
+    const towards = (v: Vec3, a: Vec3) =>
+      (v.x + a.y * rz - a.z * ry) * n.x +
+      (v.y + a.z * rx - a.x * rz) * n.y +
+      (v.z + a.x * ry - a.y * rx) * n.z;
+    const before = towards(this.lastVel, this.lastAng);
+    // Close by is not touching, unless it would have got there in this step.
+    if (near > Math.max(0, before) * dt + 0.005) return;
+    const after = towards(vel, ang);
+    const blow = before - after;
+    const bc = this.bodyContact;
+    const impulse = Math.max(blow, 0.02) * this.mass;
+    if (impulse <= bc.impulse) return;
+    const sx = vel.x + ang.y * rz - ang.z * ry - n.x * after,
+      sy = vel.y + ang.z * rx - ang.x * rz - n.y * after,
+      sz = vel.z + ang.x * ry - ang.y * rx - n.z * after;
+    bc.point.x = x;
+    bc.point.y = y;
+    bc.point.z = z;
+    this.corners.unbend(k, bc.point);
+    bc.inward.x = -out.x;
+    bc.inward.y = -out.y;
+    bc.inward.z = -out.z;
+    bc.impulse = impulse;
+    bc.box = k;
+    bc.rub = Math.hypot(sx, sy, sz);
   }
 
   /**

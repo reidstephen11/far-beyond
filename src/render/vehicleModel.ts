@@ -348,7 +348,9 @@ export class VehicleModel {
 
   /** Other drivers share their damage separately from the wheel pose. */
   applyBodyDamage(dents: VehicleCondition['dents'], budget?: number): void {
+    const before = this.damage.shown;
     this.damage.apply(dents, budget);
+    if (this.damage.shown !== before) for (const place of this.stowed) place.settle(this.damage.shown);
     this.beams?.working(this.damage.head, this.damage.roof);
     this.glass.visible = !this.damage.cockpit.value || this.damage.cracked;
   }

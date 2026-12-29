@@ -6,7 +6,7 @@ import { v3, type Vec3 } from './math';
 /** Overlapping hits cannot squeeze a corner through the engine bay (m). */
 const MAX_PUSH = 0.3;
 /** The average of the folds the drawn metal has, for the collision shape's flat faces. */
-const MEAN_CREASE = 0.64;
+export const MEAN_CREASE = 0.64;
 /** Collision moves only outside this distance from the centreline: none to all of the dent (m). */
 const CORNER_X = [0.45, 0.65] as const;
 /** The same, measured from the axle line out towards the end of the vehicle. */

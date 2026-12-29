@@ -151,6 +151,21 @@ export const wearTuning = {
   dentThreshold: 1.15,
   dentPerMs: 0.039,
   dentMaxDepth: 0.34,
+  /**
+   * Rolling: once the truck leans past about 57 degrees (`rolledUp` is the cosine), panels it lands on
+   * give at lower speeds and fold much deeper than they would against a tree. The fold runs
+   * `rolledSpread` metres each way along the panel at `rolledShare` of the depth. Above `roofHeight`
+   * (m over the middle of the truck) it also goes down, by `roofDrop` for each 1 inwards,
+   * and the far edge and the windscreen frame go with it by `roofTwist` of the depth.
+   */
+  rolledUp: 0.55,
+  rolledThreshold: 0.6,
+  rolledPerMs: 0.1,
+  rolledSpread: 0.7,
+  rolledShare: 0.75,
+  roofHeight: 1.1,
+  roofDrop: 0.8,
+  roofTwist: 0.6,
   /** A crease this deep can break an exterior light. Keep it for the drive. */
   lensDepth: 0.093,
   maxDents: 28,
