@@ -147,6 +147,8 @@ export class BodyDamage {
   readonly dispose: () => void;
   readonly cockpit = { value: false };
   cracked = false;
+  /** The dents the drawn body has now. */
+  shown: readonly Dent[] = [];
   head = 1;
   roof = 1;
 
@@ -291,6 +293,7 @@ export class BodyDamage {
     const cracked = dents.some((d) => this.pane(d));
     yield* this.split(shape);
     this.cracked = cracked;
+    this.shown = dents;
     const fraction = (points?: readonly Vec3[]) =>
       points?.length ? points.filter((p) => !dents.some((d) => broken(d, p))).length / points.length : 1;
     this.head = fraction(this.lamps.head);
