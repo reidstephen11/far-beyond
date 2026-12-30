@@ -12,7 +12,7 @@ import {
 import { HudPlacer } from './hudPlacer';
 import type { HeadlightMode } from '../data/headlights';
 import { railItems, touchNotice, warningView, type RailItem } from './alerts';
-import { fuelLabel, VehicleGauges, type VehicleGaugeState } from './vehicleGauges';
+import { fuelLabel, fuelRunningOut, VehicleGauges, type VehicleGaugeState } from './vehicleGauges';
 import { Instruments, type Lamp } from './instruments';
 import { damageTuning } from '../data/damage';
 import { defaultHudStyle, type HudStyle } from '../data/hudStyles';
@@ -394,6 +394,7 @@ export class Hud {
       heat: s.supplies ? s.supplies.heat : null,
       fuel: s.supplies ? s.supplies.fuel : null,
       tank: s.supplies?.tank ?? 1,
+      ration: s.supplies?.ration,
       hour: e?.hour ?? null,
       darkHour: e?.darkHour ?? null,
       finishHour: e?.finishHour ?? null,
@@ -837,12 +838,12 @@ export function lampsFor(s: HudState, touch = false): Lamp[] {
       });
     else if (sup.heat >= damageTuning.engine.heatWarn)
       out.push({ id: 'heat', text: 'TEMP HIGH', tone: 'amber', title: 'Engine running hot' });
-    if (sup.fuel / (sup.tank || 1) < 0.15)
+    if (fuelRunningOut(sup))
       out.push({
         id: 'fuel',
         text: 'FUEL LOW',
         tone: 'red',
-        title: `Fuel low: ${fuelLabel(sup.fuel, sup.tank)} left`,
+        title: `Fuel low: ${fuelLabel(sup.fuel, sup.ration ?? sup.tank)} left`,
       });
     for (const t of sup.tyres) {
       const c = corner(t.front, t.left);

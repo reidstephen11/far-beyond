@@ -35,6 +35,8 @@ export interface InstrumentState {
   heat: number | null;
   fuel: number | null;
   tank: number;
+  /** On fumes: the litres the run started with (see VehicleGaugeState). */
+  ration?: number;
   /** The clock (14.5 = 2:30 pm), null while it stands still, and the hours that matter on it. */
   hour: number | null;
   darkHour: number | null;
@@ -274,10 +276,9 @@ export class Instruments {
       const share = s.fuel / (s.tank || 1);
       turn(this.fuel, sweep(share));
       slide(this.fuelSlide, share);
-      const litres =
-        s.tank < 2
-          ? fuelLabel(s.fuel, s.tank)
-          : `${s.fuel < 9.95 ? s.fuel.toFixed(1) : Math.round(s.fuel)} L`;
+      const litres = s.ration
+        ? fuelLabel(s.fuel, s.ration)
+        : `${s.fuel < 9.95 ? s.fuel.toFixed(1) : Math.round(s.fuel)} L`;
       if (this.fuelValue && litres !== this.lastFuelText) {
         this.lastFuelText = litres;
         this.fuelValue.textContent = litres;

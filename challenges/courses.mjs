@@ -94,6 +94,7 @@ assert.equal(
 // Check the actual garage selection, start, empty tank and saves without driving.
 const { lookouts } = await import('../crossing/return.js');
 const { fuelLabel, instrumentsNeedDetail } = await import('../src/ui/vehicleGauges.ts');
+const { vehicles } = await import('../src/data/vehicles.ts');
 const trucks = [
   'shortie',
   'perentie',
@@ -140,8 +141,16 @@ for (const back of starts) {
     assert.ok(explain(def, id, 'rule').includes(label));
     assert.ok(run.hud(c).tip.includes(label));
     assert.equal(run.hud(c).note, label + ' left');
-    assert.equal(instrumentsNeedDetail({ fuel: tank, tank, heat: 0.5, tyres: [] }), false);
-    assert.equal(instrumentsNeedDetail({ fuel: tank * 0.14, tank, heat: 0.5, tyres: [] }), true);
+    const real = vehicles[id].tuning.engine.fuel.tankLitres;
+    assert.ok(tank / real < 0.05, 'the needle starts near empty');
+    assert.equal(
+      instrumentsNeedDetail({ fuel: tank, tank: real, ration: tank, heat: 0.5, tyres: [] }),
+      false,
+    );
+    assert.equal(
+      instrumentsNeedDetail({ fuel: tank * 0.14, tank: real, ration: tank, heat: 0.5, tyres: [] }),
+      true,
+    );
     assert.equal(fuelLabel(0.0001, tank), '<1 mL');
     c.vehicle.condition.fuel = 0;
     c.phase = 'finished';

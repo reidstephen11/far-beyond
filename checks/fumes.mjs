@@ -26,7 +26,9 @@ try {
     await p.waitForSelector('#load', { state: 'hidden' });
     assert.ok((await p.textContent('.run-tip')).includes(amount));
     assert.equal(await p.textContent('.fuel-litres'), amount);
-    assert.equal(await p.locator('.status-fuel.low').count(), 0);
+    // Near empty against the real tank, but no running-out warning until the allowance is nearly gone.
+    assert.equal(await p.locator('.status-fuel.low').count(), 1);
+    assert.equal(await p.locator('.strip-fuel.low').count(), 0);
     console.log(query, amount, 'shown at start');
     if (await p.evaluate(() => !!window.farBeyondRun)) {
       // Empty the stationary truck without touching the accelerator.
