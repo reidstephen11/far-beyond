@@ -13,6 +13,8 @@ export interface TyreGaugeState {
 export interface VehicleGaugeState {
   fuel: number;
   tank: number;
+  /** On fumes: the litres the run started with. The needle still reads against the real tank. */
+  ration?: number;
   /** Normal running is about 0.5; damage begins above 1. */
   heat: number;
   lowPressure: boolean;
@@ -45,10 +47,14 @@ export function fuelLabel(litres: number, tank: number): string {
   return (litres > 0 && !ml ? '<1' : ml) + ' mL';
 }
 
+/** Under 15% left, of the run's allowance if it has one: On fumes always starts near empty. */
+export const fuelRunningOut = (s: { fuel: number; tank: number; ration?: number }): boolean =>
+  s.fuel / (s.ration || s.tank || 1) < 0.15;
+
 /** Full dials on a phone when the engine is hot, fuel is low, or a tyre is hurt. */
 export function instrumentsNeedDetail(s: VehicleGaugeState): boolean {
   if (s.heat >= damageTuning.engine.heatWarn) return true;
-  if (s.fuel / (s.tank || 1) < 0.15) return true;
+  if (fuelRunningOut(s)) return true;
   return s.tyres.some((t) => t.fault !== 'none' || t.inflation < 0.97);
 }
 
@@ -137,8 +143,9 @@ export class VehicleGauges {
   update(s: VehicleGaugeState): void {
     const heat = temperatureLabel(s.heat);
     const fuel = clamp(s.fuel / (s.tank || 1));
-    const label = fuelLabel(s.fuel, s.tank);
-    const key = `${s.heat.toFixed(2)}|${heat}|${label}|${s.fuel.toFixed(1)}|${fuel < 0.15}|${s.tank}|${s.lowPressure}|${s.pressurePsi}|${s.tyres.map((t) => `${t.front},${t.left},${t.inflation.toFixed(2)},${t.fault},${tyreLabel(t)}`).join('|')}`;
+    const label = fuelLabel(s.fuel, s.ration ?? s.tank);
+    const runningOut = fuelRunningOut(s);
+    const key = `${s.heat.toFixed(2)}|${heat}|${label}|${s.fuel.toFixed(1)}|${runningOut}|${s.tank}|${s.lowPressure}|${s.pressurePsi}|${s.tyres.map((t) => `${t.front},${t.left},${t.inflation.toFixed(2)},${t.fault},${tyreLabel(t)}`).join('|')}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     const heatText = `Engine temperature: ${heat.toLowerCase()}${s.heat >= 1 ? ' — ease off and let it cool' : ''}`;
@@ -151,7 +158,7 @@ export class VehicleGauges {
       fuel,
       label,
       Math.max(0, s.fuel),
-      `Fuel: ${s.tank < 2 ? label : s.fuel.toFixed(1)} of ${s.tank} L${fuel < 0.15 ? ' — low fuel' : ''}`,
+      `Fuel: ${s.ration ? label : s.fuel.toFixed(1) + ' L'} of ${s.tank} L${fuel < 0.15 ? ' — low fuel' : ''}`,
     );
     this.fuel.classList.toggle('low', fuel < 0.15);
     this.pressure.textContent =
@@ -163,7 +170,7 @@ export class VehicleGauges {
     heatEl.classList.toggle('critical', s.heat >= 1);
     const fuelEl = this.strip.querySelector('.strip-fuel')!;
     fuelEl.textContent = label;
-    fuelEl.classList.toggle('low', fuel < 0.15);
+    fuelEl.classList.toggle('low', runningOut);
     this.strip.querySelector('.strip-mode')!.textContent = this.pressure.textContent;
     for (const pip of this.strip.querySelectorAll<HTMLElement>('.strip-tyres i')) {
       const corner = pip.dataset.corner!;
