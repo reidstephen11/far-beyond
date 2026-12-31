@@ -11,7 +11,7 @@ import { perentieColors } from './perentiePaint';
 import { rangerPaint } from './rangerBody';
 import { rangieColors } from './rangiePaint';
 import { rodeoPaint } from './rodeoBody';
-import { sooty80Paint } from './sooty80Body';
+import { sooty80Colors } from './sooty80Paint';
 import { drab, lip, shade } from './willysPaint';
 import { willysRim } from './willysWheel';
 import { xltColors } from './xltPaint';
@@ -24,7 +24,7 @@ const coats: Partial<Record<VehicleId, readonly THREE.Color[]>> = {
   ranger: [rangerPaint],
   gq: [gqPaint.paint],
   jeep: [jeepColors.red, jeepColors.lip, jeepColors.darkRed],
-  sooty80: [sooty80Paint],
+  sooty80: [sooty80Colors.paint],
   willys: [drab, shade, lip, willysRim.steel, willysRim.shadow, willysRim.edge],
   rangie: [rangieColors.paint],
   bronco: [broncoColors.paint, broncoColors.shade],

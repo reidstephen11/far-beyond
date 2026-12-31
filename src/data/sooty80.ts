@@ -93,8 +93,8 @@ export const sooty80Cabin: CabinLayout = {
   lamps: { xs: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55], y: 0.7, z: -0.44 },
   handbrake: {
     kind: 'lever',
-    base: { x: 0.19, y: 0.31, z: 0.26 },
-    tip: { x: 0.19, y: 0.47, z: 0.12 },
+    base: { x: 0.132, y: 0.4, z: 0.17 },
+    tip: { x: 0.132, y: 0.53, z: 0.01 },
     travel: 0.6,
   },
   steeringWheel: {

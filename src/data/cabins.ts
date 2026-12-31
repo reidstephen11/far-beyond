@@ -30,7 +30,7 @@ export const cabinSpaces: Partial<Record<VehicleId, CabinSpace>> = {
   triton: { halfWidth: 0.83, floor: 0.16, top: 1.55, front: -0.9, rear: 0.4 },
   rodeo: { halfWidth: 0.81, floor: 0.16, top: 1.5, front: -0.88, rear: 0.72 },
   ranger: { halfWidth: 0.88, floor: 0.17, top: 1.55, front: -0.96, rear: 1.0 },
-  sooty80: { halfWidth: 0.9, floor: 0.16, top: 1.5, front: -0.7, rear: 2.27 },
+  sooty80: { halfWidth: 0.87, floor: 0.16, top: 1.35, front: -0.81, rear: 2.35 },
   willys: {
     halfWidth: 0.695,
     floor: 0.09,
