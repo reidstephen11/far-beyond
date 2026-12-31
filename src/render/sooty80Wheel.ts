@@ -118,8 +118,9 @@ function tyre(b: VehicleBuilder, tuning: VehicleTuning): void {
     rows: [x: number, from: number, to: number, top: number, foot: number][],
   ) => {
     const at = (x: number, a: number, radius: number) => spot(s * x, a0 + s * a, radius);
+    // The far half is the near half turned round, not mirrored, so both face out the same way.
     const quad = (p: THREE.Vector3, q: THREE.Vector3, t: THREE.Vector3, u: THREE.Vector3, color = lug) =>
-      s < 0 ? b.quad(p, q, t, u, color) : b.quad(u, t, q, p, color);
+      b.quad(u, t, q, p, color);
     for (let i = 1; i < rows.length; i++) {
       const [p, q] = [rows[i - 1], rows[i]];
       // The block narrows a little to its top.
@@ -171,7 +172,7 @@ function tyre(b: VehicleBuilder, tuning: VehicleTuning): void {
 
   const count = 34,
     pitch = (2 * Math.PI) / count,
-    floor = r - 0.0165;
+    floor = r - 0.019;
   for (let i = 0; i < count; i++)
     for (const s of sides) {
       const a = (i + (s > 0 ? 0.5 : 0)) * pitch,
@@ -185,12 +186,15 @@ function tyre(b: VehicleBuilder, tuning: VehicleTuning): void {
       // Two staggered rows down the middle, notched into each other.
       block(s, a, [row(0.004, -0.42, 0.3), row(0.028, -0.3, 0.42), row(0.05, -0.36, 0.32)]);
       block(s, a, [row(0.057, -0.2, 0.55), row(0.078, -0.08, 0.62), row(0.099, -0.06, 0.6)]);
-      // The shoulder block folds over the edge and down the wall.
+      // The shoulder block folds over the edge, down the wall and back in to it.
+      const low = 0.4 - 0.012 * long;
       block(s, a, [
-        row(0.106, -0.34 - 0.06 * long, 0.34),
-        row(0.134, -0.36 - 0.06 * long, 0.36),
-        [0.149, (-0.36 - 0.06 * long) * pitch, 0.36 * pitch, r - 0.0165, 0.418],
-        [0.1575, -0.3 * pitch, 0.34 * pitch, 0.414 - 0.012 * long, 0.4],
+        row(0.106, -0.34 - 0.06 * long, 0.34, 0.42),
+        row(0.134, -0.36 - 0.06 * long, 0.36, 0.4),
+        [0.149, (-0.36 - 0.06 * long) * pitch, 0.36 * pitch, r - 0.0165, low - 0.012],
+        [0.1575, -0.3 * pitch, 0.34 * pitch, 0.414, low - 0.012],
+        [0.1575, -0.3 * pitch, 0.34 * pitch, low, low - 0.012],
+        [0.139, -0.3 * pitch, 0.34 * pitch, low - 0.008, low - 0.012],
       ]);
       // The zigzag blocks on the upper wall.
       if (s > 0) {

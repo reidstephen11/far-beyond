@@ -1,6 +1,6 @@
 // node_modules/.bin/vite-node checks/sooty80.mjs
 import assert from 'node:assert/strict';
-import { DoubleSide, Raycaster, Vector3 } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { vehicles } from '../src/data/vehicles.ts';
 import { hitchPoint } from '../src/data/trailers.ts';
 import { rimRadius } from '../src/data/rims.ts';
@@ -109,7 +109,30 @@ for (const y of [0.4, 1.3, 3])
           if (showsBack(from, new Vector3(across, up, along).sub(from))) backs++;
         }
   }
+// The same all round a tyre. Half the tread was once drawn inside out.
+const tyre = new Mesh(
+  wheel,
+  materials.map(() => new MeshBasicMaterial({ side: DoubleSide })),
+);
+let tyreLooks = 0,
+  tyreBacks = 0;
+for (const x of [-2, -0.5, 0.5, 2])
+  for (let turn = 0; turn < 6.28; turn += 0.52)
+    for (const across of [-0.12, -0.04, 0.04, 0.12])
+      for (let round = 0; round < 6.28; round += 0.31) {
+        const from = new Vector3(x, 1.5 * Math.cos(turn), 1.5 * Math.sin(turn));
+        const way = new Vector3(across, 0.415 * Math.cos(round), 0.415 * Math.sin(round)).sub(from);
+        caster.set(from, way.normalize());
+        const hit = caster.intersectObject(tyre)[0];
+        tyreLooks++;
+        if (hit?.face.materialIndex === M.Rubber && hit.face.normal.dot(way) > 0) tyreBacks++;
+      }
 materials.forEach((m, i) => (m.side = drawn[i]));
+if (process.env.SHOW) console.log(`backs: body ${backs} of ${looks}, tyre ${tyreBacks} of ${tyreLooks}`);
+assert.ok(
+  tyreBacks / tyreLooks < 0.012,
+  `${tyreBacks} of ${tyreLooks} looks land on the back of a tread block`,
+);
 assert.ok(backs / looks < 0.008, `${backs} of ${looks} looks land on the back of a panel`);
 
 // Check both shoulders of each tyre against the guards, with the axles level and fully crossed up.
@@ -136,7 +159,7 @@ for (const heights of [
           // The tread's edges are a little lower than its middle.
           if (hit && hit.distance < t.wheelRadius - (Math.abs(x) > 0.1 ? 0.012 : 0))
             touching.push(
-              `wheel ${i}, ${x} across, ${turn} round, lock ${angle.toFixed(2)}: ${hit.distance.toFixed(3)} at ${hit.point
+              `tyre ${i}, ${x} across, ${turn} round, lock ${angle.toFixed(2)}: ${hit.distance.toFixed(3)} at ${hit.point
                 .toArray()
                 .map((n) => n.toFixed(2))}`,
             );
