@@ -43,7 +43,9 @@ import {
   NOSE_Z as TROOPY_NOSE_Z,
 } from './troopyBody';
 import { LC79_DRIVING_LAMPS, buildLc79Body, buildLc79Plank, buildLc79Wheel } from './lc79Body';
-import { buildVehicleBody as buildSooty80Body, buildRackPlank as buildSooty80Plank } from './sooty80Body';
+import { SOOTY80_HEADLAMPS, buildVehicleBody as buildSooty80Body } from './sooty80Body';
+import { SOOTY80_DRIVING_LAMPS, SOOTY80_LIGHT_BAR, buildSooty80Boards } from './sooty80Gear';
+import { sooty80Finish } from './sooty80Paint';
 import { buildVehicleWheel as buildSooty80Wheel } from './sooty80Wheel';
 import { buildHj60Body, buildHj60Plank, buildHj60Wheel } from './hj60Body';
 import { weatherUte } from './ute40Paint';
@@ -101,15 +103,16 @@ export const vehicleLooks: Record<VehicleId, VehicleLook> = {
     name: 'sooty-mkii-80-series',
     body: buildSooty80Body,
     wheel: buildSooty80Wheel,
-    plank: buildSooty80Plank,
-    paint: { roughness: 0.53, metalness: 0.12, clearcoat: 0.22, clearcoatRoughness: 0.47 },
+    plank: buildSooty80Boards,
+    finish: sooty80Finish,
+    paint: { roughness: 0.58, metalness: 0.16, clearcoat: 0.1, clearcoatRoughness: 0.55 },
     springs: 'coil',
     suspension: { coilInboard: 0.42, radiusArmAxleX: 0.36, radiusArmChassisX: 0.4, rearDamperOffset: -0.1 },
     lamps: {
-      head: [-0.6, 0.6].map((x) => ({ x, y: 0.474, z: -2.115 })),
+      head: SOOTY80_HEADLAMPS,
       roof: [
-        ...[-0.139, 0.139].map((x) => ({ x, y: 0.514, z: -2.249 })),
-        ...[-0.5, 0, 0.5].map((x) => ({ x, y: 1.455, z: -0.34 })),
+        ...SOOTY80_DRIVING_LAMPS,
+        ...[-0.5, 0, 0.5].map((x) => ({ x, y: SOOTY80_LIGHT_BAR.y, z: SOOTY80_LIGHT_BAR.z - 0.02 })),
       ],
     },
   },

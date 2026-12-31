@@ -153,7 +153,11 @@ export class VehicleModel {
     this.panelMaterial = lampLens();
     this.dialMarksMaterial = dialMarks();
     // These trucks share the paint texture with their backlit instrument faces.
-    if (['shortie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado', 'xlt'].includes(tuning.id))
+    if (
+      ['shortie', 'willys', 'rangie', 'bronco', 'bigbronco', 'f150', 'prado', 'xlt', 'sooty80'].includes(
+        tuning.id,
+      )
+    )
       this.dialMarksMaterial.map = this.dialMarksMaterial.emissiveMap = paint.map;
     // The Rodeo's headlamp glass is drawn on the same sheet.
     if (tuning.id === 'rodeo') this.headLampMaterial.map = this.headLampMaterial.emissiveMap = paint.map;

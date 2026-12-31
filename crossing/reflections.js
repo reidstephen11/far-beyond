@@ -49,6 +49,8 @@ export function reflections(model, id, reflection) {
   // Real chrome on the grille, mirrors, sports bar and bumper.
   if (id === 'xlt')
     Object.assign(model.body.material[M.Metal], { envMapIntensity: 1.25, roughness: 0.13, metalness: 0.96 });
+  // Satin paint only picks up a soft sheen.
+  if (id === 'sooty80') model.bodyMaterial.envMapIntensity = 0.36;
   // Dark privacy glass all round.
   if (id === 'prado') model.body.material[M.Glass].opacity = 0.9;
   if (id === 'rodeo' || id === 'ranger') model.body.material[M.Glass].opacity = 0.8;
