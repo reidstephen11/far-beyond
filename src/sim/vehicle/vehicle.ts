@@ -1101,6 +1101,8 @@ export class Vehicle {
         mode: this.gearboxMode,
         clutchPedal: input.clutch,
         autoClutch: this.precisionCrawl,
+        grade: fwd.y,
+        crawl: this.precisionCrawl,
       },
       dt,
     );
