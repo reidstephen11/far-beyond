@@ -51,6 +51,25 @@ export interface DrivetrainState {
   clutch: number;
   /** True for the one step in which the engine stalled against the clutch. */
   stalled: boolean;
+  /**
+   * Automatic-mode shift memory. Manual modes leave these alone: the player holds the gear.
+   * Filtered pedal used for the shift maps, so a flicker of throttle cannot move the lines.
+   */
+  shiftThrottle: number;
+  /** Pedal from the previous step, for lift-off and kickdown stabs. */
+  lastThrottle: number;
+  /** Seconds left before another automatic shift is allowed. */
+  shiftHold: number;
+  /** Seconds the current upshift or downshift request has been true. */
+  shiftPending: number;
+  /** Seconds left in which a quick lift must not cause an upshift. */
+  liftInhibit: number;
+  /** Seconds left on a kickdown (floored pedal or a deliberate stab). */
+  kickdownHold: number;
+  /** Last automatic shift: 1 up, -1 down, 0 none. Opposite shifts wait longer. */
+  lastShiftDir: number;
+  /** Seconds left in which the opposite automatic shift is blocked. */
+  reverseHold: number;
 }
 
 export interface DriveRequest {
@@ -86,7 +105,149 @@ export function createDrivetrainState(): DrivetrainState {
     neutral: false,
     clutch: 1,
     stalled: false,
+    shiftThrottle: 0,
+    lastThrottle: 0,
+    shiftHold: 0,
+    shiftPending: 0,
+    liftInhibit: 0,
+    kickdownHold: 0,
+    lastShiftDir: 0,
+    reverseHold: 0,
   };
+}
+
+/** Pedal at or above this is a kickdown, as is a fast stab past `KICKDOWN_STAB`. */
+const KICKDOWN_PEDAL = 0.96;
+const KICKDOWN_STAB = 0.72;
+/** Throttle units per second that count as a stab or a lift, not a squeeze. */
+const KICKDOWN_RATE = 2.6;
+const LIFT_RATE = -1.4;
+/** How long a shift request must stay true, unless the revs are already well past the line. */
+const SHIFT_CONFIRM = 0.12;
+/** Extra wait after a shift before the opposite change, so the box cannot hunt. */
+const OPPOSITE_HOLD = 0.9;
+const SAME_DIR_HOLD = 0.1;
+
+function follow(current: number, target: number, dt: number, tau: number): number {
+  return current + (target - current) * (1 - Math.exp(-dt / Math.max(1e-4, tau)));
+}
+
+function mix(light: number, full: number, load: number): number {
+  return light + (full - light) * Math.min(1, Math.max(0, load));
+}
+
+/**
+ * Choose the next automatic gear from road speed and a filtered pedal.
+ * Instant throttle used to slide the upshift and downshift lines across each other,
+ * so modulating the pedal in a technical section hunted between gears.
+ */
+function updateAutomaticShift(
+  t: VehicleTuning,
+  s: DrivetrainState,
+  throttle: number,
+  speed: number,
+  dt: number,
+): void {
+  const g = t.gearbox;
+  const range = t.ranges[s.range];
+  const prevThrottle = s.lastThrottle;
+  const rate = (throttle - prevThrottle) / Math.max(dt, 1e-4);
+  s.lastThrottle = throttle;
+
+  // Follow a squeeze quickly and a lift slowly: a real TCU does not treat every
+  // pedal flicker as a new load. Kickdown still sees the raw pedal.
+  const tau = throttle >= s.shiftThrottle ? 0.1 : 0.7;
+  s.shiftThrottle = follow(s.shiftThrottle, throttle, dt, tau);
+
+  if (rate <= LIFT_RATE || (throttle < 0.08 && s.shiftThrottle > 0.18)) s.liftInhibit = 0.75;
+  else s.liftInhibit = Math.max(0, s.liftInhibit - dt);
+
+  // A launch from rest is not a kickdown stab; the pedal was already partly open.
+  const stab = prevThrottle > 0.18 && throttle >= KICKDOWN_STAB && rate >= KICKDOWN_RATE;
+  if (throttle >= KICKDOWN_PEDAL || stab) s.kickdownHold = 0.85;
+  else s.kickdownHold = Math.max(0, s.kickdownHold - dt);
+
+  s.shiftHold = Math.max(0, s.shiftHold - dt);
+  s.reverseHold = Math.max(0, s.reverseHold - dt);
+  if (s.shiftTimer > 0 || s.gear < 0) {
+    s.shiftPending = 0;
+    return;
+  }
+
+  const kickdown = s.kickdownHold > 0;
+  // Closed throttle uses the light-pedal map so a lift still downshifts as the car slows.
+  const mapLoad = kickdown ? 1 : throttle < 0.08 ? 0 : s.shiftThrottle;
+  const rpmNow = coupledRpm(t, speed, s.gear, s.range);
+  const requestedUp = mix(g.upshiftRpm.light, g.upshiftRpm.full, mapLoad);
+  // The FJ40's full-throttle 1–2 shift would be at 25.9 km/h, beyond its
+  // 25 km/h low-range governor. Leave room to shift before power tapers.
+  // Use the same limit for the kickdown check so it won't hunt on a grade.
+  let up =
+    s.range === 'low'
+      ? Math.min(requestedUp, coupledRpm(t, (range.topSpeedKmh * 0.8) / 3.6, 0, s.range))
+      : requestedUp;
+  // Low range holds a lower gear while crawling, the way a 4x4 automatic does in 4L.
+  // Full throttle still reaches the usual shift so the governor test can see second.
+  if (s.range === 'low' && !kickdown) {
+    const crawl = t.crawling.forwardKmh / 3.6;
+    if (Math.abs(speed) < crawl + 1.2 && s.shiftThrottle < 0.82) up *= 1.35;
+    else up *= 1 + 0.16 * (1 - s.shiftThrottle);
+  }
+
+  // Part throttle stays near the light-pedal downshift line. Only a kickdown uses
+  // the full-throttle line, so 60% pedal cannot pull a lower gear at crawl speed.
+  const downLoad = kickdown ? 1 : throttle < 0.08 ? 0 : Math.min(s.shiftThrottle, 0.7) * 0.32;
+  let down = mix(g.downshiftRpm.light, g.downshiftRpm.full, downLoad);
+
+  let want: 1 | -1 | 0 = 0;
+  // Coasting, or lifting off, holds the gear and keeps the engine braking.
+  const canUp = s.gear < g.ratios.length - 1 && throttle > 0.05 && s.liftInhibit <= 0 && rpmNow > up;
+  if (canUp) want = 1;
+  else if (s.gear > 0) {
+    const rpmLower = coupledRpm(t, speed, s.gear - 1, s.range);
+    // Keep a gap under the upshift that put us here, even if a vehicle's maps sit close.
+    // Coasting keeps the light-pedal downshift so the engine stays near idle.
+    // Under power, keep a gap below the upshift that selected this gear.
+    if (throttle >= 0.08) {
+      const lowerUp = mix(g.upshiftRpm.light, g.upshiftRpm.full, mapLoad);
+      const ratioDrop = g.ratios[s.gear - 1]! / g.ratios[s.gear]!;
+      down = Math.min(down, (lowerUp / ratioDrop) * 0.86);
+    }
+    // Don't drop into a gear that would immediately upshift again at this load.
+    if (rpmNow < down && rpmLower < up * 0.92) want = -1;
+  }
+
+  if (want === 0) {
+    s.shiftPending = 0;
+    return;
+  }
+
+  const lugging = want < 0 && rpmNow < g.downshiftRpm.light * 0.78;
+  const coasting = throttle < 0.08;
+  const opposite = s.lastShiftDir !== 0 && want !== s.lastShiftDir;
+  // A floored pedal may still kick down; a squeeze to 60% may not undo the last shift.
+  // Closed throttle still downshifts as the car slows, including just after an upshift.
+  if (s.shiftHold > 0 && !lugging && !coasting) {
+    s.shiftPending = 0;
+    return;
+  }
+  if (opposite && s.reverseHold > 0 && !lugging && !coasting && !(want < 0 && kickdown)) {
+    s.shiftPending = 0;
+    return;
+  }
+
+  s.shiftPending += dt;
+  const wellPast = want > 0 ? rpmNow > up * 1.08 : rpmNow < down * 0.9;
+  // Upshifts stay prompt so a launch still climbs the box. Downshifts wait a
+  // moment unless the car is coasting or the revs are already well through the line.
+  if (want < 0 && !coasting && s.shiftPending < SHIFT_CONFIRM && !wellPast) return;
+
+  s.gear += want;
+  s.shiftTimer = g.shiftTime;
+  s.shiftPending = 0;
+  s.lastShiftDir = want;
+  s.shiftHold = SAME_DIR_HOLD;
+  s.reverseHold = OPPOSITE_HOLD;
 }
 
 /** Full-throttle engine torque (Nm) at an rpm. */
@@ -281,29 +442,7 @@ export function updateDrivetrain(
 
   // Shift on road speed so wheelspin alone cannot cause an upshift.
   if (s.shiftTimer > 0) s.shiftTimer -= dt;
-  else if (s.gear >= 0) {
-    const rpmNow = coupledRpm(t, req.speed, s.gear, s.range);
-    const requestedUp = g.upshiftRpm.light + (g.upshiftRpm.full - g.upshiftRpm.light) * throttle;
-    // The FJ40's full-throttle 1–2 shift would be at 25.9 km/h, beyond its
-    // 25 km/h low-range governor. Leave room to shift before power tapers.
-    // Use the same limit for the kickdown check so it won't hunt on a grade.
-    const up =
-      s.range === 'low'
-        ? Math.min(requestedUp, coupledRpm(t, (range.topSpeedKmh * 0.8) / 3.6, 0, s.range))
-        : requestedUp;
-    const down = g.downshiftRpm.light + (g.downshiftRpm.full - g.downshiftRpm.light) * throttle;
-    // Coasting downhill it holds the gear, keeping the engine braking.
-    if (rpmNow > up && s.gear < g.ratios.length - 1 && throttle > 0.05) {
-      s.gear++;
-      s.shiftTimer = g.shiftTime;
-    } else if (s.gear > 0) {
-      const rpmLower = coupledRpm(t, req.speed, s.gear - 1, s.range);
-      if (rpmNow < down && rpmLower < up * 0.92) {
-        s.gear--;
-        s.shiftTimer = g.shiftTime;
-      }
-    }
-  }
+  updateAutomaticShift(t, s, throttle, req.speed, dt);
 
   if (!s.engineRunning) {
     s.rpm = Math.max(0, s.rpm - 3000 * dt);
