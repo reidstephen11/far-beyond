@@ -191,6 +191,7 @@ The mate's truck has its own full simulation (`crossing/mate.js`), joined to you
 Use Node 22. Run `npm ci` and `npm run dev`, then open the local address with the path `/far-beyond/`.
 
 - `node_modules/.bin/vite-node checks/suspension.mjs` checks springs, wheel travel, dampers, sway bars and diff locks with the vehicles stationary. With Vite running, `STATIONARY=1 node checks/settings.mjs` checks the menu, saved choice and challenge retries without driving.
+- `node_modules/.bin/vite-node checks/autoShift.mjs` checks that the automatic holds its gear when the throttle is feathered, and still shifts on a launch, a cruise, braking and a kickdown. Manual gear mode is left alone.
 - `node_modules/.bin/vite-node checks/willys.mjs` checks the Willys dimensions, wheels, engine, transmission, load, grille, headlamps, dashboard, roof height, rear window and separate scores.
 - `node_modules/.bin/vite-node checks/rangie.mjs` checks the Range Rover’s V8, gears, lights, dashboard, tyre clearance, roof gear, trailer hitch and separate scores.
 - `node_modules/.bin/vite-node checks/fj40.mjs` checks the FJ40’s size against Toyota’s figures, its lamps, bumper, winch, tow ball, snorkel, roof, dashboard, windscreen, spares and boards.
